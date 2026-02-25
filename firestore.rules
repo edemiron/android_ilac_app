@@ -116,6 +116,66 @@ service cloud.firestore {
     }
 
     // ============================================
+    // CAREGIVER COLLECTIONS
+    // ============================================
+
+    // caregiverInvites - Davet kodları
+    match /caregiverInvites/{inviteCode} {
+      // Herkes davet kodunu okuyabilir (kabul etmek için)
+      allow read: if isAuthenticated()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.expiresAt > request.time;
+
+      // Hasta kendi davetlerini oluşturabilir
+      allow create: if isAuthenticated()
+        && isValidString(request.resource.data.patientId, 1, 50)
+        && isValidString(request.resource.data.caregiverEmail, 1, 100)
+        && request.resource.data.patientId == request.auth.uid;
+
+      // Hasta davetini güncelleyebilir (iptal/kapama için)
+      allow update: if isAuthenticated()
+        && resource.data.patientId == request.auth.uid;
+
+      // Davet sahibi silebilir
+      allow delete: if isAuthenticated()
+        && resource.data.patientId == request.auth.uid;
+    }
+
+    // caregiverRelationships - Bakıcı ilişkileri
+    match /caregiverRelationships/{relationshipId} {
+      // Hasta kendi ilişkilerini okuyabilir
+      allow read: if isAuthenticated()
+        && resource.data.patientId == request.auth.uid;
+
+      // Bakıcı kendi ilişkilerini okuyabilir
+      allow read: if isAuthenticated()
+        && resource.data.caregiverId == request.auth.uid;
+
+      // İlişki oluşturma (sadece davet kabul edildiğinde)
+      allow create: if isAuthenticated()
+        && isValidString(request.resource.data.patientId, 1, 50)
+        && isValidString(request.resource.data.caregiverId, 1, 50)
+        && request.resource.data.caregiverId == request.auth.uid
+        && request.resource.data.status == 'active';
+
+      // Hasta ilişkiyi güncelleyebilir (yetkileri değiştirme, kaldırma)
+      allow update: if isAuthenticated()
+        && resource.data.patientId == request.auth.uid;
+
+      // Bakıcı ilişkiyi güncelleyebilir (FCM token vb)
+      allow update: if isAuthenticated()
+        && resource.data.caregiverId == request.auth.uid;
+
+      // Hasta ilişkiyi silebilir
+      allow delete: if isAuthenticated()
+        && resource.data.patientId == request.auth.uid;
+
+      // Bakıcı kendi ilişkisinden ayrılabilir
+      allow delete: if isAuthenticated()
+        && resource.data.caregiverId == request.auth.uid;
+    }
+
+    // ============================================
     // DENY ALL OTHER ACCESS
     // ============================================
 

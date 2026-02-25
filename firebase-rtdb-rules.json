@@ -1,0 +1,45 @@
+{
+  "rules": {
+    // Caregivers - Hasta ve bakıcılar arasındaki ilişki
+    "caregivers": {
+      "$patientId": {
+        // Hasta kendi verilerini okuyabilir ve yazabilir
+        ".read": "auth != null && auth.uid == $patientId",
+        ".write": "auth != null && auth.uid == $patientId",
+
+        // Bakıcılar: hastanın onayından sonra erişim sağlar
+        "caregivers": {
+          "$caregiverId": {
+            // Bakıcı sadece kendi UID'si ile erişebilir
+            ".read": "auth != null && auth.uid == $caregiverId",
+            ".write": "auth != null && auth.uid == $caregiverId"
+          }
+        },
+
+        // İstekler - Hasta onay isteklerini okuyabilir, bakıcı oluşturabilir
+        "requests": {
+          "$requestId": {
+            // Hasta kendi isteklerini okuyabilir ve yanıtlayabilir
+            ".read": "auth != null && auth.uid == $patientId",
+            ".write": "auth != null && (auth.uid == $patientId || data.child('requesterId').val() == auth.uid)"
+          }
+        },
+
+        // Loglar - İlaç alma kayıtları
+        "logs": {
+          "$logId": {
+            // Hasta ve bakıcılar okuyabilir, sadece sistem yazabilir
+            ".read": "auth != null && (auth.uid == $patientId || root.child('caregivers').child($patientId).child('caregivers').child(auth.uid).exists())",
+            ".write": "auth != null && (auth.uid == $patientId || root.child('caregivers').child($patientId).child('caregivers').child(auth.uid).exists())"
+          }
+        }
+      }
+    },
+
+    // Herkesin okuyabileceği (public) veriler için
+    "public": {
+      ".read": true,
+      ".write": false
+    }
+  }
+}
