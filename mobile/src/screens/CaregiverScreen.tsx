@@ -231,6 +231,45 @@ const createStyles = (colors: any, isDark: boolean) =>
     actionButton: {
       padding: 8,
     },
+    // Approval Request Styles
+    requestHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      marginBottom: 8,
+    },
+    requestType: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: colors.text,
+    },
+    requestDetails: {
+      marginBottom: 12,
+    },
+    requestMedicine: {
+      fontSize: 14,
+      color: colors.text,
+    },
+    requestDosage: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    requestActions: {
+      flexDirection: 'row',
+      gap: 12,
+    },
+    actionBtn: {
+      flex: 1,
+      paddingVertical: 10,
+      borderRadius: 8,
+      alignItems: 'center',
+    },
+    actionBtnText: {
+      color: '#fff',
+      fontWeight: '600',
+      fontSize: 14,
+    },
   });
 
 export default function CaregiverScreen() {
@@ -242,12 +281,15 @@ export default function CaregiverScreen() {
   const {
     caregivers,
     pendingInvites,
+    approvalRequests,
     isLoading,
     qrCodeData,
     showQRModal,
     createInvite,
     removeCaregiverRel,
     cancelInviteRel,
+    approveCaregiverRequest,
+    rejectCaregiverRequest,
     showQRCode,
     hideQRCode,
     refresh,
@@ -259,39 +301,46 @@ export default function CaregiverScreen() {
 
   const t = {
     title: language === 'tr' ? 'Bakıcı Yönetimi' : 'Caregiver Management',
-    subtitle: language === 'tr'
-      ? 'Sevdikleriniz ilaç takipinizi görüntüleyebilir'
-      : 'Your loved ones can view your medication schedule',
+    subtitle:
+      language === 'tr'
+        ? 'Sevdikleriniz ilaç takipinizi görüntüleyebilir'
+        : 'Your loved ones can view your medication schedule',
     addCaregiver: language === 'tr' ? 'Bakıcı Ekle' : 'Add Caregiver',
     emailPlaceholder: language === 'tr' ? 'E-posta adresi' : 'Email address',
     inviteButton: language === 'tr' ? 'Davet Et' : 'Invite',
     caregiversTitle: language === 'tr' ? 'Bakıcılarım' : 'My Caregivers',
     pendingInvitesTitle: language === 'tr' ? 'Bekleyen Davetler' : 'Pending Invites',
-    noCaregivers: language === 'tr'
-      ? 'Henüz bakıcı eklemediniz'
-      : 'No caregivers added yet',
-    noCaregiversSubtitle: language === 'tr'
-      ? 'Sevdiklerinizi davet ederek ilaç takipinizi paylaşabilirsiniz'
-      : 'Invite your loved ones to share your medication schedule',
-    noInvites: language === 'tr'
-      ? 'Bekleyen davetiniz yok'
-      : 'No pending invites',
+    noCaregivers: language === 'tr' ? 'Henüz bakıcı eklemediniz' : 'No caregivers added yet',
+    noCaregiversSubtitle:
+      language === 'tr'
+        ? 'Sevdiklerinizi davet ederek ilaç takipinizi paylaşabilirsiniz'
+        : 'Invite your loved ones to share your medication schedule',
+    noInvites: language === 'tr' ? 'Bekleyen davetiniz yok' : 'No pending invites',
     viewSchedule: language === 'tr' ? 'Takvim' : 'Schedule',
     viewHistory: language === 'tr' ? 'Geçmiş' : 'History',
     receiveAlerts: language === 'tr' ? 'Bildirimler' : 'Alerts',
     remove: language === 'tr' ? 'Kaldır' : 'Remove',
     cancel: language === 'tr' ? 'İptal' : 'Cancel',
     qrTitle: language === 'tr' ? 'Davet Kodu' : 'Invite Code',
-    qrSubtitle: language === 'tr'
-      ? 'Bakıcı bu QR kodu tarayarak daveti kabul edebilir'
-      : 'Caregiver can scan this QR code to accept the invite',
+    qrSubtitle:
+      language === 'tr'
+        ? 'Bakıcı bu QR kodu tarayarak daveti kabul edebilir'
+        : 'Caregiver can scan this QR code to accept the invite',
     shareInvite: language === 'tr' ? 'Daveti Paylaş' : 'Share Invite',
     close: language === 'tr' ? 'Kapat' : 'Close',
     inviteSent: language === 'tr' ? 'Davet Gönderildi' : 'Invite Sent',
     inviteSentBody: (code: string) =>
-      language === 'tr'
-        ? `Davet kodu: ${code}`
-        : `Invite code: ${code}`,
+      language === 'tr' ? `Davet kodu: ${code}` : `Invite code: ${code}`,
+    // Approval Requests
+    approvalRequestsTitle: language === 'tr' ? 'Onay İstekleri' : 'Approval Requests',
+    noApprovalRequests:
+      language === 'tr' ? 'Onay bekleyen istek yok' : 'No pending approval requests',
+    approve: language === 'tr' ? 'Onayla' : 'Approve',
+    reject: language === 'tr' ? 'Reddet' : 'Reject',
+    addMedicineRequest: language === 'tr' ? 'İlaç Ekleme' : 'Add Medicine',
+    deleteMedicineRequest: language === 'tr' ? 'İlaç Silme' : 'Delete Medicine',
+    medicineName: language === 'tr' ? 'İlaç' : 'Medicine',
+    requestFrom: (name: string) => (language === 'tr' ? `${name} tarafından` : `From ${name}`),
     expired: language === 'tr' ? 'Süresi Doldu' : 'Expired',
     expires: (date: string) => {
       const d = new Date(date);
@@ -303,7 +352,10 @@ export default function CaregiverScreen() {
 
   const handleInvite = async () => {
     if (!email.trim()) {
-      showError(language === 'tr' ? 'Hata' : 'Error', language === 'tr' ? 'Lütfen e-posta girin' : 'Please enter an email');
+      showError(
+        language === 'tr' ? 'Hata' : 'Error',
+        language === 'tr' ? 'Lütfen e-posta girin' : 'Please enter an email'
+      );
       return;
     }
 
@@ -317,7 +369,10 @@ export default function CaregiverScreen() {
       setEmail('');
       showInfo(t.inviteSent, t.inviteSentBody(result.inviteCode!));
     } else {
-      showError(language === 'tr' ? 'Hata' : 'Error', result.error || language === 'tr' ? 'Davet gönderilemedi' : 'Failed to send invite');
+      showError(
+        language === 'tr' ? 'Hata' : 'Error',
+        result.error || language === 'tr' ? 'Davet gönderilemedi' : 'Failed to send invite'
+      );
     }
   };
 
@@ -344,18 +399,54 @@ export default function CaregiverScreen() {
     await cancelInviteRel(inviteCode);
   };
 
+  const handleApproveRequest = async (requestId: string) => {
+    Alert.alert(
+      language === 'tr' ? 'Onayla' : 'Approve',
+      language === 'tr'
+        ? 'Bu isteği onaylamak istediğinize emin misiniz?'
+        : 'Are you sure you want to approve this request?',
+      [
+        { text: language === 'tr' ? 'İptal' : 'Cancel', style: 'cancel' },
+        {
+          text: t.approve,
+          onPress: async () => {
+            await approveCaregiverRequest(requestId);
+          },
+        },
+      ]
+    );
+  };
+
+  const handleRejectRequest = async (requestId: string) => {
+    Alert.alert(
+      language === 'tr' ? 'Reddet' : 'Reject',
+      language === 'tr'
+        ? 'Bu isteği reddetmek istediğinize emin misiniz?'
+        : 'Are you sure you want to reject this request?',
+      [
+        { text: language === 'tr' ? 'İptal' : 'Cancel', style: 'cancel' },
+        {
+          text: t.reject,
+          style: 'destructive',
+          onPress: async () => {
+            await rejectCaregiverRequest(requestId);
+          },
+        },
+      ]
+    );
+  };
+
   const handleShareInvite = () => {
     // Invite kodunu ve linki paylaş
-    const shareText = language === 'tr'
-      ? `İlaç Hatırlatıcı uygulamasında benim takipimi yapman için davet kodum: ${currentInviteCode}`
-      : `My invite code for the medication reminder app: ${currentInviteCode}`;
+    const shareText =
+      language === 'tr'
+        ? `İlaç Hatırlatıcı uygulamasında benim takipimi yapman için davet kodum: ${currentInviteCode}`
+        : `My invite code for the medication reminder app: ${currentInviteCode}`;
 
     // Share dialog (native veya react-native-share)
-    Alert.alert(
-      language === 'tr' ? 'Davet Kodu' : 'Invite Code',
-      shareText,
-      [{ text: language === 'tr' ? 'Tamam' : 'OK' }]
-    );
+    Alert.alert(language === 'tr' ? 'Davet Kodu' : 'Invite Code', shareText, [
+      { text: language === 'tr' ? 'Tamam' : 'OK' },
+    ]);
   };
 
   const renderPermissions = (relationship: {
@@ -428,7 +519,8 @@ export default function CaregiverScreen() {
                   <View style={styles.inviteInfo}>
                     <Text style={styles.inviteEmail}>{invite.caregiverEmail}</Text>
                     <Text style={styles.inviteCode}>
-                      {language === 'tr' ? 'Kod' : 'Code'}: {invite.id} • {t.expires(invite.expiresAt)}
+                      {language === 'tr' ? 'Kod' : 'Code'}: {invite.id} •{' '}
+                      {t.expires(invite.expiresAt)}
                     </Text>
                   </View>
                   <View style={styles.inviteActions}>
@@ -448,6 +540,59 @@ export default function CaregiverScreen() {
                       <Ionicons name="close-circle" size={20} color={colors.error} />
                     </TouchableOpacity>
                   </View>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* Approval Requests Section */}
+        {approvalRequests.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{t.approvalRequestsTitle}</Text>
+            {approvalRequests.map(request => (
+              <View
+                key={request.id}
+                style={[styles.card, { borderLeftWidth: 4, borderLeftColor: colors.warning }]}
+              >
+                <View style={styles.requestHeader}>
+                  <Ionicons
+                    name={request.type === 'add_medicine' ? 'add-circle' : 'remove-circle'}
+                    size={24}
+                    color={colors.warning}
+                  />
+                  <Text style={styles.requestType}>
+                    {request.type === 'add_medicine'
+                      ? t.addMedicineRequest
+                      : t.deleteMedicineRequest}
+                  </Text>
+                </View>
+                {request.medicineData && (
+                  <View style={styles.requestDetails}>
+                    <Text style={styles.requestMedicine}>
+                      {t.medicineName}:{' '}
+                      {request.medicineData.name ||
+                        request.medicineData.medicineName ||
+                        'Belirtilmemiş'}
+                    </Text>
+                    {request.medicineData.dosage && (
+                      <Text style={styles.requestDosage}>{request.medicineData.dosage}</Text>
+                    )}
+                  </View>
+                )}
+                <View style={styles.requestActions}>
+                  <TouchableOpacity
+                    style={[styles.actionBtn, { backgroundColor: colors.success }]}
+                    onPress={() => handleApproveRequest(request.id!)}
+                  >
+                    <Text style={styles.actionBtnText}>{t.approve}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.actionBtn, { backgroundColor: colors.error }]}
+                    onPress={() => handleRejectRequest(request.id!)}
+                  >
+                    <Text style={styles.actionBtnText}>{t.reject}</Text>
+                  </TouchableOpacity>
                 </View>
               </View>
             ))}
@@ -474,7 +619,12 @@ export default function CaregiverScreen() {
             caregivers.map(caregiver => (
               <View key={caregiver.id} style={styles.card}>
                 <View style={styles.caregiverItem}>
-                  <View style={[styles.inviteButton, { backgroundColor: colors.primary + '20', width: 44, height: 44 }]}>
+                  <View
+                    style={[
+                      styles.inviteButton,
+                      { backgroundColor: colors.primary + '20', width: 44, height: 44 },
+                    ]}
+                  >
                     <Ionicons name="person" size={22} color={colors.primary} />
                   </View>
                   <View style={styles.caregiverInfo}>
@@ -485,7 +635,12 @@ export default function CaregiverScreen() {
                   </View>
                   <TouchableOpacity
                     style={styles.removeButton}
-                    onPress={() => handleRemoveCaregiver(caregiver.id, caregiver.caregiverName || caregiver.caregiverEmail || 'Bakıcı')}
+                    onPress={() =>
+                      handleRemoveCaregiver(
+                        caregiver.id,
+                        caregiver.caregiverName || caregiver.caregiverEmail || 'Bakıcı'
+                      )
+                    }
                   >
                     <Ionicons name="trash-outline" size={20} color={colors.error} />
                   </TouchableOpacity>
