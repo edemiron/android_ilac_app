@@ -51,6 +51,7 @@ export default function DutyPharmacyScreen() {
     handleLocationRefresh,
     handleCallPharmacy,
     handleOpenMap,
+    handleOpenDutySearch,
     popularCities,
     // Reçete Alanları
     prescriptions,
@@ -253,11 +254,28 @@ export default function DutyPharmacyScreen() {
               ListEmptyComponent={
                 <View style={styles.centerContainer}>
                   <Text style={styles.emptyIcon}>🏥</Text>
+                  <Text style={[styles.emptyTitle, { color: colors.text }]}>
+                    {isTr
+                      ? 'Güncel nöbetçi eczane listesi uygulamada yok'
+                      : 'No live duty pharmacy list in the app'}
+                  </Text>
                   <Text style={[styles.emptyText, { color: colors.textMuted }]}>
                     {isTr
-                      ? 'Aradığınız kriterlere uygun nöbetçi eczane bulunamadı.'
-                      : 'No duty pharmacies found matching criteria.'}
+                      ? 'Nöbet listesi her gün değişir. Yanlış bir eczaneye yönlendirmemek için doğrulanmış bir kaynak bağlanana kadar burada liste göstermiyoruz. Güncel nöbetçi eczaneleri haritada arayabilirsiniz.'
+                      : 'Duty rosters change daily. To avoid sending you to the wrong pharmacy we do not show a list until a verified source is connected. You can search for pharmacies on duty in your maps app.'}
                   </Text>
+                  <TouchableOpacity
+                    style={[styles.dutySearchButton, { backgroundColor: colors.primary }]}
+                    onPress={handleOpenDutySearch}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      isTr ? 'Haritada nöbetçi eczane ara' : 'Search duty pharmacies in maps'
+                    }
+                  >
+                    <Text style={styles.dutySearchButtonText}>
+                      {isTr ? 'Haritada nöbetçi eczane ara' : 'Search duty pharmacies in maps'}
+                    </Text>
+                  </TouchableOpacity>
                 </View>
               }
             />
@@ -432,6 +450,18 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 19,
     marginBottom: 16,
+  },
+  dutySearchButton: {
+    minHeight: 48,
+    paddingHorizontal: 20,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dutySearchButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
   },
   prescriptionIntroBanner: {
     flexDirection: 'row',

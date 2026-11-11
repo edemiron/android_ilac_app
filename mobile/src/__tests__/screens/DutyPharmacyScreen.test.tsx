@@ -100,11 +100,14 @@ describe('DutyPharmacyScreen', () => {
     expect(getByPlaceholderText('Eczane, ilçe veya mahalle ara...')).toBeTruthy();
   });
 
-  it('renders pharmacy cards after loading', async () => {
-    const { findByText } = render(<DutyPharmacyScreen />);
+  it('uydurma eczane GOSTERMEZ; durust bos durum ve harita aramasi sunar', async () => {
+    const { findByText, queryByText } = render(<DutyPharmacyScreen />);
 
-    const pharmacyName = await findByText('Kadıköy Şifa Eczanesi');
-    expect(pharmacyName).toBeTruthy();
+    expect(await findByText('Güncel nöbetçi eczane listesi uygulamada yok')).toBeTruthy();
+    expect(await findByText('Haritada nöbetçi eczane ara')).toBeTruthy();
+    // Eskiden elle yazilmis / konumdan uretilmis sahte eczaneler listeleniyordu.
+    expect(queryByText('Kadıköy Şifa Eczanesi')).toBeNull();
+    expect(queryByText(/Şifa Eczanesi/)).toBeNull();
   });
 
   it('renders prescription tab button', async () => {
