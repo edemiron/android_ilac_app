@@ -96,14 +96,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run ESLint
-        run: npm run lint
-
+      # `server/` icinde ESLint yapilandirmasi ve test YOK; eskiden burada
+      # `npm run lint` ve `npm test` cagriliyordu ama o script'ler hic
+      # tanimli degildi, yani bu is `server/**` her degistiginde kiriliyordu.
+      # Var olan tek dogrulama tip kontroludur.
       - name: Run typecheck
         run: npm run typecheck
-
-      - name: Run tests
-        run: npm test
 
   validate-mobile:
     name: Validate mobile

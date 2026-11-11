@@ -67,8 +67,12 @@ jobs:
 
       - name: Build Android Release
         working-directory: mobile
+        # `expo prebuild --clean` BILEREK YOK: `mobile/android` depoda
+        # izleniyor ve elle yazilmis native kod iceriyor (AlarmReceiver,
+        # BootReceiver, DirectBootAlarmHelper...). `--clean` klasoru silip
+        # config plugin'lerden yeniden uretir; `withBootReceiver` plugin'i
+        # LOCKED_BOOT destegi olmayan ESKI bir BootReceiver yazar.
         run: |
-          npx expo prebuild --platform android --clean
           cd android && ./gradlew assembleRelease
 
       - name: Run E2E Tests
@@ -82,14 +86,14 @@ jobs:
           disable-animations: true
           script: |
             adb install mobile/android/app/build/outputs/apk/release/app-release.apk
-            cd mobile/.maestro && maestro test --format junit --output report.xml flows/
+            maestro test --format junit --output report.xml .maestro/flows/
 
       - name: Upload test results
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: maestro-report
-          path: mobile/.maestro/report.xml
+          path: report.xml
 
       - name: Upload screenshots
         uses: actions/upload-artifact@v4

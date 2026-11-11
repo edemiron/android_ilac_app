@@ -4,6 +4,7 @@
   "description": "Backend for Ilac Hatirlatici with Composio integration",
   "main": "src/server.ts",
   "scripts": {
+    "typecheck": "tsc --noEmit",
     "start": "ts-node src/server.ts",
     "dev": "nodemon --exec ts-node src/server.ts"
   },
