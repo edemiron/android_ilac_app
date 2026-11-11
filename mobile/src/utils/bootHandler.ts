@@ -12,12 +12,19 @@ import notifee, {
 import { createScopedLogger } from './logger';
 import { scheduleMedicineNotification } from './notifications';
 import { ALARM_ACTIONS } from './notifications/config';
-import { Medicine, ReminderTime } from '../types';
+import { Medicine, ReminderTime, UserSettings } from '../types';
 import { STORAGE_KEYS, NOTIFICATION_IDS } from '../constants';
 // Kanal kimliklerinin tek kaynagi. Eskiden `constants.ts` icindeki olu `CHANNELS`
 // sabitinden geliyordu ve boot bildirimleri ESKI `-v4` kanallarina dusuyordu
 // (cihaz logcat'inde dogrulandi: alarm-sync-notification → medicine-reminders-v4).
-import { ALARM_CHANNEL_ID, SYNC_STATUS_CHANNEL_ID } from './notifications/channels';
+import { SYNC_STATUS_CHANNEL_ID } from './notifications/channels';
+// Bildirim davranisinin (kanal, tam ekran, ses, titresim) TEK KAYNAGI.
+// Eskiden bu dosya kullanicinin ayarlarini hic okumuyordu: yeniden baslatma ve
+// her soguk acilis sonrasi alarmlar VARSAYILAN ayarlarla kuruluyor; sessiz
+// saatler ve "tam ekran alarm kapali" tercihi sessizce dusuyordu.
+import { resolveNotificationBehavior } from './notifications/behavior';
+import { FULL_SCREEN_ACTION, PRESS_ACTION } from './notifications/config';
+import { buildSnoozeTitle, buildSnoozeBody } from './notifications/content';
 // Native AlarmModule'e TEK KOPRU (bkz. notifications/nativeAlarm.ts).
 import { scheduleNativeAlarm, ALARM_KIND_SNOOZE } from './notifications/nativeAlarm';
 // Bildirim kimliklerinin tek kaynagi — 'alarm-' literal'i burada uretilmez.
@@ -48,6 +55,8 @@ interface StoredState {
     medicines: StoredMedicine[];
     reminderTimes: StoredReminderTime[];
     snoozes: Snooze[];
+    /** Kalici kayitta yoksa (cok eski surum) varsayilan davranisa dusulur. */
+    settings?: UserSettings;
   };
 }
 
@@ -62,7 +71,8 @@ interface TaskData {
 
 async function scheduleActiveSnooze(
   snooze: Snooze,
-  medicine: StoredMedicine
+  medicine: StoredMedicine,
+  settings?: UserSettings
 ): Promise<string | null> {
   const triggerTime = new Date(snooze.triggerTime);
 
@@ -83,9 +93,21 @@ async function scheduleActiveSnooze(
   };
 
   try {
-    const title = `💊 ${medicine.name} (Ertelendi${snooze.snoozeCount > 1 ? ` x${snooze.snoozeCount}` : ''})`;
+    // Ayni kurallar `scheduleSnoozeNotification` (schedule.ts) ile: kanal,
+    // tam ekran ve ses kullanicinin ayarlarindan cozulur. Bildirim kimligi
+    // BILEREK kayittaki `snooze.notificationId` olarak korunur — boot yolunda
+    // store'u guncelleyemeyiz, kimlik degisirse erteleme iptal edilemez kalir.
+    const behavior = resolveNotificationBehavior(
+      medicine as Medicine,
+      settings ?? true,
+      triggerTime
+    );
+    const title = buildSnoozeTitle(medicine.name, snooze.snoozeCount);
     const subtitle = `${timeStr} • Erteleme`;
-    const body = `${medicine.dosage ? `${medicine.dosage} ` : ''}almanın zamanı geldi.\n⏰ Yeni Hatırlatma: ${timeStr}`;
+    const body = buildSnoozeBody(
+      medicine.dosage ? `${medicine.dosage} dozu` : 'İlaç hatırlatması',
+      timeStr
+    );
 
     const notificationId = await notifee.createTriggerNotification(
       {
@@ -94,27 +116,23 @@ async function scheduleActiveSnooze(
         subtitle,
         body,
         android: {
-          channelId: ALARM_CHANNEL_ID,
+          channelId: behavior.channelId,
           category: AndroidCategory.ALARM,
           importance: AndroidImportance.HIGH,
           visibility: AndroidVisibility.PUBLIC,
-          ongoing: true,
-          autoCancel: false,
-          loopSound: true,
-          fullScreenAction: {
-            id: 'default',
-            launchActivity: 'com.ilachatirlatici.MainActivity',
-          },
-          pressAction: {
-            id: 'default',
-            launchActivity: 'com.ilachatirlatici.MainActivity',
-          },
+          ongoing: behavior.fullScreenAlarm,
+          autoCancel: !behavior.fullScreenAlarm,
+          // Cift ses onlemi: tam ekran alarmda sesi AlarmScreen yonetir
+          // (bkz. schedule.ts `loopSound: false`).
+          loopSound: false,
+          fullScreenAction: behavior.fullScreenAlarm ? FULL_SCREEN_ACTION : undefined,
+          pressAction: PRESS_ACTION,
           smallIcon: 'ic_notification',
           largeIcon: 'ic_launcher',
           color: '#0D9488',
           colorized: true,
-          sound: 'alarm',
-          vibrationPattern: [500, 200, 500, 200, 500, 200],
+          sound: behavior.sound,
+          vibrationPattern: behavior.vibrationPattern,
           actions: ALARM_ACTIONS,
           style: {
             type: AndroidStyle?.BIGTEXT ?? 1,
@@ -125,10 +143,12 @@ async function scheduleActiveSnooze(
         },
         data: {
           medicineId: snooze.medicineId,
+          medicineName: medicine.name,
           reminderTimeId: snooze.reminderTimeId,
           scheduledTime: triggerTime.toISOString(),
           originalScheduledTime: snooze.originalScheduledTime,
-          fullScreenAlarm: 'true',
+          fullScreenAlarm: behavior.fullScreenAlarm ? 'true' : 'false',
+          quietHoursActive: behavior.quietHoursActive ? 'true' : 'false',
           isSnooze: 'true',
           snoozeId: snooze.id,
           snoozeCount: String(snooze.snoozeCount),
@@ -137,14 +157,18 @@ async function scheduleActiveSnooze(
       trigger
     );
 
-    // Native AlarmManager.setAlarmClock ile de donanımsal garantile.
+    // Native AlarmManager alarmi YALNIZCA tam ekran alarm etkinken kurulur
+    // (schedule.ts ile ayni kural; aksi halde "tam ekran kapali" ayari
+    // gercekte hicbir seyi kapatmaz).
     // KIND_SNOOZE zorunlu: boot sonrasi geri yuklenen erteleme, ayni
     // hatirlatmanin ANA alarminin requestCode'unu ezmemeli.
-    await scheduleNativeAlarm(
-      triggerTime.getTime(),
-      { medicineId: snooze.medicineId, reminderTimeId: snooze.reminderTimeId },
-      ALARM_KIND_SNOOZE
-    );
+    if (behavior.fullScreenAlarm) {
+      await scheduleNativeAlarm(
+        triggerTime.getTime(),
+        { medicineId: snooze.medicineId, reminderTimeId: snooze.reminderTimeId },
+        ALARM_KIND_SNOOZE
+      );
+    }
 
     return notificationId;
   } catch (error) {
@@ -269,7 +293,7 @@ export async function reRegisterAllAlarms(trigger: string = 'manual'): Promise<B
     }
 
     const parsed: StoredState = JSON.parse(storedData);
-    const { medicines, reminderTimes, snoozes } = parsed.state;
+    const { medicines, reminderTimes, snoozes, settings } = parsed.state;
 
     if (!medicines || !reminderTimes) {
       log.debug('No medicines or reminder times found');
@@ -323,7 +347,8 @@ export async function reRegisterAllAlarms(trigger: string = 'manual'): Promise<B
       const notificationId = await scheduleMedicineNotification(
         medicine as Medicine,
         reminderTime as ReminderTime,
-        true, // fullScreenAlarm
+        // Kullanicinin ayarlari (yoksa varsayilan). Eskiden sabit `true` idi.
+        settings ?? true,
         false // bypassBuffer - buffer uygula
       );
       if (notificationId) {
@@ -338,7 +363,7 @@ export async function reRegisterAllAlarms(trigger: string = 'manual'): Promise<B
         const medicine = medicineMap.get(snooze.medicineId);
         if (!medicine) continue;
 
-        const notificationId = await scheduleActiveSnooze(snooze, medicine);
+        const notificationId = await scheduleActiveSnooze(snooze, medicine, settings);
         if (notificationId) {
           registeredSnoozes++;
         }

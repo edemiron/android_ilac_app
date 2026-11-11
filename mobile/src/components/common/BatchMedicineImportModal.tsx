@@ -176,7 +176,6 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
     setIsSaving(true);
     try {
       const store = useMedicineStore.getState();
-      const fullScreenEnabled = store.settings?.fullScreenAlarmEnabled ?? true;
 
       for (const item of selectedItems) {
         const color = store.getNextAvailableColor();
@@ -200,7 +199,9 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
         if (med && times && times.length > 0) {
           for (const time of times) {
             try {
-              await scheduleMedicineNotification(med, time, fullScreenEnabled, true);
+              // Tek bir bayrak yerine kullanicinin TUM ayarlari (sessiz saatler,
+              // melodi, titresim) gecirilir.
+              await scheduleMedicineNotification(med, time, freshState.settings, true);
             } catch (alarmErr) {
               log.warn('Toplu ilaç alarmı planlanırken hata (atlandı):', alarmErr);
             }
