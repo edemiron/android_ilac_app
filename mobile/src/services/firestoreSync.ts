@@ -23,6 +23,8 @@ import { DEVICE_LOCAL_SETTING_KEYS, isDeviceLocalSettingKey } from '../domain/se
 // Sprint 7.2: DRY — stores/helpers/sanitize.ts'ten sanitizeString + sanitizeForFirestore
 // import ediliyor. firestoreSync.ts icindeki duplicate inline tanimlar silindi.
 import { sanitizeString, sanitizeForFirestore } from '../stores/helpers/sanitize';
+// "Bu kayit buluta yazilmali mi?" kararinin tek kaynagi (bkz. dosya basi yorumu).
+import { decideCloudWrite } from './cloudWriteDecision';
 // Sprint 8.2: Batch + collection helpers ./firestoreSyncHelpers.ts'te.
 // Pure helper'lar (chunkArray, countBatchOperations, calculateBatchCount)
 // I/O olmadan test edilebilir.
@@ -169,8 +171,13 @@ export async function syncMedicinesToCloud(
     const docRef = doc(medicinesRef, medicine.id);
     const existing = existingDocs.get(medicine.id);
 
-    // Sadece değişmişse veya yeni ise güncelle
-    if (!existing || JSON.stringify(existing.data()) !== JSON.stringify(medicine)) {
+    // Sadece değişmişse veya yeni ise güncelle. Buluttaki kayit daha YENIYSE
+    // dokunulmaz: bayat bir cihaz baska cihazin duzenlemesini ezmemeli.
+    const decision = decideCloudWrite(existing?.data(), medicine);
+    if (decision === 'skip-cloud-newer') {
+      log.debug('Buluttaki ilac daha yeni, yerel (bayat) kopya yazilmadi', { id: medicine.id });
+    }
+    if (decision === 'write') {
       operations.push({
         type: 'set',
         ref: docRef,
@@ -294,7 +301,7 @@ export async function syncReminderTimesToCloud(
     const docRef = doc(timesRef, time.id);
     const existing = existingDocs.get(time.id);
 
-    if (!existing || JSON.stringify(existing.data()) !== JSON.stringify(time)) {
+    if (decideCloudWrite(existing?.data(), time) === 'write') {
       operations.push({
         type: 'set',
         ref: docRef,
@@ -377,7 +384,7 @@ export async function syncMedicineLogsToCloud(userId: string, logs: MedicineLog[
     const docRef = doc(logsRef, log.id);
     const existing = existingDocs.get(log.id);
 
-    if (!existing || JSON.stringify(existing.data()) !== JSON.stringify(log)) {
+    if (decideCloudWrite(existing?.data(), log) === 'write') {
       operations.push({
         type: 'set',
         ref: docRef,
