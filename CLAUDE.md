@@ -8,9 +8,9 @@ Claude Code için proje yönergeleri — her oturum başında yüklenir, kısa t
 
 ## Proje Kimliği
 
-**İlaç Hatırlatıcı** — Türkçe React Native (Expo SDK 54) Android uygulaması; ilaç hatırlatıcı + bakıcı yönetimi + premium abonelik + AI arama. v1.3.2.
+**İlaç Hatırlatıcı** — Türkçe React Native (Expo SDK 54) Android uygulaması; ilaç hatırlatıcı + bakıcı yönetimi + AI arama. v2.4.0 (versionCode 82). Premium ekranı var ama satın alma henüz bağlı değil (IAP kütüphanesi yok).
 
-Monorepo: `mobile/` (RN), `server/` (Express + Firebase Functions), `web/` (Next.js). Hedef: Android 7+, paket `com.ilachatirlatici`.
+Monorepo: `mobile/` (RN), `server/functions/` (Firebase Functions — yayına giden tek backend). `server/src/` (Express) ölü koddur; `web/` klasörü yoktur. Hedef: Android 7+, paket `com.ilachatirlatici`.
 
 **Mimari, state, notification pipeline, güvenlik, bakıcı akışı, backend, web →** [ARCHITECTURE.md](ARCHITECTURE.md)
 
@@ -36,7 +36,8 @@ Server/web kurulumu, ABI yapılandırması, seed scriptler, API key rotation run
 - [mobile/src/constants.ts](mobile/src/constants.ts) — `STORAGE_KEYS`, `CHANNELS`, app-wide sabitler
 - [mobile/index.ts](mobile/index.ts) — alarm background handler giriş noktası
 - [mobile/.env.example](mobile/.env.example) — env şablonu + 90 günlük API key rotation runbook'u
-- [mobile/app.config.json](mobile/app.config.json) — Expo plugin zinciri, permissions, intent filter'lar
+- [mobile/app.json](mobile/app.json) — Expo plugin zinciri, permissions, intent filter'lar
+- [mobile/src/utils/notifications/continuity.ts](mobile/src/utils/notifications/continuity.ts) — alarm zinciri: ana alarm TEK ATIMLIK, sonraki çalmayı kimin kurduğu burada yazıyor
 - [mobile/scripts/](mobile/scripts/) — geliştirme helper scriptleri
 - [docs/tasks/lessons.md](docs/tasks/lessons.md) — operasyonel dersler (büyük refactor öncesi mutlaka oku)
 - [docs/tasks/todo.md](docs/tasks/todo.md) — sprint durumu + bekleyen P1/P2/P3 işler
@@ -54,9 +55,11 @@ Server/web kurulumu, ABI yapılandırması, seed scriptler, API key rotation run
 6. **Hooks after early return** — ESLint yakalar; runtime'da kırar (lessons #4).
 7. **Stash drop yıkıcıdır** — `git stash pop` kullan veya `drop` öncesi SHA not al (lessons #1).
 8. **Lock screen bildirim görünürlüğü** — `AndroidVisibility.PRIVATE` kasıtlı; `PUBLIC`'e çevirme.
-9. **API key rotation** — `.env` ASLA commit edilmez, `app.config.json` placeholder. 90 günde bir rotation (`.env.example` runbook).
+9. **API key rotation** — `.env` ASLA commit edilmez, `app.json` placeholder. 90 günde bir rotation (`.env.example` runbook).
 10. **`subscription/*` yazma** — Client o koleksiyona yazamaz, backend'den geçmeli.
-11. **CI eksik script'leri** — `test:settings/caregiver/critical` CI çağırıyor ama `package.json`'da yok. Restore edilmeli ya da CI'dan kaldırılmalı.
+11. **CI** — `test:settings/caregiver/critical` script'leri 2026-11-12'de eklendi. `validate-server` işi hâlâ kırık: `server/package-lock.json` `package.json` ile uyumsuz.
+12. **Alarm tek atımlık** — `scheduleMedicineNotification` yalnız bir SONRAKİ çalmayı kurar. Bir dozu çözümleyen ya da bildirimi iptal eden her yeni yol, sonraki çalmanın kurulduğundan emin olmalı (`ensureUpcomingAlarms`). Yeniden planlarken `true` değil kullanıcının `settings`'ini geçir.
+13. **`expo prebuild` ÇALIŞTIRMA** — `mobile/android` elle yazılmış native kod içerir; prebuild onu ezer.
 
 ---
 

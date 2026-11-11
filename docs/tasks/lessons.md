@@ -100,3 +100,34 @@
 5. **Atomic commit** — Her sprint 1 commit, geri alınabilir
 6. **Sprint bazlı rapor** — Her sprint sonunda kısa durum özeti
 7. **Kayıp dosya kontrolü** — `git log --diff-filter=D` ile silinen dosyalar izlenir
+
+---
+
+## 11. Tek Atımlık Alarm — Zinciri Kim Sürdürüyor? (2026-11-12)
+**Sorun:** Ana doz alarmı yalnız bir sonraki çalmayı kurar. Ertesi günün alarmı yalnız AlarmScreen al/atla, soğuk açılış ve boot yollarında kuruluyordu; bildirimdeki "Aldım", yanıtsız kalan alarm ve kaydırılan bildirim kurmuyordu. Hasta ilk günden sonra alarm almıyordu.
+
+**Öğrenme:** Bir dozu çözümleyen ya da bildirimi iptal eden HER yol "sonraki çalma kuruldu mu?" sorusunu cevaplamalı. Kurulum iptalden SONRA zincirlenmeli; `await` edilmeyen bir iptal, yeni kurulan alarmı düşürür.
+
+**Pratik kural:** Yeni bir çözümleme/iptal yolu eklerken `ensureUpcomingAlarms` çağır; `scheduleMedicineNotification`'a `true` değil kullanıcının `settings`'ini geçir.
+
+---
+
+## 12. Kaydı Yazan ile Okuyan Aynı Yere Bakmalı (2026-11-12)
+**Sorun:** PIN oluşturma store'u güncelliyor ama kilit kapısının okuduğu `@security_settings` kaydını yazmıyordu. Ekranda "Güvenlik: açık" görünüyor, uygulama PIN sormadan açılıyordu.
+
+**Öğrenme:** Bir ayarın iki kopyası varsa (store + ayrı kalıcı kayıt) her yazma yolu ikisini de güncellemeli; okuyan taraf "kayıt yok" durumunu güvenli tarafa (kapalı) yorumlamalı.
+
+---
+
+## 13. Uydurma Veri, Boş Ekrandan Kötüdür (2026-11-12)
+**Sorun:** Nöbetçi eczane ekranı elle yazılmış ve GPS konumundan üretilmiş sahte eczaneleri "nöbetçi" diye gösteriyordu; kaçırılan doz penceresi genel bir kuralla "al/atla" diyordu; etkileşim kontrolü hata verdiğinde yeşil "etkileşim yok" çıkıyordu.
+
+**Öğrenme:** Sağlık uygulamasında doğrulanamayan veri gösterilmez, tıbbi karar verilmez, "kontrol edemedim" ile "sorun yok" aynı renkle gösterilmez.
+
+---
+
+## 14. `JSON.stringify` ile Eşitlik Karşılaştırması Yapma (2026-11-12)
+**Sorun:** "Sadece değişeni yaz" kontrolü `JSON.stringify(cloud) !== JSON.stringify(local)` idi; Timestamp/ISO farkı ve alan sırası yüzünden hiç eşit çıkmıyor, her senkron her şeyi yeniden yazıp bayat cihazın veriyi ezmesine yol açıyordu.
+
+**Pratik kural:** Bulut-yerel karşılaştırması için `services/cloudWriteDecision.ts` kullan.
+
