@@ -391,59 +391,53 @@ export function checkDuplicateTherapy(
 }
 
 /**
- * Kaçırılan Doz Akıllı Karar Ağacı (Missed Dose Protocol)
- * Planlanan saatten bu yana geçen süre ve bir sonraki doza kalan süreye göre klinik rehberlik sağlar.
+ * Geciken doz icin BILGILENDIRME (talimat DEGIL).
+ *
+ * ⚠️ BU FONKSIYON ARTIK "AL" YA DA "ATLA" DEMEZ.
+ * ══════════════════════════════════════════════════════════════════════════
+ * Eskiden tek bir genel kuralla klinik karar veriyordu: "gecikme doz
+ * araliginin yarisindan azsa ve sonraki doza 2 saatten fazla varsa HEMEN AL,
+ * degilse BU DOZU ATLA". Aralik `1440 / gunluk doz sayisi` idi — ilacin gercek
+ * saatleri degil — ve kural HER ilaca ayni uygulaniyordu.
+ *
+ * Unutulan dozda ne yapilacagi ilaca gore degisir (bazi ilaclarda gec de olsa
+ * alinir, bazilarinda atlanir, bazilarinda hekime danisilir). Bunu
+ * uygulama bilemez; yanlis yonlendirme dogrudan hastaya zarar verir. Uygulama
+ * tibbi karar veya doz onerisi VERMEZ: yalnizca olguyu (ne kadar gecikildi)
+ * soyler ve hastayi ilacin kullanma talimatina / hekimine / eczacisina
+ * yonlendirir.
+ *
+ * `action` her zaman `CONSULT_DOCTOR` doner. `TAKE_NOW` / `SKIP_DOSE` tipte
+ * geriye donuk uyum icin duruyor; bu fonksiyon onlari URETMEZ.
  */
 export function evaluateMissedDoseAction(options: {
   scheduledMinutesOfDay: number; // 0..1439 (Örn: 09:00 = 540)
   currentMinutesOfDay: number; // 0..1439 (Örn: 12:30 = 750)
-  frequencyPerDay: number; // 1, 2, 3, 4
+  /** Geriye donuk uyum icin kabul edilir; karar uretmekte KULLANILMAZ. */
+  frequencyPerDay?: number;
   medicineName?: string;
 }): MissedDoseEvaluation {
-  const {
-    scheduledMinutesOfDay,
-    currentMinutesOfDay,
-    frequencyPerDay,
-    medicineName = 'İlacınız',
-  } = options;
-
-  // İki doz arası teorik aralık (dakika)
-  const intervalMinutes = Math.floor(1440 / Math.max(frequencyPerDay, 1));
-  const halfIntervalMinutes = Math.floor(intervalMinutes / 2);
+  const { scheduledMinutesOfDay, currentMinutesOfDay, medicineName = 'İlacınız' } = options;
 
   // Kaç dakika gecikildi?
   let diffMinutes = currentMinutesOfDay - scheduledMinutesOfDay;
   if (diffMinutes < 0) diffMinutes += 1440; // Gece yarısı geçişi
 
-  const nextDoseRemaining = Math.max(0, intervalMinutes - diffMinutes);
+  const hours = Math.floor(diffMinutes / 60);
+  const minutes = diffMinutes % 60;
 
-  // Karar Kuralı:
-  // Eğer geçen süre doz aralığının yarısından (< %50) az ise -> ŞİMDİ AL
-  // Eğer geçen süre doz aralığının yarısını geçtiyse (>= %50) veya bir sonraki doza 2 saatten az kaldıysa -> BU DOZU ATLA
-  if (diffMinutes <= halfIntervalMinutes && nextDoseRemaining > 120) {
-    return {
-      action: 'TAKE_NOW',
-      titleTr: 'Hemen Şimdi Alabilirsiniz',
-      titleEn: 'Take It Now',
-      descriptionTr: `${medicineName} için planlanan saatten ${Math.floor(diffMinutes / 60)} sa ${diffMinutes % 60} dk geçti. Bir sonraki doza yeterli süre olduğu için bu dozu hemen alabilirsiniz.`,
-      descriptionEn: `${diffMinutes} mins have passed. Since sufficient time remains before the next dose, take this dose now.`,
-      safetyTipTr: 'Bir sonraki dozunuzu normal planlanan saatinde alınız.',
-      safetyTipEn: 'Take your next dose at its regular scheduled time.',
-      urgency: 'low',
-    };
-  } else {
-    return {
-      action: 'SKIP_DOSE',
-      titleTr: 'Bu Dozu Atlayınız!',
-      titleEn: 'Skip This Dose!',
-      descriptionTr: `Gecikme süresi çok fazla (${Math.floor(diffMinutes / 60)} saat). Bir sonraki doza çok yaklaştınız. Bu dozu ATLAYIN ve bir sonraki planlanan doz saatini bekleyin.`,
-      descriptionEn: `Too much time has elapsed (${Math.floor(diffMinutes / 60)}h). You are too close to the next dose. SKIP this dose and wait for the next one.`,
-      safetyTipTr:
-        '🚨 KESİNLİKLE ÇİFT DOZ ALMAYINIZ! Çift doz almak toksik zehirlenmeye yol açabilir.',
-      safetyTipEn: '🚨 NEVER DOUBLE UP DOSES! Taking a double dose can lead to toxic overdose.',
-      urgency: 'high',
-    };
-  }
+  return {
+    action: 'CONSULT_DOCTOR',
+    titleTr: 'Doz Saati Geçti',
+    titleEn: 'Dose Time Has Passed',
+    descriptionTr: `${medicineName} için planlanan saatten ${hours} sa ${minutes} dk geçti. Geciken dozun alınıp alınmayacağı ilaca göre değişir; bu uygulama bu kararı veremez.`,
+    descriptionEn: `${hours} h ${minutes} min have passed since the scheduled time for ${medicineName}. Whether a late dose should still be taken depends on the medicine; this app cannot make that decision.`,
+    safetyTipTr:
+      'İlacınızın kullanma talimatındaki "unutulan doz" bölümüne bakın veya doktorunuza ya da eczacınıza danışın. Size özel olarak söylenmediyse unutulan dozu telafi etmek için çift doz almayın.',
+    safetyTipEn:
+      'Check the "missed dose" section of your medicine leaflet, or ask your doctor or pharmacist. Do not take a double dose to make up for a missed one unless you have been told to.',
+    urgency: 'medium',
+  };
 }
 
 /**
