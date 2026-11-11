@@ -566,6 +566,47 @@ export async function getSecuritySettings(): Promise<SecuritySettings | null> {
 }
 
 /**
+ * Kilit kapisinin KULLANMASI GEREKEN ayarlar.
+ *
+ * `getSecuritySettings()` tek basina yeterli degil; iki hata uretiyordu:
+ *
+ * 1. FAIL-OPEN. Ayar kaydi yoksa ya da okunamazsa `null` doner ve kapi bunu
+ *    "guvenlik kapali" sayardi. Oysa ilk PIN olusturma akisi bu kaydi hic
+ *    yazmiyordu (yalnizca store'u guncelliyordu): kullanici PIN koyuyor,
+ *    ekranda "Guvenlik: acik" goruyor, ama uygulama PIN SORMADAN aciliyordu.
+ *    Artik kayit yoksa/okunamazsa ve SecureStore'da bir PIN varsa kapi
+ *    KAPALI kabul edilir (PIN sorulur).
+ *
+ * 2. KILITLENME. Kayit "PIN gerekli" diyor ama PIN silinmisse kapi PIN
+ *    istiyor, `verifyPin` "PIN ayarli degil" donuyor ve iptal dugmesi
+ *    olmadigi icin kullanici uygulamaya GIREMIYORDU. PIN yokken PIN
+ *    gerektiren bir kayit gecersizdir: `both` -> `biometric`, `pin` -> kapali.
+ */
+export async function resolveEffectiveSecuritySettings(): Promise<SecuritySettings | null> {
+  const [stored, pinSet] = await Promise.all([getSecuritySettings(), isPinSet()]);
+
+  if (!stored) {
+    if (!pinSet) return null;
+    return {
+      securityEnabled: true,
+      securityType: 'pin',
+      biometricsEnabled: false,
+      lockTimeout: 0,
+    };
+  }
+
+  if (!stored.securityEnabled || pinSet) return stored;
+
+  if (stored.securityType === 'pin') {
+    return { ...stored, securityEnabled: false, securityType: 'none' };
+  }
+  if (stored.securityType === 'both') {
+    return { ...stored, securityType: 'biometric' };
+  }
+  return stored;
+}
+
+/**
  * PIN ayarlı mı kontrol et
  */
 export async function isPinSet(): Promise<boolean> {

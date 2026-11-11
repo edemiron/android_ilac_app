@@ -1,10 +1,13 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { AppState } from 'react-native';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useAlert } from '../contexts/AlertContext';
 import {
   authenticateWithBiometrics,
-  getSecuritySettings,
+  getLastActiveTime,
+  resolveEffectiveSecuritySettings,
+  shouldLockApp,
   updateLastActiveTime,
   verifyPin,
 } from '../utils/security';
@@ -36,7 +39,20 @@ export interface UseSecurityGateOptions {
  * - Biometric başarısızsa veya PIN modundaysa, PIN giriş modalını göster
  * - PIN doğruysa securityCheckComplete=true yap, modalı kapat, last active güncelle
  * - PIN yanlışsa input temizlenir ve hata alert gösterilir
+ *
+ * Sonradan eklenenler:
+ * - Ayarlar `resolveEffectiveSecuritySettings` ile okunur (kayıt yok ama PIN
+ *   varsa kapı KAPALI; PIN yokken PIN isteyen kayıt geçersiz).
+ * - Otomatik kilit: uygulama arka plandan döndüğünde `lockTimeout` dolmuşsa
+ *   kapı yeniden kapanır. Eskiden ayar ekranda vardı ama hiç uygulanmıyordu.
  */
+
+/**
+ * Bundan kısa süren arka plan geçişleri kilitlemez. Sistem diyalogları
+ * (izin penceresi, biyometrik istem) Android'de kısa bir background→active
+ * geçişi üretir; bunların her biri kilit tetiklerse kullanıcı döngüye girer.
+ */
+export const AUTO_LOCK_MIN_BACKGROUND_MS = 3000;
 export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecurityGateResult {
   const { isAuthenticated } = useAuth();
   const { language } = useLanguage();
@@ -47,42 +63,94 @@ export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecuri
   const [pinInput, setPinInput] = useState('');
   const [securitySettings, setSecuritySettings] = useState<SecuritySettings | null>(null);
 
-  // Güvenlik kontrolü - app açılışında
-  useEffect(() => {
-    const checkSecurity = async () => {
-      if (!isAuthenticated) return;
+  // Biyometrik istem açıkken gelen AppState geçişleri kilit SAYILMAZ.
+  const authInProgressRef = useRef(false);
+  const backgroundedAtRef = useRef<number | null>(null);
+  const securityCheckCompleteRef = useRef(securityCheckComplete);
+  securityCheckCompleteRef.current = securityCheckComplete;
 
-      const secSettings = await getSecuritySettings();
-      if (!secSettings || !secSettings.securityEnabled || secSettings.securityType === 'none') {
+  const checkSecurity = useCallback(async () => {
+    const secSettings = await resolveEffectiveSecuritySettings();
+    if (!secSettings || !secSettings.securityEnabled || secSettings.securityType === 'none') {
+      setSecurityCheckComplete(true);
+      return;
+    }
+
+    setSecuritySettings(secSettings);
+
+    // Biyometrik kontrol
+    if (secSettings.securityType === 'biometric' || secSettings.securityType === 'both') {
+      authInProgressRef.current = true;
+      let bioResult: Awaited<ReturnType<typeof authenticateWithBiometrics>>;
+      try {
+        bioResult = await authenticateWithBiometrics();
+      } finally {
+        authInProgressRef.current = false;
+      }
+      if (bioResult.success) {
+        await updateLastActiveTime();
         setSecurityCheckComplete(true);
         return;
       }
-
-      setSecuritySettings(secSettings);
-
-      // Biyometrik kontrol
-      if (secSettings.securityType === 'biometric' || secSettings.securityType === 'both') {
-        const bioResult = await authenticateWithBiometrics();
-        if (bioResult.success) {
-          await updateLastActiveTime();
-          setSecurityCheckComplete(true);
-          return;
-        }
-        // Biyometrik başarısız ve "biometric" modundaysa, PIN gerekli
-        if (secSettings.securityType === 'biometric') {
-          setShowPinEntry(true);
-          return;
-        }
-      }
-
-      // PIN gerekli
-      if (secSettings.securityType === 'pin' || secSettings.securityType === 'both') {
+      // Biyometrik başarısız ve "biometric" modundaysa, PIN gerekli
+      if (secSettings.securityType === 'biometric') {
         setShowPinEntry(true);
+        return;
       }
-    };
+    }
 
-    checkSecurity();
-  }, [isAuthenticated]);
+    // PIN gerekli
+    if (secSettings.securityType === 'pin' || secSettings.securityType === 'both') {
+      setShowPinEntry(true);
+    }
+  }, []);
+
+  // Güvenlik kontrolü - app açılışında
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void checkSecurity();
+  }, [isAuthenticated, checkSecurity]);
+
+  // Otomatik kilit — arka plandan dönüşte `lockTimeout` dolduysa kapıyı kapat.
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+
+    const subscription = AppState.addEventListener('change', nextState => {
+      if (nextState === 'background') {
+        if (authInProgressRef.current) return;
+        backgroundedAtRef.current = Date.now();
+        // Yalnızca kilit AÇIKKEN damgala: kilitli ekranda arka plana gitmek
+        // "son aktif" zamanını tazeleyip kilidi atlatmamalı.
+        if (securityCheckCompleteRef.current) void updateLastActiveTime();
+        return;
+      }
+      if (nextState !== 'active') return;
+
+      const backgroundedAt = backgroundedAtRef.current;
+      backgroundedAtRef.current = null;
+      if (backgroundedAt === null || authInProgressRef.current) return;
+      if (!securityCheckCompleteRef.current) return; // zaten kilitli / kontrol sürüyor
+      if (Date.now() - backgroundedAt < AUTO_LOCK_MIN_BACKGROUND_MS) return;
+
+      void (async () => {
+        const secSettings = await resolveEffectiveSecuritySettings();
+        if (!secSettings || !secSettings.securityEnabled || secSettings.securityType === 'none') {
+          return;
+        }
+        const lastActiveTime = await getLastActiveTime();
+        const shouldLock = await shouldLockApp(
+          secSettings.lockTimeout,
+          lastActiveTime ?? undefined
+        );
+        if (!shouldLock) return;
+
+        setSecurityCheckComplete(false);
+        await checkSecurity();
+      })();
+    });
+
+    return () => subscription.remove();
+  }, [isAuthenticated, checkSecurity]);
 
   const handlePinVerify = useCallback(async () => {
     if (!pinInput || pinInput.length < 4) {
