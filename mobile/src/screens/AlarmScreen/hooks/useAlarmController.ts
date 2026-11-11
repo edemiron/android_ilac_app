@@ -16,7 +16,7 @@ import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import { format } from 'date-fns';
 import { tr, enUS } from 'date-fns/locale';
 
-import { useMedicineStore } from '../../../stores/medicineStore';
+import { useMedicineStore, whenNotificationWorkSettled } from '../../../stores/medicineStore';
 import { STORAGE_KEYS } from '../../../constants';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { playAlarmSound, stopAlarmSound } from '../../../utils/alarmSoundManager';
@@ -50,6 +50,9 @@ import { isDoseLogged } from '../../../domain/doseLog';
 // doz icin kurulan YENI bir calma (ozellikle 5 saniyelik test alarmi)
 // "yinelenme" sanilip susturulur. Gerekce: notifications/alarmDedup.ts.
 import { releaseAlarmDedupFor } from '../../../utils/notifications/alarmDedup';
+// Alarm zinciri: doz cozumlendikten sonra bir SONRAKI calmanin kurulu
+// oldugunu garanti eder (bkz. utils/notifications/continuity.ts).
+import { ensureUpcomingAlarms } from '../../../utils/notifications/continuity';
 import { generateId } from '../../../utils/idGenerator';
 import { createScopedLogger } from '../../../utils/logger';
 import { getInstructionDisplay, getInstructionIcon, resolveSnoozeRights } from '../helpers';
@@ -562,6 +565,26 @@ export function useAlarmController() {
     language,
   ]);
 
+  /**
+   * Doz cozumlendikten sonra bu ilacin SONRAKI alarminin kurulu oldugunu
+   * garanti eder.
+   *
+   * Sonraki calmayi store kurar (`logMedicine*` -> `_cleanupNotifications`).
+   * Bu ekranin kendi `clearAlarmNotifications` cagrisi ise ayni bildirim
+   * kimligini iptal ettigi icin, store'un kurdugu alarmi SONRADAN dusurebilir.
+   * O yuzden: once store'un isi bitsin, sonra eksik kalan varsa kurulsun.
+   * `ensureUpcomingAlarms` yikici degildir; kurulu alarma dokunmaz.
+   */
+  const rearmNextOccurrence = useCallback(async () => {
+    if (isTestMode) return;
+    try {
+      await whenNotificationWorkSettled();
+      await ensureUpcomingAlarms(useMedicineStore.getState(), 'alarm-screen');
+    } catch (e) {
+      log.debug('Alarm yeniden planlama hatasi', { error: e });
+    }
+  }, [isTestMode]);
+
   const processTake = useCallback(() => {
     const todayStr = format(new Date(), 'yyyy-MM-dd');
     const timeStr = currentReminderTime?.time || format(new Date(), 'HH:mm');
@@ -578,29 +601,19 @@ export function useAlarmController() {
     void (async () => {
       await clearAlarmNotifications();
 
-      if (medicine && currentReminderTime && !isTestMode) {
-        try {
-          // ⚠️ v1.7.6 — son parametre `forceNextDay = true`. Bu doz AZ ONCE
-          // cozumlendi; ANA hatirlatmanin sonraki calmasi tanim geregi YARIN.
-          // Eskiden bayrak yoktu: dozu saatinden once alan kullanici ("Erken
-          // Al" ile 18:00'de alinan 20:00 dozu) bugunun saati henuz gecmedigi
-          // icin AYNI DOZUN alarmini AYNI AKSAM tekrar aliyordu.
-          await scheduleMedicineNotification(medicine, currentReminderTime, true, false, true);
-          log.debug('Yarin icin alarm yeniden planlandi', { time: currentReminderTime.time });
-        } catch (e) {
-          log.debug('Alarm yeniden planlama hatasi', { error: e });
-        }
-      }
+      // Sonraki calmayi store kuruyor (`_cleanupNotifications` zinciri);
+      // yukaridaki temizlik onu dusurmus olabilecegi icin burada dogrulanir.
+      await rearmNextOccurrence();
     })();
   }, [
     currentReminderTime,
     isTestMode,
     reminderTimeId,
     medicineId,
-    medicine,
     logMedicineTaken,
     closeAlarmScreen,
     clearAlarmNotifications,
+    rearmNextOccurrence,
   ]);
 
   useEffect(() => {
@@ -655,19 +668,9 @@ export function useAlarmController() {
     void (async () => {
       await clearAlarmNotifications();
 
-      if (medicine && currentReminderTime && !isTestMode) {
-        try {
-          // ⚠️ v1.7.6 — son parametre `forceNextDay = true`. Bu doz AZ ONCE
-          // cozumlendi; ANA hatirlatmanin sonraki calmasi tanim geregi YARIN.
-          // Eskiden bayrak yoktu: dozu saatinden once alan kullanici ("Erken
-          // Al" ile 18:00'de alinan 20:00 dozu) bugunun saati henuz gecmedigi
-          // icin AYNI DOZUN alarmini AYNI AKSAM tekrar aliyordu.
-          await scheduleMedicineNotification(medicine, currentReminderTime, true, false, true);
-          log.debug('Yarin icin alarm yeniden planlandi', { time: currentReminderTime.time });
-        } catch (e) {
-          log.debug('Alarm yeniden planlama hatasi', { error: e });
-        }
-      }
+      // Sonraki calmayi store kuruyor (`_cleanupNotifications` zinciri);
+      // yukaridaki temizlik onu dusurmus olabilecegi icin burada dogrulanir.
+      await rearmNextOccurrence();
     })();
   };
 
@@ -766,7 +769,7 @@ export function useAlarmController() {
           // Eskiden bayrak yoktu: dozu saatinden once alan kullanici ("Erken
           // Al" ile 18:00'de alinan 20:00 dozu) bugunun saati henuz gecmedigi
           // icin AYNI DOZUN alarmini AYNI AKSAM tekrar aliyordu.
-          await scheduleMedicineNotification(medicine, currentReminderTime, true, false, true);
+          await scheduleMedicineNotification(medicine, currentReminderTime, settings, false, true);
         } catch (e) {
           log.debug('Alarm yeniden planlama hatasi', { error: e });
         }
@@ -793,6 +796,7 @@ export function useAlarmController() {
     logMedicineMissed,
     stopAlarmAudio,
     clearAlarmNotifications,
+    rearmNextOccurrence,
     dismissAlarm,
     reminderTimeId,
     scheduledTime,
@@ -818,6 +822,7 @@ export function useAlarmController() {
         logMedicineMissed: logMissed,
         stopAlarmAudio: stopAudio,
         clearAlarmNotifications: clearNotifications,
+        rearmNextOccurrence: rearm,
         dismissAlarm: dismiss,
         reminderTimeId: rtId,
         scheduledTime: schedTime,
@@ -856,7 +861,12 @@ export function useAlarmController() {
       logMissed(rtId, schedTime, medId);
 
       stopAudio();
-      void withTimeout(clearNotifications(), 'autoSnooze.clearAlarmNotifications', 2500);
+      // Temizlikten SONRA sonraki calmayi dogrula: yanitsiz kalan doz
+      // hatirlatma zincirini KOPARMAMALI (eskiden kopariyordu — hasta bir
+      // alarmi kacirdiktan sonra uygulamayi acana kadar hic alarm almiyordu).
+      void withTimeout(clearNotifications(), 'autoSnooze.clearAlarmNotifications', 2500).then(() =>
+        rearm()
+      );
       dismiss();
     }, AUTO_SNOOZE_TIMEOUT_MS);
 

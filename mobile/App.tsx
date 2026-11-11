@@ -71,7 +71,8 @@ import {
   cancelAllNotifications,
   createNotificationChannels,
 } from './src/utils/notifications';
-import { useMedicineStore } from './src/stores/medicineStore';
+import { useMedicineStore, whenNotificationWorkSettled } from './src/stores/medicineStore';
+import { ensureUpcomingAlarms } from './src/utils/notifications/continuity';
 import { generateId } from './src/utils/idGenerator';
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
 import { UserProfileProvider } from './src/hooks/useUserProfile';
@@ -774,6 +775,17 @@ function AppContent() {
         }
       };
 
+      // Bildirim dugmesiyle cozumlenen doz da zinciri surdurmeli: store
+      // sonraki calmayi kurar, burada isin bittigi beklenip dogrulanir.
+      const rearmAfterNotificationAction = async () => {
+        try {
+          await whenNotificationWorkSettled();
+          await ensureUpcomingAlarms(useMedicineStore.getState(), 'notification-action');
+        } catch (error) {
+          appLog.warn('Bildirim aksiyonu sonrasi alarm onarimi basarisiz', { error });
+        }
+      };
+
       if (actionId === 'take' || actionId === 'taken') {
         // İlaç alındı olarak işaretle (medicineId fallback ile)
         logMedicineTaken(
@@ -788,6 +800,7 @@ function AppContent() {
             () => undefined
           );
         }
+        await rearmAfterNotificationAction();
         console.log('İlaç alındı işaretlendi:', data.medicineId);
       } else if (actionId === 'skip') {
         // İlaç atlandı olarak işaretle (medicineId fallback ile)
@@ -797,6 +810,7 @@ function AppContent() {
           data.medicineId
         );
         await clearAllRelatedNotifications();
+        await rearmAfterNotificationAction();
         console.log('İlaç atlandı işaretlendi:', data.medicineId);
       } else if (actionId === 'snooze') {
         if (processedSnoozesRef.current.has(notificationId)) {
@@ -983,9 +997,27 @@ function AppContent() {
       }
     };
 
+    // ⚠️ ALARM ZINCIRI — on plana her geliste eksik alarmlari tamamla.
+    //
+    // Ana alarm tek atimlik; ertesi gunun alarmi doz cozumlendiginde
+    // kuruluyor. Hasta bildirimi kaydirip kapattiysa ya da hic yanitlamadiysa
+    // cozumleme olmaz ve zincir kopar. Soguk acilis bunu
+    // `reRegisterAllAlarms('app_startup')` ile onariyordu ama uygulama
+    // ARKA PLANDA ACIK kaldiysa hicbir sey onarmiyordu. `ensureUpcomingAlarms`
+    // yikici degildir (kurulu ve calan alarma dokunmaz), bu yuzden her on
+    // plana geliste guvenle calisir. Gerekce: utils/notifications/continuity.ts
+    const repairAlarmChain = () => {
+      void whenNotificationWorkSettled()
+        .then(() => ensureUpcomingAlarms(useMedicineStore.getState(), 'foreground'))
+        .catch(error => appLog.warn('Alarm zinciri onarimi basarisiz', { error }));
+    };
+
     markMissed();
     const sub = AppState.addEventListener('change', next => {
-      if (next === 'active') markMissed();
+      if (next === 'active') {
+        markMissed();
+        repairAlarmChain();
+      }
     });
     return () => sub.remove();
   }, []);

@@ -13,7 +13,13 @@ import messaging from '@react-native-firebase/messaging';
 
 import App from './App';
 import { registerBootTask } from './src/utils/bootHandler';
-import { useMedicineStore } from './src/stores/medicineStore';
+import { useMedicineStore, whenNotificationWorkSettled } from './src/stores/medicineStore';
+// Alarm zinciri: arka planda cozumlenen/kapatilan doz da bir SONRAKI calmayi
+// kurdurmali (bkz. src/utils/notifications/continuity.ts).
+import {
+  ensureUpcomingAlarms,
+  ensureUpcomingAlarmsFromStorage,
+} from './src/utils/notifications/continuity';
 import { stopAlarmSound } from './src/utils/alarmSoundManager';
 import { stopSpeaking } from './src/utils/speech';
 import { STORAGE_KEYS } from './src/constants';
@@ -327,6 +333,53 @@ async function cancelAlarmCompletely(notification: any): Promise<void> {
 }
 
 // ============================================================
+// HELPER: Store'un hydrate oldugundan emin ol
+//
+// Arka plan (headless) isleyicisi uygulama OLUYKEN de calisir; o anda Zustand
+// store'u AsyncStorage'dan henuz yuklenmemis olabilir. Bos store uzerinde
+// `logMedicineTaken` cagirmak ilaci bulamaz, ustune persist bos durumu diske
+// yazabilir. Bu yuzden store'a dokunmadan ONCE hydrate beklenir.
+// ============================================================
+async function ensureStoreHydrated(): Promise<void> {
+  try {
+    const persistApi = (
+      useMedicineStore as unknown as {
+        persist?: { hasHydrated?: () => boolean; rehydrate?: () => Promise<void> | void };
+      }
+    ).persist;
+    if (!persistApi?.hasHydrated || persistApi.hasHydrated()) return;
+    await persistApi.rehydrate?.();
+  } catch (_e) {
+    /* ignore — asagidaki yollar AsyncStorage'a geri duser */
+  }
+}
+
+// ============================================================
+// HELPER: Alarm zincirini surdur
+//
+// Ana alarm TEK ATIMLIK. Arka planda bir doz cozumlendiginde ya da bildirimi
+// kapatildiginda bir SONRAKI calmanin kurulu oldugu burada garanti edilir.
+// Eskiden bu yollar yeniden kurmuyordu: dozlarini hep bildirimden yanitlayan
+// hasta ertesi gun alarm almiyordu.
+//
+// Once store'un kendi iptal/kurulum zinciri beklenir (gec gelen bir iptal
+// yeni alarmi dusurmesin), sonra eksik kalan tamamlanir.
+// ============================================================
+async function continueAlarmChain(reason: string): Promise<void> {
+  try {
+    await whenNotificationWorkSettled();
+    const state = useMedicineStore.getState();
+    if (state?.medicines?.length) {
+      await ensureUpcomingAlarms(state, reason);
+    } else {
+      await ensureUpcomingAlarmsFromStorage(reason);
+    }
+  } catch (e) {
+    console.error('[BG] Alarm zinciri surdurulemedi:', e);
+  }
+}
+
+// ============================================================
 // BACKGROUND EVENT HANDLER
 // Uygulama kapalıyken/arka plandayken çalışır.
 // ============================================================
@@ -433,6 +486,11 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
     const key = getAlarmKey(notification.data);
     await markAlarmHandled(key);
     await cancelAlarmCompletely(notification);
+    // Kaydirilarak kapatilan alarm zinciri KOPARMAMALI. (`cancelAlarmCompletely`
+    // ayrica `alarm-<ilac>-<hatirlatma>` kimligini de iptal ediyor; erteleme
+    // bildirimi kaydirildiginda bu, ana alarmin YARINKI tetikleyicisini de
+    // dusuruyordu.)
+    await continueAlarmChain('bg-dismissed');
     return;
   }
 
@@ -463,6 +521,8 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
     } catch (_e) {
       /* */
     }
+
+    await ensureStoreHydrated();
 
     if (actionId === 'take' || actionId === 'taken') {
       console.log('[BG] İlaç alındı:', medicineId);
@@ -618,6 +678,10 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
       }
     }
     // 'stop' veya diğer aksiyonlar — zaten cancelAlarmCompletely ile iptal edildi
+
+    // Hangi aksiyon olursa olsun: yukaridaki `cancelAlarmCompletely` ana
+    // alarmin tetikleyicisini de iptal etti. Sonraki calmayi kur / dogrula.
+    await continueAlarmChain(`bg-action:${actionId}`);
   }
 });
 
