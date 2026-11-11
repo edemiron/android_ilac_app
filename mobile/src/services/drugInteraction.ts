@@ -22,7 +22,21 @@ export interface InteractionCheckResult {
   checkedAt: string;
   // Sprint 4: 'local' | 'api' — kaynak göstergesi
   source?: 'local' | 'api';
+  /**
+   * Kontrolun KAPSAMI. `hasInteractions: false` tek basina "etkilesim yok"
+   * demek DEGILDIR; ekran bunu yesil onay olarak gostermeden once buna bakar.
+   *
+   *   - `full`    : tum ilaclar cozuldu ve cevrimici kaynak yanit verdi.
+   *   - `limited` : yalnizca kucuk yerel liste (ya da ilaclarin bir kismi)
+   *                 kontrol edilebildi.
+   *   - `failed`  : kontrol hata ile yarida kaldi.
+   *
+   * Alan yoksa (eski cagiranlar) `limited` gibi ele alinmalidir.
+   */
+  coverage?: InteractionCoverage;
 }
+
+export type InteractionCoverage = 'full' | 'limited' | 'failed';
 
 /**
  * RxNav API çağrısının sonucu.
@@ -377,6 +391,7 @@ export async function checkMultipleInteractions(
 ): Promise<InteractionCheckResult> {
   const interactions: DrugInteraction[] = [];
 
+  let coverage: InteractionCoverage = 'limited';
   try {
     // 1. Her ilacın RxCUI kodunu bulmaya çalış ve duplicate (aynı etken madde) kontrolü yap
     const rxcuis: string[] = [];
@@ -421,6 +436,7 @@ export async function checkMultipleInteractions(
 
     // 2. Eğer bulunabilen en az 2 RxCUI varsa Gerçek API'ye sor
     let apiSuccess = false;
+    coverage = 'limited';
     if (rxcuis.length >= 2) {
       log.info('RxNav API ye istek atiliyor...', { rxcuis });
       const apiResult = await checkInteractionsFromAPI(rxcuis, validFoundDrugs);
@@ -435,6 +451,11 @@ export async function checkMultipleInteractions(
       // RxCUI'ye çevrilmişse ve API ağ hatası verdiyse yerel veritabanı hiç
       // sorgulanmıyordu → sessiz false-negative.
       apiSuccess = apiResult.ok;
+    }
+
+    // Tam kapsam: HER ilac cozuldu VE cevrimici kaynak yanit verdi.
+    if (apiSuccess && rxcuis.length >= drugNames.length) {
+      coverage = 'full';
     }
 
     // 3. API bulamadı veya etken maddeye çeviremediğimiz ilaçlar varsa
@@ -461,12 +482,17 @@ export async function checkMultipleInteractions(
     }
   } catch (error) {
     log.error('Etkileşim kontrolü genel hata', error);
+    // ⚠️ Hata "etkilesim yok" DEGILDIR. Eskiden burada sessizce devam edilip
+    // `hasInteractions: false` donuluyor, ekran da bunu yesil "Etkilesim
+    // bulunamadi" olarak gosteriyordu — yanlis guven.
+    coverage = 'failed';
   }
 
   return {
     hasInteractions: interactions.length > 0,
     interactions,
     checkedAt: new Date().toISOString(),
+    coverage,
   };
 }
 
