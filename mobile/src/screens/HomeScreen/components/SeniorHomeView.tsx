@@ -17,6 +17,7 @@ import { ClinicalBadge } from '../../../components/common/ClinicalBadge';
 import { speakMedicineReminder, stopSpeaking } from '../../../utils/speech';
 import type { TodayReminder } from '../types';
 import { spacing, radius } from '../../../theme/tokens';
+import { getInstructionText } from '../../../utils/timeCalculator';
 
 export interface SeniorHomeViewProps {
   displayName?: string;
@@ -212,8 +213,9 @@ export function SeniorHomeView({
             </Text>
             <Text style={[styles.medicineDosageText, { color: colors.textSecondary }]}>
               {activeReminder.medicine.dosage}
+              {/* Ham enum (`before_meal`) degil, cevrilmis metin gosterilir. */}
               {activeReminder.medicine.instructions
-                ? ` • ${activeReminder.medicine.instructions}`
+                ? ` • ${getInstructionText(activeReminder.medicine.instructions, language)}`
                 : ''}
             </Text>
           </View>

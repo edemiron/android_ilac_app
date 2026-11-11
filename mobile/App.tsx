@@ -269,6 +269,11 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
               style={tabBarStyles.tab}
               onPress={tab.onPress}
               activeOpacity={0.7}
+              // Ana gezinme: TalkBack sekme oldugunu ve hangisinin secili
+              // oldugunu okuyabilmeli (eskiden rol/etiket/durum yoktu).
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected: isFocused }}
             >
               <Ionicons
                 name={(isFocused ? tab.iconActive : tab.iconInactive) as any}
@@ -295,6 +300,8 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
           style={tabBarStyles.centerFabContainer}
           onPress={handleAddPress}
           activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel={language === 'tr' ? 'İlaç ekle' : 'Add medicine'}
         >
           <View
             style={[
@@ -328,6 +335,11 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
               style={tabBarStyles.tab}
               onPress={tab.onPress}
               activeOpacity={0.7}
+              // Ana gezinme: TalkBack sekme oldugunu ve hangisinin secili
+              // oldugunu okuyabilmeli (eskiden rol/etiket/durum yoktu).
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected: isFocused }}
             >
               <Ionicons
                 name={(isFocused ? tab.iconActive : tab.iconInactive) as any}
@@ -1367,8 +1379,20 @@ function AppContent() {
                 : 'Enter PIN to continue'}
           </Text>
 
-          <View style={styles.pinInputContainer}>
-            <Text style={styles.pinDots}>{Array(pinInput.length).fill('●').join('')}</Text>
+          <View
+            style={styles.pinInputContainer}
+            accessible
+            accessibilityLiveRegion="polite"
+            accessibilityLabel={
+              language === 'tr'
+                ? `${pinInput.length} hane girildi`
+                : `${pinInput.length} digits entered`
+            }
+          >
+            {/* Noktalar gorsel; TalkBack "siyah daire" yerine hane sayisini okur. */}
+            <Text style={styles.pinDots} importantForAccessibility="no">
+              {Array(pinInput.length).fill('●').join('')}
+            </Text>
           </View>
 
           <View style={styles.pinPad}>
@@ -1377,6 +1401,8 @@ function AppContent() {
                 key={num}
                 style={[styles.pinButton, { backgroundColor: colors.card }]}
                 onPress={() => pinInput.length < 6 && setPinInput(pinInput + num)}
+                accessibilityRole="button"
+                accessibilityLabel={String(num)}
               >
                 <Text style={[styles.pinButtonText, { color: colors.text }]}>{num}</Text>
               </TouchableOpacity>
@@ -1384,12 +1410,16 @@ function AppContent() {
             <TouchableOpacity
               style={[styles.pinButton, { backgroundColor: colors.card }]}
               onPress={() => setPinInput('')}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'tr' ? 'Temizle' : 'Clear'}
             >
               <Text style={[styles.pinButtonText, { color: colors.text }]}>C</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.pinButton, { backgroundColor: colors.card }]}
               onPress={() => pinInput.length < 6 && setPinInput(pinInput + '0')}
+              accessibilityRole="button"
+              accessibilityLabel="0"
             >
               <Text style={[styles.pinButtonText, { color: colors.text }]}>0</Text>
             </TouchableOpacity>
@@ -1400,6 +1430,8 @@ function AppContent() {
                 { backgroundColor: colors.primary },
               ]}
               onPress={handlePinVerify}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'tr' ? 'PIN onayla' : 'Confirm PIN'}
             >
               <Text style={styles.pinConfirmText}>✓</Text>
             </TouchableOpacity>
