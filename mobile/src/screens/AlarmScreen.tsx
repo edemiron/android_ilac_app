@@ -27,7 +27,7 @@ export default function AlarmScreen() {
     remainingSnoozes,
     snoozeDuration,
     skipModalVisible,
-    setSkipModalVisible,
+    handleCancelSkip,
     missedDoseModalVisible,
     setMissedDoseModalVisible,
     missedDoseEvaluation,
@@ -109,7 +109,7 @@ export default function AlarmScreen() {
         visible={skipModalVisible}
         medicineName={medicine.name}
         onConfirm={handleConfirmSkip}
-        onCancel={() => setSkipModalVisible(false)}
+        onCancel={handleCancelSkip}
       />
 
       {/* Kaçırılan Doz Klinik Rehberlik Modalı */}

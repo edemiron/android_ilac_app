@@ -55,7 +55,12 @@ import { releaseAlarmDedupFor } from '../../../utils/notifications/alarmDedup';
 import { ensureUpcomingAlarms } from '../../../utils/notifications/continuity';
 import { generateId } from '../../../utils/idGenerator';
 import { createScopedLogger } from '../../../utils/logger';
-import { getInstructionDisplay, getInstructionIcon, resolveSnoozeRights } from '../helpers';
+import {
+  getInstructionDisplay,
+  getInstructionIcon,
+  resolveSnoozeRights,
+  resolveDoseLogTime,
+} from '../helpers';
 import { evaluateMissedDoseAction } from '../../../utils/clinicalSafetyEngine';
 import type { RootStackParamList, ReminderTime, Medicine } from '../../../types';
 import type { VoiceCommandIntent } from '../../../utils/voiceRecognition';
@@ -249,6 +254,8 @@ export function useAlarmController() {
   const processTakeRef = useRef<() => Promise<void>>(() => Promise.resolve());
 
   const [skipModalVisible, setSkipModalVisible] = useState(false);
+  // Artirildiginda ses/titresim/TTS effect'i yeniden calisir (atlama iptali).
+  const [alarmRestartNonce, setAlarmRestartNonce] = useState(0);
   const [voiceModalVisible, setVoiceModalVisible] = useState(false);
 
   // Pulse animasyonu
@@ -563,6 +570,7 @@ export function useAlarmController() {
     settings.ttsSpeakDosage,
     settings.ttsSpeakInstructions,
     language,
+    alarmRestartNonce,
   ]);
 
   /**
@@ -586,9 +594,12 @@ export function useAlarmController() {
   }, [isTestMode]);
 
   const processTake = useCallback(() => {
-    const todayStr = format(new Date(), 'yyyy-MM-dd');
-    const timeStr = currentReminderTime?.time || format(new Date(), 'HH:mm');
-    const logTime = `${todayStr}T${timeStr}:00`;
+    // Gun, alarmin PLANLANDIGI gundur (bkz. helpers.resolveDoseLogTime).
+    const logTime = resolveDoseLogTime({
+      originalScheduledTime: routeOriginalScheduledTime,
+      scheduledTime,
+      reminderTime: currentReminderTime?.time,
+    });
     log.debug('handleTake called', { isTestMode, reminderTimeId, logTime, medicineId });
 
     if (!isTestMode) {
@@ -614,6 +625,8 @@ export function useAlarmController() {
     closeAlarmScreen,
     clearAlarmNotifications,
     rearmNextOccurrence,
+    routeOriginalScheduledTime,
+    scheduledTime,
   ]);
 
   useEffect(() => {
@@ -639,17 +652,32 @@ export function useAlarmController() {
   };
 
   const handleSkip = () => {
-    // Sesi hemen kes, modali bekletmeden ac; bildirim temizligi arkada.
+    // Neden secilirken alarm SUSAR ama bildirim YERINDE KALIR.
+    //
+    // Eskiden burada bildirim de temizleniyordu. Kullanici neden penceresini
+    // IPTAL ederse (yanlislikla "Atla"ya basti) alarm sessiz, bildirim
+    // silinmis ve doz kayitsiz kaliyordu: hasta hicbir sey yapmadigi halde
+    // hatirlatma kayboluyordu. Temizlik artik yalnizca ONAYDA yapilir
+    // (`handleConfirmSkip`); iptalde alarm geri baslar (`handleCancelSkip`).
     stopAlarmAudio();
-    void clearAlarmNotifications();
     setSkipModalVisible(true);
+  };
+
+  /** Neden penceresi iptal edildi: doz hala bekliyor, alarm KALDIGI YERDEN surer. */
+  const handleCancelSkip = () => {
+    setSkipModalVisible(false);
+    isStoppedRef.current = false;
+    setAlarmRestartNonce(nonce => nonce + 1);
   };
 
   const handleConfirmSkip = (reason: string, customNote?: string) => {
     setSkipModalVisible(false);
-    const todayStr = format(new Date(), 'yyyy-MM-dd');
-    const timeStr = currentReminderTime?.time || format(new Date(), 'HH:mm');
-    const logTime = `${todayStr}T${timeStr}:00`;
+    // Gun, alarmin PLANLANDIGI gundur (bkz. helpers.resolveDoseLogTime).
+    const logTime = resolveDoseLogTime({
+      originalScheduledTime: routeOriginalScheduledTime,
+      scheduledTime,
+      reminderTime: currentReminderTime?.time,
+    });
     log.debug('handleConfirmSkip called', {
       isTestMode,
       reminderTimeId,
@@ -925,6 +953,7 @@ export function useAlarmController() {
     snoozeDuration,
     skipModalVisible,
     setSkipModalVisible,
+    handleCancelSkip,
     voiceModalVisible,
     setVoiceModalVisible,
     missedDoseModalVisible,

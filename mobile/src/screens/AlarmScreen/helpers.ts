@@ -6,6 +6,7 @@
  */
 
 import type { MedicineInstruction } from '../../types';
+import { getLocalDateKey, parseScheduledTime } from '../../domain/doseLog';
 
 export const DEFAULT_SNOOZE_DURATION = 5;
 export const DEFAULT_MAX_SNOOZE_COUNT = 3;
@@ -177,3 +178,48 @@ export const ALARM_TAKE_ACTION_LABELS = {
     en: 'Marked as skipped.',
   },
 } as const;
+
+export interface DoseLogTimeInput {
+  /** Ertelemelerde ASIL dozun zamani (route `originalScheduledTime`). */
+  originalScheduledTime?: string | null;
+  /** Bu calmanin zamani (route `scheduledTime`). Ertelemede erteleme zamanidir. */
+  scheduledTime?: string | null;
+  /** Hatirlatmanin "HH:mm" saati. */
+  reminderTime?: string | null;
+  now?: Date;
+}
+
+/**
+ * Alarm ekranindan yazilan doz logunun `scheduledTime` degeri
+ * (`YYYY-MM-DDTHH:mm:00`, YEREL — store ve `missedReminders` ile ayni bicim).
+ *
+ * ⚠️ GUN, ALARMIN PLANLANDIGI GUNDUR — "simdi" degil.
+ *
+ * Eskiden gun `format(new Date(), 'yyyy-MM-dd')` ile uretiliyordu. 23:55'te
+ * calan alarm gece yarisindan sonra (00:10) yanitlandiginda log ERTESI GUNUN
+ * 23:55 dozuna yaziliyordu: dunku doz kayitsiz kalip `missed` oluyor, bugunun
+ * henuz gelmemis dozu "alindi" gorunuyor ve o aksamin alarmi susturuluyordu.
+ *
+ * Oncelik: `originalScheduledTime` (ertelenmis dozun asil gunu) →
+ * `scheduledTime` → bugun. Saat: hatirlatmanin kendi saati; o da yoksa
+ * planlanan zamanin saati.
+ */
+export function resolveDoseLogTime(input: DoseLogTimeInput): string {
+  const now = input.now ?? new Date();
+  const planned =
+    parseScheduledTime(input.originalScheduledTime) ?? parseScheduledTime(input.scheduledTime);
+
+  // Gelecege ait bir plan zamani (saat ileri/geri alinmis cihaz vb.) gun icin
+  // guvenilir degil; o durumda bugune dusulur.
+  const dayAnchor = planned && planned.getTime() <= now.getTime() ? planned : now;
+  const timeAnchor = planned ?? now;
+
+  const validReminderTime =
+    typeof input.reminderTime === 'string' && /^\d{2}:\d{2}$/.test(input.reminderTime)
+      ? input.reminderTime
+      : null;
+  const hh = String(timeAnchor.getHours()).padStart(2, '0');
+  const mm = String(timeAnchor.getMinutes()).padStart(2, '0');
+
+  return `${getLocalDateKey(dayAnchor)}T${validReminderTime ?? `${hh}:${mm}`}:00`;
+}
