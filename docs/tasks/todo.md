@@ -89,7 +89,7 @@
 
 Dal: `overnight/2026-11-12` (13 commit, push edilmedi). Hiçbiri cihazda denenmedi; aşağıdakiler yalnız birim testiyle doğrulandı.
 
-> **Durum (2026-11-12 23:20):** Cihaza kurulu sürüm `802225f` (2.5.0 / 94). Ana klasör yeniden `fix/critical-issues-and-improvements` dalında (`9c19b34`); gece dalı ona birleştirilmedi. Deneme ilaçları silindi, telefonun ses seviyeleri eski haline getirildi.
+> **Durum (2026-11-12 23:20):** Cihaza kurulu sürüm `31fd4a9` (2.5.0 / 94). Ana klasör yeniden `fix/critical-issues-and-improvements` dalında (`9c19b34`); gece dalı ona birleştirilmedi. Deneme ilaçları silindi, telefonun ses seviyeleri eski haline getirildi.
 >
 > **Cihazda doğrulananlar**
 > - ✅ A1: ana alarm + 3 yedek, hem notifee hem native olarak `dumpsys alarm`'da.
@@ -106,7 +106,7 @@ Dal: `overnight/2026-11-12` (13 commit, push edilmedi). Hiçbiri cihazda denenme
 > - 🔧 Yayın sürümünde uyarı/hata mesajları artık logcat'e düşüyor (`2460264`).
 >
 > **Açık kalanlar**
-> - ❓ "İki farklı alarm sesi": native servis seçili sesi dosya adına eşleyemiyordu (`2460264` ile düzeltildi), ama varsayılan `alarm` seçiliyken iki tarafın da `alarm.mp3` çalması beklenir. Kullanıcının seçili sesi ve duyduğu iki ses netleşmeden kapanmış sayılmaz.
+> - 🐞 Yanlış alarm sesi (kullanıcı bildirdi: "Kritik & Acil" seçiliyken bazen "Klasik Dijital Alarm" çalıyor) → `2460264` + `31fd4a9`. Neden: ilaç ekle/düzenle yolu ayarların tamamı yerine boolean geçiriyordu; melodi değişince alarmlar yeniden kurulmuyordu; yeniden başlatma ve bildirimden erteleme intent'leri ses adı taşımıyordu; native servis ses kimliğini dosya adına eşleyemiyordu. **Cihazda doğrulanmadı** (telefon kilitli). Doğrulama: alarm çalınca logcat'te `AlarmAudioService: Found custom sound in raw: urgent_alert`.
 > - ❓ JS ayaktayken notifee bildirimindeki "Aldım"ın dozu kaydetmediği iki kez görüldü (22:18, 22:28); o sırada log yoktu. Yeni sürümde `[BG]/[FG] bildirim aksiyonu` izleriyle yeniden denenmeli.
 > - ❓ 23:04 ilacı için yarına native alarm kurulmadı, yalnız notifee bildirimi kuruldu. Sessiz saat ayarından olabilir; ama aynı gün 23:04'te native alarm çalmıştı (düzenleme yolu sessiz saati yok sayıyor olabilir).
 > - ⚠️ `useCaregiverRealtimeWatcher` her açılışta "Hasta ilaç kataloğu okunamadı / log dinleme hatası" uyarısı veriyor (Firestore izinleri?).
