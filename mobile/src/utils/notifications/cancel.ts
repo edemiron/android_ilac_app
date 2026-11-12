@@ -10,12 +10,14 @@ import { createScopedLogger } from '../logger';
 import {
   belongsToMedicine,
   isAlarmNotificationId,
+  isBackupAlarmNotificationId,
   isSnoozeNotificationId,
   extractDisplayedMedicineId,
   parseAlarmNotificationId,
   type AlarmNotificationTarget,
 } from './ids';
 import { cancelNativeAlarmResources, ALARM_KIND_MAIN, ALARM_KIND_SNOOZE } from './nativeAlarm';
+import { cancelBackupAlarms } from './backupAlarms';
 
 const log = createScopedLogger('NotificationCancel');
 
@@ -87,6 +89,12 @@ export async function cancelNotification(
       return;
     }
 
+    // Yedek alarmlar ana alarmin golgesidir: ana alarm iptal edilince onlar da
+    // gider (bkz. backupAlarms.ts). Yeniden kurulum onlari yeniden uretir.
+    if (isAlarm) {
+      await cancelBackupAlarms(resolved.medicineId, resolved.reminderTimeId);
+    }
+
     await cancelNativeAlarmResources(resolved, isSnooze ? ALARM_KIND_SNOOZE : ALARM_KIND_MAIN);
   } catch (error) {
     log.error('Bildirim iptal edilirken hata', error);
@@ -148,7 +156,10 @@ export async function cleanupOrphanNotifications(validMedicineIds: string[]): Pr
       );
 
       // Legacy snooze ID'leri medicineId icermeyebilir; yanlis pozitif silmeyi onlemek icin atla.
-      if (isAlarmNotificationId(triggerId) && !isKnownMedicine) {
+      if (
+        (isAlarmNotificationId(triggerId) || isBackupAlarmNotificationId(triggerId)) &&
+        !isKnownMedicine
+      ) {
         await notifee.cancelNotification(triggerId);
         cancelledCount++;
         log.debug('Yetim alarm bildirimi iptal edildi', { triggerId });
@@ -168,7 +179,9 @@ export async function cleanupOrphanNotifications(validMedicineIds: string[]): Pr
         validMedicineIdList.some(validMedicineId => belongsToMedicine(notif.id, validMedicineId));
 
       if (
-        (isAlarmNotificationId(notif.id) || isSnoozeNotificationId(notif.id)) &&
+        (isAlarmNotificationId(notif.id) ||
+          isSnoozeNotificationId(notif.id) ||
+          isBackupAlarmNotificationId(notif.id)) &&
         !isKnownMedicine
       ) {
         await notifee.cancelDisplayedNotification(notif.id);

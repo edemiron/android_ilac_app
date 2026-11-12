@@ -35,7 +35,8 @@ import { resolveNotificationBehavior, type NotificationSettingsInput } from './b
 import { recordDiagnosticEvent } from '../diagnosticTelemetry';
 import { isMIUIDevice } from '../miuiHelper';
 import { resolveReminderTriggerDate } from './diagnostics';
-import { getAlarmNotificationId } from './ids';
+import { getAlarmNotificationId, getBackupAlarmNotificationId } from './ids';
+import { resolveBackupTriggerDates } from './backupAlarms';
 import type { Medicine, ReminderTime, UserSettings } from '../../types';
 
 const log = createScopedLogger('NotificationSchedule');
@@ -444,6 +445,152 @@ export async function scheduleTestAlarmNotification(
     throw error;
   }
 }
+function getInstructionLabel(inst?: string): string {
+  switch (inst) {
+    case 'before_meal':
+      return 'Aç Karnına • ';
+    case 'after_meal':
+      return 'Tok Karnına • ';
+    case 'with_meal':
+      return 'Yemekle Birlikte • ';
+    case 'before_sleep':
+      return 'Gece / Uykudan Önce • ';
+    case 'empty_stomach':
+      return 'Aç Karnına • ';
+    case 'any_time':
+    default:
+      return '';
+  }
+}
+
+/**
+ * Bir doz alarmi bildirimini (ana ya da yedek) `triggerDate` icin kurar.
+ * Icerik ve davranis iki tur icin AYNIDIR; yalnizca kimlik ve `isBackup`
+ * isareti degisir.
+ */
+async function createMedicineAlarmTrigger(
+  medicine: Medicine,
+  reminderTime: ReminderTime,
+  triggerDate: Date,
+  behavior: ReturnType<typeof resolveNotificationBehavior>,
+  notificationId: string,
+  extraData: Record<string, string> = {}
+): Promise<string> {
+  const trigger: TimestampTrigger = {
+    type: TriggerType.TIMESTAMP,
+    timestamp: triggerDate.getTime(),
+    alarmManager: {
+      allowWhileIdle: true,
+      type: AlarmType.SET_ALARM_CLOCK,
+    },
+  };
+
+  const timeStr = triggerDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  const instructionStr = getInstructionLabel(medicine.instructions);
+  // v1.8.2: Metin artik `content.ts` icinde kuruluyor (emoji yok, klinik
+  // dil, ve baslik bicimi arka plan isleyicisiyle yazili olmayan bir
+  // sozlesme olmaktan cikti). Bkz. o dosyanin bas yorumu.
+  const resolvedStock =
+    typeof medicine.stockCount === 'number'
+      ? medicine.stockCount
+      : typeof (medicine as any).stock === 'number'
+        ? ((medicine as any).stock as number)
+        : undefined;
+  const titleText = buildAlarmTitle(medicine.name, medicine.dosage);
+  const subtitleText = buildAlarmSubtitle(timeStr);
+  const bodyText = buildAlarmBody({
+    medicineName: medicine.name,
+    dosage: medicine.dosage,
+    instructionLabel: instructionStr,
+    stockCount: resolvedStock,
+    timeLabel: timeStr,
+  });
+
+  return notifee.createTriggerNotification(
+    {
+      id: notificationId,
+      title: titleText,
+      subtitle: subtitleText,
+      body: bodyText,
+      android: {
+        channelId: behavior.channelId,
+        category: AndroidCategory.ALARM,
+        importance: AndroidImportance.HIGH,
+        visibility: AndroidVisibility.PUBLIC,
+        ongoing: behavior.fullScreenAlarm,
+        autoCancel: !behavior.fullScreenAlarm,
+        onlyAlertOnce: false,
+        // v2.0.1 (Qwen 3.8 Max): Çift ses (double sound) yankılanmasını önle.
+        // Tam ekran alarm açıkken ses döngüsünü AlarmScreen (audio owner) yönetir.
+        loopSound: false,
+        fullScreenAction: behavior.fullScreenAlarm ? FULL_SCREEN_ACTION : undefined,
+        pressAction: PRESS_ACTION,
+        smallIcon: 'ic_notification',
+        largeIcon: 'ic_launcher',
+        color: medicine.color || '#0D9488',
+        colorized: true,
+        sound: behavior.sound,
+        vibrationPattern: behavior.vibrationPattern,
+        lights: [medicine.color || '#0D9488', 500, 500] as [string, number, number],
+        actions: ALARM_ACTIONS,
+        style: {
+          type: AndroidStyle.BIGTEXT,
+          text: bodyText,
+          title: titleText,
+          summary: subtitleText,
+        },
+      },
+      data: {
+        medicineId: medicine.id,
+        // v1.8.2: Ad artik `data` ile tasiniyor (bkz. content.ts).
+        medicineName: medicine.name,
+        reminderTimeId: reminderTime.id,
+        scheduledTime: triggerDate.toISOString(),
+        fullScreenAlarm: behavior.fullScreenAlarm ? 'true' : 'false',
+        quietHoursActive: behavior.quietHoursActive ? 'true' : 'false',
+        ...extraData,
+      },
+    },
+    trigger
+  );
+}
+
+/**
+ * `after` anindan sonraki calmalar icin yedek alarmlari kurar (bkz.
+ * backupAlarms.ts). Kimlik gune baglidir: ayni gun icin yeniden cagrilmasi
+ * cift alarm uretmez. Hata, ana alarmin kurulumunu BASARISIZ SAYDIRMAZ.
+ * Kurulan yedek sayisini dondurur.
+ */
+export async function scheduleBackupAlarms(
+  medicine: Medicine,
+  reminderTime: ReminderTime,
+  settingsOrFullScreen: UserSettings | boolean,
+  after: Date
+): Promise<number> {
+  let armed = 0;
+  try {
+    for (const triggerDate of resolveBackupTriggerDates(medicine, reminderTime, after)) {
+      const behavior = resolveNotificationBehavior(medicine, settingsOrFullScreen, triggerDate);
+      await createMedicineAlarmTrigger(
+        medicine,
+        reminderTime,
+        triggerDate,
+        behavior,
+        getBackupAlarmNotificationId(medicine.id, reminderTime.id, triggerDate),
+        { isBackup: 'true' }
+      );
+      armed += 1;
+    }
+  } catch (error) {
+    log.warn('Yedek alarmlar kurulamadi', {
+      medicineId: medicine.id,
+      reminderTimeId: reminderTime.id,
+      error: String(error),
+    });
+  }
+  return armed;
+}
+
 export async function scheduleMedicineNotification(
   medicine: Medicine,
   reminderTime: ReminderTime,
@@ -512,100 +659,12 @@ export async function scheduleMedicineNotification(
       channelId: behavior.channelId,
     });
 
-    const trigger: TimestampTrigger = {
-      type: TriggerType.TIMESTAMP,
-      timestamp: triggerDate.getTime(),
-      alarmManager: {
-        allowWhileIdle: true,
-        type: AlarmType.SET_ALARM_CLOCK,
-      },
-    };
-
-    const timeStr = triggerDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-
-    const getInstructionLabel = (inst?: string): string => {
-      switch (inst) {
-        case 'before_meal':
-          return 'Aç Karnına • ';
-        case 'after_meal':
-          return 'Tok Karnına • ';
-        case 'with_meal':
-          return 'Yemekle Birlikte • ';
-        case 'before_sleep':
-          return 'Gece / Uykudan Önce • ';
-        case 'empty_stomach':
-          return 'Aç Karnına • ';
-        case 'any_time':
-        default:
-          return '';
-      }
-    };
-
-    const instructionStr = getInstructionLabel(medicine.instructions);
-    // v1.8.2: Metin artik `content.ts` icinde kuruluyor (emoji yok, klinik
-    // dil, ve baslik bicimi arka plan isleyicisiyle yazili olmayan bir
-    // sozlesme olmaktan cikti). Bkz. o dosyanin bas yorumu.
-    const resolvedStock =
-      typeof medicine.stockCount === 'number'
-        ? medicine.stockCount
-        : typeof (medicine as any).stock === 'number'
-          ? ((medicine as any).stock as number)
-          : undefined;
-    const titleText = buildAlarmTitle(medicine.name, medicine.dosage);
-    const subtitleText = buildAlarmSubtitle(timeStr);
-    const bodyText = buildAlarmBody({
-      medicineName: medicine.name,
-      dosage: medicine.dosage,
-      instructionLabel: instructionStr,
-      stockCount: resolvedStock,
-      timeLabel: timeStr,
-    });
-
-    const notificationId = await notifee.createTriggerNotification(
-      {
-        id: getAlarmNotificationId(medicine.id, reminderTime.id),
-        title: titleText,
-        subtitle: subtitleText,
-        body: bodyText,
-        android: {
-          channelId: behavior.channelId,
-          category: AndroidCategory.ALARM,
-          importance: AndroidImportance.HIGH,
-          visibility: AndroidVisibility.PUBLIC,
-          ongoing: behavior.fullScreenAlarm,
-          autoCancel: !behavior.fullScreenAlarm,
-          onlyAlertOnce: false,
-          // v2.0.1 (Qwen 3.8 Max): Çift ses (double sound) yankılanmasını önle.
-          // Tam ekran alarm açıkken ses döngüsünü AlarmScreen (audio owner) yönetir.
-          loopSound: false,
-          fullScreenAction: behavior.fullScreenAlarm ? FULL_SCREEN_ACTION : undefined,
-          pressAction: PRESS_ACTION,
-          smallIcon: 'ic_notification',
-          largeIcon: 'ic_launcher',
-          color: medicine.color || '#0D9488',
-          colorized: true,
-          sound: behavior.sound,
-          vibrationPattern: behavior.vibrationPattern,
-          lights: [medicine.color || '#0D9488', 500, 500] as [string, number, number],
-          actions: ALARM_ACTIONS,
-          style: {
-            type: AndroidStyle.BIGTEXT,
-            text: bodyText,
-            title: titleText,
-            summary: subtitleText,
-          },
-        },
-        data: {
-          medicineId: medicine.id,
-          // v1.8.2: Ad artik `data` ile tasiniyor (bkz. content.ts).
-          medicineName: medicine.name,
-          reminderTimeId: reminderTime.id,
-          scheduledTime: triggerDate.toISOString(),
-          fullScreenAlarm: behavior.fullScreenAlarm ? 'true' : 'false',
-          quietHoursActive: behavior.quietHoursActive ? 'true' : 'false',
-        },
-      },
-      trigger
+    const notificationId = await createMedicineAlarmTrigger(
+      medicine,
+      reminderTime,
+      triggerDate,
+      behavior,
+      getAlarmNotificationId(medicine.id, reminderTime.id)
     );
 
     log.debug('Bildirim planlandi', {
@@ -638,6 +697,10 @@ export async function scheduleMedicineNotification(
         quietHoursActive: behavior.quietHoursActive,
       });
     }
+
+    // Ana alarm tek atimlik: JS hic calismazsa zincir kopmasin diye sonraki
+    // calmalar da onceden kurulur (bkz. backupAlarms.ts).
+    await scheduleBackupAlarms(medicine, reminderTime, settingsOrFullScreen, triggerDate);
 
     return notificationId;
   } catch (error) {

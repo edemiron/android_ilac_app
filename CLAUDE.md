@@ -58,7 +58,7 @@ Server/web kurulumu, ABI yapılandırması, seed scriptler, API key rotation run
 9. **API key rotation** — `.env` ASLA commit edilmez, `app.json` placeholder. 90 günde bir rotation (`.env.example` runbook).
 10. **`subscription/*` yazma** — Client o koleksiyona yazamaz, backend'den geçmeli.
 11. **CI** — `test:settings/caregiver/critical` script'leri 2026-11-12'de eklendi. `validate-server` işi hâlâ kırık: `server/package-lock.json` `package.json` ile uyumsuz.
-12. **Alarm tek atımlık** — `scheduleMedicineNotification` yalnız bir SONRAKİ çalmayı kurar. Bir dozu çözümleyen ya da bildirimi iptal eden her yeni yol, sonraki çalmanın kurulduğundan emin olmalı (`ensureUpcomingAlarms`). Yeniden planlarken `true` değil kullanıcının `settings`'ini geçir.
+12. **Alarm tek atımlık** — `scheduleMedicineNotification` yalnız bir SONRAKİ çalmayı kurar. Bir dozu çözümleyen ya da bildirimi iptal eden her yeni yol, sonraki çalmanın kurulduğundan emin olmalı (`ensureUpcomingAlarms`). Yeniden planlarken `true` değil kullanıcının `settings`'ini geçir. Ana alarmla birlikte sonraki 3 çalma `backup-…` kimliğiyle önceden kurulur (`backupAlarms.ts`); bunlar ana alarm iptal edilince silinir, yeniden kurulunca yeniden üretilir.
 13. **`expo prebuild` ÇALIŞTIRMA** — `mobile/android` elle yazılmış native kod içerir; prebuild onu ezer.
 
 ---

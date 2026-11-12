@@ -48,6 +48,48 @@ export function buildAlarmNotificationId(
   return `alarm-${medicine.id}-${reminderTime.id}`;
 }
 
+/**
+ * YEDEK alarm kimligi — `backup-<medicineId>-<reminderTimeId>-<YYYYMMDD>`.
+ *
+ * Ana alarm (`alarm-<med>-<rt>`) tek atimliktir; yedekler ondan SONRAKI
+ * calmalar icin onceden kurulur (bkz. `backupAlarms.ts`). Kimlik bilerek
+ * `alarm-` onekini TASIMAZ: `parseAlarmNotificationId` kuyruktaki tarihi
+ * reminderTimeId'nin parcasi sanip native iptali yanlis requestCode ile
+ * cagirirdi. Tarih YEREL gundur; ayni gun icin ikinci bir yedek ayni kimligi
+ * alir ve ustune yazar (cift alarm olusmaz).
+ */
+const BACKUP_ALARM_PREFIX = 'backup-';
+const BACKUP_DATE_SUFFIX_LENGTH = 8;
+
+export function getBackupAlarmNotificationId(
+  medicineId: string,
+  reminderTimeId: string,
+  triggerDate: Date
+): string {
+  const y = triggerDate.getFullYear();
+  const m = String(triggerDate.getMonth() + 1).padStart(2, '0');
+  const d = String(triggerDate.getDate()).padStart(2, '0');
+  return `${BACKUP_ALARM_PREFIX}${medicineId}-${reminderTimeId}-${y}${m}${d}`;
+}
+
+export function isBackupAlarmNotificationId(notificationId?: string): boolean {
+  return !!notificationId?.startsWith(BACKUP_ALARM_PREFIX);
+}
+
+/** Kimlik TAM OLARAK bu hatirlatmanin yedegi mi? (baska bir rt'nin oneki olmasin) */
+export function isBackupAlarmFor(
+  notificationId: string | undefined,
+  medicineId: string,
+  reminderTimeId: string
+): boolean {
+  if (!notificationId) return false;
+  const prefix = `${BACKUP_ALARM_PREFIX}${medicineId}-${reminderTimeId}-`;
+  return (
+    notificationId.startsWith(prefix) &&
+    notificationId.length === prefix.length + BACKUP_DATE_SUFFIX_LENGTH
+  );
+}
+
 export function isAlarmNotificationId(notificationId?: string): boolean {
   return !!notificationId?.startsWith('alarm-');
 }
@@ -163,7 +205,8 @@ export function belongsToMedicine(notificationId: string | undefined, medicineId
   return (
     !!notificationId &&
     (notificationId.startsWith(`alarm-${medicineId}-`) ||
-      notificationId.startsWith(`snooze-${medicineId}-`))
+      notificationId.startsWith(`snooze-${medicineId}-`) ||
+      notificationId.startsWith(`${BACKUP_ALARM_PREFIX}${medicineId}-`))
   );
 }
 

@@ -36,8 +36,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createScopedLogger } from '../logger';
 import { STORAGE_KEYS } from '../../constants';
 import { getLocalDateKey, isLogOnLocalDate, parseScheduledTime } from '../../domain/doseLog';
-import { getAlarmNotificationId } from './ids';
-import { scheduleMedicineNotification } from './schedule';
+import { getAlarmNotificationId, isBackupAlarmFor, isBackupAlarmNotificationId } from './ids';
+import { scheduleBackupAlarms, scheduleMedicineNotification } from './schedule';
 import type { Medicine, MedicineLog, ReminderTime, UserSettings } from '../../types';
 
 const log = createScopedLogger('NotificationContinuity');
@@ -126,12 +126,39 @@ async function readRingingNotificationIds(now: Date): Promise<Set<string>> {
       );
       if (!scheduledAt || now.getTime() - scheduledAt.getTime() < RINGING_WINDOW_MS) {
         ringing.add(id);
+        // Calan bir YEDEK alarm da o hatirlatmanin "calan alarmi"dir: ana
+        // alarmi yeniden kurmak yedegi iptal eder (bkz. cancel.ts).
+        const data = item?.notification?.data;
+        if (
+          isBackupAlarmNotificationId(id) &&
+          typeof data?.medicineId === 'string' &&
+          typeof data?.reminderTimeId === 'string'
+        ) {
+          ringing.add(getAlarmNotificationId(data.medicineId, data.reminderTimeId));
+        }
       }
     }
   } catch (error) {
     log.warn('Gosterilen bildirimler okunamadi', { error: String(error) });
   }
   return ringing;
+}
+
+/** Bekleyen bir tetikleyicinin calacagi an. Okunamazsa `null`. */
+async function readPendingTriggerDate(notificationId: string): Promise<Date | null> {
+  try {
+    const pending = await notifee.getTriggerNotifications();
+    for (const item of Array.isArray(pending) ? pending : []) {
+      if (item?.notification?.id !== notificationId) continue;
+      const timestamp = (item?.trigger as { timestamp?: unknown } | undefined)?.timestamp;
+      return typeof timestamp === 'number' && Number.isFinite(timestamp)
+        ? new Date(timestamp)
+        : null;
+    }
+  } catch (error) {
+    log.warn('Tetikleyici zamani okunamadi', { error: String(error) });
+  }
+  return null;
 }
 
 /**
@@ -144,6 +171,8 @@ async function readRingingNotificationIds(now: Date): Promise<Set<string>> {
  *   fonksiyon yeniden cagrilir. Daha eski, yanitlanmamis bir bildirim ise
  *   engel sayilmaz; sonraki calma kurulur (kurulum eski bildirimi kaldirir,
  *   o doz zaten `missed` olarak kaydedilmistir).
+ * - Ana alarmi bekleyen ama HIC yedegi kalmamis hatirlatmanin yedeklerini
+ *   tamamlar (eski surumden gelen kurulum ya da yedeklerin tukenmesi).
  * - Bekleyen tetikleyiciler OKUNAMAZSA hicbir sey yapmaz. Kor bir sekilde
  *   kurmak, `scheduleMedicineNotification`'in ilk adimi iptal oldugu icin,
  *   calan bir alarmi dusurebilir.
@@ -171,7 +200,26 @@ export async function ensureUpcomingAlarms(
     if (!medicine) continue;
 
     const alarmId = getAlarmNotificationId(medicine.id, reminderTime.id);
-    if (pendingIds.has(alarmId) || ringingIds.has(alarmId)) continue;
+    if (ringingIds.has(alarmId)) continue;
+    if (pendingIds.has(alarmId)) {
+      const hasBackup = [...pendingIds].some(id =>
+        isBackupAlarmFor(id, medicine.id, reminderTime.id)
+      );
+      if (!hasBackup) {
+        // Yedek, ana alarmin GERCEK tetik zamanindan sonra baslamali; tahmin
+        // edilen bir zaman ayni dozu iki kez caldirabilir.
+        const mainTriggerDate = await readPendingTriggerDate(alarmId);
+        if (mainTriggerDate) {
+          await scheduleBackupAlarms(
+            medicine,
+            reminderTime,
+            state.settings ?? true,
+            mainTriggerDate
+          );
+        }
+      }
+      continue;
+    }
 
     const forceNextDay = isTodaysDoseClosed(state.medicineLogs, reminderTime.id, now);
     const notificationId = await scheduleMedicineNotification(

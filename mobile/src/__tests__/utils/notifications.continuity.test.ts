@@ -20,8 +20,10 @@ jest.mock('../../utils/logger', () => ({
 }));
 
 const mockSchedule = jest.fn();
+const mockScheduleBackups = jest.fn();
 jest.mock('../../utils/notifications/schedule', () => ({
   scheduleMedicineNotification: (...args: unknown[]) => mockSchedule(...args),
+  scheduleBackupAlarms: (...args: unknown[]) => mockScheduleBackups(...args),
 }));
 
 import notifee from '@notifee/react-native';
@@ -40,6 +42,7 @@ import type { Medicine, MedicineLog, ReminderTime } from '../../types';
 
 const mockedNotifee = notifee as unknown as {
   getTriggerNotificationIds: jest.Mock;
+  getTriggerNotifications: jest.Mock;
   getDisplayedNotifications: jest.Mock;
 };
 
@@ -94,6 +97,8 @@ beforeEach(() => {
   mockSchedule.mockResolvedValue('scheduled-id');
   mockedNotifee.getTriggerNotificationIds = jest.fn().mockResolvedValue([]);
   mockedNotifee.getDisplayedNotifications = jest.fn().mockResolvedValue([]);
+  mockedNotifee.getTriggerNotifications = jest.fn().mockResolvedValue([]);
+  mockScheduleBackups.mockResolvedValue(3);
 });
 
 describe('shouldForceNextDay', () => {
@@ -270,5 +275,88 @@ describe('ensureUpcomingAlarmsFromStorage', () => {
     await AsyncStorage.setItem(STORAGE_KEYS.MEDICINE_STORAGE, '{bozuk json');
     expect(await ensureUpcomingAlarmsFromStorage('bg')).toBe(0);
     expect(mockSchedule).not.toHaveBeenCalled();
+  });
+});
+
+describe('ensureUpcomingAlarms — yedek alarmlar', () => {
+  const state = { medicines: [medicine], reminderTimes: [evening], medicineLogs: [] };
+  const mainId = getAlarmNotificationId('med-1', 'rt-evening');
+  const tonight = new Date(2026, 10, 12, 20, 0, 0);
+
+  it('calan bir YEDEK alarm varken ana alarmi yeniden kurmaz (yedegi dusurmesin)', async () => {
+    mockedNotifee.getDisplayedNotifications.mockResolvedValue([
+      {
+        notification: {
+          id: 'backup-med-1-rt-evening-20261112',
+          data: {
+            medicineId: 'med-1',
+            reminderTimeId: 'rt-evening',
+            scheduledTime: new Date(NOW.getTime() - 5 * 60 * 1000).toISOString(),
+          },
+        },
+      },
+    ]);
+
+    const armed = await ensureUpcomingAlarms(state, 'test', NOW);
+
+    expect(armed).toBe(0);
+    expect(mockSchedule).not.toHaveBeenCalled();
+  });
+
+  it('eski (penceresi gecmis) yedek bildirimi engel saymaz', async () => {
+    mockedNotifee.getDisplayedNotifications.mockResolvedValue([
+      {
+        notification: {
+          id: 'backup-med-1-rt-evening-20261111',
+          data: {
+            medicineId: 'med-1',
+            reminderTimeId: 'rt-evening',
+            scheduledTime: new Date(NOW.getTime() - RINGING_WINDOW_MS - 1000).toISOString(),
+          },
+        },
+      },
+    ]);
+
+    await ensureUpcomingAlarms(state, 'test', NOW);
+
+    expect(mockSchedule).toHaveBeenCalledTimes(1);
+  });
+
+  it('ana alarm bekliyor ama yedegi yoksa, yedekleri GERCEK tetik zamanindan sonrasina kurar', async () => {
+    mockedNotifee.getTriggerNotificationIds.mockResolvedValue([mainId]);
+    mockedNotifee.getTriggerNotifications.mockResolvedValue([
+      { notification: { id: mainId }, trigger: { timestamp: tonight.getTime() } },
+    ]);
+
+    await ensureUpcomingAlarms(state, 'test', NOW);
+
+    expect(mockSchedule).not.toHaveBeenCalled();
+    expect(mockScheduleBackups).toHaveBeenCalledTimes(1);
+    const [med, rt, , after] = mockScheduleBackups.mock.calls[0];
+    expect(med.id).toBe('med-1');
+    expect(rt.id).toBe('rt-evening');
+    expect((after as Date).getTime()).toBe(tonight.getTime());
+  });
+
+  it('ana alarmin zamani okunamazsa yedek KURMAZ (tahminle cift alarm riski)', async () => {
+    mockedNotifee.getTriggerNotificationIds.mockResolvedValue([mainId]);
+    mockedNotifee.getTriggerNotifications.mockResolvedValue([]);
+
+    await ensureUpcomingAlarms(state, 'test', NOW);
+
+    expect(mockScheduleBackups).not.toHaveBeenCalled();
+  });
+
+  it('yedegi olan hatirlatmaya dokunmaz', async () => {
+    mockedNotifee.getTriggerNotificationIds.mockResolvedValue([
+      mainId,
+      'backup-med-1-rt-evening-20261113',
+    ]);
+
+    await ensureUpcomingAlarms(state, 'test', NOW);
+
+    expect(mockSchedule).not.toHaveBeenCalled();
+    expect(mockScheduleBackups).not.toHaveBeenCalled();
+    expect(mockedNotifee.getTriggerNotifications).not.toHaveBeenCalled();
   });
 });

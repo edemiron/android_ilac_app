@@ -909,7 +909,8 @@ function AppContent() {
           if (!id) continue;
 
           // Non-alarm bildirimleri temizle
-          if (!id.startsWith('alarm-') && !id.startsWith('snooze-')) {
+          // `backup-`: yedek alarm da bir doz alarmidir (bkz. backupAlarms.ts).
+          if (!id.startsWith('alarm-') && !id.startsWith('snooze-') && !id.startsWith('backup-')) {
             await notifee.cancelDisplayedNotification(id);
             continue;
           }
