@@ -48,6 +48,23 @@ function readKnownIdsFromStore(): { medicineIds: string[]; reminderTimeIds: stri
   }
 }
 
+/** Store'da hala duruyorsa bu ilacin hatirlatma kimlikleri (lazy require: dairesel bagimlilik). */
+function readReminderTimeIdsForMedicine(medicineId: string): string[] {
+  try {
+    const storeModule = require('../../stores/medicineStore') as {
+      useMedicineStore: {
+        getState: () => { reminderTimes?: Array<{ id: string; medicineId: string }> };
+      };
+    };
+    return (storeModule.useMedicineStore.getState().reminderTimes || [])
+      .filter(item => item.medicineId === medicineId)
+      .map(item => item.id)
+      .filter(Boolean);
+  } catch (_error) {
+    return [];
+  }
+}
+
 /**
  * Tek bir bildirimi iptal et.
  *
@@ -105,14 +122,59 @@ export async function cancelNotification(
  * Belirli bir ilaca ait TUM bildirimleri iptal et.
  * Ilac silindiginde cagrilmali — phantom notification'lar engellenir.
  */
+/**
+ * Bir ilacin bildirim kimliklerinden hatirlatma kimliklerini cikarir.
+ *
+ * Ilac kimligi BILINDIGI icin `alarm-<ilac>-<hatirlatma>` guvenle cozulur
+ * (genel durumda tire ile bolunemez, bkz. `parseAlarmNotificationId`). Yedek
+ * kimliklerinde kuyruktaki `-YYYYMMDD` atilir.
+ */
+export function collectReminderTimeIds(notificationIds: string[], medicineId: string): string[] {
+  const alarmPrefix = `alarm-${medicineId}-`;
+  const backupPrefix = `backup-${medicineId}-`;
+  const found = new Set<string>();
+  for (const id of notificationIds) {
+    if (id.startsWith(alarmPrefix)) {
+      const rest = id.slice(alarmPrefix.length);
+      if (rest) found.add(rest);
+    } else if (id.startsWith(backupPrefix)) {
+      const rest = id.slice(backupPrefix.length).replace(/-\d{8}$/, '');
+      if (rest) found.add(rest);
+    }
+  }
+  return [...found];
+}
+
 export async function cancelMedicineNotifications(medicineId: string): Promise<void> {
   try {
     const triggerIds = await notifee.getTriggerNotificationIds();
     const medicineNotificationIds = triggerIds.filter(id => belongsToMedicine(id, medicineId));
 
+    // ⚠️ Native alarmlar ACIKCA iptal edilir. Bu fonksiyon cogu zaman ilac
+    // store'dan SILINDIKTEN sonra cagrilir; eskiden `cancelNotification`
+    // kimlikleri store'dan cozmeye calisiyor, bulamayinca native iptali
+    // atliyordu. Sonuc: silinen ilacin AlarmManager alarmlari (ana + yedekler)
+    // kurulu kaliyor ve ertesi gun caliyordu (cihazda dogrulandi, 2026-11-12).
+    const reminderTimeIds = new Set(collectReminderTimeIds(medicineNotificationIds, medicineId));
+    const knownReminderTimeIds = readReminderTimeIdsForMedicine(medicineId);
+    knownReminderTimeIds.forEach(id => reminderTimeIds.add(id));
+
+    for (const reminderTimeId of reminderTimeIds) {
+      // Ana alarm + yedekler + ikisinin native yuvalari.
+      await cancelNotification(`alarm-${medicineId}-${reminderTimeId}`, {
+        medicineId,
+        reminderTimeId,
+      });
+    }
+
     for (const notifId of medicineNotificationIds) {
-      await cancelNotification(notifId);
-      log.debug('Ilac bildirimi ve native alarm iptal edildi', { notifId, medicineId });
+      if (!isSnoozeNotificationId(notifId)) continue;
+      const rest = notifId.slice(`snooze-${medicineId}-`.length);
+      const reminderTimeId = [...reminderTimeIds]
+        .sort((x, y) => y.length - x.length)
+        .find(candidate => rest === candidate || rest.startsWith(`${candidate}-`));
+      await cancelNotification(notifId, reminderTimeId ? { medicineId, reminderTimeId } : undefined);
+      log.debug('Erteleme bildirimi ve native alarm iptal edildi', { notifId, medicineId });
     }
 
     const displayedNotifications = await notifee.getDisplayedNotifications();

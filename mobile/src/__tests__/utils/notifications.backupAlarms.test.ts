@@ -55,7 +55,11 @@ import {
   cancelBackupAlarms,
   resolveBackupTriggerDates,
 } from '../../utils/notifications/backupAlarms';
-import { cancelNotification } from '../../utils/notifications/cancel';
+import {
+  cancelMedicineNotifications,
+  cancelNotification,
+  collectReminderTimeIds,
+} from '../../utils/notifications/cancel';
 import {
   belongsToMedicine,
   getAlarmNotificationId,
@@ -244,5 +248,42 @@ describe('iptal', () => {
 
     const ids = mocked.cancelNotification.mock.calls.map(call => call[0]);
     expect(ids).toEqual(['snooze-med-1-rt-1-s1']);
+  });
+
+  it('collectReminderTimeIds ana ve yedek kimliklerinden hatirlatmalari cikarir', () => {
+    expect(
+      collectReminderTimeIds(
+        [
+          'alarm-med-1-rt-1',
+          'backup-med-1-rt-1-20261113',
+          'backup-med-1-rt-2-20261113',
+          'alarm-med-2-rt-9',
+          'snooze-med-1-rt-1-s1',
+        ],
+        'med-1'
+      ).sort()
+    ).toEqual(['rt-1', 'rt-2']);
+  });
+
+  it('ilac silinince native alarmlar da iptal edilir (store kimlikleri cozemese bile)', async () => {
+    mocked.getTriggerNotificationIds.mockResolvedValue([
+      'alarm-med-1-rt-1',
+      'backup-med-1-rt-1-20261113',
+      'backup-med-1-rt-2-20261113',
+      'alarm-med-2-rt-9',
+    ]);
+
+    await cancelMedicineNotifications('med-1');
+
+    const nativeCancels = mockCancelNativeAlarm.mock.calls.map(call => call.slice(0, 3).join('|'));
+    for (const reminderTimeId of ['rt-1', 'rt-2']) {
+      for (const kind of ['main', 'backup1', 'backup2', 'backup3']) {
+        expect(nativeCancels).toContain(`med-1|${reminderTimeId}|${kind}`);
+      }
+    }
+    expect(nativeCancels.some(entry => entry.startsWith('med-2|'))).toBe(false);
+    const notifeeCancels = mocked.cancelNotification.mock.calls.map(call => call[0]);
+    expect(notifeeCancels).toContain('backup-med-1-rt-2-20261113');
+    expect(notifeeCancels).not.toContain('alarm-med-2-rt-9');
   });
 });
