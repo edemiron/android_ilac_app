@@ -88,6 +88,11 @@ export const logger: Logger = {
   warn: (message: string, context?: LogContext): void => {
     if (__DEV__) {
       console.warn(formatLog('warn', message, context));
+    } else {
+      // Production: yalnizca MESAJ (baglam yok — ilac adi gibi saglik verisi
+      // logcat'e dusmesin). Babel `warn`/`error`'u bilerek korur; eskiden bu
+      // dal hic yazmadigi icin sahadaki hatalar tamamen gorunmezdi.
+      console.warn(`[WARN] ${message}`);
     }
     // Production'da Sentry/Crashlytics'e gönderilebilir:
     // if (!__DEV__) { Sentry.captureMessage(message, 'warning'); }
@@ -110,6 +115,12 @@ export const logger: Logger = {
       if (error instanceof Error && error.stack) {
         console.error(error.stack);
       }
+    } else {
+      // Production: mesaj + hata adi/mesaji; baglam (saglik verisi) YAZILMAZ.
+      const name = typeof fullContext.errorName === 'string' ? fullContext.errorName : '';
+      const detail =
+        typeof fullContext.errorMessage === 'string' ? fullContext.errorMessage : '';
+      console.error(`[ERROR] ${message}${name || detail ? ` — ${name}: ${detail}` : ''}`);
     }
     // Production'da Sentry/Crashlytics'e gönder:
     // if (!__DEV__) {

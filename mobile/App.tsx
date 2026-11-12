@@ -756,6 +756,8 @@ function AppContent() {
   const handleAction = useCallback(
     async (actionId: string, data: any) => {
       console.log('Aksiyon:', actionId, data);
+      // Production'da da gorunur iz (kimlik/isim YOK).
+      console.warn(`[FG] bildirim aksiyonu: ${actionId}`);
 
       if (!data?.medicineId || !data?.reminderTimeId) return;
 

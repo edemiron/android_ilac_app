@@ -39,7 +39,7 @@ import {
 // kendi kopyasi vardi ve `reminderTimeId || medicineId` OR'u yuzunden ilacin
 // herhangi bir dozu kaydedilince o gunun DIGER dozlarinin alarmi da
 // susturuluyordu (bkz. src/domain/doseLog.ts dosya basi).
-import { isDoseLogged, getLocalDateKey } from './src/domain/doseLog';
+import { isDoseLogged, getLocalDateKey, isLogOnLocalDate } from './src/domain/doseLog';
 
 const appName = 'main';
 
@@ -355,6 +355,35 @@ async function ensureStoreHydrated(): Promise<void> {
 }
 
 // ============================================================
+// HELPER: Doz kaydi GERCEKTEN yazildi mi?
+//
+// Bildirim dugmesi alarmi susturup bildirimi kapatiyor; kayit yazilamazsa
+// kullanici "aldim" dedigini saniyor, uygulama dozu bekliyor gosteriyor.
+// Bu durum sessiz kalmamali.
+// ============================================================
+function reportIfDoseNotRecorded(status: 'taken' | 'skipped', reminderTimeId: string): void {
+  try {
+    const state = useMedicineStore.getState();
+    const today = getLocalDateKey(new Date());
+    const recorded = (state.medicineLogs || []).some(
+      entry =>
+        entry.reminderTimeId === reminderTimeId &&
+        entry.status === status &&
+        isLogOnLocalDate(entry, today)
+    );
+    if (!recorded) {
+      console.error(
+        `[BG] DOZ KAYDI YAZILMADI (${status}): ilac=${state.medicines?.length ?? 0} ` +
+          `hatirlatma=${state.reminderTimes?.length ?? 0} log=${state.medicineLogs?.length ?? 0} ` +
+          `hatirlatmaBulundu=${(state.reminderTimes || []).some(rt => rt.id === reminderTimeId)}`
+      );
+    }
+  } catch (e) {
+    console.error('[BG] doz kaydi dogrulanamadi:', e);
+  }
+}
+
+// ============================================================
 // HELPER: Alarm zincirini surdur
 //
 // Ana alarm TEK ATIMLIK. Arka planda bir doz cozumlendiginde ya da bildirimi
@@ -503,6 +532,9 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
     const key = getAlarmKey(data);
 
     console.log('[BG] ACTION:', actionId, 'med:', medicineId, 'rem:', reminderTimeId, 'key:', key);
+    // Production'da da gorunur iz (kimlik/isim YOK): hangi yolun calistigi
+    // sahada ayirt edilebilsin.
+    console.warn(`[BG] bildirim aksiyonu: ${actionId}`);
 
     // 1. Flag set et — foreground'da tekrar tetiklenmesin
     await markAlarmHandled(key);
@@ -534,9 +566,12 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
             (data?.scheduledTime as string) || new Date().toISOString(),
             medicineId
           );
-      } catch (_e) {
-        /* ignore */
+      } catch (e) {
+        // Sessizce yutulmaz: bildirimden "Aldim" denen doz kaydedilemediyse
+        // bunun logcat'te gorunmesi gerekir.
+        console.error('[BG] logMedicineTaken hata verdi:', e);
       }
+      reportIfDoseNotRecorded('taken', reminderTimeId);
     } else if (actionId === 'skip') {
       console.log('[BG] İlaç atlandı:', medicineId);
       try {
