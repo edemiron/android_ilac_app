@@ -85,6 +85,47 @@
 3. **Geçmiş commit temizliği** — `git filter-repo` ile `.env` geçmişini sil
 ---
 
+## 🗺️ Plan — Cihaz testinde çıkan üç gözlem (2026-11-13)
+
+> Üçü de kod hatası değil, **ürün kararı**: bugünkü davranış kasıtlı yazılmış. Her birinde önce karar, sonra uygulama. Kod henüz değişmedi.
+
+### G1. Gece Modu içindeki doz kolay kaçıyor
+
+**Bugün:** `behavior.ts:68` — Gece Modu (23:00–07:00) içinde `fullScreenAlarm = false`. Native servis kurulmuyor, tam ekran açılmıyor; bildirim kanalının melodisi BİR kez (2,3 sn) çalıyor. Ayar metni yalnız "tam ekran alarm devre dışı kalır" diyor; sesin tek seferlik olacağını söylemiyor.
+
+- [ ] **Karar:** gece dozunda ne olsun?
+  - (a) *Önerilen* — Tam ekran yine kapalı, ama hasta cevap vermezse bildirim 5 dk arayla en çok 3 kez yinelensin (erteleme ayarındaki süre/sayı kullanılır). Gece modu "sessiz" kalır, doz kaçmaz.
+  - (b) Hayati (`isCritical`) ilaçlar Gece Modu'nu delsin, diğerleri bugünkü gibi kalsın.
+  - (c) Davranış aynı kalsın; yalnız ayar metni ve ilaç ekleme ekranı "gece dozu tek sefer çalar" diye uyarsın.
+- [ ] Uygulama (a/b): `behavior.ts` + `schedule.ts` (yineleme = `snooze` yuvası üzerinden, yeni kimlik uzayı açmadan); `continuity.ts` yinelemeyi "çalan alarm" saymalı.
+- [ ] Test: `notifications.fullScreenGate.test.ts` içine gece senaryosu; cihazda 23:00 sonrası deneme.
+
+### G2. Alarm, kullanıcının kıstığı sesi yükseltiyor
+
+**Bugün:** `useAlarmController.ts:525` — "Volume Shield" (v1.9.4): alarm ekranı açılınca sistem alarm sesi en az %70'e (hayati ilaçta %80) çıkarılıyor; alarm kapanınca eski seviye geri yükleniyor (`AlarmModule.kt:1077`). Kasıtlı bir güvenlik özelliği, ama Ayarlar'daki "Ses Seviyesi %30" ile çelişiyor: kullanıcı %30 seçmişken telefon %70'te çalıyor.
+
+- [ ] **Karar:**
+  - (a) *Önerilen* — Kalkan yalnız hayati ilaçlarda çalışsın; diğerlerinde kullanıcının seçtiği seviye geçerli olsun. Ayarlar'a tek satır açıklama.
+  - (b) Ayarlar'a "Alarm sesini otomatik yükselt" anahtarı (varsayılan açık).
+  - (c) Aynı kalsın; yalnız Ayarlar'daki ses kaydırıcısının altına "telefonun alarm sesi en az %70'e çıkarılır" notu.
+- [ ] Doğrulanacak: alarm kapandıktan sonra eski seviyenin geri yüklendiği cihazda görülmedi (test sırasında sesi elle kıstım).
+- [ ] Uygulama: `useAlarmController.ts` (+ (b) için `types/index.ts`, ayar ekranı); test `useAlarmController` testlerine.
+
+### G3. Kilit ekranında bildirim `PUBLIC`
+
+**Bugün:** Koddaki bütün bildirimler ve kanallar `AndroidVisibility.PUBLIC` (`schedule.ts:214/370/537`, `channels.ts`, `bootHandler.ts`, `index.ts`, Kotlin `AlarmReceiver.kt:346`, `AlarmAudioService.kt:399`). `PRIVATE` en son v1.7.5 dolaylarında kaldırılmış. CLAUDE.md #8 ise "`PRIVATE` kasıtlı; `PUBLIC`'e çevirme" diyor → **belge ile kod çelişiyor.** `PUBLIC` = ilaç adı kilitli ekranda herkese görünür (sağlık verisi); `PRIVATE` = kilitliyken yalnız "İlaç zamanı" görünür, yaşlı kullanıcı kilidi açmadan hangi ilaç olduğunu göremez.
+
+- [ ] **Karar:**
+  - (a) *Önerilen* — Ayarlar > Güvenlik'e "Kilit ekranında ilaç adını gizle" anahtarı (varsayılan kapalı = bugünkü davranış). Açıkken `PRIVATE` + ilaç adı içermeyen `publicVersion`.
+  - (b) Her yerde `PRIVATE`'a dön (CLAUDE.md'deki kural).
+  - (c) `PUBLIC` kalsın; CLAUDE.md #8 güncellensin.
+- [ ] Not: kanalın `lockscreenVisibility` değeri oluşturulduktan sonra değişmez; (a)/(b) bildirim düzeyinde `visibility` ile yapılmalı, kanal yeniden adlandırılmamalı. Native tam ekran bildirimi (`AlarmReceiver`) de aynı ayarı okumalı (`DirectBootAlarmHelper` üzerinden, `alarm_sound_prefs` örneği gibi).
+- [ ] Karar ne olursa olsun CLAUDE.md #8 gerçek durumla eşitlenecek.
+
+**Sıra önerisi:** G1 (doz kaçırma riski) → G3 (gizlilik + belge çelişkisi) → G2. Her biri ayrı commit; G1 ve G3 native kod içerdiği için yeni APK ve cihaz testi ister.
+
+---
+
 ## 📱 Cihaz Testi — `overnight/2026-11-12` (2026-11-12 akşamı)
 
 Dal: `overnight/2026-11-12` (13 commit, push edilmedi). Hiçbiri cihazda denenmedi; aşağıdakiler yalnız birim testiyle doğrulandı.
