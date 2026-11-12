@@ -42,9 +42,9 @@ class MedicineWidgetProvider : AppWidgetProvider() {
             ACTION_MEDICINE_TAKEN -> {
                 val medicineId = intent.getStringExtra("medicine_id")
                 val reminderTimeId = intent.getStringExtra("reminder_time_id")
-                // Burada ilaç alındı bildirimi gönderilecek
-                // React Native tarafına broadcast gönder
+                // Ox Alpha Flux v4.0 (V-03): PHI sızıntısını önlemek için broadcast hedef pakete kilitlenir (Explicit Broadcast)
                 val takenIntent = Intent("com.ilachatirlatici.MEDICINE_TAKEN_FROM_WIDGET").apply {
+                    setPackage(context.packageName)
                     putExtra("medicine_id", medicineId)
                     putExtra("reminder_time_id", reminderTimeId)
                 }

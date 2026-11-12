@@ -12,7 +12,12 @@ import { useSettingsScreen } from '../../../hooks/useSettingsScreen';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { useAlert } from '../../../contexts/AlertContext';
 import { useMedicineStore } from '../../../stores/medicineStore';
-import { createBackupPayload, shareBackup } from '../../../services/backupRestoreService';
+import {
+  createBackupPayload,
+  shareBackup,
+  parseAndValidateBackupJson,
+} from '../../../services/backupRestoreService';
+import * as Clipboard from 'expo-clipboard';
 import { createScopedLogger } from '../../../utils/logger';
 import { DEV_MODE_TAP_COUNT, isDevModeTapExpired } from '../helpers';
 
@@ -130,6 +135,84 @@ export function useSettingsController() {
     }
   };
 
+  const handleImportBackup = async () => {
+    try {
+      const clipboardContent = await Clipboard.getStringAsync();
+      if (!clipboardContent || !clipboardContent.trim().startsWith('{')) {
+        showAlert({
+          type: 'info',
+          title: language === 'tr' ? 'Yedekten Geri Yükle' : 'Restore from Backup',
+          message:
+            language === 'tr'
+              ? 'Geri yükleme yapmak için öncelikle aldığınız JSON yedeğini panoya kopyalayın (Kopyala), ardından bu butona tekrar dokunun.'
+              : 'To restore your data, copy your JSON backup to the clipboard first, then tap this button again.',
+          buttons: [{ text: language === 'tr' ? 'Anladım' : 'Got it' }],
+        });
+        return;
+      }
+
+      const validation = parseAndValidateBackupJson(clipboardContent);
+      if (!validation.isValid || !validation.payload) {
+        showError(
+          language === 'tr' ? 'Geçersiz Yedek Paketi' : 'Invalid Backup Package',
+          validation.error ||
+            (language === 'tr'
+              ? 'Panodaki veri geçerli bir yedek formatı içermiyor.'
+              : 'Clipboard data does not contain a valid backup format.')
+        );
+        return;
+      }
+
+      const { summary, payload } = validation;
+      showAlert({
+        type: 'warning',
+        title: language === 'tr' ? 'Yedek Geri Yüklensin mi?' : 'Restore Backup?',
+        message:
+          language === 'tr'
+            ? `Panoda geçerli bir yedek bulundu:\n\n💊 İlaçlar: ${summary?.medicineCount ?? 0} adet\n⏰ Hatırlatıcılar: ${summary?.reminderCount ?? 0} adet\n📋 Doz Geçmişi: ${summary?.logCount ?? 0} kayıt\n\nMevcut verileriniz bu yedekle değiştirilecektir. Onaylıyor musunuz?`
+            : `A valid backup was found in clipboard:\n\n💊 Medicines: ${summary?.medicineCount ?? 0}\n⏰ Reminders: ${summary?.reminderCount ?? 0}\n📋 Dose Logs: ${summary?.logCount ?? 0}\n\nExisting data will be replaced. Proceed?`,
+        buttons: [
+          { text: language === 'tr' ? 'Vazgeç' : 'Cancel', style: 'cancel' },
+          {
+            text: language === 'tr' ? 'Geri Yükle' : 'Restore',
+            style: 'destructive',
+            onPress: async () => {
+              try {
+                useMedicineStore.setState({
+                  medicines: payload.medicines,
+                  reminderTimes: payload.reminderTimes,
+                  medicineLogs: payload.medicineLogs,
+                  settings: {
+                    ...useMedicineStore.getState().settings,
+                    ...payload.settings,
+                    settingsUpdatedAt: new Date().toISOString(),
+                  },
+                });
+                showInfo(
+                  language === 'tr' ? 'Başarılı' : 'Success',
+                  language === 'tr'
+                    ? 'Yedek başarıyla geri yüklendi.'
+                    : 'Backup restored successfully.'
+                );
+              } catch (restoreErr) {
+                showError(
+                  language === 'tr' ? 'Geri Yükleme Hatası' : 'Restore Error',
+                  String(restoreErr)
+                );
+              }
+            },
+          },
+        ],
+      });
+    } catch (err) {
+      log.error('Import backup error', err);
+      showError(
+        language === 'tr' ? 'Hata' : 'Error',
+        language === 'tr' ? 'Yedek panodan okunamadı.' : 'Failed to read backup from clipboard.'
+      );
+    }
+  };
+
   return {
     ...base,
     t,
@@ -143,5 +226,6 @@ export function useSettingsController() {
     handleVersionPress,
     handleFAQPress,
     handleExportBackup,
+    handleImportBackup,
   };
 }

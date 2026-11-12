@@ -153,14 +153,22 @@ jest.mock('../../components/settings', () => {
     SettingRow: simpleMock,
     OptionPicker: simpleMock,
     PremiumCard: simpleMock,
-    DailyScheduleSection: simpleMock,
+    DailyScheduleSection: (props: any) => {
+      const React = require('react');
+      const { View } = require('react-native');
+      return React.createElement(View, { testID: 'mock-daily-schedule-section', ...props });
+    },
     CaregiverSection: simpleMock, // Sprint 90
     AppearanceSection: simpleMock,
     AccentColorSection: simpleMock,
     // NotificationSection KALDIRILDI (v1.7.1): tam ekran alarm anahtarini
     // onay diyalogu OLMADAN degistiren olu bir ikinci bilesendi.
     DevTestSection: simpleMock,
-    QuietHoursSection: simpleMock,
+    QuietHoursSection: (props: any) => {
+      const React = require('react');
+      const { View } = require('react-native');
+      return React.createElement(View, { testID: 'mock-quiet-hours-section', ...props });
+    },
     AdditionalFeaturesSection: simpleMock,
     BackupRestoreSection: simpleMock,
     AccountSection: simpleMock,
@@ -206,5 +214,11 @@ describe('SettingsScreen', () => {
   it('renders ScrollView', () => {
     const { UNSAFE_root } = render(<SettingsScreen />);
     expect(UNSAFE_root).toBeTruthy();
+  });
+
+  it('renders DailyScheduleSection and QuietHoursSection', () => {
+    const { getByTestId } = render(<SettingsScreen />);
+    expect(getByTestId('mock-daily-schedule-section')).toBeTruthy();
+    expect(getByTestId('mock-quiet-hours-section')).toBeTruthy();
   });
 });

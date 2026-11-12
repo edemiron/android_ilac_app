@@ -92,6 +92,10 @@ class AlarmReceiver : BroadcastReceiver() {
         }
         val scheduledTime = intent.getStringExtra("scheduledTime") ?: System.currentTimeMillis().toString()
         val alarmKind = intent.getStringExtra(EXTRA_ALARM_KIND) ?: KIND_MAIN
+        val medicineName = intent.getStringExtra("medicineName")
+        val dosage = intent.getStringExtra("dosage")
+        val soundName = intent.getStringExtra("soundName")
+        val isSnooze = (alarmKind == KIND_SNOOZE)
 
         // 1. EKRANI UYANDIR (WakeLock)
         val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
@@ -109,6 +113,24 @@ class AlarmReceiver : BroadcastReceiver() {
             Log.e(TAG, "Failed to acquire screen wake lock", e)
         }
 
+        // 2. DEMİR KUBBE: Native Foreground Audio Service'i Sıfırıncı Milisaniyede Başlat
+        // React Native JS motoru gecikse, kapalı olsa veya kilit açılmasa dahi
+        // ses ve titreşimi native STREAM_ALARM kanalında kesintisiz garanti eder.
+        try {
+            AlarmAudioService.start(
+                context,
+                medicineId,
+                reminderTimeId,
+                medicineName,
+                dosage,
+                soundName,
+                isSnooze
+            )
+            Log.d(TAG, "AlarmAudioService.start invoked from AlarmReceiver")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to start AlarmAudioService", e)
+        }
+
         // Erteleme mi? JS tarafi bunu bilmek ZORUNDA: AlarmScreen hangi native
         // requestCode uzayini (main / snooze) iptal edecegine buna gore karar
         // veriyor. Eskiden tasinmiyordu; native yoldan acilan bir erteleme
@@ -116,20 +138,22 @@ class AlarmReceiver : BroadcastReceiver() {
         // sonraki dozun kilit ekrani uyandirmasini dusuruyordu.
         val isSnoozeFlag = if (alarmKind == KIND_SNOOZE) "true" else "false"
 
-        // 2. React Native Event ve Önbelleğe yaz
+        // 3. React Native Event ve Önbelleğe yaz
         try {
             val params = Arguments.createMap().apply {
                 putString("medicineId", medicineId)
                 putString("reminderTimeId", reminderTimeId)
                 putString("scheduledTime", scheduledTime)
                 putString("isSnooze", isSnoozeFlag)
+                if (!medicineName.isNullOrBlank()) putString("medicineName", medicineName)
+                if (!dosage.isNullOrBlank()) putString("dosage", dosage)
             }
             AlarmModule.emitAlarmTriggered(params)
         } catch (e: Exception) {
             Log.d(TAG, "AlarmModule.emitAlarmTriggered fallback: ${e.message}")
         }
 
-        // 3. MainActivity Launch Intent oluştur
+        // 4. MainActivity Launch Intent oluştur
         val launchIntent = Intent(context, MainActivity::class.java).apply {
             this.action = Intent.ACTION_VIEW
             this.data = Uri.parse("ilachatirlatici://alarm?medicineId=$medicineId&reminderTimeId=$reminderTimeId&scheduledTime=$scheduledTime&isSnooze=$isSnoozeFlag")
@@ -162,17 +186,27 @@ class AlarmReceiver : BroadcastReceiver() {
             null
         }
 
-        // 4. ONCE FullScreenIntent bildirimi: kilit ekranini asmanin isletim sistemi
-        //    tarafindan onaylanan TEK yolu bu. Dogrudan activity baslatma modern
-        //    Android'de BAL (background activity launch) tarafindan bloklaniyor:
-        //      "Background activity launch blocked! ... (BAL_BLOCK) result code=3"
+        // 5. FullScreenIntent bildirimi: kilit ekranini asmanin isletim sistemi
+        //    tarafindan onaylanan TEK yolu bu.
         try {
-            showFullScreenAlarmNotification(context, medicineId, reminderTimeId, scheduledTime, launchIntent, requestCode, flags, bOptions)
+            showFullScreenAlarmNotification(
+                context,
+                medicineId,
+                reminderTimeId,
+                scheduledTime,
+                medicineName,
+                dosage,
+                isSnooze,
+                launchIntent,
+                requestCode,
+                flags,
+                bOptions
+            )
         } catch (e: Exception) {
             Log.e(TAG, "showFullScreenAlarmNotification failed", e)
         }
 
-        // 5. Ek olarak dogrudan Activity baslatmayi dene (bazi OEM'lerde calisir,
+        // 6. Ek olarak dogrudan Activity baslatmayi dene (bazi OEM'lerde calisir,
         //    modern Android'de sessizce BAL_BLOCK alir — bu normaldir, FSI zaten atildi).
         try {
             if (bOptions != null) {
@@ -191,6 +225,9 @@ class AlarmReceiver : BroadcastReceiver() {
         medicineId: String,
         reminderTimeId: String,
         scheduledTime: String,
+        medicineName: String?,
+        dosage: String?,
+        isSnooze: Boolean,
         launchIntent: Intent,
         requestCode: Int,
         flags: Int,
@@ -205,9 +242,9 @@ class AlarmReceiver : BroadcastReceiver() {
                 "İlaç Alarmı (Tam Ekran)",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Kilit ekranını uyandıran tam ekran alarm taşıyıcısı (sessiz)"
+                description = "Kilit ekranını uyandıran tam ekran alarm taşıyıcısı"
                 enableLights(true)
-                // Ses ve titresim BILEREK kapali — bkz. FSI_CHANNEL_ID aciklamasi.
+                // Ses ve titresim AlarmAudioService tarafindan USAGE_ALARM ile yonetilir
                 enableVibration(false)
                 setSound(null, null)
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
@@ -219,13 +256,10 @@ class AlarmReceiver : BroadcastReceiver() {
         // Android 14+ : FullScreenIntent izni gercekten var mi?
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && notificationManager != null) {
             if (!notificationManager.canUseFullScreenIntent()) {
-                Log.w(TAG, "canUseFullScreenIntent = false — tam ekran alarm heads-up'a dusecek. " +
-                    "Kullanici Ayarlar > Bildirimler > Tam ekran bildirimler izni vermeli.")
+                Log.w(TAG, "canUseFullScreenIntent = false — tam ekran alarm heads-up'a dusecek.")
             }
         }
 
-        // BAL logu "balRequireOptInByPendingIntentCreator: true" diyor: opt-in
-        // OLUSTURAN tarafta yapilmali, gonderen tarafta degil.
         val creatorOptions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             ActivityOptions.makeBasic().apply {
                 setPendingIntentCreatorBackgroundActivityStartMode(
@@ -244,26 +278,59 @@ class AlarmReceiver : BroadcastReceiver() {
 
         val notificationId = requestCode
 
+        // Bildirim Eylem Butonu 1: İlacı Aldım
+        val takeIntent = Intent(context, AlarmActionReceiver::class.java).apply {
+            action = AlarmActionReceiver.ACTION_TAKE_DOSE
+            putExtra(AlarmAudioService.EXTRA_MEDICINE_ID, medicineId)
+            putExtra(AlarmAudioService.EXTRA_REMINDER_TIME_ID, reminderTimeId)
+        }
+        val takePendingIntent = PendingIntent.getBroadcast(
+            context,
+            (medicineId.hashCode() xor 101) and 0x7FFFFFFF,
+            takeIntent,
+            flags
+        )
+
+        // Bildirim Eylem Butonu 2: 10 Dk Ertele
+        val snoozeIntent = Intent(context, AlarmActionReceiver::class.java).apply {
+            action = AlarmActionReceiver.ACTION_SNOOZE
+            putExtra(AlarmAudioService.EXTRA_MEDICINE_ID, medicineId)
+            putExtra(AlarmAudioService.EXTRA_REMINDER_TIME_ID, reminderTimeId)
+        }
+        val snoozePendingIntent = PendingIntent.getBroadcast(
+            context,
+            (medicineId.hashCode() xor 202) and 0x7FFFFFFF,
+            snoozeIntent,
+            flags
+        )
+
+        val title = if (!medicineName.isNullOrBlank()) {
+            if (isSnooze) "⏰ Ertelenen İlaç: $medicineName" else "💊 İlaç Vakti: $medicineName"
+        } else {
+            if (isSnooze) "⏰ Ertelenen İlaç" else "💊 İlaç zamanı"
+        }
+
+        val text = if (!dosage.isNullOrBlank()) {
+            "$dosage • Hatırlatma ekranını açmak için dokunun."
+        } else {
+            "Hatırlatma ekranını açmak için dokunun."
+        }
+
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification)
-            // v1.8.2: Emoji ve emir kipi kaldirildi. Emoji TalkBack tarafindan
-            // okunuyor; "almanin zamani geldi" ise bir TALIMAT ve bu native
-            // bildirim hangi ilaci/dozu gosterdigini bile bilmiyor (yalnizca
-            // tam ekran alarmi acan bir tasiyici). Bkz. JS tarafi:
-            // src/utils/notifications/content.ts
-            .setContentTitle("İlaç zamanı")
-            .setContentText("Hatırlatma ekranını açmak için dokunun.")
+            .setContentTitle(title)
+            .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            // Onceden kalici + iptal edilemez sekilde atiliyordu: "Simdi Al"dan sonra
-            // bildirim cubugunda asili kaliyor ve dokunuldugunda alarmi yeniden aciyordu.
-            .setOngoing(false)
-            .setAutoCancel(true)
+            .setOngoing(true)
+            .setAutoCancel(false)
             .setSilent(true)
             .setTimeoutAfter(FSI_TIMEOUT_MS)
             .setContentIntent(fullScreenPendingIntent)
             .setFullScreenIntent(fullScreenPendingIntent, true)
+            .addAction(0, "✅ İlacı Aldım", takePendingIntent)
+            .addAction(0, "⏱️ 10 Dk Ertele", snoozePendingIntent)
 
         NotificationManagerCompat.from(context).notify(notificationId, builder.build())
         Log.d(TAG, "FullScreen notification posted with id: $notificationId")

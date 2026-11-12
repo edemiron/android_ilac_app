@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useAlert } from '../contexts/AlertContext';
@@ -6,6 +7,8 @@ import {
   authenticateWithBiometrics,
   getSecuritySettings,
   updateLastActiveTime,
+  getLastActiveTime,
+  shouldLockApp,
   verifyPin,
 } from '../utils/security';
 import type { SecuritySettings } from '../utils/security';
@@ -23,19 +26,20 @@ export interface UseSecurityGateResult {
 export interface UseSecurityGateOptions {
   /**
    * Alarm abort edildiğinde deferred security'yi resume etmek için çağrılır.
-   * App.tsx'teki `resumeDeferredSecurityAfterAlarmAbort` ile birebir aynı mantık.
    */
   onPinSuccess?: () => void;
 }
 
 /**
- * App.tsx'ten birebir çıkartılmış güvenlik kapısı (PIN/biometric) hook'u.
+ * Ox Alpha Flux v4.0 (V-02 Hardened): Güvenlik kapısı (PIN/biometric) hook'u.
  *
- * Davranış sözleşmesi (değişmedi):
+ * Davranış sözleşmesi:
  * - `isAuthenticated` true olduğunda ve security açıksa, önce biometric dene
  * - Biometric başarısızsa veya PIN modundaysa, PIN giriş modalını göster
  * - PIN doğruysa securityCheckComplete=true yap, modalı kapat, last active güncelle
  * - PIN yanlışsa input temizlenir ve hata alert gösterilir
+ * - AppState dinlenir: uygulama arka plana (background/inactive) geçtiğinde an damgalanır
+ * - Uygulama ön plana (active) döndüğünde `lockTimeout` aşılmışsa otomatik yeniden kilitlenir
  */
 export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecurityGateResult {
   const { isAuthenticated } = useAuth();
@@ -47,42 +51,78 @@ export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecuri
   const [pinInput, setPinInput] = useState('');
   const [securitySettings, setSecuritySettings] = useState<SecuritySettings | null>(null);
 
-  // Güvenlik kontrolü - app açılışında
-  useEffect(() => {
-    const checkSecurity = async () => {
-      if (!isAuthenticated) return;
+  // Güvenlik kontrolü mantığı (Cold start ve AppState active dönüşleri için)
+  const performGateCheck = useCallback(async (isResume: boolean = false) => {
+    if (!isAuthenticated) {
+      setSecurityCheckComplete(true);
+      setShowPinEntry(false);
+      return;
+    }
 
-      const secSettings = await getSecuritySettings();
-      if (!secSettings || !secSettings.securityEnabled || secSettings.securityType === 'none') {
+    const secSettings = await getSecuritySettings();
+    if (!secSettings || !secSettings.securityEnabled || secSettings.securityType === 'none') {
+      setSecuritySettings(secSettings);
+      setSecurityCheckComplete(true);
+      setShowPinEntry(false);
+      return;
+    }
+
+    setSecuritySettings(secSettings);
+
+    // Arka plandan dönüşte (resume) zaman aşımını kontrol et
+    if (isResume) {
+      const lastActiveTime = await getLastActiveTime();
+      const shouldLock = await shouldLockApp(secSettings.lockTimeout, lastActiveTime ?? undefined);
+      if (!shouldLock) {
+        // Süre dolmamış, kilit açmaya gerek yok
         setSecurityCheckComplete(true);
         return;
       }
+    }
 
-      setSecuritySettings(secSettings);
+    // Uygulama kilitlenmeli (Fail-Closed)
+    setSecurityCheckComplete(false);
 
-      // Biyometrik kontrol
-      if (secSettings.securityType === 'biometric' || secSettings.securityType === 'both') {
-        const bioResult = await authenticateWithBiometrics();
-        if (bioResult.success) {
-          await updateLastActiveTime();
-          setSecurityCheckComplete(true);
-          return;
-        }
-        // Biyometrik başarısız ve "biometric" modundaysa, PIN gerekli
-        if (secSettings.securityType === 'biometric') {
-          setShowPinEntry(true);
-          return;
-        }
+    // Biyometrik kontrol
+    if (secSettings.securityType === 'biometric' || secSettings.securityType === 'both') {
+      const bioResult = await authenticateWithBiometrics();
+      if (bioResult.success) {
+        await updateLastActiveTime();
+        setSecurityCheckComplete(true);
+        setShowPinEntry(false);
+        return;
       }
+      // Biyometrik başarısız veya iptal edildiyse, PIN gerekli
+      setShowPinEntry(true);
+      return;
+    }
 
-      // PIN gerekli
-      if (secSettings.securityType === 'pin' || secSettings.securityType === 'both') {
-        setShowPinEntry(true);
+    // PIN gerekli
+    if (secSettings.securityType === 'pin') {
+      setShowPinEntry(true);
+    }
+  }, [isAuthenticated]);
+
+  // 1. Cold start / Initial Mount kontrolü
+  useEffect(() => {
+    performGateCheck(false);
+  }, [performGateCheck]);
+
+  // 2. AppState Listener — Arka plana atılma ve geri dönüşlerde re-lock
+  useEffect(() => {
+    const handleAppStateChange = async (nextAppState: AppStateStatus) => {
+      if (nextAppState === 'background' || nextAppState === 'inactive') {
+        await updateLastActiveTime();
+      } else if (nextAppState === 'active') {
+        await performGateCheck(true);
       }
     };
 
-    checkSecurity();
-  }, [isAuthenticated]);
+    const subscription = AppState.addEventListener('change', handleAppStateChange);
+    return () => {
+      subscription.remove();
+    };
+  }, [performGateCheck]);
 
   const handlePinVerify = useCallback(async () => {
     if (!pinInput || pinInput.length < 4) {

@@ -7,29 +7,28 @@
   "expo": {
     "name": "İlaç Hatırlatıcı",
     "slug": "ilac-hatirlatici",
-    "version": "2.4.0",
+    "version": "2.5.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#4ECDC4"
+      "backgroundColor": "#ffffff"
     },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.ilachatirlatici",
       "infoPlist": {
-        "UIBackgroundModes": ["audio", "fetch", "remote-notification"],
-        "NSCameraUsageDescription": "Barkod taramak için kamera erişimi gereklidir.",
+        "NSCameraUsageDescription": "Reçete ve ilaç kutusu fotoğraflarını taramak için kamera izni gereklidir.",
         "NSSpeechRecognitionUsageDescription": "Sesli hatırlatmalar için konuşma tanıma gereklidir."
       },
-      "buildNumber": "82"
+      "buildNumber": "94"
     },
     "scheme": "ilachatirlatici",
     "android": {
-      "versionCode": 82,
+      "versionCode": 94,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#4ECDC4"
@@ -45,7 +44,10 @@
               "scheme": "ilachatirlatici"
             }
           ],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ],
       "permissions": [
@@ -78,7 +80,9 @@
       [
         "expo-notifications",
         {
-          "sounds": ["./assets/alarm.mp3"]
+          "sounds": [
+            "./assets/alarm.mp3"
+          ]
         }
       ],
       "@react-native-firebase/app",
@@ -104,11 +108,11 @@
       }
     }
   },
-  "version": "2.4.0",
+  "version": "2.5.0",
   "android": {
-    "versionCode": 82
+    "versionCode": 94
   },
   "ios": {
-    "buildNumber": "82"
+    "buildNumber": "94"
   }
 }

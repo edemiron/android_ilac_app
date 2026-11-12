@@ -469,3 +469,7 @@ export function useLanguage() {
   }
   return context;
 }
+
+export function useLanguageSafe() {
+  return useContext(LanguageContext);
+}

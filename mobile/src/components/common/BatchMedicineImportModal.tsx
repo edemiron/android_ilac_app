@@ -1,13 +1,19 @@
 /**
  * BatchMedicineImportModal — Çoklu İlaç & Reçete AI İçe Aktarma Sihirbazı
  *
- * 2026 Akıllı İlaç Aktarımı:
- * - Medisafe ve diğer uygulamalardan toplu geçişi saniyelere indirir.
+ * 2026 Akıllı İlaç Aktarımı & Klinik Güvenlik Kalkanı:
  * - Kamera veya Galeriden çekilen çoklu ilaç kutularını/reçeteleri Multimodal AI ile ayrıştırır.
- * - Kullanıcıya hızlı onay/düzenleme listesi sunar ve tek tıkla tüm alarmları kurar.
+ * - Hızlı toplu giriş formu ile manuel çoklu ilaç eklenmesini sağlar.
+ * - KLİNİK GÜVENLİK KALKANI: Eklenen ilaçları ve mevcut aktif ilaçları TİTCK & RxNav
+ *   çapraz sorgusuyla tarar, ilaç-ilaç etkileşimlerini (drug-drug interactions) tespit eder.
+ * - Mükerrer ilaç ve çifte doz (duplicate therapy) uyarıları üretir.
+ * - Kullanıcının her ilaç için Form (Tablet, Şurup, Damla vb.) ve Kullanım Talimatı
+ *   (Aç/Tok) seçebilmesini sağlar.
+ * - Her ilacın çalacağı hatırlatma saatlerini (reminderTimes) canlı önizler.
+ * - Renk paleti havuzundan her ilaca benzersiz renk tahsis eder.
  */
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -21,9 +27,10 @@ import {
   Switch,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { useTheme } from '../../contexts/ThemeContext';
-import { useLanguage } from '../../contexts/LanguageContext';
+import { useThemeSafe, useTheme, lightColors } from '../../contexts/ThemeContext';
+import { useLanguageSafe, useLanguage } from '../../contexts/LanguageContext';
 import { useMedicineStore } from '../../stores/medicineStore';
+import { MEDICINE_COLORS } from '../../constants';
 import {
   recognizeMultipleMedicineBoxesPhotoAI,
   BatchRecognizedMedicine,
@@ -35,6 +42,13 @@ import {
   captureFailureMessage,
   type CaptureSource,
 } from '../../utils/imageCapture';
+import {
+  checkDrugInteractions,
+  DrugInteraction,
+  getSeverityColor,
+  getSeverityIcon,
+} from '../../services/drugInteraction';
+import { calculateMedicineTimes } from '../../utils/timeCalculator';
 
 const log = createScopedLogger('BatchMedicineImportModal');
 
@@ -42,35 +56,91 @@ interface BatchMedicineImportModalProps {
   visible: boolean;
   onClose: () => void;
   onSuccess?: (count: number) => void;
+  colors?: any;
+  language?: 'tr' | 'en';
 }
 
-interface EditableBatchItem extends BatchRecognizedMedicine {
+export interface EditableBatchItem extends BatchRecognizedMedicine {
   id: string;
   selected: boolean;
 }
+
+const FORM_OPTIONS: { id: NonNullable<EditableBatchItem['form']>; labelTr: string; labelEn: string; icon: string }[] = [
+  { id: 'tablet', labelTr: 'Tablet', labelEn: 'Tablet', icon: 'tablet-portrait-outline' },
+  { id: 'capsule', labelTr: 'Kapsül', labelEn: 'Capsule', icon: 'medical-outline' },
+  { id: 'syrup', labelTr: 'Şurup', labelEn: 'Syrup', icon: 'flask-outline' },
+  { id: 'drops', labelTr: 'Damla', labelEn: 'Drops', icon: 'water-outline' },
+  { id: 'spray', labelTr: 'Sprey', labelEn: 'Spray', icon: 'cloud-outline' },
+  { id: 'injection', labelTr: 'İğne', labelEn: 'Injection', icon: 'eyedrop-outline' },
+];
+
+const INSTRUCTION_OPTIONS: { id: NonNullable<EditableBatchItem['instructions']>; labelTr: string; labelEn: string }[] = [
+  { id: 'after_meal', labelTr: 'Tok Karnına', labelEn: 'After Meal' },
+  { id: 'before_meal', labelTr: 'Aç Karnına', labelEn: 'Before Meal' },
+  { id: 'with_meal', labelTr: 'Yemekle', labelEn: 'With Meal' },
+  { id: 'any_time', labelTr: 'Fark Etmez', labelEn: 'Any Time' },
+];
+
+const DEFAULT_MODAL_COLORS = {
+  primary: '#0D9488',
+  card: '#FFFFFF',
+  text: '#0F172A',
+  textSecondary: '#64748B',
+  border: '#E2E8F0',
+  background: '#F8FAFC',
+  danger: '#EF4444',
+  success: '#10B981',
+  warning: '#F59E0B',
+};
 
 export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> = ({
   visible,
   onClose,
   onSuccess,
+  colors: propColors,
+  language: propLanguage,
 }) => {
-  const { colors, isDark } = useTheme();
-  const { language } = useLanguage();
+  let themeContext: { colors?: typeof lightColors; isDark?: boolean } | undefined;
+  try {
+    if (typeof useThemeSafe === 'function') {
+      themeContext = useThemeSafe();
+    } else if (typeof useTheme === 'function') {
+      themeContext = useTheme();
+    }
+  } catch {
+    // Context bulunamadıysa prop veya default renkler kullanılır
+  }
+
+  let langContext: { language?: string; t?: (k: any) => string } | undefined;
+  try {
+    if (typeof useLanguageSafe === 'function') {
+      langContext = useLanguageSafe();
+    } else if (typeof useLanguage === 'function') {
+      langContext = useLanguage();
+    }
+  } catch {
+    // Context bulunamadıysa prop veya varsayılan dil kullanılır
+  }
+
+  const colors = propColors || themeContext?.colors || lightColors || DEFAULT_MODAL_COLORS;
+  const isDark = themeContext?.isDark ?? false;
+  const language = propLanguage || langContext?.language || 'tr';
   const isTr = language === 'tr';
 
-  const { settings, getNextAvailableColor } = useMedicineStore();
+  const store = useMedicineStore();
+  const settings = store?.settings || { wakeUpTime: '08:00', sleepTime: '23:00' };
+  const existingMedicines = store?.medicines || [];
 
   const [isLoading, setIsLoading] = useState(false);
   const [items, setItems] = useState<EditableBatchItem[]>([]);
   const [isSaving, setIsSaving] = useState(false);
+  const [interactions, setInteractions] = useState<DrugInteraction[]>([]);
+  const [isCheckingInteractions, setIsCheckingInteractions] = useState(false);
 
-  // v1.7.1: bu callback ESKIDEN `handlePickImage`ten SONRA tanimliydi, ama
-  // `handlePickImage`in bagimlilik dizisi (`[isTr, handleAddNewItem]`) render
-  // sirasinda degerlendirildigi icin degisken henuz TDZ'deydi → modal her
-  // acildiginda `ReferenceError` riski (tsc: TS2448 + TS2454). Tanim yukari alindi.
+  // Yeni boş ilaç öğesi ekleme
   const handleAddNewItem = useCallback(() => {
     const newItem: EditableBatchItem = {
-      id: `batch-${Date.now()}`,
+      id: `batch-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       name: '',
       dosage: '1 tablet',
       form: 'tablet',
@@ -82,15 +152,13 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
     setItems(prev => [...prev, newItem]);
   }, []);
 
+  // Fotoğraf çekme ve AI ile tanıma
   const handlePickImage = useCallback(
     async (source: CaptureSource) => {
-      // v1.9.1: fotograf yakalama artik `imageCapture` yardimcisinda.
-      // Picker'a `base64: true` GECILMEZ; gerekce icin bkz. utils/imageCapture.ts.
       const capture = await captureImageForAI(source);
 
       if (!capture.ok) {
         const message = captureFailureMessage(capture.reason, isTr ? 'tr' : 'en');
-        // `cancelled` icin mesaj yok -> kullanici vazgectiyse sessizce cik.
         if (message) {
           Alert.alert(isTr ? 'Fotoğraf' : 'Photo', message);
         }
@@ -100,7 +168,6 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
       setIsLoading(true);
       try {
         const res = await recognizeMultipleMedicineBoxesPhotoAI(capture.base64);
-
         setIsLoading(false);
 
         if (res.success && res.medicines.length > 0) {
@@ -108,6 +175,9 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
             ...m,
             id: `batch-${Date.now()}-${index}`,
             selected: true,
+            form: m.form || 'tablet',
+            frequency: m.frequency || 1,
+            instructions: m.instructions || 'after_meal',
           }));
           setItems(mapped);
         } else {
@@ -151,7 +221,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
   }, []);
 
   const handleUpdateItem = useCallback(
-    (id: string, field: keyof BatchRecognizedMedicine, value: any) => {
+    (id: string, field: keyof EditableBatchItem, value: any) => {
       setItems(prev => prev.map(item => (item.id === id ? { ...item, [field]: value } : item)));
     },
     []
@@ -160,6 +230,104 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
   const handleRemoveItem = useCallback((id: string) => {
     setItems(prev => prev.filter(item => item.id !== id));
   }, []);
+
+  // KLİNİK GÜVENLİK KALKANI: İlaç-İlaç Etkileşimi Denetimi
+  useEffect(() => {
+    let isCancelled = false;
+    const selectedNames = items
+      .filter(i => i.selected && i.name && i.name.trim().length >= 2)
+      .map(i => i.name.trim());
+
+    if (selectedNames.length === 0) {
+      setInteractions([]);
+      return;
+    }
+
+    const currentStoreMedicines =
+      existingMedicines ||
+      (typeof useMedicineStore.getState === 'function'
+        ? useMedicineStore.getState()?.medicines
+        : []) ||
+      [];
+    const existingActiveNames = currentStoreMedicines
+      .filter(m => m.isActive && m.name && m.name.trim().length >= 2)
+      .map(m => m.name.trim());
+
+    const allNamesToTest = Array.from(new Set([...selectedNames, ...existingActiveNames]));
+
+    if (allNamesToTest.length < 2) {
+      setInteractions([]);
+      return;
+    }
+
+    setIsCheckingInteractions(true);
+    const timer = setTimeout(async () => {
+      try {
+        const result = await checkDrugInteractions(allNamesToTest);
+        if (!isCancelled) {
+          // Yalnızca yeni eklenen ilaçlardan en az birini içeren etkileşimleri filtrele
+          const relevant = (result.interactions || []).filter((int: DrugInteraction) =>
+            selectedNames.some(
+              name =>
+                name.toLowerCase().includes(int.drug1.toLowerCase()) ||
+                int.drug1.toLowerCase().includes(name.toLowerCase()) ||
+                name.toLowerCase().includes(int.drug2.toLowerCase()) ||
+                int.drug2.toLowerCase().includes(name.toLowerCase())
+            )
+          );
+          setInteractions(relevant);
+        }
+      } catch (e) {
+        log.warn('Toplu ilaç etkileşim denetimi hatası:', e);
+      } finally {
+        if (!isCancelled) {
+          setIsCheckingInteractions(false);
+        }
+      }
+    }, 450);
+
+    return () => {
+      isCancelled = true;
+      clearTimeout(timer);
+    };
+  }, [items]);
+
+  // Hatırlatma saatleri önizleme yardımcısı
+  const getPreviewTimes = useCallback(
+    (frequency: number, instructions?: string) => {
+      const wakeUpTime = settings?.wakeUpTime || '08:00';
+      const sleepTime = settings?.sleepTime || '23:00';
+      try {
+        const times = calculateMedicineTimes('preview', {
+          wakeUpTime,
+          sleepTime,
+          frequency: frequency || 1,
+          instruction: (instructions as any) || 'after_meal',
+        });
+        return times.map(t => t.time).join(', ');
+      } catch (_e) {
+        return frequency === 1 ? '09:00' : frequency === 2 ? '09:00, 21:00' : '09:00, 15:00, 21:00';
+      }
+    },
+    [settings?.wakeUpTime, settings?.sleepTime]
+  );
+
+  // Mükerrer ilaç tespiti
+  const checkIsDuplicate = useCallback(
+    (item: EditableBatchItem) => {
+      const cleanName = item.name.trim().toLowerCase();
+      if (!cleanName) return { inStore: false, inBatch: false };
+
+      const inStore = (existingMedicines || []).some(
+        m => m.isActive && m.name.trim().toLowerCase() === cleanName
+      );
+      const inBatch =
+        items.filter(i => i.name.trim().toLowerCase() === cleanName).length > 1;
+
+      return { inStore, inBatch };
+    },
+    [existingMedicines, items]
+  );
 
   const handleSaveAll = useCallback(async () => {
     const selectedItems = items.filter(i => i.selected && i.name && i.name.trim().length > 0);
@@ -173,34 +341,80 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
       return;
     }
 
+    // Kritik ilaç-ilaç etkileşimi varsa kullanıcıya onay sor
+    const criticalInteractions = interactions.filter(i => i.severity === 'high');
+    if (criticalInteractions.length > 0) {
+      const confirmSave = await new Promise<boolean>(resolve => {
+        Alert.alert(
+          isTr ? '⚠️ Kritik İlaç Etkileşimi Uyarısı' : '⚠️ Critical Drug Interaction Warning',
+          isTr
+            ? `Seçtiğiniz ilaçlar arasında yüksek riskli etkileşimler tespit edildi:\n\n${criticalInteractions
+                .map(i => `• ${i.drug1} ↔ ${i.drug2}: ${i.description}`)
+                .join('\n\n')}\n\nYine de kaydetmek istiyor musunuz? Lütfen hekiminize veya eczacınıza danışınız.`
+            : `High-risk drug interactions detected:\n\n${criticalInteractions
+                .map(i => `• ${i.drug1} ↔ ${i.drug2}: ${i.description}`)
+                .join('\n\n')}\n\nDo you want to proceed and save? Please consult your physician.`,
+          [
+            { text: isTr ? 'Vazgeç' : 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+            {
+              text: isTr ? 'Anladım, Devam Et' : 'I Understand, Proceed',
+              style: 'destructive',
+              onPress: () => resolve(true),
+            },
+          ]
+        );
+      });
+
+      if (!confirmSave) {
+        return;
+      }
+    }
+
     setIsSaving(true);
     try {
-      const store = useMedicineStore.getState();
-      const fullScreenEnabled = store.settings?.fullScreenAlarmEnabled ?? true;
+      const store =
+        typeof useMedicineStore.getState === 'function'
+          ? useMedicineStore.getState()
+          : (useMedicineStore as any)();
+      const currentMedicines = store?.medicines || existingMedicines || [];
+      const usedColors = new Set(currentMedicines.map((m: any) => m.color));
+      const availableColors = MEDICINE_COLORS.filter(c => !usedColors.has(c));
+      let colorIndex = 0;
 
       for (const item of selectedItems) {
-        const color = store.getNextAvailableColor();
+        // Her ilaca benzersiz renk tahsis et
+        const allocatedColor =
+          availableColors[colorIndex] ||
+          MEDICINE_COLORS[colorIndex % MEDICINE_COLORS.length];
+        colorIndex++;
+
         const medId = store.addMedicine({
           name: item.name.trim(),
           dosage: item.dosage ? item.dosage.trim() : '1 tablet',
           form: item.form || 'tablet',
           frequency: item.frequency || 1,
           instructions: item.instructions || 'after_meal',
-          color,
+          color: allocatedColor,
           startDate: new Date().toISOString(),
           isCritical: !!item.isCritical,
           stockEnabled: false,
         });
 
         // Taze state'ten hatırlatma saatlerini al ve alarmları planla
-        const freshState = useMedicineStore.getState();
-        const times = freshState.getReminderTimesForMedicine(medId);
-        const med = freshState.getMedicineById(medId);
+        const freshState =
+          typeof useMedicineStore.getState === 'function'
+            ? useMedicineStore.getState()
+            : store;
+        const times = freshState?.getReminderTimesForMedicine
+          ? freshState.getReminderTimesForMedicine(medId)
+          : [];
+        const med = freshState?.getMedicineById ? freshState.getMedicineById(medId) : null;
 
         if (med && times && times.length > 0) {
           for (const time of times) {
             try {
-              await scheduleMedicineNotification(med, time, fullScreenEnabled, true);
+              // Full settings nesnesi ile alarmı planla
+              await scheduleMedicineNotification(med, time, freshState.settings, true);
             } catch (alarmErr) {
               log.warn('Toplu ilaç alarmı planlanırken hata (atlandı):', alarmErr);
             }
@@ -219,6 +433,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
             text: isTr ? 'Tamam' : 'OK',
             onPress: () => {
               setItems([]);
+              setInteractions([]);
               if (onSuccess) onSuccess(selectedItems.length);
               onClose();
             },
@@ -235,7 +450,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
           : `Failed to save medicines: ${err instanceof Error ? err.message : 'Unknown error'}`
       );
     }
-  }, [items, isTr, onSuccess, onClose]);
+  }, [items, interactions, isTr, onSuccess, onClose]);
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
@@ -259,7 +474,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                 <Text style={[styles.headerTitle, { color: colors.text }]}>
                   {isTr ? 'Toplu İlaç & Reçete AI Tarama' : 'Batch Medicine AI Import'}
                 </Text>
-                <Text style={[styles.headerSubtitle, { color: colors.textMuted }]}>
+                <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
                   {isTr
                     ? 'Kutuları veya reçeteyi tek fotoğrafla listeye aktarın'
                     : 'Import multiple boxes or prescription in one tap'}
@@ -294,7 +509,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
               <Text style={[styles.emptyTitle, { color: colors.text }]}>
                 {isTr ? 'Tüm İlaçlarınızı Tek Seferde Ekleyin' : 'Add All Medicines at Once'}
               </Text>
-              <Text style={[styles.emptyDesc, { color: colors.textMuted }]}>
+              <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
                 {isTr
                   ? 'Masanızdaki tüm ilaç kutularını yan yana koyup fotoğraflayın veya doktor reçetesini yükleyin. AI hepsini otomatik ayrıştırsın.'
                   : 'Place all medicine boxes together or upload prescription. AI will parse everything automatically.'}
@@ -363,69 +578,119 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                 </TouchableOpacity>
               </View>
 
-              {items.map((item, index) => (
+              {/* KLİNİK GÜVENLİK KALKANI: Etkileşim Uyarı Kartı */}
+              {interactions.length > 0 && (
                 <View
-                  key={item.id}
                   style={[
-                    styles.itemCard,
+                    styles.interactionShieldCard,
                     {
-                      backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : '#F8FAFC',
-                      borderColor: item.selected ? colors.primary : colors.border,
-                      borderWidth: item.selected ? 1.5 : 1,
+                      backgroundColor: isDark ? 'rgba(239, 68, 68, 0.12)' : '#FEF2F2',
+                      borderColor: '#EF4444',
                     },
                   ]}
                 >
-                  <View style={styles.itemHeaderRow}>
-                    <TouchableOpacity
-                      style={styles.checkboxTouch}
-                      onPress={() => handleToggleSelect(item.id)}
-                    >
-                      <Ionicons
-                        name={item.selected ? 'checkbox' : 'square-outline'}
-                        size={22}
-                        color={item.selected ? colors.primary : colors.textMuted}
-                      />
-                      <Text style={[styles.itemNumberText, { color: colors.textMuted }]}>
-                        #{index + 1}
-                      </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      onPress={() => handleRemoveItem(item.id)}
-                      style={styles.trashBtn}
-                      accessibilityRole="button"
-                      accessibilityLabel="Listeden çıkar"
-                    >
-                      <Ionicons name="trash-outline" size={18} color="#EF4444" />
-                    </TouchableOpacity>
-                  </View>
-
-                  {/* İlaç Adı Girişi */}
-                  <View style={styles.inputGroup}>
-                    <Text style={[styles.inputLabel, { color: colors.textMuted }]}>
-                      {isTr ? 'İlaç Adı' : 'Medicine Name'}
+                  <View style={styles.interactionShieldHeader}>
+                    <Ionicons name="warning" size={20} color="#EF4444" />
+                    <Text style={styles.interactionShieldTitle}>
+                      {isTr
+                        ? `🚨 ${interactions.length} İlaç Etkileşimi Tespit Edildi!`
+                        : `🚨 ${interactions.length} Drug Interaction(s) Detected!`}
                     </Text>
-                    <TextInput
-                      style={[
-                        styles.textInput,
-                        {
-                          backgroundColor: colors.card,
-                          borderColor: colors.border,
-                          color: colors.text,
-                        },
-                      ]}
-                      value={item.name}
-                      onChangeText={val => handleUpdateItem(item.id, 'name', val)}
-                      placeholder={isTr ? 'Örn: Parol' : 'e.g. Parol'}
-                      placeholderTextColor={colors.textMuted}
-                    />
                   </View>
+                  <Text style={[styles.interactionShieldDesc, { color: colors.text }]}>
+                    {isTr
+                      ? 'Seçili ilaçlar birlikte alındığında istenmeyen klinik yan etkiler veya doz çakışması oluşturabilir:'
+                      : 'Taking these medicines together may cause adverse clinical side effects:'}
+                  </Text>
+                  {interactions.map((int, idx) => (
+                    <View key={int.id || idx} style={styles.interactionItemRow}>
+                      <View style={styles.interactionItemBullet}>
+                        <Text style={{ fontSize: 13 }}>{getSeverityIcon(int.severity)}</Text>
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.interactionPairText, { color: getSeverityColor(int.severity) }]}>
+                          {int.drug1} ↔ {int.drug2} ({int.severity === 'high' ? (isTr ? 'YÜKSEK RİSK' : 'HIGH RISK') : (isTr ? 'ORTA RİSK' : 'MODERATE')})
+                        </Text>
+                        <Text style={[styles.interactionDescText, { color: colors.textSecondary }]}>
+                          {int.description}
+                        </Text>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              )}
 
-                  {/* Dozaj ve Günde Kaç Kez */}
-                  <View style={styles.rowInputs}>
-                    <View style={[styles.inputGroup, { flex: 1.2 }]}>
-                      <Text style={[styles.inputLabel, { color: colors.textMuted }]}>
-                        {isTr ? 'Dozaj' : 'Dosage'}
+              {isCheckingInteractions && (
+                <View style={styles.checkingInteractionsRow}>
+                  <ActivityIndicator size="small" color={colors.primary} />
+                  <Text style={[styles.checkingInteractionsText, { color: colors.textSecondary }]}>
+                    {isTr ? 'TİTCK & RxNav etkileşimleri taranıyor...' : 'Scanning drug interactions...'}
+                  </Text>
+                </View>
+              )}
+
+              {items.map((item, index) => {
+                const dup = checkIsDuplicate(item);
+                const previewTimeStr = getPreviewTimes(item.frequency || 1, item.instructions);
+
+                return (
+                  <View
+                    key={item.id}
+                    style={[
+                      styles.itemCard,
+                      {
+                        backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : '#F8FAFC',
+                        borderColor: item.selected ? colors.primary : colors.border,
+                        borderWidth: item.selected ? 1.5 : 1,
+                      },
+                    ]}
+                  >
+                    <View style={styles.itemHeaderRow}>
+                      <TouchableOpacity
+                        style={styles.checkboxTouch}
+                        onPress={() => handleToggleSelect(item.id)}
+                      >
+                        <Ionicons
+                          name={item.selected ? 'checkbox' : 'square-outline'}
+                          size={22}
+                          color={item.selected ? colors.primary : colors.textSecondary}
+                        />
+                        <Text style={[styles.itemNumberText, { color: colors.textSecondary }]}>
+                          #{index + 1}
+                        </Text>
+                      </TouchableOpacity>
+
+                      <View style={styles.badgeGroup}>
+                        {dup.inStore && (
+                          <View style={[styles.dupBadge, { backgroundColor: '#F59E0B20', borderColor: '#F59E0B' }]}>
+                            <Text style={styles.dupBadgeText}>
+                              {isTr ? '⚠️ Zaten Kayıtlı' : '⚠️ Already Registered'}
+                            </Text>
+                          </View>
+                        )}
+                        {dup.inBatch && (
+                          <View style={[styles.dupBadge, { backgroundColor: '#EF444420', borderColor: '#EF4444' }]}>
+                            <Text style={[styles.dupBadgeText, { color: '#EF4444' }]}>
+                              {isTr ? 'Mükerrer Giriş' : 'Duplicate in List'}
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+
+                      <TouchableOpacity
+                        onPress={() => handleRemoveItem(item.id)}
+                        style={styles.trashBtn}
+                        accessibilityRole="button"
+                        accessibilityLabel="Listeden çıkar"
+                      >
+                        <Ionicons name="trash-outline" size={18} color="#EF4444" />
+                      </TouchableOpacity>
+                    </View>
+
+                    {/* İlaç Adı Girişi */}
+                    <View style={styles.inputGroup}>
+                      <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
+                        {isTr ? 'İlaç Adı' : 'Medicine Name'}
                       </Text>
                       <TextInput
                         style={[
@@ -436,62 +701,180 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                             color: colors.text,
                           },
                         ]}
-                        value={item.dosage}
-                        onChangeText={val => handleUpdateItem(item.id, 'dosage', val)}
-                        placeholder="500mg"
-                        placeholderTextColor={colors.textMuted}
+                        value={item.name}
+                        onChangeText={val => handleUpdateItem(item.id, 'name', val)}
+                        placeholder={isTr ? 'Örn: Parol' : 'e.g. Parol'}
+                        placeholderTextColor={colors.textSecondary}
                       />
                     </View>
 
-                    <View style={[styles.inputGroup, { flex: 1 }]}>
-                      <Text style={[styles.inputLabel, { color: colors.textMuted }]}>
-                        {isTr ? 'Günde Kaç Doz?' : 'Daily Freq.'}
-                      </Text>
-                      <View style={styles.frequencyButtonsRow}>
-                        {[1, 2, 3].map(freq => (
-                          <TouchableOpacity
-                            key={freq}
-                            style={[
-                              styles.freqBtn,
-                              {
-                                backgroundColor:
-                                  item.frequency === freq ? colors.primary : colors.card,
-                                borderColor:
-                                  item.frequency === freq ? colors.primary : colors.border,
-                              },
-                            ]}
-                            onPress={() => handleUpdateItem(item.id, 'frequency', freq)}
-                          >
-                            <Text
+                    {/* Dozaj ve Günde Kaç Kez */}
+                    <View style={styles.rowInputs}>
+                      <View style={[styles.inputGroup, { flex: 1.2 }]}>
+                        <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
+                          {isTr ? 'Dozaj' : 'Dosage'}
+                        </Text>
+                        <TextInput
+                          style={[
+                            styles.textInput,
+                            {
+                              backgroundColor: colors.card,
+                              borderColor: colors.border,
+                              color: colors.text,
+                            },
+                          ]}
+                          value={item.dosage}
+                          onChangeText={val => handleUpdateItem(item.id, 'dosage', val)}
+                          placeholder="500mg"
+                          placeholderTextColor={colors.textSecondary}
+                        />
+                      </View>
+
+                      <View style={[styles.inputGroup, { flex: 1 }]}>
+                        <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
+                          {isTr ? 'Günde Kaç Doz?' : 'Daily Freq.'}
+                        </Text>
+                        <View style={styles.frequencyButtonsRow}>
+                          {[1, 2, 3].map(freq => (
+                            <TouchableOpacity
+                              key={freq}
                               style={[
-                                styles.freqBtnText,
+                                styles.freqBtn,
                                 {
-                                  color: item.frequency === freq ? '#FFFFFF' : colors.text,
+                                  backgroundColor:
+                                    item.frequency === freq ? colors.primary : colors.card,
+                                  borderColor:
+                                    item.frequency === freq ? colors.primary : colors.border,
                                 },
                               ]}
+                              onPress={() => handleUpdateItem(item.id, 'frequency', freq)}
                             >
-                              {freq}x
-                            </Text>
-                          </TouchableOpacity>
-                        ))}
+                              <Text
+                                style={[
+                                  styles.freqBtnText,
+                                  {
+                                    color: item.frequency === freq ? '#FFFFFF' : colors.text,
+                                  },
+                                ]}
+                              >
+                                {freq}x
+                              </Text>
+                            </TouchableOpacity>
+                          ))}
+                        </View>
                       </View>
                     </View>
-                  </View>
 
-                  {/* Hayati İlaç Kalkanı */}
-                  <View style={styles.criticalRow}>
-                    <Text style={[styles.criticalLabel, { color: colors.text }]}>
-                      {isTr ? '🚨 Hayati / Kritik İlaç Kalkanı' : '🚨 Critical Medication'}
-                    </Text>
-                    <Switch
-                      value={!!item.isCritical}
-                      onValueChange={val => handleUpdateItem(item.id, 'isCritical', val)}
-                      trackColor={{ false: colors.border, true: '#EF4444' }}
-                      thumbColor="#FFFFFF"
-                    />
+                    {/* İlaç Formu Seçici Çipler */}
+                    <View style={styles.inputGroup}>
+                      <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
+                        {isTr ? 'İlaç Formu' : 'Medicine Form'}
+                      </Text>
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScroll}>
+                        {FORM_OPTIONS.map(formOpt => {
+                          const isSelected = (item.form || 'tablet') === formOpt.id;
+                          return (
+                            <TouchableOpacity
+                              key={formOpt.id}
+                              style={[
+                                styles.chipBtn,
+                                {
+                                  backgroundColor: isSelected ? `${colors.primary}20` : colors.card,
+                                  borderColor: isSelected ? colors.primary : colors.border,
+                                },
+                              ]}
+                              onPress={() => handleUpdateItem(item.id, 'form', formOpt.id)}
+                            >
+                              <Ionicons
+                                name={formOpt.icon as any}
+                                size={14}
+                                color={isSelected ? colors.primary : colors.textSecondary}
+                              />
+                              <Text
+                                style={[
+                                  styles.chipBtnText,
+                                  {
+                                    color: isSelected ? colors.primary : colors.text,
+                                    fontWeight: isSelected ? '700' : '500',
+                                  },
+                                ]}
+                              >
+                                {isTr ? formOpt.labelTr : formOpt.labelEn}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </ScrollView>
+                    </View>
+
+                    {/* Kullanım Talimatı (Aç/Tok) Çipler */}
+                    <View style={styles.inputGroup}>
+                      <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
+                        {isTr ? 'Kullanım Zamanı' : 'Instruction'}
+                      </Text>
+                      <View style={styles.chipsGrid}>
+                        {INSTRUCTION_OPTIONS.map(insOpt => {
+                          const isSelected = (item.instructions || 'after_meal') === insOpt.id;
+                          return (
+                            <TouchableOpacity
+                              key={insOpt.id}
+                              style={[
+                                styles.chipBtn,
+                                {
+                                  backgroundColor: isSelected ? `${colors.primary}20` : colors.card,
+                                  borderColor: isSelected ? colors.primary : colors.border,
+                                },
+                              ]}
+                              onPress={() => handleUpdateItem(item.id, 'instructions', insOpt.id)}
+                            >
+                              <Text
+                                style={[
+                                  styles.chipBtnText,
+                                  {
+                                    color: isSelected ? colors.primary : colors.text,
+                                    fontWeight: isSelected ? '700' : '500',
+                                  },
+                                ]}
+                              >
+                                {isTr ? insOpt.labelTr : insOpt.labelEn}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    </View>
+
+                    {/* Hatırlatma Saatleri Önizleme Hapı */}
+                    <View style={[styles.alarmPreviewPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#EFF6FF', borderColor: `${colors.primary}40` }]}>
+                      <Ionicons name="alarm-outline" size={15} color={colors.primary} />
+                      <Text style={[styles.alarmPreviewLabel, { color: colors.textSecondary }]}>
+                        {isTr ? 'Planlanan Alarm Saatleri:' : 'Scheduled Alarms:'}
+                      </Text>
+                      <Text style={[styles.alarmPreviewTimes, { color: colors.primary }]}>
+                        {previewTimeStr}
+                      </Text>
+                    </View>
+
+                    {/* Hayati İlaç Kalkanı */}
+                    <View style={styles.criticalRow}>
+                      <View style={{ flex: 1, paddingRight: 8 }}>
+                        <Text style={[styles.criticalLabel, { color: colors.text }]}>
+                          {isTr ? '🚨 Hayati / Kritik İlaç Kalkanı' : '🚨 Critical Medication'}
+                        </Text>
+                        <Text style={[styles.criticalDesc, { color: colors.textSecondary }]}>
+                          {isTr ? 'Kaçırıldığında refakatçiye SOS bildirimi gider' : 'Sends SOS alert to caregiver if missed'}
+                        </Text>
+                      </View>
+                      <Switch
+                        value={!!item.isCritical}
+                        onValueChange={val => handleUpdateItem(item.id, 'isCritical', val)}
+                        trackColor={{ false: colors.border, true: '#EF4444' }}
+                        thumbColor="#FFFFFF"
+                      />
+                    </View>
                   </View>
-                </View>
-              ))}
+                );
+              })}
 
               <TouchableOpacity
                 style={[styles.addMoreBtn, { borderColor: colors.border }]}
@@ -541,7 +924,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContainer: {
-    height: '88%',
+    height: '90%',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     borderWidth: 1,
@@ -692,10 +1075,63 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
+  interactionShieldCard: {
+    borderRadius: 16,
+    borderWidth: 1.5,
+    padding: 14,
+    marginBottom: 16,
+  },
+  interactionShieldHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 6,
+  },
+  interactionShieldTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#EF4444',
+  },
+  interactionShieldDesc: {
+    fontSize: 12,
+    lineHeight: 18,
+    marginBottom: 8,
+  },
+  interactionItemRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+    marginTop: 6,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(239, 68, 68, 0.15)',
+  },
+  interactionItemBullet: {
+    marginTop: 2,
+  },
+  interactionPairText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  interactionDescText: {
+    fontSize: 12,
+    lineHeight: 16,
+    marginTop: 2,
+  },
+  checkingInteractionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+    paddingHorizontal: 4,
+  },
+  checkingInteractionsText: {
+    fontSize: 12,
+  },
   itemCard: {
     borderRadius: 16,
     padding: 14,
-    marginBottom: 12,
+    marginBottom: 14,
   },
   itemHeaderRow: {
     flexDirection: 'row',
@@ -711,6 +1147,23 @@ const styles = StyleSheet.create({
   itemNumberText: {
     fontSize: 13,
     fontWeight: '700',
+  },
+  badgeGroup: {
+    flexDirection: 'row',
+    gap: 6,
+    flex: 1,
+    paddingHorizontal: 8,
+  },
+  dupBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  dupBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#D97706',
   },
   trashBtn: {
     padding: 4,
@@ -750,6 +1203,46 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
+  chipsScroll: {
+    flexDirection: 'row',
+    gap: 6,
+    paddingVertical: 2,
+  },
+  chipsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  chipBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  chipBtnText: {
+    fontSize: 12,
+  },
+  alarmPreviewPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 10,
+    borderWidth: 1,
+    marginVertical: 4,
+  },
+  alarmPreviewLabel: {
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  alarmPreviewTimes: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
   criticalRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -762,6 +1255,10 @@ const styles = StyleSheet.create({
   criticalLabel: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  criticalDesc: {
+    fontSize: 11,
+    marginTop: 2,
   },
   addMoreBtn: {
     flexDirection: 'row',

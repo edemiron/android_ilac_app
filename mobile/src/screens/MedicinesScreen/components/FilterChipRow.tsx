@@ -108,7 +108,7 @@ export function FilterChipRow({
             >
               <MaterialCommunityIcons
                 name={item.icon}
-                size={16}
+                size={15}
                 color={
                   isSelected
                     ? colors.textOnPrimary || '#FFFFFF'
@@ -177,35 +177,35 @@ const styles = StyleSheet.create({
   },
   filterChipRow: {
     flexDirection: 'row',
-    paddingHorizontal: 16,
-    gap: 8,
+    paddingHorizontal: 10,
+    gap: 5,
     alignItems: 'center',
   },
   filterChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 22,
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    borderRadius: 20,
     borderWidth: 1,
-    gap: 6,
+    gap: 4,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 5,
   },
   filterChipText: {
-    fontSize: 13,
-    letterSpacing: -0.1,
+    fontSize: 12,
+    letterSpacing: -0.2,
   },
   countBadge: {
-    paddingHorizontal: 7,
-    paddingVertical: 1.5,
-    borderRadius: 10,
-    minWidth: 18,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 9,
+    minWidth: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
   countBadgeText: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '700',
   },
 });

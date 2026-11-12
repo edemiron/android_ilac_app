@@ -108,7 +108,14 @@ export function AlarmActionButtons({
       */}
 
       {/* Atla butonu */}
-      <TouchableOpacity style={styles.skipButton} onPress={onSkip} activeOpacity={0.8}>
+      <TouchableOpacity
+        style={styles.skipButton}
+        onPress={onSkip}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={language === 'tr' ? 'İlacı Atla' : 'Skip Dose'}
+        hitSlop={{ top: 12, bottom: 12, left: 24, right: 24 }}
+      >
         <Text style={styles.skipButtonText}>{language === 'tr' ? 'İlacı Atla' : 'Skip Dose'}</Text>
       </TouchableOpacity>
     </View>

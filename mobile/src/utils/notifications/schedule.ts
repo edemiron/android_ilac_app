@@ -16,7 +16,7 @@ import notifee, {
 } from '@notifee/react-native';
 import { addMinutes } from 'date-fns';
 import { createScopedLogger } from '../logger';
-import { REMINDER_CHANNEL_ID } from './channels';
+import { REMINDER_CHANNEL_ID, ALARM_FSI_CHANNEL_ID } from './channels';
 import { ALARM_ACTIONS, FULL_SCREEN_ACTION, PRESS_ACTION } from './config';
 import {
   buildAlarmTitle,
@@ -202,14 +202,16 @@ export async function scheduleSnoozeNotification(
         subtitle: snoozeSubtitle,
         body: snoozeBody,
         android: {
-          channelId: behavior.channelId,
+          channelId: behavior.fullScreenAlarm ? ALARM_FSI_CHANNEL_ID : behavior.channelId,
           category: AndroidCategory.ALARM,
           importance: AndroidImportance.HIGH,
           visibility: AndroidVisibility.PUBLIC,
           ongoing: behavior.fullScreenAlarm,
           autoCancel: !behavior.fullScreenAlarm,
-          // v2.0.1 (Qwen 3.8 Max): Çift ses (double sound) yankılanmasını önle.
-          // Tam ekran alarm açıkken ses döngüsünü AlarmScreen (audio owner) yönetir.
+          // v2.4.6: Tek Ses Sahibi (Single Audio Owner) İlkesi.
+          // Tam ekran alarm açıkken sistem bildirim kanalı SESSIZDIR (ALARM_FSI_CHANNEL_ID, sound: undefined).
+          // Sesi, ses seviyesi kalkanını (Volume Shield) ve TTS audio ducking'i yalnızca AlarmScreen yönetir.
+          // Çift ses / yankılanma (echo) kesin olarak engellenir.
           loopSound: false,
           fullScreenAction: behavior.fullScreenAlarm ? FULL_SCREEN_ACTION : undefined,
           pressAction: PRESS_ACTION,
@@ -217,8 +219,8 @@ export async function scheduleSnoozeNotification(
           largeIcon: 'ic_launcher',
           color: medicine.color || '#FF6B6B',
           colorized: true,
-          sound: behavior.sound,
-          vibrationPattern: behavior.vibrationPattern,
+          sound: behavior.fullScreenAlarm ? undefined : behavior.sound,
+          vibrationPattern: behavior.fullScreenAlarm ? undefined : behavior.vibrationPattern,
           lights: ['#FF0000', 500, 500] as [string, number, number],
           actions: ALARM_ACTIONS,
           style: {
@@ -265,7 +267,12 @@ export async function scheduleSnoozeNotification(
       const armed = await scheduleNativeAlarm(
         triggerTime.getTime(),
         { medicineId: medicine.id, reminderTimeId: reminderTime.id },
-        ALARM_KIND_SNOOZE
+        ALARM_KIND_SNOOZE,
+        {
+          medicineName: medicine.name,
+          dosage: medicine.dosage,
+          soundName: settings?.alarmSound,
+        }
       );
       if (armed) {
         log.debug('Native AlarmManager snooze alarm kuruldu');
@@ -351,22 +358,23 @@ export async function scheduleTestAlarmNotification(
     subtitle: subtitleText,
     body: bodyText,
     android: {
-      channelId: behavior.channelId,
+      channelId: behavior.fullScreenAlarm ? ALARM_FSI_CHANNEL_ID : behavior.channelId,
       category: AndroidCategory.ALARM,
       importance: AndroidImportance.HIGH,
       visibility: AndroidVisibility.PUBLIC,
       ongoing: behavior.fullScreenAlarm,
       autoCancel: !behavior.fullScreenAlarm,
       onlyAlertOnce: false,
-      loopSound: behavior.fullScreenAlarm,
+      // v2.4.6: Single Audio Owner - tam ekran alarmda bildirim sesi sessizdir.
+      loopSound: false,
       fullScreenAction: behavior.fullScreenAlarm ? FULL_SCREEN_ACTION : undefined,
       pressAction: PRESS_ACTION,
       smallIcon: 'ic_notification',
       largeIcon: 'ic_launcher',
       color: '#0D9488',
       colorized: true,
-      sound: behavior.sound,
-      vibrationPattern: behavior.vibrationPattern,
+      sound: behavior.fullScreenAlarm ? undefined : behavior.sound,
+      vibrationPattern: behavior.fullScreenAlarm ? undefined : behavior.vibrationPattern,
       lights: ['#0D9488', 500, 500] as [string, number, number],
       actions: ALARM_ACTIONS,
       style: {
@@ -420,7 +428,12 @@ export async function scheduleTestAlarmNotification(
       const armed = await scheduleNativeAlarm(
         adjustedTime.getTime(),
         { medicineId: testMedicineId, reminderTimeId: testReminderId },
-        ALARM_KIND_MAIN
+        ALARM_KIND_MAIN,
+        {
+          medicineName: 'Test İlacı',
+          dosage: '1 Tablet',
+          soundName: typeof settingsOrFlag === 'object' ? (settingsOrFlag as any)?.alarmSound : undefined,
+        }
       );
       if (armed) {
         log.debug('Native AlarmManager alarm kuruldu');
@@ -568,15 +581,17 @@ export async function scheduleMedicineNotification(
         subtitle: subtitleText,
         body: bodyText,
         android: {
-          channelId: behavior.channelId,
+          channelId: behavior.fullScreenAlarm ? ALARM_FSI_CHANNEL_ID : behavior.channelId,
           category: AndroidCategory.ALARM,
           importance: AndroidImportance.HIGH,
           visibility: AndroidVisibility.PUBLIC,
           ongoing: behavior.fullScreenAlarm,
           autoCancel: !behavior.fullScreenAlarm,
           onlyAlertOnce: false,
-          // v2.0.1 (Qwen 3.8 Max): Çift ses (double sound) yankılanmasını önle.
-          // Tam ekran alarm açıkken ses döngüsünü AlarmScreen (audio owner) yönetir.
+          // v2.4.6: Tek Ses Sahibi (Single Audio Owner) İlkesi.
+          // Tam ekran alarm açıkken sistem bildirim kanalı SESSIZDIR (ALARM_FSI_CHANNEL_ID, sound: undefined).
+          // Sesi, ses seviyesi kalkanını (Volume Shield) ve TTS audio ducking'i yalnızca AlarmScreen yönetir.
+          // Çift ses / yankılanma (echo) kesin olarak engellenir.
           loopSound: false,
           fullScreenAction: behavior.fullScreenAlarm ? FULL_SCREEN_ACTION : undefined,
           pressAction: PRESS_ACTION,
@@ -584,8 +599,8 @@ export async function scheduleMedicineNotification(
           largeIcon: 'ic_launcher',
           color: medicine.color || '#0D9488',
           colorized: true,
-          sound: behavior.sound,
-          vibrationPattern: behavior.vibrationPattern,
+          sound: behavior.fullScreenAlarm ? undefined : behavior.sound,
+          vibrationPattern: behavior.fullScreenAlarm ? undefined : behavior.vibrationPattern,
           lights: [medicine.color || '#0D9488', 500, 500] as [string, number, number],
           actions: ALARM_ACTIONS,
           style: {
@@ -626,7 +641,12 @@ export async function scheduleMedicineNotification(
       const armed = await scheduleNativeAlarm(
         triggerDate.getTime(),
         { medicineId: medicine.id, reminderTimeId: reminderTime.id },
-        ALARM_KIND_MAIN
+        ALARM_KIND_MAIN,
+        {
+          medicineName: medicine.name,
+          dosage: medicine.dosage,
+          soundName: typeof settingsOrFullScreen === 'object' ? settingsOrFullScreen?.alarmSound : undefined,
+        }
       );
       if (armed) {
         log.debug('Native AlarmManager scheduleNativeAlarm basariyla kuruldu');

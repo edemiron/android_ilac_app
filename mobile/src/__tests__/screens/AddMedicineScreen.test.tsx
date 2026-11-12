@@ -131,6 +131,10 @@ jest.mock('../../components/addMedicine', () => ({
   EReceteImportModal: () => null,
 }));
 
+jest.mock('../../components/common/BatchMedicineImportModal', () => ({
+  BatchMedicineImportModal: () => null,
+}));
+
 jest.mock('../../utils/logger', () => ({
   createScopedLogger: () => ({
     debug: jest.fn(),

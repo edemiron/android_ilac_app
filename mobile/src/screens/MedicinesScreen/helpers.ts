@@ -71,6 +71,10 @@ const FORM_ICON_MAP: Record<string, { lib: 'mci'; name: string }> = {
   injection: { lib: 'mci', name: 'needle' },
   cream: { lib: 'mci', name: 'hand-back-right-outline' },
   spray: { lib: 'mci', name: 'spray' },
+  inhaler: { lib: 'mci', name: 'lungs' },
+  powder: { lib: 'mci', name: 'shaker-outline' },
+  patch: { lib: 'mci', name: 'bandage' },
+  suppository: { lib: 'mci', name: 'pill' },
   other: { lib: 'mci', name: 'medical-bag' },
 };
 
@@ -89,6 +93,12 @@ export function getMedicineFormIcon(medicine: Medicine): { lib: 'mci' | 'ion'; n
     return { lib: 'mci', name: 'bottle-tonic-outline' };
   if (text.includes('damla')) return { lib: 'mci', name: 'water-outline' };
   if (text.includes('iğne') || text.includes('enjeksiyon')) return { lib: 'mci', name: 'needle' };
+  if (text.includes('krem') || text.includes('merhem') || text.includes('pomad') || text.includes('jel'))
+    return { lib: 'mci', name: 'hand-back-right-outline' };
+  if (text.includes('sprey')) return { lib: 'mci', name: 'spray' };
+  if (text.includes('inhal') || text.includes('aerozol')) return { lib: 'mci', name: 'lungs' };
+  if (text.includes('saşe') || text.includes('toz')) return { lib: 'mci', name: 'shaker-outline' };
+  if (text.includes('flaster') || text.includes('bant')) return { lib: 'mci', name: 'bandage' };
   return { lib: 'ion', name: 'medical' };
 }
 

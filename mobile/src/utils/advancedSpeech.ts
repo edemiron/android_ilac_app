@@ -1,37 +1,34 @@
 /**
- * Advanced TTS Service - Gelişmiş Sesli Okuma
- * Alarm sırasında ilaç adı söyleme ve tekrar özellikleri
+ * Advanced TTS Service - Gelişmiş Sesli Okuma ve Alarm Entegrasyonu
+ *
+ * Klinik Güvenlik & Akustik Özellikler:
+ * - TİTCK tıbbi kısaltma ve dozaj normalizasyonu ("500 mg" -> "beş yüz miligram")
+ * - Dinamik zincirli tekrar motoru (ses çakışmasını önleyen aralıklı tekrar)
+ * - Kalibre edilmiş konuşma hızı (0.85x Sakin / 1.0x Normal / 1.15x Akıcı)
+ * - Sistem ses seçici (Türkçe Google / Samsung TTS ses tonları)
+ * - Audio Ducking ile tam uyumlu ses yönetimi
  */
 
 import Tts from 'react-native-tts';
 import { MedicineInstruction } from '../types';
 import { createScopedLogger } from './logger';
+import { buildNormalizedReminderSentence } from './textNormalizerTr';
 
 const log = createScopedLogger('AdvancedTTS');
 
-// TTS başlatma
+// TTS başlatma durumu
 let isInitialized = false;
 let currentRepeatCount = 0;
 let maxRepeatCount = 1;
-let repeatInterval: NodeJS.Timeout | null = null;
+let repeatTimeout: NodeJS.Timeout | null = null;
+let repeatInterval: NodeJS.Timeout | null = null; // Geriye dönük test uyumluluğu için
 let isSpeaking = false;
 
-/**
- * Konusma kusagi (generation).
- *
- * Neden: speakAdvancedMedicineReminder ilk cumleyi `await` edip SONRA
- * scheduleRepeat() kuruyordu. Kullanici "Simdi Al"a basinca
- * stopAdvancedSpeaking() -> Tts.stop() -> 'tts-cancel' -> bekleyen await
- * cozuluyor ve akis devam edip DURDURMADAN SONRA yeni bir tekrar interval'i
- * kuruyordu; alarm kapandiktan sonra ses geri geliyordu.
- *
- * stopAdvancedSpeaking bu sayaci ilerletir; yolda olan her akis kendi kusaginin
- * hala guncel olup olmadigini kontrol eder.
- */
 let speechGeneration = 0;
 
-let currentSpeechRate = 1.1;
+let currentSpeechRate = 1.0;
 let currentPitch = 1.0;
+let currentVoiceId: string | undefined = undefined;
 
 // Aktif alarm durumu
 interface ActiveAlarmState {
@@ -40,30 +37,69 @@ interface ActiveAlarmState {
   instruction?: MedicineInstruction;
   language: 'tr' | 'en';
   speechRate?: number;
+  voiceId?: string;
 }
 
 let activeAlarmState: ActiveAlarmState | null = null;
 
-async function initTts(rate: number = 1.1, pitch: number = 1.0): Promise<void> {
-  currentSpeechRate = rate;
+/**
+ * Konuşma hızı kalibrasyonu (Android TextToSpeech normali 1.0'dır)
+ * Eski kayıtlardaki 0.38 - 0.62 aralığını akıcı ve anlaşılır yeni skalaya eşler:
+ * - 0.85 (Sakin / Yaşlı Dostu)
+ * - 1.00 (Normal / Standart)
+ * - 1.15 (Akıcı / Hızlı)
+ */
+export function calibrateSpeechRate(rate?: number): number {
+  if (!rate || isNaN(rate) || rate <= 0) return 1.0;
+  // Eski kayıttan 0.5 geliyorsa normal hıza (1.0) eşle
+  if (rate >= 0.45 && rate <= 0.55) return 1.0;
+  // Eski kayıttan 0.38 geliyorsa sakin hıza (0.85) eşle
+  if (rate < 0.45) return 0.85;
+  // Eski kayıttan 0.62 geliyorsa akıcı hıza (1.15) eşle
+  if (rate > 0.55 && rate <= 0.70) return 1.15;
+  // 0.7 ile 1.4 arası doğrudan kabul edilir
+  return Math.max(0.7, Math.min(1.4, rate));
+}
+
+/**
+ * TTS motorunu başlatır ve ayarları uygular
+ */
+export async function initTts(
+  rate: number = 1.0,
+  pitch: number = 1.0,
+  voiceId?: string
+): Promise<void> {
+  const calibratedRate = calibrateSpeechRate(rate);
+  currentSpeechRate = calibratedRate;
   currentPitch = pitch;
+  currentVoiceId = voiceId;
 
   if (isInitialized) {
     try {
-      await Tts.setDefaultRate(rate, true);
+      await Tts.setDefaultRate(calibratedRate, true);
       await Tts.setDefaultPitch(pitch);
+      if (voiceId) {
+        await Tts.setDefaultVoice(voiceId);
+      }
     } catch {
-      // Ignore if engine busy
+      // Motor meşgulse ihmal et
     }
     return;
   }
 
   try {
     await Tts.setDefaultLanguage('tr-TR');
-    await Tts.setDefaultRate(rate, true);
+    await Tts.setDefaultRate(calibratedRate, true);
     await Tts.setDefaultPitch(pitch);
+    if (voiceId) {
+      try {
+        await Tts.setDefaultVoice(voiceId);
+      } catch {
+        // Ses ID yoksa varsayılan seste kal
+      }
+    }
     isInitialized = true;
-    log.debug('TTS başlatıldı', { rate, pitch });
+    log.debug('TTS başlatıldı', { rate: calibratedRate, pitch, voiceId });
   } catch (error) {
     log.warn('TTS başlatma hatası:', error);
   }
@@ -81,8 +117,9 @@ export async function speakAdvancedMedicineReminder(
   options: {
     volume?: number; // 0-100
     repeatCount?: number; // 0-3
-    speechRate?: number; // 0.9 - 1.3 (Varsayılan 1.1)
-    pitch?: number; // Varsayılan 1.0
+    speechRate?: number;
+    pitch?: number;
+    voiceId?: string;
     speakMedicineName?: boolean;
     speakDosage?: boolean;
     speakInstructions?: boolean;
@@ -90,19 +127,20 @@ export async function speakAdvancedMedicineReminder(
 ): Promise<void> {
   const {
     repeatCount = 1,
-    speechRate = 1.1,
+    speechRate = 1.0,
     pitch = 1.0,
+    voiceId,
     speakMedicineName = true,
     speakDosage = true,
     speakInstructions = true,
   } = options;
 
-  await initTts(speechRate, pitch);
+  const calibratedRate = calibrateSpeechRate(speechRate);
+  await initTts(calibratedRate, pitch, voiceId);
 
-  // Önceki tekrarı temizle (bu, kusagi da ilerletir)
+  // Önceki tekrarı temizle (kusagi ilerletir)
   await stopAdvancedSpeaking();
 
-  // Bu cagriya ait kusak — stop sonrasi alinir.
   const generation = ++speechGeneration;
 
   // Aktif alarm durumunu kaydet (tekrarlar için)
@@ -111,95 +149,51 @@ export async function speakAdvancedMedicineReminder(
     dosage,
     instruction,
     language,
-    speechRate,
+    speechRate: calibratedRate,
+    voiceId,
   };
 
   maxRepeatCount = repeatCount;
   currentRepeatCount = 0;
 
-  // Mesajı oluştur
-  const message = buildMessage(medicineName, dosage, instruction, language, {
-    speakMedicineName,
-    speakDosage,
-    speakInstructions,
-  });
+  // Mesajı klinik fonetik normalizasyon ile oluştur
+  const message = buildNormalizedReminderSentence(
+    medicineName,
+    dosage,
+    instruction,
+    language,
+    {
+      speakMedicineName,
+      speakDosage,
+      speakInstructions,
+    }
+  );
 
   // İlk seslendirme
-  await speakWithPromise(message, language, speechRate, pitch);
+  await speakWithPromise(message, language, calibratedRate, pitch, voiceId);
 
-  // KRITIK: ilk cumle beklenirken durdurulduysa (veya yeni bir alarm bastiysa)
-  // tekrar interval'i KURULMAZ.
+  // İlk cümle beklenirken durdurulduysa veya yeni bir alarm bastıysa devam etme
   if (generation !== speechGeneration) {
     log.debug('TTS durduruldu, tekrar planlanmiyor', { generation, current: speechGeneration });
     return;
   }
 
-  // Tekrar gerekliyse zamanla
+  // Tekrar gerekliyse dinamik zincirli tekrarı zamanla
   if (repeatCount > 1) {
     currentRepeatCount = 1;
-    scheduleRepeat(message, language, speechRate, pitch, generation);
+    scheduleChainedRepeat(message, language, calibratedRate, pitch, voiceId, generation);
   }
 }
 
 /**
- * Mesajı birleştir
- */
-function buildMessage(
-  medicineName: string,
-  dosage: string,
-  instruction: MedicineInstruction | undefined,
-  language: 'tr' | 'en',
-  options: {
-    speakMedicineName: boolean;
-    speakDosage: boolean;
-    speakInstructions: boolean;
-  }
-): string {
-  const parts: string[] = [];
-
-  if (language === 'tr') {
-    // Başlangıç uyarısı
-    parts.push('İlaç zamanı!');
-
-    if (options.speakMedicineName) {
-      parts.push(medicineName);
-    }
-
-    if (options.speakDosage) {
-      parts.push(dosage);
-    }
-
-    if (options.speakInstructions && instruction) {
-      parts.push(getInstructionTextTr(instruction));
-    }
-  } else {
-    // English
-    parts.push('Medicine time!');
-
-    if (options.speakMedicineName) {
-      parts.push(medicineName);
-    }
-
-    if (options.speakDosage) {
-      parts.push(dosage);
-    }
-
-    if (options.speakInstructions && instruction) {
-      parts.push(getInstructionTextEn(instruction));
-    }
-  }
-
-  return parts.join('. ');
-}
-
-/**
- * Promise tabanlı seslendirme
+ * Promise tabanlı güvenli seslendirme
  */
 function speakWithPromise(
   message: string,
   language: 'tr' | 'en',
-  speechRate: number = 0.5,
-  pitch: number = 1.0
+  speechRate: number = 1.0,
+  pitch: number = 1.0,
+  voiceId?: string
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     if (!isInitialized) {
@@ -210,9 +204,7 @@ function speakWithPromise(
     isSpeaking = true;
 
     // Önceki dinleyicileri temizle
-    Tts.removeAllListeners('tts-finish');
-    Tts.removeAllListeners('tts-cancel');
-    Tts.removeAllListeners('tts-error');
+    cleanupListeners();
 
     const onFinish = () => {
       isSpeaking = false;
@@ -239,14 +231,25 @@ function speakWithPromise(
       onError(new Error(String(event?.utteranceId ?? 'TTS error')));
     });
 
-    // Dil, Hız ve Perde ayarı
+    const calibratedRate = calibrateSpeechRate(speechRate);
+
+    // Dil, Hız, Perde ve Ses ayarı
     Tts.setDefaultLanguage(language === 'tr' ? 'tr-TR' : 'en-US')
-      .then(() => Tts.setDefaultRate(speechRate, true))
+      .then(() => Tts.setDefaultRate(calibratedRate, true))
       .then(() => Tts.setDefaultPitch(pitch))
+      .then(() => {
+        if (voiceId) {
+          return Tts.setDefaultVoice(voiceId).catch(() => {});
+        }
+        return Promise.resolve();
+      })
       .then(() => {
         Tts.speak(message);
       })
-      .catch(reject);
+      .catch((err) => {
+        cleanupListeners();
+        reject(err);
+      });
 
     function cleanupListeners() {
       Tts.removeAllListeners('tts-finish');
@@ -257,25 +260,24 @@ function speakWithPromise(
 }
 
 /**
- * Tekrarları zamanla
+ * Dinamik Zincirli Tekrar Motoru (Chained Dynamic Repeat)
+ *
+ * Cümle bittikten SONRA 3.5 saniye sakin bir mola verir,
+ * seslerin üst üste binmesini ve yarış durumlarını kesin olarak engeller.
  */
-function scheduleRepeat(
+function scheduleChainedRepeat(
   message: string,
   language: 'tr' | 'en',
-  speechRate: number = 0.5,
+  speechRate: number = 1.0,
   pitch: number = 1.0,
+  voiceId?: string,
   generation: number = speechGeneration
 ): void {
-  // Her 8 saniyede bir tekrar et (ilk seslendirme + bekleme süresi)
-  const repeatDelay = 8000;
+  // Cümle bitimi sonrası dinlenme payı (3.5 saniye)
+  const pauseDelayMs = 3500;
 
-  repeatInterval = setInterval(async () => {
-    // Kusak gecersizse interval'i kendini temizleyerek kapat.
+  repeatTimeout = setTimeout(async () => {
     if (generation !== speechGeneration) {
-      if (repeatInterval) {
-        clearInterval(repeatInterval);
-        repeatInterval = null;
-      }
       return;
     }
 
@@ -286,41 +288,48 @@ function scheduleRepeat(
 
     if (!isSpeaking) {
       currentRepeatCount++;
-      log.debug('TTS tekrar', { current: currentRepeatCount, max: maxRepeatCount });
-      await speakWithPromise(message, language, speechRate, pitch);
+      log.debug('TTS dinamik tekrar', { current: currentRepeatCount, max: maxRepeatCount });
+      try {
+        await speakWithPromise(message, language, speechRate, pitch, voiceId);
+        // Konuşma başarıyla bittiyse ve hala tekrar hakkı varsa bir sonrakini zincirle
+        if (generation === speechGeneration && currentRepeatCount < maxRepeatCount) {
+          scheduleChainedRepeat(message, language, speechRate, pitch, voiceId, generation);
+        }
+      } catch (err) {
+        log.warn('TTS tekrar konuşma hatası', err);
+      }
     }
-  }, repeatDelay);
+  }, pauseDelayMs);
 }
 
 /**
- * Gelişmiş seslendirmeyi durdur
+ * Gelişmiş seslendirmeyi durdurur ve dinleyicileri temizler
  */
 export async function stopAdvancedSpeaking(): Promise<void> {
   log.debug('Gelişmiş TTS durduruluyor');
 
-  // Kusagi ilerlet: yolda olan her akis artik tekrar kurmayacak.
   speechGeneration += 1;
 
-  // Tekrar interval'ını temizle
+  if (repeatTimeout) {
+    clearTimeout(repeatTimeout);
+    repeatTimeout = null;
+  }
   if (repeatInterval) {
     clearInterval(repeatInterval);
     repeatInterval = null;
   }
 
-  // Aktif durumu temizle
   activeAlarmState = null;
   currentRepeatCount = 0;
   maxRepeatCount = 0;
 
-  // TTS'i durdur
   try {
     await Tts.stop();
     isSpeaking = false;
   } catch {
-    // Ignore
+    // İhmal et
   }
 
-  // Dinleyicileri temizle
   Tts.removeAllListeners('tts-finish');
   Tts.removeAllListeners('tts-cancel');
   Tts.removeAllListeners('tts-error');
@@ -348,65 +357,79 @@ export async function repeatLastMessage(): Promise<boolean> {
     return false;
   }
 
-  const { medicineName, dosage, instruction, language, speechRate } = activeAlarmState;
+  const { medicineName, dosage, instruction, language, speechRate, voiceId } = activeAlarmState;
 
-  const message = buildMessage(medicineName, dosage, instruction, language, {
-    speakMedicineName: true,
-    speakDosage: true,
-    speakInstructions: true,
-  });
+  const message = buildNormalizedReminderSentence(
+    medicineName,
+    dosage,
+    instruction,
+    language,
+    {
+      speakMedicineName: true,
+      speakDosage: true,
+      speakInstructions: true,
+    }
+  );
 
-  await speakWithPromise(message, language, speechRate ?? 0.5, currentPitch);
+  await speakWithPromise(message, language, speechRate ?? 1.0, currentPitch, voiceId);
   return true;
 }
 
 /**
- * Test için canlı örnek mesaj söyle
+ * Test için canlı örnek klinik mesaj söyle
  */
 export async function speakTestMessage(
   language: 'tr' | 'en' = 'tr',
   options: {
     speechRate?: number;
     pitch?: number;
+    voiceId?: string;
     speakMedicineName?: boolean;
     speakDosage?: boolean;
     speakInstructions?: boolean;
   } = {}
 ): Promise<void> {
   const {
-    speechRate = 0.5,
+    speechRate = 1.0,
     pitch = 1.0,
+    voiceId,
     speakMedicineName = true,
     speakDosage = true,
     speakInstructions = true,
   } = options;
 
-  await initTts(speechRate, pitch);
+  const calibratedRate = calibrateSpeechRate(speechRate);
+  await initTts(calibratedRate, pitch, voiceId);
 
-  const sampleMedicineName = language === 'tr' ? 'Aspirin' : 'Aspirin';
-  const sampleDosage = language === 'tr' ? '500 miligram' : '500 milligrams';
-  const sampleInstruction = language === 'tr' ? 'Tok karnına alınız' : 'Take after meal';
+  const sampleMedicineName = 'Aspirin';
+  const sampleDosage = '500 mg';
+  const sampleInstruction = 'after_meal';
 
-  const parts: string[] = [];
-  parts.push(language === 'tr' ? 'İlaç zamanı!' : 'Medicine time!');
-  if (speakMedicineName) parts.push(sampleMedicineName);
-  if (speakDosage) parts.push(sampleDosage);
-  if (speakInstructions) parts.push(sampleInstruction);
+  const message = buildNormalizedReminderSentence(
+    sampleMedicineName,
+    sampleDosage,
+    sampleInstruction,
+    language,
+    {
+      speakMedicineName,
+      speakDosage,
+      speakInstructions,
+    }
+  );
 
-  const message = parts.join('. ');
-  await speakWithPromise(message, language, speechRate, pitch);
+  await speakWithPromise(message, language, calibratedRate, pitch, voiceId);
 }
 
 /**
- * Mevcut sesleri listele
+ * Cihazda kurulu sesleri listeler (Türkçe sesleri önceliklendirir)
  */
 export async function getAvailableVoices(): Promise<
   { id: string; name: string; language: string }[]
 > {
   try {
-    await initTts(currentSpeechRate, currentPitch);
+    await initTts(currentSpeechRate, currentPitch, currentVoiceId);
     const voices = await Tts.voices();
-    return voices.map(v => ({
+    return voices.map((v: { id: string; name: string; language: string }) => ({
       id: v.id,
       name: v.name,
       language: v.language,
@@ -418,38 +441,7 @@ export async function getAvailableVoices(): Promise<
 }
 
 /**
- * Türkçe talimat metni
- */
-function getInstructionTextTr(instruction: MedicineInstruction): string {
-  const instructions: Record<string, string> = {
-    before_meal: 'Yemekten önce alınız',
-    after_meal: 'Yemekten sonra alınız',
-    with_meal: 'Yemekle birlikte alınız',
-    empty_stomach: 'Aç karnına alınız',
-    before_sleep: 'Yatmadan önce alınız',
-    any_time: 'İstediğiniz zaman alabilirsiniz',
-  };
-  return instructions[instruction] || '';
-}
-
-/**
- * İngilizce talimat metni
- */
-function getInstructionTextEn(instruction: MedicineInstruction): string {
-  const instructions: Record<string, string> = {
-    before_meal: 'Take before meal',
-    after_meal: 'Take after meal',
-    with_meal: 'Take with meal',
-    empty_stomach: 'Take on empty stomach',
-    before_sleep: 'Take before sleep',
-    any_time: 'Take any time',
-  };
-  return instructions[instruction] || '';
-}
-
-/**
- * Hızlı alarm seslendirmesi (AlarmScreen için)
- * Bu fonksiyon AlarmScreen'de doğrudan kullanılabilir
+ * AlarmScreen için optimize edilmiş alarm seslendirmesi
  */
 export async function speakAlarmNotification(
   medicineName: string,
@@ -461,6 +453,7 @@ export async function speakAlarmNotification(
     ttsVolume?: number;
     ttsRepeatCount?: number;
     ttsSpeechRate?: number;
+    ttsVoiceId?: string;
     ttsSpeakMedicineName?: boolean;
     ttsSpeakDosage?: boolean;
     ttsSpeakInstructions?: boolean;
@@ -475,7 +468,8 @@ export async function speakAlarmNotification(
     await speakAdvancedMedicineReminder(medicineName, dosage, instruction, language, {
       volume: settings.ttsVolume ?? 80,
       repeatCount: settings.ttsRepeatCount ?? 1,
-      speechRate: settings.ttsSpeechRate ?? 1.1,
+      speechRate: settings.ttsSpeechRate ?? 1.0,
+      voiceId: settings.ttsVoiceId,
       speakMedicineName: settings.ttsSpeakMedicineName ?? true,
       speakDosage: settings.ttsSpeakDosage ?? true,
       speakInstructions: settings.ttsSpeakInstructions ?? true,

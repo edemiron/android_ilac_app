@@ -127,8 +127,34 @@ describe('getMedicineFormIcon', () => {
     });
   });
 
-  it('falls back to dosage text parsing', () => {
+  it('returns MCI icon for inhaler form', () => {
+    expect(getMedicineFormIcon({ ...baseMedicine, form: 'inhaler' })).toEqual({
+      lib: 'mci',
+      name: 'lungs',
+    });
+  });
+
+  it('returns MCI icon for cream and spray forms', () => {
+    expect(getMedicineFormIcon({ ...baseMedicine, form: 'cream' })).toEqual({
+      lib: 'mci',
+      name: 'hand-back-right-outline',
+    });
+    expect(getMedicineFormIcon({ ...baseMedicine, form: 'spray' })).toEqual({
+      lib: 'mci',
+      name: 'spray',
+    });
+  });
+
+  it('falls back to dosage text parsing (şurup, inhaler, krem)', () => {
     expect(getMedicineFormIcon({ ...baseMedicine, dosage: '500ml şurup' }).lib).toBe('mci');
+    expect(getMedicineFormIcon({ ...baseMedicine, dosage: '100mcg inhaler' })).toEqual({
+      lib: 'mci',
+      name: 'lungs',
+    });
+    expect(getMedicineFormIcon({ ...baseMedicine, dosage: 'pomad krem' })).toEqual({
+      lib: 'mci',
+      name: 'hand-back-right-outline',
+    });
   });
 
   it('returns default ion icon for unknown form', () => {

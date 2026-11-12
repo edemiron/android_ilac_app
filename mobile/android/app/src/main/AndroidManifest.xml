@@ -5,6 +5,7 @@
   <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
   <uses-permission android:name="android.permission.CAMERA"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
@@ -59,17 +60,25 @@
     <meta-data android:name="expo.modules.updates.EXPO_UPDATES_LAUNCH_WAIT_MS" android:value="0"/>
     <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="@string/default_notification_channel_id" tools:replace="android:value"/>
     <service android:name=".BootTaskService" android:enabled="true" android:exported="false" android:foregroundServiceType="shortService"/>
+    <service android:name=".AlarmAudioService" android:enabled="true" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
     
     <activity android:name=".MainActivity" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|locale|layoutDirection" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme.App.SplashScreen" android:exported="true" android:screenOrientation="portrait" android:showWhenLocked="true" android:turnScreenOn="true" android:showOnLockScreen="true" android:inheritShowWhenLocked="true">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
+      <!-- Ox Alpha Flux v4.0 (V-01): BROWSABLE sadece güvenli bakıcı davet linkleri için açıktır -->
       <intent-filter>
         <action android:name="android.intent.action.VIEW"/>
         <category android:name="android.intent.category.DEFAULT"/>
         <category android:name="android.intent.category.BROWSABLE"/>
-        <data android:scheme="ilachatirlatici"/>
+        <data android:scheme="ilachatirlatici" android:host="caregiver" android:pathPrefix="/invite"/>
+      </intent-filter>
+      <!-- Dahili Alarm Deep Link (BROWSABLE DEĞİL - Web tarayıcıları tetikleyemez) -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <data android:scheme="ilachatirlatici" android:host="alarm"/>
       </intent-filter>
     </activity>
     <!--
@@ -86,6 +95,13 @@
         <action android:name="com.ilachatirlatici.ALARM_TRIGGER"/>
       </intent-filter>
     </receiver>
+    <receiver android:name=".AlarmActionReceiver" android:enabled="true" android:exported="false">
+      <intent-filter>
+        <action android:name="com.ilachatirlatici.ACTION_TAKE_DOSE"/>
+        <action android:name="com.ilachatirlatici.ACTION_SNOOZE"/>
+        <action android:name="com.ilachatirlatici.ACTION_DISMISS"/>
+      </intent-filter>
+    </receiver>
     <receiver android:name=".BootReceiver" android:enabled="true" android:exported="true" android:directBootAware="true">
       <intent-filter>
         <action android:name="android.intent.action.BOOT_COMPLETED"/>
@@ -96,14 +112,13 @@
       </intent-filter>
     </receiver>
     
-    <!-- Widget Provider -->
+    <!-- Widget Provider - Ox Alpha Flux v4.0 (V-03): Harici ACTION_MEDICINE_TAKEN kaldırıldı -->
     <receiver 
         android:name=".MedicineWidgetProvider"
         android:enabled="true"
         android:exported="true">
         <intent-filter>
             <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            <action android:name="com.ilachatirlatici.MEDICINE_TAKEN" />
         </intent-filter>
         <meta-data
             android:name="android.appwidget.provider"

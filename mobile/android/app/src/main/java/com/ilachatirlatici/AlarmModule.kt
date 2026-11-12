@@ -146,6 +146,29 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
         alarmKind: String?,
         promise: Promise
     ) {
+        scheduleNativeAlarmWithDetails(
+            triggerTimeMs,
+            medicineId,
+            reminderTimeId,
+            alarmKind,
+            null,
+            null,
+            null,
+            promise
+        )
+    }
+
+    @ReactMethod
+    fun scheduleNativeAlarmWithDetails(
+        triggerTimeMs: Double,
+        medicineId: String,
+        reminderTimeId: String,
+        targetAlarmKind: String?,
+        medicineName: String?,
+        dosage: String?,
+        soundName: String?,
+        promise: Promise
+    ) {
         try {
             val context = reactApplicationContext
             reactContextCached = context
@@ -156,7 +179,7 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
             }
 
             // 1. Alarm çaldığında çalışacak BroadcastReceiver Intent'i (Killed/Locked uyandırma güvencesi)
-            val kind = if (alarmKind == AlarmReceiver.KIND_SNOOZE) {
+            val kind = if (targetAlarmKind == AlarmReceiver.KIND_SNOOZE) {
                 AlarmReceiver.KIND_SNOOZE
             } else {
                 AlarmReceiver.KIND_MAIN
@@ -169,6 +192,9 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                 putExtra("scheduledTime", triggerTimeMs.toLong().toString())
                 putExtra("isAlarmTrigger", true)
                 putExtra(AlarmReceiver.EXTRA_ALARM_KIND, kind)
+                if (!medicineName.isNullOrBlank()) putExtra("medicineName", medicineName)
+                if (!dosage.isNullOrBlank()) putExtra("dosage", dosage)
+                if (!soundName.isNullOrBlank()) putExtra("soundName", soundName)
             }
 
             val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -179,8 +205,6 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
 
             // requestCode artik `kind` ile tuzlaniyor — ayni (ilac, hatirlatma)
             // cifti icin ana alarm ile erteleme alarmi AYRI PendingIntent'ler.
-            // Eskiden ayni requestCode kullanildigi icin erteleme kurmak bir
-            // sonraki gunun native alarmini siliyordu.
             val requestCode = AlarmReceiver.buildNotificationId(medicineId, reminderTimeId, kind)
             val pendingIntent = PendingIntent.getBroadcast(context, requestCode, triggerIntent, flags)
 
@@ -201,10 +225,10 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
             alarmManager.setAlarmClock(alarmClockInfo, pendingIntent)
             // DirectBoot DE storage aynasını güncelle (v1.9.3)
             DirectBootAlarmHelper.saveAlarm(context, triggerTimeMs.toLong(), medicineId, reminderTimeId, kind)
-            Log.d(TAG, "scheduleNativeAlarm: AlarmManager.setAlarmClock kuruldu (triggerTime: $triggerTimeMs -> AlarmReceiver)")
+            Log.d(TAG, "scheduleNativeAlarmWithDetails: AlarmManager.setAlarmClock kuruldu (triggerTime: $triggerTimeMs -> AlarmReceiver)")
             promise.resolve(true)
         } catch (e: Exception) {
-            Log.e(TAG, "scheduleNativeAlarm hatası", e)
+            Log.e(TAG, "scheduleNativeAlarmWithDetails hatası", e)
             promise.resolve(false)
         }
     }
@@ -490,6 +514,34 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
         } catch (e: Exception) {
             Log.e(TAG, "openFullScreenIntentSettings hatası", e)
             promise.resolve(false)
+        }
+    }
+
+    /**
+     * KVKK & Gizlilik Kalkanı: Ekran görüntüsü alma ve Recents menüsünde hassas sağlık
+     * verisinin görünmesini engellemek için WindowManager.LayoutParams.FLAG_SECURE'ı açar/kapatır (v2.4.1).
+     */
+    @ReactMethod
+    fun setScreenSecure(enabled: Boolean, promise: Promise) {
+        val act = reactApplicationContext.currentActivity
+        if (act == null) {
+            promise.resolve(false)
+            return
+        }
+        act.runOnUiThread {
+            try {
+                if (enabled) {
+                    act.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    Log.d(TAG, "setScreenSecure: FLAG_SECURE aktif edildi (ekran koruması devrede)")
+                } else {
+                    act.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    Log.d(TAG, "setScreenSecure: FLAG_SECURE kaldırıldı")
+                }
+                promise.resolve(true)
+            } catch (e: Exception) {
+                Log.e(TAG, "setScreenSecure hatası", e)
+                promise.resolve(false)
+            }
         }
     }
 
@@ -961,6 +1013,96 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
         } catch (e: Exception) {
             Log.e(TAG, "restoreAlarmVolume hatası", e)
             promise.resolve(false)
+        }
+    }
+
+    /**
+     * DEMİR KUBBE: Native AlarmAudioService'i güvenle durdurur.
+     */
+    @ReactMethod
+    fun stopNativeAlarm(promise: Promise) {
+        try {
+            val context = reactApplicationContext
+            AlarmAudioService.stop(context)
+            Log.d(TAG, "stopNativeAlarm: AlarmAudioService.stop called")
+            promise.resolve(true)
+        } catch (e: Exception) {
+            Log.e(TAG, "stopNativeAlarm hatası", e)
+            promise.resolve(false)
+        }
+    }
+
+    /**
+     * Native AlarmAudioService şu anda çalıyor mu denetler.
+     */
+    @ReactMethod
+    fun isAlarmServiceRunning(promise: Promise) {
+        promise.resolve(AlarmAudioService.isRunning)
+    }
+
+    /**
+     * Kullanıcının kilit ekranını, Doze modunu ve native alarm sesini bizzat
+     * test edebilmesi için delaySeconds saniye sonraya canlı test alarmı kurar.
+     */
+    @ReactMethod
+    fun triggerTestAlarm(delaySeconds: Double, promise: Promise) {
+        try {
+            val delayMs = if (delaySeconds > 0) (delaySeconds * 1000).toLong() else 5000L
+            val triggerAtMs = System.currentTimeMillis() + delayMs
+            scheduleNativeAlarmWithDetails(
+                triggerAtMs.toDouble(),
+                "test-live-diagnostic",
+                "test-rem-${System.currentTimeMillis()}",
+                AlarmReceiver.KIND_MAIN,
+                "Canlı Test Alarmı",
+                "Kilit ekranı ve ses kalkanı doğrulama testi",
+                "alarm",
+                promise
+            )
+            Log.d(TAG, "triggerTestAlarm: Test alarmı $delaySeconds saniye sonraya kuruldu ($triggerAtMs)")
+        } catch (e: Exception) {
+            Log.e(TAG, "triggerTestAlarm hatası", e)
+            promise.resolve(false)
+        }
+    }
+
+    /**
+     * Android 14/15 ve OEM alarm izinlerinin tamamını tek seferde denetleyen tanı kalkanı.
+     */
+    @ReactMethod
+    fun checkAllAlarmPermissions(promise: Promise) {
+        try {
+            val context = reactApplicationContext
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+
+            val canScheduleExact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                alarmManager?.canScheduleExactAlarms() ?: true
+            } else {
+                true
+            }
+
+            val canFsi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                notificationManager?.canUseFullScreenIntent() ?: true
+            } else {
+                true
+            }
+
+            val isIgnoringBattery = powerManager?.isIgnoringBatteryOptimizations(context.packageName) ?: false
+            val areNotificationsEnabled = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
+
+            val map = Arguments.createMap().apply {
+                putBoolean("canScheduleExactAlarms", canScheduleExact)
+                putBoolean("canUseFullScreenIntent", canFsi)
+                putBoolean("isIgnoringBatteryOptimizations", isIgnoringBattery)
+                putBoolean("areNotificationsEnabled", areNotificationsEnabled)
+                putBoolean("isAlarmServiceRunning", AlarmAudioService.isRunning)
+            }
+            promise.resolve(map)
+        } catch (e: Exception) {
+            Log.e(TAG, "checkAllAlarmPermissions hatası", e)
+            promise.reject("PERM_ERROR", e.message)
         }
     }
 }

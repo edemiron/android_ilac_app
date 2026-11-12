@@ -93,6 +93,7 @@ export function NotificationsSection({
 }: NotificationsSectionProps) {
   const isTr = language === 'tr';
   const [showCriticalDrawer, setShowCriticalDrawer] = useState(true);
+  const [showSnoozeDrawer, setShowSnoozeDrawer] = useState(false);
 
   // İzin durumu, Teşhis paneliyle AYNI paylaşımlı kaynaktan okunur; bu bölüm
   // daha önce hiç izin okumuyordu ve OS izni yokken bile "koruma var" diyordu.
@@ -575,7 +576,133 @@ export function NotificationsSection({
         </View>
       )}
 
-      {/* 4. Aile & Bakıcı Takibi */}
+      {/* 4. Alarm Erteleme (Snooze) Ayarları */}
+      <SettingRow
+        icon={{ name: 'time', color: '#F59E0B' }}
+        label={isTr ? 'Alarm Erteleme (Snooze)' : 'Alarm Snooze'}
+        value={`${settings.snoozeDuration || 5} ${isTr ? 'dk' : 'min'} • ${settings.maxSnoozeCount || 3} ${isTr ? 'tekrar' : 'repeats'}`}
+        description={
+          isTr
+            ? 'Alarm çaldığında erteleme süresi ve maksimum sınır'
+            : 'Snooze duration and maximum repeat limit'
+        }
+        onPress={() => setShowSnoozeDrawer((prev) => !prev)}
+        showChevron
+        chevronDirection={showSnoozeDrawer ? 'up' : 'down'}
+      />
+
+      {showSnoozeDrawer && (
+        <View
+          style={[
+            styles.drawerContainer,
+            {
+              backgroundColor: isDark ? 'rgba(15, 23, 42, 0.85)' : '#FFFBEB',
+              borderColor: isDark ? 'rgba(245, 158, 11, 0.40)' : 'rgba(245, 158, 11, 0.30)',
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.drawerHeader,
+              {
+                backgroundColor: isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.10)',
+                borderBottomColor: isDark ? 'rgba(245, 158, 11, 0.25)' : 'rgba(245, 158, 11, 0.15)',
+              },
+            ]}
+          >
+            <Ionicons name="time" size={13} color="#F59E0B" style={{ marginRight: 6 }} />
+            <Text style={[styles.drawerHeaderText, { color: isDark ? '#FCD34D' : '#D97706' }]}>
+              {isTr ? 'ERTELEME & TEKRAR KONTROLÜ' : 'SNOOZE & REPEAT CONTROL'}
+            </Text>
+          </View>
+
+          {/* Erteleme Süresi */}
+          <View style={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: 6 }}>
+            <Text style={[styles.snoozeLabel, { color: isDark ? '#E2E8F0' : '#334155' }]}>
+              {isTr ? 'Erteleme Süresi (Dakika):' : 'Snooze Duration (Minutes):'}
+            </Text>
+            <View style={styles.chipRow}>
+              {[5, 10, 15, 20].map((mins) => {
+                const isSelected = (settings.snoozeDuration || 5) === mins;
+                return (
+                  <TouchableOpacity
+                    key={`dur-${mins}`}
+                    onPress={() => updateSettings({ snoozeDuration: mins })}
+                    style={[
+                      styles.snoozeChip,
+                      {
+                        backgroundColor: isSelected
+                          ? '#F59E0B'
+                          : isDark
+                            ? 'rgba(255, 255, 255, 0.08)'
+                            : 'rgba(0, 0, 0, 0.05)',
+                        borderColor: isSelected ? '#D97706' : isDark ? '#334155' : '#CBD5E1',
+                      },
+                    ]}
+                    activeOpacity={0.7}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        {
+                          color: isSelected ? '#FFFFFF' : isDark ? '#94A3B8' : '#475569',
+                          fontWeight: isSelected ? '700' : '500',
+                        },
+                      ]}
+                    >
+                      {mins} {isTr ? 'dk' : 'min'}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Maksimum Tekrar Hakkı */}
+          <View style={{ paddingHorizontal: 14, paddingTop: 6, paddingBottom: 12 }}>
+            <Text style={[styles.snoozeLabel, { color: isDark ? '#E2E8F0' : '#334155' }]}>
+              {isTr ? 'Maksimum Erteleme Hakkı:' : 'Maximum Repeat Limit:'}
+            </Text>
+            <View style={styles.chipRow}>
+              {[1, 2, 3, 5].map((cnt) => {
+                const isSelected = (settings.maxSnoozeCount || 3) === cnt;
+                return (
+                  <TouchableOpacity
+                    key={`cnt-${cnt}`}
+                    onPress={() => updateSettings({ maxSnoozeCount: cnt })}
+                    style={[
+                      styles.snoozeChip,
+                      {
+                        backgroundColor: isSelected
+                          ? '#F59E0B'
+                          : isDark
+                            ? 'rgba(255, 255, 255, 0.08)'
+                            : 'rgba(0, 0, 0, 0.05)',
+                        borderColor: isSelected ? '#D97706' : isDark ? '#334155' : '#CBD5E1',
+                      },
+                    ]}
+                    activeOpacity={0.7}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        {
+                          color: isSelected ? '#FFFFFF' : isDark ? '#94A3B8' : '#475569',
+                          fontWeight: isSelected ? '700' : '500',
+                        },
+                      ]}
+                    >
+                      {cnt} {isTr ? 'kez' : 'times'}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        </View>
+      )}
+
+      {/* 5. Aile & Bakıcı Takibi */}
       <SettingRow
         icon={{ name: 'people', color: '#0D9488' }}
         label={isTr ? 'Aile & Bakıcı Takibi' : 'Caregiver Alerts'}
@@ -586,7 +713,7 @@ export function NotificationsSection({
         showChevron
       />
 
-      {/* 5. Sesli Bildirimler (TTS) */}
+      {/* 6. Sesli Bildirimler (TTS) */}
       <SettingRow
         icon={{ name: 'mic', color: '#6366F1' }}
         label={isTr ? 'Sesli Bildirimler (TTS)' : 'Voice Announcements'}
@@ -597,7 +724,7 @@ export function NotificationsSection({
         showChevron
       />
 
-      {/* 6. Pil & Güç Optimizasyonu */}
+      {/* 7. Pil & Güç Optimizasyonu */}
       <SettingRow
         icon={{ name: 'battery-charging', color: '#10B981' }}
         label={isTr ? 'Pil & Güç Optimizasyonu' : 'Battery & Power Optimization'}
@@ -695,5 +822,25 @@ const styles = StyleSheet.create({
   previewText: {
     fontSize: 11,
     fontWeight: '700',
+  },
+  snoozeLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 6,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  snoozeChip: {
+    flex: 1,
+    paddingVertical: 7,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipText: {
+    fontSize: 12,
   },
 });

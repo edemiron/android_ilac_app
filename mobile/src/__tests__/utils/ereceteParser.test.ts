@@ -54,6 +54,30 @@ Gecmis olsun.`;
       expect(result?.medicines[2].instructions).toBe('empty_stomach');
     });
 
+    it('parses multi-medicine comma-separated SMS correctly', () => {
+      const smsText =
+        'SN. E*** D**** 07.09.2026 TARIHLI E-RECETE NUMARANIZ: 2QJQRFP - ILACLARINIZ: 1 ADET PREPAGEL %1+%5  JEL (40 G TUP) (Gunde 1x1.0), 1 ADET NIMES COMBO 100 MG/ 8 MG 14 TABLET (Gunde 1x1.0), 1 ADET LANSOR 30 MG.28 KAPSUL (Gunde 1x1.0), 1 ADET NAPROSYN CR 750 MG UZATILMIS SALIMLI TABLET (10 TABLET) (Gunde 1x1.0) - ACIL SIFALAR DILERIZ B002';
+
+      const result = parseEReceteInput(smsText);
+      expect(result).not.toBeNull();
+      expect(result?.recipeNo).toBe('2QJQRFP');
+      expect(result?.medicines.length).toBe(4);
+      expect(result?.medicines[0].name).toBe('PREPAGEL %1+%5 JEL');
+      expect(result?.medicines[0].frequency).toBe(1);
+      expect(result?.medicines[0].form).toBe('cream');
+      expect(result?.medicines[0].dosage).toBe('%1+%5');
+      expect(result?.medicines[1].name).toBe('NIMES COMBO 100 MG/ 8 MG 14 TABLET');
+      expect(result?.medicines[1].form).toBe('tablet');
+      expect(result?.medicines[1].dosage).toBe('100 MG');
+      expect(result?.medicines[2].name).toBe('LANSOR 30 MG.28 KAPSUL');
+      expect(result?.medicines[2].form).toBe('capsule');
+      expect(result?.medicines[2].dosage).toBe('30 MG');
+      expect(result?.medicines[3].name).toBe('NAPROSYN CR 750 MG UZATILMIS SALIMLI TABLET');
+      expect(result?.medicines[3].form).toBe('tablet');
+      expect(result?.medicines[3].dosage).toBe('750 MG');
+      expect(result?.medicines[3].activeIngredients.length).toBeGreaterThan(0);
+    });
+
     it('parses single-line dashed SMS from user report correctly', () => {
       const smsText =
         'NUMARANIZ: 20W0T04 - ILACLARINIZ: 2 ADET BETMIGA 50 MG UZATILMIS SALIMLI 30 FILM TABLET (Gunde 1x1.0) - ACIL SIFALAR DILERIZ B002';

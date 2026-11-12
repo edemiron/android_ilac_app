@@ -15,20 +15,63 @@
 #
 # Bu biçim hem husky 9 hem husky 10 ile çalışır.
 #
-# ── v10'a yükseltme durumu (2026-09-09'da doğrulandı) ─────────────────────
+# ── v10'a yükseltme durumu (2026-09-11'de yeniden doğrulandı) ─────────────
 # husky 10 **YAYINLANMADI**. Üç ayrı yoldan teyit edildi:
 #   npm install -D husky@^10  → ETARGET "No matching version found for husky@10"
 #   npm view husky version    → 9.1.7
 #   npm view husky dist-tags  → { latest: '9.1.7' }   (next/beta/canary YOK)
-# Yani yukarıdaki uyarının atıf yaptığı "v10.0.0" henüz var olmayan bir
-# sürümdü. Yükseltmeyi yeniden denemeden önce `npm view husky dist-tags`
-# ile kontrol edin; `package.json`'daki aralığı `^10` yapmak şu an herkesin
-# `npm install`'unu kırar.
+# `npm view husky versions` içindeki tek "10." eşleşmeleri 2015'ten kalma
+# 0.10.x sürümleri. Yani yukarıdaki uyarının atıf yaptığı "v10.0.0" henüz var
+# olmayan bir sürümdü. Yükseltmeyi yeniden denemeden önce `npm view husky
+# dist-tags` ile kontrol edin; `package.json`'daki aralığı `^10` yapmak şu an
+# herkesin `npm install`'unu kırar.
 #
-# v10 çıktığında BU DOSYADA değişiklik gerekmeyecek (yukarıdaki nedenlerle
-# zaten uyumlu). Doğrulanması gereken tek şey `package.json`'daki prepare
-# scripti: `cd .. && husky mobile/.husky` — CLI'ın dizin argümanını v10'da da
-# kabul edip etmediği burada DOĞRULANAMADI, çünkü v10 mevcut değil.
+# v10 mevcut olmadığı için AMPİRİK test imkânsız. Bunun yerine CLI sözleşmesi
+# husky 9.1.7'nin kendi kaynağından (bin.js + index.js) çıkarıldı:
+#
+#   husky <dizin> → index.js:
+#     HUSKY=0            → 'HUSKY=0 skip install'  exit 0
+#     dizinde '..' varsa → '.. not allowed'        exit 0
+#     CWD'de .git yoksa  → ".git can't be found"   exit 0 (git config'den ÖNCE)
+#     aksi halde         → git config core.hooksPath <dizin>/_
+#                           <dizin>/_ baştan üretilir (14 sarmalayıcı + h)
+#                           return ''   (başarı = BOŞ string)
+#
+#   bin.js bu dönüşü yalnızca stdout'a basar; SADECE kullanımdan kaldırılmış
+#   add/set/uninstall exit 1 verir → YUKARIDAKİ ÜÇ BAŞARISIZLIK DA SESSİZDİR.
+#
+# Karar: prepare scripti üç şeye bağımlı, hiçbiri v10'da değişmiyor.
+#   1. Pozisyonel dizin argümanı (argv[2]) — monorepo için husky'nin sunduğu
+#      TEK yol; `init` bile varsayılanı argümansız (`husky`) yazıyor, yani
+#      argüman opt-in custom-dizini yolu. Kaldırılması her monorepo
+#      kullanıcısını kırar.
+#   2. v10'un kendi kodunun haber verdiği tek değişiklik `_/husky.sh`'ın
+#      SİLİNMESİ. Bu kullanıcı hook BİÇİMİNİ etkiler, CLI dizin argümanını
+#      değil. Bu dosya o satırı zaten içermiyor → etkilenmez.
+#   3. `.git`'in CWD'de bulunması — sürümden bağımsız git gerçeği.
+# `mobile/.husky` argümanında `..` yok, dolayısıyla '.. not allowed' tuzağına
+# da düşmüyor (`cd ..` shell'de kalır, husky onu hiç görmez).
+#
+# Bilinen-iyi taban çizgisi (2026-09-11'de ÇALIŞTIRILARAK doğrulandı):
+#   npm run prepare → boş stdout, exit 0, core.hooksPath=mobile/.husky/_,
+#   .husky/_ baştan üretildi, hiçbir takipli dosya değişmedi.
+#   v10 bir gün bunu kırarsa karşılaştırılacak referans budur.
+#
+# ── prepare'daki `cd ..` SESSİZ BAŞARISIZLIK RİSKİ (kaldırmayın) ──────────
+# `mobile/.git` YOK; `.git` yalnız depo kökünde. `cd ..` atılırsa husky
+# `mobile/` içinden çalışır, `.git can't be found` basar, exit 0 döner ve
+# `npm install` BAŞARILI görünür — oysa `core.hooksPath` hiç ayarlanmamış,
+# yani bu kapı (lint-staged) tüm commit'ler için SESSİZCE devre dışı kalmıştır.
+# Kanıtlandı: `cd mobile && npx husky .husky` → mesajı basar, exit code 0.
+#
+# Bu yüzden prepare zincirinin sonunda `mobile/scripts/verify-husky.js`
+# bekçisi çalışır: core.hooksPath'ın gerçekten `mobile/.husky/_` olduğunu,
+# sarmalayıcıların üretildiğini ve bu dosyanın `_/husky.sh`'ı source ETMEDİĞİNİ
+# doğrular; biri tutmazsa exit 1 → `npm install` sesli biçimde patlar.
+# Bekçinin ısırdığı iki mutasyonla kanıtlandı (bozuk core.hooksPath ve geri
+# eklenen husky.sh source satırı). Elle kontrol: `npm run verify:husky`.
+# Bekçi __dirname'e göre yol çözer, yani CWD'den bağımsızdır; husky'nin kendi
+# toleranslarını da korur (HUSKY=0 veya .git yoksa bağırmadan atlar).
 #
 # Yükseltme sonrası bu hook'un commit'i hâlâ BLOKLADIĞI test edilmeli.
 # ⚠️ Test için fix'LENEBİLİR bir hata (ör. unused import) KULLANILMAMALI:

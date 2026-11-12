@@ -124,6 +124,7 @@ export function ThemedText({ variant, children, color, style, numberOfLines }: T
       style={[baseStyle, scaledStyle, { color: textColor }, style]}
       numberOfLines={numberOfLines}
       allowFontScaling
+      maxFontSizeMultiplier={1.5}
     >
       {children}
     </Text>

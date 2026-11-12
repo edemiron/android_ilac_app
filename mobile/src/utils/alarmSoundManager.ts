@@ -303,6 +303,7 @@ export async function stopAlarmSound(): Promise<void> {
   // Kusagi ilerlet: yolda olan yukleme callback'leri artik oynatmayacak.
   playGeneration += 1;
   soundInstance = null;
+  originalVolumeBeforeDuck = null;
 
   for (const instance of Array.from(liveInstances)) {
     releaseInstance(instance);
@@ -317,10 +318,55 @@ export function isAlarmPlaying(): boolean {
 
 export async function setAlarmVolume(volume: number): Promise<void> {
   currentVolume = Math.max(0, Math.min(100, volume)) / 100;
+  originalVolumeBeforeDuck = null;
 
   if (soundInstance) {
     soundInstance.setVolume(currentVolume);
     log.debug('Volume updated', { volume: currentVolume });
+  }
+}
+
+let originalVolumeBeforeDuck: number | null = null;
+
+/**
+ * Audio Ducking: TTS konuşurken alarm zil sesini yumuşakça kısar
+ * @param duckRatio 0.0 - 1.0 (varsayılan 0.25 - %25 seviyesine indirme)
+ */
+export function duckAlarmSound(duckRatio: number = 0.25): void {
+  if (originalVolumeBeforeDuck === null) {
+    originalVolumeBeforeDuck = currentVolume;
+  }
+  const duckedVolume = Math.max(0.05, originalVolumeBeforeDuck * duckRatio);
+  for (const instance of Array.from(liveInstances)) {
+    try {
+      instance.setVolume(duckedVolume);
+    } catch {
+      // İhmal et
+    }
+  }
+  log.debug('Alarm sesi kısıldı (Audio Ducking)', {
+    original: originalVolumeBeforeDuck,
+    ducked: duckedVolume,
+  });
+}
+
+/**
+ * Audio Unduck: TTS konuşması bittiğinde alarm zil sesini orijinal seviyesine geri yükseltir
+ */
+export function unduckAlarmSound(): void {
+  if (originalVolumeBeforeDuck !== null) {
+    const target = originalVolumeBeforeDuck;
+    originalVolumeBeforeDuck = null;
+    for (const instance of Array.from(liveInstances)) {
+      try {
+        instance.setVolume(target);
+      } catch {
+        // İhmal et
+      }
+    }
+    log.debug('Alarm sesi geri açıldı (Audio Unduck)', {
+      restored: target,
+    });
   }
 }
 

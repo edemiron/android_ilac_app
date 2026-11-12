@@ -17,7 +17,7 @@ import { STORAGE_KEYS, NOTIFICATION_IDS } from '../constants';
 // Kanal kimliklerinin tek kaynagi. Eskiden `constants.ts` icindeki olu `CHANNELS`
 // sabitinden geliyordu ve boot bildirimleri ESKI `-v4` kanallarina dusuyordu
 // (cihaz logcat'inde dogrulandi: alarm-sync-notification → medicine-reminders-v4).
-import { ALARM_CHANNEL_ID, SYNC_STATUS_CHANNEL_ID } from './notifications/channels';
+import { ALARM_CHANNEL_ID, ALARM_FSI_CHANNEL_ID, SYNC_STATUS_CHANNEL_ID } from './notifications/channels';
 // Native AlarmModule'e TEK KOPRU (bkz. notifications/nativeAlarm.ts).
 import { scheduleNativeAlarm, ALARM_KIND_SNOOZE } from './notifications/nativeAlarm';
 // Bildirim kimliklerinin tek kaynagi — 'alarm-' literal'i burada uretilmez.
@@ -94,13 +94,13 @@ async function scheduleActiveSnooze(
         subtitle,
         body,
         android: {
-          channelId: ALARM_CHANNEL_ID,
+          channelId: ALARM_FSI_CHANNEL_ID,
           category: AndroidCategory.ALARM,
           importance: AndroidImportance.HIGH,
           visibility: AndroidVisibility.PUBLIC,
           ongoing: true,
           autoCancel: false,
-          loopSound: true,
+          loopSound: false,
           fullScreenAction: {
             id: 'default',
             launchActivity: 'com.ilachatirlatici.MainActivity',
@@ -113,8 +113,8 @@ async function scheduleActiveSnooze(
           largeIcon: 'ic_launcher',
           color: '#0D9488',
           colorized: true,
-          sound: 'alarm',
-          vibrationPattern: [500, 200, 500, 200, 500, 200],
+          sound: undefined,
+          vibrationPattern: undefined,
           actions: ALARM_ACTIONS,
           style: {
             type: AndroidStyle?.BIGTEXT ?? 1,

@@ -63,6 +63,7 @@ import {
   scheduleTestAlarmNotification,
 } from '../../utils/notifications/schedule';
 import { resolveNotificationBehavior } from '../../utils/notifications/behavior';
+import { ALARM_FSI_CHANNEL_ID } from '../../utils/notifications/channels';
 import { createDefaultUserSettings } from '../../utils/defaultSettings';
 import type { Medicine, ReminderTime } from '../../types';
 
@@ -138,7 +139,7 @@ describe('tam ekran alarm toggle kapısı', () => {
   });
 
   describe('scheduleMedicineNotification', () => {
-    it('toggle AÇIKKEN native alarm kurulur', async () => {
+    it('toggle AÇIKKEN native alarm kurulur ve bildirim kanali SESSIZDIR (Single Audio Owner)', async () => {
       await scheduleMedicineNotification(
         medicine,
         reminderTime,
@@ -147,8 +148,13 @@ describe('tam ekran alarm toggle kapısı', () => {
       );
 
       expect(mockScheduleNativeAlarm).toHaveBeenCalledTimes(1);
-      expect(lastNotificationConfig().android.fullScreenAction).toBeDefined();
-      expect(lastNotificationConfig().data.fullScreenAlarm).toBe('true');
+      const config = lastNotificationConfig();
+      expect(config.android.fullScreenAction).toBeDefined();
+      expect(config.data.fullScreenAlarm).toBe('true');
+      expect(config.android.channelId).toBe(ALARM_FSI_CHANNEL_ID);
+      expect(config.android.sound).toBeUndefined();
+      expect(config.android.loopSound).toBe(false);
+      expect(config.android.vibrationPattern).toBeUndefined();
     });
 
     it('toggle KAPALIYKEN native alarm KURULMAZ ama bildirim yine gönderilir', async () => {
@@ -170,6 +176,7 @@ describe('tam ekran alarm toggle kapısı', () => {
       expect(config.android.autoCancel).toBe(true);
       expect(config.data.fullScreenAlarm).toBe('false');
       expect(config.android.channelId).toMatch(/^medicine-reminders-/);
+      expect(config.android.sound).toBeDefined();
     });
 
     it('sessiz saatler aktifken de native alarm KURULMAZ', async () => {
@@ -199,13 +206,16 @@ describe('tam ekran alarm toggle kapısı', () => {
       snoozeCount: 1,
     };
 
-    it('toggle AÇIKKEN snooze için native alarm kurulur', async () => {
+    it('toggle AÇIKKEN snooze için native alarm kurulur ve bildirim kanali sessizdir', async () => {
       await scheduleSnoozeNotification({
         ...snoozeParams,
         settings: createDefaultUserSettings({ fullScreenAlarmEnabled: true }),
       });
 
       expect(mockScheduleNativeAlarm).toHaveBeenCalledTimes(1);
+      const config = lastNotificationConfig();
+      expect(config.android.channelId).toBe(ALARM_FSI_CHANNEL_ID);
+      expect(config.android.sound).toBeUndefined();
     });
 
     it('toggle KAPALIYKEN snooze için native alarm KURULMAZ', async () => {
@@ -231,7 +241,7 @@ describe('tam ekran alarm toggle kapısı', () => {
       expect(lastNotificationConfig().data.fullScreenAlarm).toBe('false');
     });
 
-    it('toggle AÇIKKEN test tam ekran alarm kurar', async () => {
+    it('toggle AÇIKKEN test tam ekran alarm kurar ve bildirim kanali sessizdir', async () => {
       await scheduleTestAlarmNotification(
         5 / 60,
         'tr',
@@ -239,7 +249,10 @@ describe('tam ekran alarm toggle kapısı', () => {
       );
 
       expect(mockScheduleNativeAlarm).toHaveBeenCalledTimes(1);
-      expect(lastNotificationConfig().data.fullScreenAlarm).toBe('true');
+      const config = lastNotificationConfig();
+      expect(config.data.fullScreenAlarm).toBe('true');
+      expect(config.android.channelId).toBe(ALARM_FSI_CHANNEL_ID);
+      expect(config.android.sound).toBeUndefined();
     });
   });
 

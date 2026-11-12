@@ -9,6 +9,7 @@ import type { RootStackParamList } from '../../../types';
 
 interface DataSecuritySectionProps {
   onExportBackup: () => void;
+  onImportBackup: () => void;
   navigation: NativeStackNavigationProp<RootStackParamList>;
   language: string;
   /**
@@ -20,6 +21,7 @@ interface DataSecuritySectionProps {
 
 export function DataSecuritySection({
   onExportBackup,
+  onImportBackup,
   navigation,
   language,
   onDeleteAccountPress,
@@ -40,6 +42,18 @@ export function DataSecuritySection({
       />
 
       <SettingRow
+        icon={{ name: 'cloud-download', color: '#0D9488' }}
+        label={isTr ? 'Yedekten Geri Yükle' : 'Restore from Backup'}
+        description={
+          isTr
+            ? 'Panodaki JSON yedeğinden verileri geri yükle'
+            : 'Restore medicines and logs from clipboard JSON backup'
+        }
+        onPress={onImportBackup}
+        showChevron
+      />
+
+      <SettingRow
         icon={{ name: 'medkit', color: '#10B981' }}
         label={isTr ? 'Nöbetçi Eczaneler & Reçetelerim' : 'Duty Pharmacies & Prescriptions'}
         description={
@@ -56,16 +70,6 @@ export function DataSecuritySection({
         label={isTr ? 'İlaç Etkileşim Kontrolü' : 'Drug Interactions'}
         description={isTr ? 'Çapraz ilaç etkileşimi analizi' : 'Cross-drug interaction analysis'}
         onPress={() => navigation.navigate('Interactions')}
-        showChevron
-      />
-
-      <SettingRow
-        icon={{ name: 'people', color: '#0D9488' }}
-        label={isTr ? 'Aile & Bakıcı Takibi' : 'Caregiver & Family Link'}
-        description={
-          isTr ? 'Hasta & Bakıcı yönetimi ve canlı takip' : 'Patient & Caregiver tracking'
-        }
-        onPress={() => navigation.navigate('Caregiver')}
         showChevron
       />
 

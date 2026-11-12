@@ -6,7 +6,7 @@ const log = createScopedLogger('Speech');
 // TTS başlatma
 let isInitialized = false;
 
-async function initTts(rate: number = 1.1): Promise<void> {
+async function initTts(rate: number = 1.0): Promise<void> {
   if (isInitialized) return;
 
   try {
@@ -25,7 +25,7 @@ export async function speakMedicineReminder(
   dosage: string,
   instruction?: string,
   language: 'tr' | 'en' = 'tr',
-  speechRate: number = 1.1
+  speechRate: number = 1.0
 ): Promise<void> {
   await initTts(speechRate);
 
@@ -37,7 +37,7 @@ export async function speakMedicineReminder(
 
   try {
     await Tts.setDefaultLanguage(language === 'tr' ? 'tr-TR' : 'en-US');
-    await Tts.setDefaultRate(speechRate);
+    await Tts.setDefaultRate(speechRate, true);
   } catch (e) {
     log.debug('TTS set rate error', e);
   }

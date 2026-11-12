@@ -156,6 +156,14 @@ class MainActivity : ReactActivity() {
         return
       }
 
+      // Ox Alpha Flux v4.0 (V-01 Hardening):
+      // Dış URI veya Deep Link üzerinden gelen sahte test-medicine isteklerini engelle.
+      if (isAlarmUri && (medId == "test-medicine" || remId == "test-reminder")) {
+        Log.w(TAG, "handleAlarmIntent: URI üzerinden sahte test-medicine tetiklemesi engellendi")
+        intent.putExtra("alarm_consumed", true)
+        return
+      }
+
       // Intent'i tüketildi olarak işaretle — onResume tekrar tetiklemesin
       intent.putExtra("alarm_consumed", true)
 

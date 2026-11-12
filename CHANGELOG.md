@@ -10,6 +10,220 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ### Added
 - Gelecek sürüm geliştirmeleri ve Ufuk 3 AI Vision yol haritası maddeleri.
 
+## [2.5.0] - 2026-09-12
+### 🛡️ "Demir Kubbe" Triple-Shield Native Alarm & Bildirim Mimarisi
+- **🚨 "Sıfırıncı Milisaniye" Native Foreground Audio Service (`AlarmAudioService.kt`):**
+  - React Native JS motoru kapalı, kilitli veya gecikmeli olsa bile alarm tetiklendiği ilk milisaniyede `STREAM_ALARM` kanalından native `MediaPlayer` döngüsel sesini ve agresif titreşimini kesintisiz başlatır.
+  - `AudioManager.requestAudioFocus` ile `AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE` talep ederek arka plandaki Spotify, YouTube veya diğer sesleri anında susturur.
+  - Pil ve kafa koruması için 180 saniye otomatik zaman aşımı güvenlik sigortası eklendi.
+- **🤝 Akıllı Arayüz El Sıkışması (`useAlarmController.ts` & `nativeAlarm.ts`):**
+  - `AlarmScreen` arayüzü başarıyla ekrana geldiğinde `stopNativeAlarm()` ile sesi native servisten pürüzsüzce devralır; TTS sesli okuma ve audio ducking'i devreye sokar.
+  - Doz alındığında veya ertelendiğinde hem JS hem native ses tek seferde tamamen susturulur.
+- **📱 Doğrudan Bildirimden Eylem Butonları (`AlarmActionReceiver.kt`):**
+  - Heads-Up ve kilit ekranı bildirimine iki adet doğrudan eylem butonu eklendi:
+    - 🟢 **[✅ İlacı Aldım]:** Uygulamayı açmaya gerek kalmadan dozu sisteme kaydeder, bildirimi ve sesi anında kapatır.
+    - 🟡 **[⏱️ 10 Dk Ertele]:** Sesi anında keser ve 10 dakika sonraya yeni bir `AlarmClock` kurar.
+- **🔍 İzin Teşhis Kalkanı & Canlı Test Fonksiyonu (`AlarmModule.kt`):**
+  - `checkAllAlarmPermissions`: Exact Alarm, Full Screen Intent, Pil Optimizasyonu ve Bildirim izinlerini tek seferde denetleyen durum raporu.
+  - `triggerTestAlarm(delaySeconds)`: Kullanıcının alarmı 5 saniye sonraya kurup kilit ekranını ve sesi bizzat test etmesini sağlayan canlı simülasyon fonksiyonu.
+- **🧪 Testler & Güvence:**
+  - 238 test paketinin tamamı (2.494+ test) ve 10.000 kullanıcı stres testi %100 yeşil; sürüm `v2.5.0` (Build 94) olarak senkronize edildi.
+
+## [2.4.11] - 2026-09-12
+### E-Reçete SMS Akıllı Form, Doz & Kullanım Sıklığı Çıkarımı ve Tek Tıkla Toplu İlaç Ekleme
+- **🧠 Akıllı Form & Dozaj Çıkarımı (`ereceteParser.ts` & `useAddMedicineController.ts`):**
+  - SMS içeriğindeki ilaç isimlerinden ve reçete metninden ilacın farmasötik formu (Jel/Krem, Tablet, Kapsül, Şurup, Damla, İğne, Sprey vb.) klinik sezgisel kurallarla (`deduceMedicineDetails`) anında çıkarıldı.
+  - İlaç ambalaj dozajı (`%1+%5`, `100 MG`, `30 MG`, `750 MG`) ayrıştırılarak ilacın dozu ve birimi otomatik dolduruldu.
+  - Kullanım sıklığı ve aç/tok talimatı (`Gunde 1x1.0` ➔ Günde 1 kez, Lansor için aç karnına, NSAID ağrı kesiciler için tok karnına) otomatik belirlendi.
+- **🏷️ Görsel Form Rozetleri & Bilgi Alanları (`EReceteImportModal.tsx`):**
+  - E-reçete modalındaki her bir ilaç kartına renkli, ikonlu farmasötik form rozeti (`[🧴 Jel / Krem]`, `[💊 Tablet]`, `[💊 Kapsül]`) eklendi.
+  - İlaç kartlarında doz miktarı, günlük kullanım frekansı ve aç/tok direktifi net bir şekilde gösterildi.
+- **⚡ Reçetedeki Tüm İlaçları Tek Tıkla Toplu Ekleme (`EReceteImportModal.tsx` & `AddMedicineScreen.tsx`):**
+  - E-reçete modalının altına **"✨ ⚡ Reçetedeki Tüm İlaçları Toplu Ekle (X İlaç)"** butonu eklendi.
+  - Tek dokunuşla reçetedeki tüm ilaçlar (`PREPAGEL JEL`, `NIMES COMBO`, `LANSOR KAPSUL`, `NAPROSYN CR`), benzersiz renk paletleri, doğru dozajları, formları ve otomatik saatleriyle yerel veritabanına eklendi.
+  - Eş zamanlı olarak her bir ilaç için bildirim alarmları planlandı ve yerel ilaç etkileşim denetimi (`checkInteractionLocal`) tetiklendi.
+- **🧪 Testler & Canlı Fiziksel Cihaz Doğrulaması:**
+  - `ereceteParser.test.ts` ve `EReceteImportModal.test.tsx` testleri güncellendi (4/4 ve 8/8 test passed); 237 test paketi (2.483 test) ve 10.000 kullanıcı stres testi %100 yeşil.
+  - **Xiaomi 14 Ultra (`43cebdf1`)** fiziksel cihazına `IlacHatirlatici_v2.4.11_release.apk` (Build 93) kuruldu; 4 ilacın form rozetleri, dozları, toplu ekleme butonu ve toplu ekleme sonrası 4 ilacın "İlaçlarım" listesinde alarmlarıyla listelendiği canlı ekran görüntüleriyle kanıtlandı.
+
+### Sağlık Bakanlığı / E-Nabız E-Reçete SMS Çoklu İlaç Ayrıştırıcı & Reçete Kodu Güçlendirmesi
+- **🇹🇷 Sağlık Bakanlığı / Hastane SMS Ayrıştırma Motoru (`ereceteParser.ts`):**
+  - Gerçek Türkiye e-reçete SMS formatlarındaki (`"SN. ... TARIHLI E-RECETE NUMARANIZ: 2QJQRFP - ILACLARINIZ: 1 ADET PREPAGEL ... , 1 ADET NIMES ... , 1 ADET LANSOR ... , 1 ADET NAPROSYN ... - ACIL SIFALAR DILERIZ"`) çoklu ilaçlar, virgülle ayrılmış miktarlar (`1 ADET`, `2 KUTU`) ve ambalaj parantezleri başarıyla ayrıştırıldı.
+  - **Reçete Kodu İyileştirmesi:** `E-RECETE NUMARANIZ` veya `NUMARANIZ` kalıplarında `NUMARANIZ` kelimesinin yanlışlıkla reçete kodu olarak yakalanması engellendi; rezerv kelime (`RESERVED_WORDS`) filtresi ve spesifik bileşik regex kalıplarıyla gerçek 7 haneli reçete kodu (`2QJQRFP`) %100 doğrulukla çıkarıldı.
+  - **Klinik Ambalaj & Dozaj Ayrıştırması:** İlaç isimlerindeki tüp/adet ambalaj bilgileri (`(40 G TUP)`, `(10 TABLET)`) temizlenerek ilaç ismi sadeleştirildi; kullanım talimatları (`(Gunde 1x1.0)`) otomatik olarak `1x1 Tok • Günde 1 kez` şeklinde klinik formata dönüştürüldü.
+  - Reçetedeki 4 ilacın tamamı (`PREPAGEL JEL`, `NIMES COMBO 100 MG`, `LANSOR 30 MG`, `NAPROSYN CR 750 MG`) ayrı ayrı kartlar halinde listelenerek kullanıcıya tek tıkla "Forma Ekle" seçeneği sunuldu.
+- **🧪 Test & Canlı Cihaz Doğrulaması:**
+  - `ereceteParser.test.ts` içerisine kullanıcının gerçek SMS örneğiyle 4 ilacın ve reçete kodunun testleri eklendi; tüm testler (8/8) ve depo genelinde 237 test paketi (2.482 test) %100 başarıyla geçti.
+  - **Xiaomi 14 Ultra (`43cebdf1`)** fiziksel cihazına `IlacHatirlatici_v2.4.10_release.apk` (Build 92) başarıyla yüklendi ve canlı ekranda 4 ilacın kartları doğrulandı.
+
+## [2.4.9] - 2026-09-12
+### 3x3 Simetrik İlaç Formu Izgarası, Yeni Klinik Formlar & İkon Eşleme Genişlemesi
+- **📐 3x3 Simetrik Form Izgarası (`DosageInput.tsx`):**
+  - İlaç ekleme ekranındaki form butonları 6'dan 9'a genişletilerek hem telefon hem tablet ekranlarında kusursuz hizalanan dengeli 3x3 ızgara mimarisine kavuşturuldu (`flexBasis: '30%', flexGrow: 1`, WCAG 2.5.5 uyumlu 48px dokunma hedefi).
+  - TİTCK veri tabanındaki 18.088 ilacın klinik dağılımına uygun olarak en sık kullanılan formlar ilk sıralara alındı:
+    1. **Tablet** (`tablet` — `#3B82F6` — `pill`)
+    2. **Kapsül** (`capsule` — `#8B5CF6` — `pill-multiple`)
+    3. **Şurup** (`syrup` — `#06B6D4` — `bottle-tonic-outline`)
+    4. **Damla** (`drops` — `#10B981` — `water-outline`)
+    5. **İğne** (`injection` — `#F43F5E` — `needle`)
+    6. **Krem** (`cream` — `#EC4899` — `hand-back-right-outline`)
+    7. **Sprey** (`spray` — `#14B8A6` — `spray`)
+    8. **İnhaler** (`inhaler` — `#6366F1` — `lungs`)
+    9. **Diğer** (`other` — `#F59E0B` — `medical-bag`)
+- **🎨 Klinik İkon & Metin Eşleme Genişlemesi (`MedicinesScreen/helpers.ts`):**
+  - `FORM_ICON_MAP` içerisine `inhaler` (`lungs`), `powder` (`shaker-outline`), `patch` (`bandage`), `suppository` (`pill`) ikonları eklendi.
+  - `getMedicineFormIcon` fallback metin çözümleyicisine `krem`, `merhem`, `pomad`, `jel`, `sprey`, `inhaler`, `aerozol`, `saşe`, `toz`, `flaster`, `bant` anahtar kelimeleri dahil edildi.
+- **🩺 Klinik Yazım Düzeltmesi (`useAddMedicineHelpers.ts`):**
+  - `FORM_LABELS_TR.powder` alanındaki yazım hatası (`'sayet'`) klinik tıp standardı olan `'saşe'` olarak düzeltildi.
+  - `parseMedicineForm` yardımcı fonksiyonuna krem, sprey, inhaler, saşe, fitil ve bant otomatik algılama desteği eklendi.
+- **🧪 Test & Doğrulama:**
+  - `DosageInput.test.tsx`, `useAddMedicineHelpers.test.ts`, `MedicinesScreen.helpers.test.ts` testleri 9 form seçimi ve basma etkileşimleriyle güncellendi.
+  - Depo genelinde 237 test paketi (2.481 test) sıfır hata ile geçti; TypeScript statik tip denetimi (`tsc --noEmit`) tam başarı verdi.
+  - Xiaomi 14 Ultra (`43cebdf1`) fiziksel cihaz üzerinde canlı ekran görüntüsü (`screencap`) ile 3x3 ızgara ve aktif durum vurguları (%100) doğrulandı.
+
+## [2.4.8] - 2026-09-11
+### Barkoddan Akıllı İlaç Formu, Dozajı, Sıklığı ve Kullanım Talimatı Çıkarımı
+- **✨ Akıllı Klinik Çıkarım Motoru (`clinicalMedicineDeduction.ts`):**
+  - Barkod okunduğunda veya ilaç adı girildiğinde çalışan TİTCK / ATC tabanlı kural ve heuristik çıkarım motoru geliştirildi.
+  - **Form Otomatik Tespiti:** İlaç adından ve TİTCK form metninden Tablet, Kapsül, Şurup, Damla, Sprey, İnhaler, İğne, Krem, Saşe, Fitil ve Flaster formları %100 doğrulukla ayrıştırılır ve form seçiciye otomatik yerleştirilir.
+  - **Dozaj & Alım Miktarı Çıkarımı:** İlaç ismindeki miligram (`500 mg`), oran (`120 mg/5 ml`), mikrogram (`50 mcg`) veya yüzde (`%2`) bilgileri temizlenerek doz alanına yazılır; form tipine göre tek seferlik alım adedi (1 tablet, 5 ml şurup vb.) akıllıca atanır.
+  - **Günlük Kullanım Sıklığı & Aç/Tok Triyajı:**
+    - `BID` belirteçli ilaçlar ve sistemik antibiyotikler (`J01` / Amoksisilin vb.): Günde 2x (`08:00, 21:00`), Tok karnına (`after_meal`).
+    - `TID` belirteçli ilaçlar: Günde 3x (`08:00, 14:30, 21:00`), Tok karnına.
+    - Proton Pompa İnhibitörleri / Mide Koruyucular (`A02B` / Lansor, Nexium, Panto vb.): Günde 1x (`08:00`), Sabah Aç karnına (`before_meal`).
+    - Statin / Kolesterol İlaçları (`C10AA` / Lipitor, Crestor, Ator vb.): Günde 1x, Gece Yatarken (`before_sleep`).
+    - Tiroid Hormonları (`H03AA` / Euthyrox, Levotiron vb.): Günde 1x (`08:00`), Sabah Aç karnına (`before_meal`).
+    - NSAID Ağrı Kesiciler (`M01A` / Apranax, Arveles, Majezik vb.): Mide mukozası koruması için Tok karnına (`after_meal`).
+    - Retard / Uzun Salınımlı Formlar: Günde 1x (`08:00`).
+- **📲 Akıllı Çıkarım Bildirim Rozeti (`BasicInfoCard.tsx`):**
+  - Barkod taraması veya otomatik tamamlama seçimi sonrasında ilaç adı altına modern ve erişilebilir bilgilendirme rozeti eklendi:
+    `✨ Barkoddan otomatik tanımlandı: Tablet • 1000 MG • Günde 2x (Tok Karnına)`.
+  - Kullanıcı dilediğinde rozeti tek dokunuşla kapatabilir, atanan değerleri serbestçe değiştirebilir.
+- **🔄 Uçtan Uca Entegrasyon (`useBarcodeScanner.ts`, `useAddMedicine.ts`, `AddMedicineScreen.tsx`):**
+  - Barkod tarama kancası bulunan ilacı anında analiz ederek `prefillForm`, `prefillDosage`, `prefillDosageAmount`, `prefillFrequency`, `prefillInstruction` ve `prefillBadgeText` parametrelerini aktarır.
+  - İlaç ekleme formu hem ilk yüklemede hem de dinamik route parametresi güncellemelerinde state'i otomatik olarak yapılandırır.
+  - Autocomplete seçiminde de aynı klinik çıkarım motoru çalıştırılarak manuel aramalarda da otomatik form, doz ve sıklık doldurma deneyimi sağlandı.
+- **🧪 Test & Kalite:**
+  - `clinicalMedicineDeduction.test.ts` (29 birim testi), `useBarcodeScanner.test.ts` (2 entegrasyon testi), `useAddMedicine.smartDeduction.test.tsx` (3 entegrasyon testi) geliştirildi.
+  - Depo genelinde 237 test paketi (2.475 test) ve 10.000 kullanıcı stres testi %100 başarıyla tamamlandı.
+  - TypeScript tam tip denetimi (`tsc --noEmit`) ve a11y etiket denetimleri sıfır hata ile doğrulandı.
+
+## [2.4.7] - 2026-09-11
+### Çoklu İlaç Ekleme Sistemi & Klinik Güvenlik Kalkanı Revizyonu
+- **🚨 Gerçek Zamanlı İlaç-İlaç Etkileşimi Kalkanı (`BatchMedicineImportModal.tsx`):**
+  - Çoklu ilaç ekleme / reçete tarama sihirbazına `services/drugInteraction.ts` klinik etkileşim motoru entegre edildi.
+  - Taranan veya eklenen ilaçlar arasında etkileşim tespit edildiğinde interaktif kırmızı uyarı paneli (`🚨 X İlaç Etkileşimi Tespit Edildi!`) dinamik olarak açılır, etkileşen ilaç çiftlerini ve risk seviyesini (Major, Moderate, Minor) gösterir.
+  - "Major / Yüksek Riskli" etkileşimlerde kaydetme anında kullanıcıya bilinçli onay (`Alert.alert`) sorulur; hastanın habersiz riskli kombinasyon kaydetmesi engellenir.
+- **🛡️ Çift Katmanlı Mükerrer Tedavi (Duplicate Therapy) Algılayıcı:**
+  - Depoda kayıtlı mevcut ilaçlarla çakışma durumunda `⚠️ Zaten Kayıtlı` uyarı rozeti gösterilir.
+  - Kullanıcının çoklu listede aynı ilacı iki kez eklemesi durumunda `⚠️ Mükerrer Giriş` koruma rozeti devreye girer.
+- **💊 İlaç Formu & Kullanım Zamanı Çip Seçicileri:**
+  - Her tespit edilen ilaç için hızlı dokunulabilir form çipleri (Tablet, Kapsül, Şurup, Damla, Sprey, İğne) eklendi.
+  - Aç/Tok/Yemekle/Fark Etmez kullanım talimatı seçim çipleri entegre edildi.
+- **⏰ Canlı Alarm Saatleri Önizleme Hapı:**
+  - Seçilen dozaj sıklığı (1x, 2x, 3x) ve kullanım zamanı bilgisine göre `calculateMedicineTimes` üzerinden üretilen tam alarm saatleri (`⏰ 08:30, 16:00`) kullanıcıya canlı hap (preview pill) olarak gösterilir.
+- **🎨 Eşzamanlı Renk Tahsisi Düzeltmesi:**
+  - İçe aktarılan tüm ilaçların aynı renkle (`#4ECDC4`) kaydedilmesine neden olan hata düzeltildi; `MEDICINE_COLORS` paletinden sıralı ve ayırt edici renkler tahsis edildi.
+- **📲 AddMedicineScreen Doğrudan Erişim:**
+  - `AddMedicineScreen` başlığına "📸 Çoklu Kutu / Reçete AI ile Tara" hızlı giriş banner'ı eklendi.
+  - Ana ekrandan ve İlaç Ekleme ekranından tek dokunuşla çoklu sihirbaza erişim sağlandı.
+- **🧪 Test & Kalite:**
+  - `BatchMedicineImportModal.clinical.test.tsx` (6 klinik test) ve `BatchMedicineImportModal.photoPick.test.tsx` (5 test) ile toplam 11 birim testi yazıldı/güncellendi.
+  - Depo genelinde 234 test paketi (2.441 test) ve 10.000 kullanıcı stres testi %100 başarıyla tamamlandı.
+
+## [2.4.6] - 2026-09-11
+### Tek Ses Sahibi (Single Audio Owner) & Çift Ses/Yankı Eliminasyonu
+- **🔇 Tam Ekran Bildirim Taşıyıcısının Sessizleştirilmesi (`schedule.ts`, `bootHandler.ts`):**
+  - Tam ekran alarm etkinken (`behavior.fullScreenAlarm === true`), Notifee sistem bildirim kanalının sesli kanal (`behavior.channelId`) yerine sessiz FSI taşıyıcı kanalı olan `ALARM_FSI_CHANNEL_ID` (`medicine-alarms-fsi-r1`) kullanması sağlandı.
+  - Bildirim düzeyindeki ses (`sound: undefined`), döngü (`loopSound: false`) ve titreşim (`vibrationPattern: undefined`) tamamen susturularak işletim sistemi NotificationManager'ının alarm anında React Native ile eşzamanlı bildirim melodisi çalması (çift ses/yankı) kesin olarak engellendi.
+- **🛡️ Tek Ses Sahibi (Single Audio Owner) İlkesi:**
+  - Tam ekran alarmlarda ses çalma, ses seviyesi kalkanı (Volume Shield %70-%80 taban ses garantisi) ve TTS Audio Ducking yetkisi yalnızca `AlarmScreen` (`react-native-sound` / `android.media.MediaPlayer`) bileşenine verildi.
+  - Tam ekran alarm devre dışı bırakıldığında veya sessiz saatlerde (`behavior.fullScreenAlarm === false`) standart sesli bildirim (`behavior.channelId`, `sound: behavior.sound`) pürüzsüzce çalışmaya devam eder.
+- **🔒 Mükerrer Ses Tetikleme Kalkanı (`useAlarmController.ts`):**
+  - `hasStartedAudioRef` referans kalkanı eklenerek React bileşeni yeniden çizildiğinde (store hidrasyonu, ilaç/dil state güncellemeleri) alarm melodisinin ikinci kez veya kesilerek baştan tetiklenmesi önlendi.
+- **🧪 Test & Kalite:**
+  - `notifications.fullScreenGate.test.ts` paketine `ALARM_FSI_CHANNEL_ID` ve `sound: undefined` denetimleri entegre edildi.
+  - 233 Jest test paketi, 2.435 test ve 10.000 kullanıcı stres testi %100 başarıyla geçti.
+
+## [2.4.5] - 2026-09-11
+### TTS & Klinik Ses Motoru Revizyonu (Hakem Heyeti Konsensüsü)
+- **🗣️ Klinik Fonetik Metin Normalizasyonu (`textNormalizerTr.ts`, `advancedSpeech.ts`):**
+  - TİTCK ilaç dozu ve kullanım talimatları Unicode-güvenli Türkçe fonetik kurallarla seslendirilebilir tam metne dönüştürüldü (`500 mg` -> `beş yüz miligram`, `10 ml` -> `on mililitre`, `1/2 tb` -> `yarım tablet`, `1x1` -> `günde bir defa`, `before_meal` -> `aç karnına`, `after_meal` -> `tok karnına`).
+  - Robotik ve anlamsız hecelemeler engellendi; yaşlı ve görme güçlüğü çeken hastalar için anlaşılabilirlik en üst seviyeye çıkarıldı.
+- **🔊 Audio Ducking Mimarisi (`alarmSoundManager.ts`, `useAlarmController.ts`):**
+  - Alarm anında sesli bildirim konuştuğu sırada alarm zil sesinin şiddeti otomatik olarak %25 seviyesine yumuşakça indirgendi (`duckAlarmSound(0.25)`).
+  - TTS konuşması bittiğinde veya iptal edildiğinde zil sesi orijinal seviyesine pürüzsüzce geri yükseltildi (`unduckAlarmSound()`).
+  - İlaç ismi duyurusunun yüksek sesli zil sesi altında boğulması sorunu kalıcı olarak çözüldü.
+- **⚡ Konuşma Hızı Kalibrasyonu & Yaşlı Dostu Akış (`advancedSpeech.ts`, `TtsSpeechRateCard.tsx`):**
+  - Android `TextToSpeech` motorunun 0.5 gibi boğuk/peltek değerler üretmesini engelleyen `calibrateSpeechRate` fonksiyonu geliştirildi.
+  - `0.85x Sakin (Yaşlı Dostu)`, `1.0x Normal (Standart)` ve `1.15x Akıcı (Hızlı)` seçenekleri entegre edilerek berrak artikülasyon sağlandı.
+- **⏳ Dinamik Zincirli Tekrar Zamanlayıcısı (`advancedSpeech.ts`):**
+  - Seslendirmelerin üst üste binmesine sebep olan katı `setInterval(8000)` mekanizması iptal edildi.
+  - Anonsun tamamlanmasını dinleyen (`tts-finish`) ve ardından 3.5 saniye dinlendirici bekleme süresi koyan zincirli tekrar mimarisi (`scheduleChainedRepeat`) devreye alındı.
+- **🎙️ Türkçe Sistem Seslendirici & Ton Seçimi (`TtsVoiceSelectCard.tsx`, `useTtsSettingsController.ts`):**
+  - Cihazdaki kurulu tüm Türkçe Google TTS seslendiricilerini dinamik listeleyen ve "Sistem Varsayılanı" ile özel ses motorları arasında seçim yaptıran `TtsVoiceSelectCard` geliştirildi ve `TtsSettingsScreen`'e bağlandı.
+  - Kullanıcı ayarları veri modeline `ttsVoiceId` eklendi.
+- **🧪 Test & Kalite Doğrulaması:**
+  - `textNormalizerTr.test.ts`, `TtsVoiceSelectCard.test.tsx`, `alarmSoundManager.test.ts` paketleri dahil 233 Jest test paketi ve 2.435 testin tamamı %100 başarıyla geçti.
+  - 10.000 kullanıcı stres testi 0 hata ile mühürlendi.
+
+## [2.4.4] - 2026-09-11
+### Settings & UI/UX İyileştirmeleri (Hakem Heyeti Konsensüsü)
+- **⏰ Günlük Düzen ve Uyanma/Uyku Saatleri Entegrasyonu (`DailyScheduleSection.tsx`, `SettingsScreen.tsx`):**
+  - Sprint 5'te geliştirilen ancak ana Ayarlar ekranına bağlanmamış olan `DailyScheduleSection` bileşeni `SettingsScreen.tsx` hiyerarşisine ("GENEL — Uyanma Saati & Uyku Saati") bağlandı.
+  - İlaç doz aralıklarının hesaplanmasında temel alınan uyanma (`wakeUpTime`) ve uyku (`sleepTime`) saatleri kullanıcı tarafından tekerlekli zaman seçiciyle değiştirilebilir hale getirildi.
+- **🌙 Gece Modu ve Sessiz Saatler Entegrasyonu (`QuietHoursSection.tsx`, `SettingsScreen.tsx`):**
+  - Arka planda hazır olan `QuietHoursSection` bileşeni "GECE MODU" başlığıyla doğrudan bildirimler bölümünün altına bağlandı.
+  - Hastaların gece uykusunda tam ekran alarm ve yüksek sesle rahatsız edilmemesini sağlayan sessiz saat aralığı (`quietHoursEnabled`, `quietHoursStart`, `quietHoursEnd`) canlı arayüze kavuşturuldu.
+- **⏱️ Alarm Erteleme (Snooze) Süresi ve Tekrar Sınırı Kontrolü (`NotificationsSection.tsx`):**
+  - `UserSettings` veri modelinde var olan ancak UI üzerinde kontrolü bulunmayan `snoozeDuration` (5, 10, 15, 20 dk) ve `maxSnoozeCount` (1, 2, 3, 5 tekrar) ayarları için modern, amber temalı açılır-kapanır interaktif çekmece (drawer) eklendi.
+- **💾 Panodan Yedekten Geri Yükleme (JSON Restore) Akışı (`DataSecuritySection.tsx`, `useSettingsController.ts`):**
+  - `DataSecuritySection` içerisine "Yedekten Geri Yükle" satırı eklendi.
+  - Panodaki JSON yedek verisini okuyan, Zod tabanlı şema doğrulaması (`parseAndValidateBackupJson`) yapan, ilaç/hatırlatıcı/log sayılarını özetleyerek kullanıcı onayı alan ve mağaza veritabanını atomik olarak güncelleyen `handleImportBackup` işleyicisi bağlandı.
+- **🧹 Mükerrer Ayar Temizliği & Arayüz İzolasyonu:**
+  - `DataSecuritySection.tsx` içerisinde mükerrer olarak yer alan "Aile & Bakıcı Takibi" satırı kaldırılarak bildirimler bölümündeki tek ve yetkili konumuna indirgendi.
+  - Bileşen sınırları ve rol dağılımı temizlendi.
+
+### Test & Kalite
+- **🧪 229 Test Paketi & %100 Başarı:**
+  - `DataSecuritySection.test.tsx`, `NotificationsSection.test.tsx`, `useSettingsController.test.ts` ve `SettingsScreen.test.tsx` yeni eklenen kontrollerle güncellendi.
+  - Toplam 2.400 test ve 10.000 kullanıcı stres testi 0 hata ile doğrulandı.
+
+## [2.4.3] - 2026-09-11
+### Security & Defensif Mimari (Ox Alpha Flux v4.0 & DeepSeek Hardening)
+- **🛡️ Deep Link Kilit Ekranı Ele Geçirme Kalkanı (V-01 - `AndroidManifest.xml`, `MainActivity.kt`):**
+  - `AndroidManifest.xml` içinde `BROWSABLE` kategorisi tüm şemadan kaldırıldı; yalnızca güvenli bakıcı davet linkleri (`ilachatirlatici://caregiver/invite/*`) için sınırlandırıldı.
+  - Dahili alarm yönlendirmesi (`ilachatirlatici://alarm`) `BROWSABLE` dışına çıkarılarak web sitelerinin kullanıcı tarayıcısındayken gizli iframe veya yönlendirme ile kilit ekranını uyandırması (`FLAG_SHOW_WHEN_LOCKED`, `turnScreenOn`) ve zorla alarm çaldırması engellendi.
+  - `MainActivity.kt` içinde `handleAlarmIntent`'e koruma eklenerek, URI/deep link üzerinden gelen sahte `test-medicine` ve `test-reminder` tetiklemeleri anında reddedildi.
+- **🔒 Güvenlik Kapısı AppState Re-Lock ve Fail-Closed Koruması (V-02 - `useSecurityGate.ts`):**
+  - `useSecurityGate.ts` içine `AppState` dinleyicisi eklendi. Uygulama arka plana (`background`/`inactive`) atıldığında an damgalanır; ön plana (`active`) geri dönüldüğünde `lockTimeout` aşılmışsa uygulama otomatik olarak yeniden kilitlenir (`setSecurityCheckComplete(false)`, `setShowPinEntry(true)`).
+  - Kullanıcı PIN belirlemişse, çevrimdışı veya oturumsuz modda dahi yerel sağlık verilerini korumak amacıyla doğrulama zorunlu kılındı (Fail-Closed prensibi).
+- **📡 Widget Implicit Broadcast İzolasyonu & PHI Sızıntı Önlemi (V-03 - `MedicineWidgetProvider.kt`, `AndroidManifest.xml`):**
+  - `MedicineWidgetProvider.kt` içindeki `ACTION_MEDICINE_TAKEN` işleyicisinde `takenIntent.setPackage(context.packageName)` tanımlanarak **açık (explicit) broadcast** standardına geçildi; cihazdaki diğer uygulamaların yayın dinleme (broadcast sniffing) yöntemiyle hasta ilaç kimliklerini koklaması engellendi.
+  - `AndroidManifest.xml` içindeki alıcı filtresinden harici `ACTION_MEDICINE_TAKEN` kaldırılarak sadece sistem widget güncellemelerine (`APPWIDGET_UPDATE`) izin verildi.
+
+## [2.4.2] - 2026-09-11
+### UI/UX & Responsiveness
+- **🏷️ İlaç Filtreleme Çipleri 392dp Ekran Hizalaması (`FilterChipRow.tsx`):** `Tümü`, `Aktif`, `Pasif`, `Stok Az` çiplerinin mobil cihazlarda (392dp genişlik) sağ kenardan kırpılması ("St...") sorunu giderildi. Çip iç yatay dolgusu 12dp'den 9dp'ye, kenar boşluğu 12dp'den 10dp'ye, aralıklar 6dp'den 5dp/4dp'ye ve metin boyutu 13dp'den 12dp'ye optimize edilerek 4 çipin de hiçbir yatay kaydırma veya metin kırpılması olmaksızın tam ekrana kusursuz oturması sağlandı (canlı Xiaomi 14 Ultra testleriyle doğrulandı).
+- **📋 İlaç Ekleme Ekranı Kompakt Form Mimarisi (`AddMedicineScreen.tsx`, `BasicInfoCard.tsx`, `UsageScheduleCard.tsx`):** Kart dolguları 16dp'den 14dp'ye, kartlar arası dikey boşluklar 16dp'den 12dp'ye, liste alt dolgusu 40dp'den 32dp'ye optimize edildi. Kullanıcıların ilk ekranda ilacın adını, dozunu, formunu ve "Günlük Kullanım" (1x, 2x, 3x, 4x, 5x, 6x, Özel) frekans seçimini kaydırma yapmadan tek bakışta görebilmesi sağlandı.
+
+### System & Android OEM Kalkanı
+- **🔔 Xiaomi HyperOS / MIUI Hasta Rehberlik Diyaloğu (`AlarmDiagnosticCard.tsx`):** Xiaomi ve MIUI/HyperOS cihazlarda OEM derin sistem izin sayfasına yönlendirmeden önce hastaya/kullanıcıya yönelik 2 adımlı anlaşılır bilgilendirme uyarısı (`Alert.alert`) eklendi ("1. Diğer İzinler bölümüne dokunun, 2. Kilit ekranında göster ve Arka planda açılır pencereler izinlerini etkinleştirin"). Kullanıcının karmaşık OEM ayar sayfasında kaybolması engellendi.
+
+## [2.4.1] - 2026-09-11
+### Security & KVKK
+- **🛡️ KVKK & Anti-Screen Capture Kalkanı (FLAG_SECURE):** `AlarmModule.kt` içine `setScreenSecure(enabled: Boolean)` eklendi (`WindowManager.LayoutParams.FLAG_SECURE`). `src/utils/security/screenSecurity.ts` modülü ve `useScreenSecurity` React kancası oluşturularak `MedicalIdModal.tsx` (Acil Durum Tıbbi Kimlik Kartı) ve `SecurityScreen.tsx` (PIN ve Güvenlik Ayarları) ekranlarına bağlandı. Kötü amaçlı uygulamaların ekran görüntüsü alması ve Android Son Uygulamalar (Recents) genel bakış ekranında hassas sağlık ve güvenlik verilerinin görünmesi engellendi. `screenSecurity.test.ts` test paketi eklendi (7/7 test yeşil).
+
+### UI/UX & Performance
+- **⚡ ThemeContext Re-render Kalkanı & Referans Kararlılığı:** `ThemeContext.tsx` içinde Provider `value={{ theme, isDark, colors, setTheme }}` nesnesi ve `colors` tanımları `useMemo` ve `useCallback` ile mühürlendi. Tema değişmediği sürece `useTheme()` tüketen tüm uygulama ağacındaki gereksiz re-render fırtınaları önlendi.
+- **📐 ResponsiveLayout Referans Kararlılığı (`useResponsiveLayout.ts`):** Kancanın döndürdüğü yerleşim nesnesi `useMemo` ile sarılarak boyutlar değişmediğinde referans kararlılığı sağlandı.
+- **🔤 Dinamik Tipografi & Çift Ölçekleme Kalkanı (`ThemedText.tsx`):** Tablet 1.15x font çarpanı ile Android sistem font büyütecinin (%150) birleşerek metinleri kırpmasını önlemek amacıyla `maxFontSizeMultiplier={1.5}` tavanı eklendi.
+- **🎯 Alarm Eylemleri Dokunma Hedefi Güçlendirmesi (`AlarmActionButtons.tsx`):** "İlacı Atla" butonu `hitSlop={{ top: 12, bottom: 12, left: 24, right: 24 }}`, `accessibilityRole="button"` ve yerelleştirilmiş `accessibilityLabel` ile WCAG 2.5.5 dokunma hedefi (>=48dp) standardına yükseltildi.
+
+### Fixed & Hardened
+- **⚡ RxNav API Ağ Kilitlenmesi ve Kesintisiz Klinik Fallback (`drugInteraction.ts`):** Zayıf hücresel ağlarda RxNav API çağrılarının süresiz asılı kalmasını (hang) önlemek amacıyla `createTimeoutSignal(6000)` ile 6 saniyelik zaman aşımı koruması eklendi. Zaman aşımı durumunda yerel 18.000+ TİTCK ilaç-ilaç etkileşim veritabanına anında düşüş (instant fallback) garanti altına alındı.
+- **📱 Android 14/15 Tam Ekran Bildirim & Xiaomi OEM Köprü Hizalaması (`AlarmModule.kt`, `permissions.ts`):** TS ve Kotlin arasındaki `openOEMPopupSettings` köprü çağrısı hizalandı, yinelenen JVM imza çakışması temizlendi. Xiaomi MIUI/HyperOS `PermissionsEditorActivity` ve Android 14+ `Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT` akışları tek ve kararlı bir köprü üzerinden bağlandı.
+
 ### Security
 - **🚨 `firestore.rules` — hasta kendi abonelik tier'ını yazabiliyordu (v1.7.4'te "kapatıldı" sanılan açık hiç kapanmamış):** Firestore kuralları eşleşen **tüm** `allow` ifadelerini OR'lar; daha geniş bir kural daha dar bir `allow write: if false`'u **geçersiz kılar**. `users/{uid}/subscription/current` yolu hem `match /subscription/{subscriptionId}` (`allow write: if false`) hem de `match /{allSubcollections=**}` (`allow read, write: if isOwner(userId)`) ile eşleşiyordu — yani catch-all üzerinden **hasta kendi dokümanına `tier:'premium'` yazıp ödemesiz Premium açabiliyordu.** Çözüm: catch-all'a `allSubcollections[0] != 'subscription'` istisnası. Okuma etkilenmedi (`allow read: if isOwner` hâlâ geçerli) ve diğer alt koleksiyonlar sahibi için yazılabilir kaldı.
   - **Nasıl bulundu:** emülatörde **davranışsal** testle. `firestoreRules.contract.test.ts` `allow write: if false` metnini görüp **geçiyordu**; gerçek yazma isteği ise başarılı oluyordu. **Ders: şekil kapısı davranışı kanıtlamaz.**

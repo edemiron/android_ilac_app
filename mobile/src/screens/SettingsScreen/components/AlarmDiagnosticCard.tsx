@@ -13,6 +13,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   NativeModules,
+  Alert,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { lightColors, darkColors, type ThemeColors } from '../../../contexts/ThemeContext';
@@ -143,7 +144,7 @@ export function AlarmDiagnosticCard({
   // 14 günlük kayar ufuk özeti
   const summary = getRollingHorizonSummary(medicines, reminderTimes);
 
-  const handleOpenLockScreenPermission = async () => {
+  const proceedToLockScreenPermission = async () => {
     try {
       // Dönüşteki ilk 'active' olayında zorunlu yenileme yapılsın.
       notifyShieldSettingsOpened();
@@ -158,6 +159,22 @@ export function AlarmDiagnosticCard({
           : 'Please open Show on Lock Screen permission from App Info.'
       );
     }
+  };
+
+  const handleOpenLockScreenPermission = () => {
+    Alert.alert(
+      isTr ? 'Xiaomi / Kilit Ekranı İzni' : 'Lock Screen Permission',
+      isTr
+        ? 'Açılan sistem ayarları sayfasında:\n\n1️⃣ "Diğer İzinler" bölümüne dokunun.\n2️⃣ "Kilit ekranında göster" ve "Arka planda açılır pencereler" izinlerini etkinleştirin.\n\nBöylece telefonunuz kilitliyken alarmlarınız güvenle tam ekran çalacaktır.'
+        : 'In the system settings page:\n\n1️⃣ Tap "Other Permissions".\n2️⃣ Enable "Show on Lock Screen" and "Display pop-up windows while running in the background".',
+      [
+        { text: isTr ? 'Vazgeç' : 'Cancel', style: 'cancel' },
+        {
+          text: isTr ? 'Ayarları Aç' : 'Open Settings',
+          onPress: proceedToLockScreenPermission,
+        },
+      ]
+    );
   };
 
   const handleTestAlarm = async () => {

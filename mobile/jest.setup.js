@@ -345,4 +345,19 @@ jest.mock('react-native-inappbrowser-reborn', () => ({
   },
 }));
 
+// Mock expo-image-picker
+jest.mock('expo-image-picker', () => ({
+  requestCameraPermissionsAsync: jest.fn().mockResolvedValue({ status: 'granted' }),
+  requestMediaLibraryPermissionsAsync: jest.fn().mockResolvedValue({ status: 'granted' }),
+  launchCameraAsync: jest.fn().mockResolvedValue({ canceled: true, assets: [] }),
+  launchImageLibraryAsync: jest.fn().mockResolvedValue({ canceled: true, assets: [] }),
+}));
+
+// Mock expo-file-system
+jest.mock('expo-file-system', () => ({
+  File: jest.fn(),
+  getInfoAsync: jest.fn().mockResolvedValue({ exists: true, size: 1000 }),
+  readAsStringAsync: jest.fn().mockResolvedValue(''),
+}));
+
 

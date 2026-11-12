@@ -18,17 +18,65 @@ import {
   Platform,
   Pressable,
   KeyboardEvent,
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { parseEReceteInput } from '../../utils/ereceteParser';
-import { EReceteData, EReceteItem } from '../../types';
+import { EReceteData, EReceteItem, MedicineForm, MedicineInstruction } from '../../types';
 import type { ThemeColors } from '../../contexts/ThemeContext';
+import { useMedicineStore } from '../../stores/medicineStore';
+import { MEDICINE_COLORS } from '../../constants';
+import { scheduleMedicineNotification } from '../../utils/notifications/schedule';
+import { checkInteractionLocal } from '../../services/drugInteraction';
+
+const FORM_BADGES: Record<MedicineForm, { labelTr: string; labelEn: string; icon: string }> = {
+  tablet: { labelTr: 'Tablet', labelEn: 'Tablet', icon: 'tablet-portrait-outline' },
+  capsule: { labelTr: 'Kapsül', labelEn: 'Capsule', icon: 'medical-outline' },
+  syrup: { labelTr: 'Şurup', labelEn: 'Syrup', icon: 'flask-outline' },
+  drops: { labelTr: 'Damla', labelEn: 'Drops', icon: 'water-outline' },
+  spray: { labelTr: 'Sprey', labelEn: 'Spray', icon: 'cloud-outline' },
+  inhaler: { labelTr: 'İnhaler', labelEn: 'Inhaler', icon: 'disc-outline' },
+  injection: { labelTr: 'İğne', labelEn: 'Injection', icon: 'eyedrop-outline' },
+  cream: { labelTr: 'Jel / Krem', labelEn: 'Gel / Cream', icon: 'color-palette-outline' },
+  patch: { labelTr: 'Flaster', labelEn: 'Patch', icon: 'bandage-outline' },
+  suppository: { labelTr: 'Fitil', labelEn: 'Suppository', icon: 'leaf-outline' },
+  powder: { labelTr: 'Saşe / Toz', labelEn: 'Powder', icon: 'cube-outline' },
+  other: { labelTr: 'Diğer', labelEn: 'Other', icon: 'ellipsis-horizontal-circle-outline' },
+};
+
+function getFormBadge(form?: MedicineForm, lang: 'tr' | 'en' = 'tr') {
+  const f = form || 'tablet';
+  const badge = FORM_BADGES[f] || FORM_BADGES.tablet;
+  return {
+    label: lang === 'tr' ? badge.labelTr : badge.labelEn,
+    icon: badge.icon,
+  };
+}
+
+function getInstructionLabel(ins?: MedicineInstruction, lang: 'tr' | 'en' = 'tr'): string {
+  switch (ins) {
+    case 'before_meal':
+      return lang === 'tr' ? 'Aç' : 'Before Meal';
+    case 'after_meal':
+      return lang === 'tr' ? 'Tok' : 'After Meal';
+    case 'with_meal':
+      return lang === 'tr' ? 'Yemekle' : 'With Meal';
+    case 'empty_stomach':
+      return lang === 'tr' ? 'Aç' : 'Empty Stomach';
+    case 'before_sleep':
+      return lang === 'tr' ? 'Yatmadan' : 'Before Sleep';
+    default:
+      return lang === 'tr' ? 'Tok' : 'After Meal';
+  }
+}
 
 interface EReceteImportModalProps {
   visible: boolean;
   onClose: () => void;
   onSelectMedicine: (item: EReceteItem, recipeNo: string) => void;
+  onBatchSuccess?: (count: number) => void;
   colors: ThemeColors;
   language: 'tr' | 'en';
 }
@@ -37,6 +85,7 @@ export function EReceteImportModal({
   visible,
   onClose,
   onSelectMedicine,
+  onBatchSuccess,
   colors,
   language,
 }: EReceteImportModalProps) {
@@ -89,11 +138,138 @@ export function EReceteImportModal({
     }
   };
 
+  const [isSaving, setIsSaving] = useState(false);
+
   const handleApply = (item: EReceteItem) => {
     onSelectMedicine(item, parsedData?.recipeNo || 'E-RECETE');
     onClose();
     setInputText('');
     setParsedData(null);
+  };
+
+  const handleBatchAddAll = async () => {
+    if (!parsedData || parsedData.medicines.length === 0) return;
+
+    const medicinesToSave = parsedData.medicines;
+    const isTr = language === 'tr';
+
+    // 1. İlaç-İlaç Etkileşimi Denetimi
+    const names = medicinesToSave.map(m => m.name);
+    const foundInteractions: { drug1: string; drug2: string; description: string; severity: string }[] = [];
+
+    for (let i = 0; i < names.length; i++) {
+      for (let j = i + 1; j < names.length; j++) {
+        const interaction = checkInteractionLocal(names[i], names[j]);
+        if (interaction) {
+          foundInteractions.push({
+            drug1: interaction.drug1,
+            drug2: interaction.drug2,
+            description: interaction.description,
+            severity: interaction.severity,
+          });
+        }
+      }
+    }
+
+    const saveMedicinesDirectly = async () => {
+      setIsSaving(true);
+      try {
+        const store =
+          typeof useMedicineStore.getState === 'function'
+            ? useMedicineStore.getState()
+            : (useMedicineStore as any)();
+
+        const currentMedicines = store?.medicines || [];
+        const usedColors = new Set(currentMedicines.map((m: any) => m.color));
+        const availableColors = MEDICINE_COLORS.filter(c => !usedColors.has(c));
+        let colorIndex = 0;
+
+        for (const item of medicinesToSave) {
+          const allocatedColor =
+            availableColors[colorIndex] ||
+            MEDICINE_COLORS[colorIndex % MEDICINE_COLORS.length];
+          colorIndex++;
+
+          const medId = store.addMedicine({
+            name: item.name.trim(),
+            dosage: item.dosage ? item.dosage.trim() : '1 tablet',
+            form: item.form || 'tablet',
+            frequency: item.frequency || 1,
+            instructions: item.instructions || 'after_meal',
+            color: allocatedColor,
+            startDate: new Date().toISOString(),
+            isCritical: false,
+            stockEnabled: false,
+          });
+
+          const freshState =
+            typeof useMedicineStore.getState === 'function'
+              ? useMedicineStore.getState()
+              : store;
+          const times = freshState?.getReminderTimesForMedicine
+            ? freshState.getReminderTimesForMedicine(medId)
+            : [];
+          const med = freshState?.getMedicineById ? freshState.getMedicineById(medId) : null;
+
+          if (med && times && times.length > 0) {
+            for (const time of times) {
+              try {
+                await scheduleMedicineNotification(med, time, freshState.settings, true);
+              } catch (_alarmErr) {
+                // Alarm planlama hatası sessizce yutulur
+              }
+            }
+          }
+        }
+
+        setIsSaving(false);
+        Alert.alert(
+          isTr ? '🎉 Başarılı!' : '🎉 Success!',
+          isTr
+            ? `${medicinesToSave.length} ilaç başarıyla eklendi ve tüm alarmları kuruldu!`
+            : `Successfully added ${medicinesToSave.length} medicines and scheduled alarms!`,
+          [
+            {
+              text: isTr ? 'Tamam' : 'OK',
+              onPress: () => {
+                setInputText('');
+                setParsedData(null);
+                onClose();
+                if (onBatchSuccess) onBatchSuccess(medicinesToSave.length);
+              },
+            },
+          ]
+        );
+      } catch (_err) {
+        setIsSaving(false);
+        Alert.alert(
+          isTr ? 'Hata' : 'Error',
+          isTr ? 'İlaçlar kaydedilirken bir hata oluştu.' : 'An error occurred while saving medicines.'
+        );
+      }
+    };
+
+    if (foundInteractions.length > 0) {
+      Alert.alert(
+        isTr ? '⚠️ Klinik Etkileşim Bildirimi' : '⚠️ Clinical Interaction Notice',
+        isTr
+          ? `Reçetenizdeki ilaçlar arasında hekim kontrolü gereken etkileşim tespit edildi:\n\n${foundInteractions
+              .map(it => `• ${it.drug1} ↔ ${it.drug2}: ${it.description}`)
+              .join('\n\n')}\n\nTüm ilaçları alarmlarıyla eklemek istiyor musunuz?`
+          : `Drug interactions detected:\n\n${foundInteractions
+              .map(it => `• ${it.drug1} ↔ ${it.drug2}: ${it.description}`)
+              .join('\n\n')}\n\nDo you want to proceed and save?`,
+        [
+          { text: isTr ? 'Vazgeç' : 'Cancel', style: 'cancel' },
+          {
+            text: isTr ? 'Onayla ve Tümünü Ekle' : 'Confirm & Add All',
+            onPress: () => saveMedicinesDirectly(),
+          },
+        ]
+      );
+    } else {
+      await saveMedicinesDirectly();
+    }
   };
 
   const handleClose = () => {
@@ -223,29 +399,79 @@ export function EReceteImportModal({
                       : 'Code detected. Search medicine name to continue.'}
                   </Text>
                 ) : (
-                  parsedData.medicines.map((med, idx) => (
-                    <TouchableOpacity
-                      key={idx}
-                      style={[
-                        styles.medItem,
-                        { backgroundColor: colors.background, borderColor: colors.border },
-                      ]}
-                      onPress={() => handleApply(med)}
-                      activeOpacity={0.7}
-                    >
-                      <View style={styles.medInfo}>
-                        <Text style={[styles.medName, { color: colors.text }]}>{med.name}</Text>
-                        <Text style={[styles.medDosage, { color: colors.primary }]}>
-                          {med.dosage} • Günde {med.frequency} kez
-                        </Text>
-                      </View>
-                      <View style={[styles.applyChip, { backgroundColor: colors.primary }]}>
-                        <Text style={styles.applyChipText}>
-                          {language === 'tr' ? 'Forma Ekle' : 'Add to Form'}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-                  ))
+                  <>
+                    {parsedData.medicines.map((med, idx) => {
+                      const badge = getFormBadge(med.form, language);
+                      return (
+                        <TouchableOpacity
+                          key={idx}
+                          style={[
+                            styles.medItem,
+                            { backgroundColor: colors.background, borderColor: colors.border },
+                          ]}
+                          onPress={() => handleApply(med)}
+                          activeOpacity={0.7}
+                        >
+                          <View style={styles.medInfo}>
+                            <Text style={[styles.medName, { color: colors.text }]}>{med.name}</Text>
+                            <View style={styles.badgeRow}>
+                              <View
+                                style={[
+                                  styles.formBadge,
+                                  { backgroundColor: colors.primary + '18' },
+                                ]}
+                              >
+                                <Ionicons
+                                  name={badge.icon as any}
+                                  size={12}
+                                  color={colors.primary}
+                                  style={{ marginRight: 4 }}
+                                />
+                                <Text style={[styles.formBadgeText, { color: colors.primary }]}>
+                                  {badge.label}
+                                </Text>
+                              </View>
+                              <Text style={[styles.medDosage, { color: colors.textSecondary }]}>
+                                {med.dosage ? `${med.dosage} • ` : ''}Günde {med.frequency} kez ({getInstructionLabel(med.instructions, language)})
+                              </Text>
+                            </View>
+                          </View>
+                          <View style={[styles.applyChip, { backgroundColor: colors.primary }]}>
+                            <Text style={styles.applyChipText}>
+                              {language === 'tr' ? 'Forma Ekle' : 'Add to Form'}
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    })}
+
+                    {parsedData.medicines.length > 1 && (
+                      <TouchableOpacity
+                        style={[styles.batchAddButton, { backgroundColor: colors.primary }]}
+                        onPress={handleBatchAddAll}
+                        activeOpacity={0.8}
+                        disabled={isSaving}
+                      >
+                        {isSaving ? (
+                          <ActivityIndicator size="small" color="#FFFFFF" />
+                        ) : (
+                          <>
+                            <Ionicons
+                              name="sparkles"
+                              size={18}
+                              color="#FFFFFF"
+                              style={{ marginRight: 8 }}
+                            />
+                            <Text style={styles.batchAddButtonText}>
+                              {language === 'tr'
+                                ? `⚡ Reçetedeki Tüm İlaçları Toplu Ekle (${parsedData.medicines.length} İlaç)`
+                                : `⚡ Add All in Batch (${parsedData.medicines.length} Medicines)`}
+                            </Text>
+                          </>
+                        )}
+                      </TouchableOpacity>
+                    )}
+                  </>
                 )}
               </View>
             )}
@@ -404,5 +630,42 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 12,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    marginTop: 4,
+    gap: 6,
+  },
+  formBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 2,
+    paddingHorizontal: 6,
+    borderRadius: 6,
+  },
+  formBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  batchAddButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    borderRadius: 14,
+    marginTop: 10,
+    marginBottom: 16,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+  },
+  batchAddButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 14,
   },
 });

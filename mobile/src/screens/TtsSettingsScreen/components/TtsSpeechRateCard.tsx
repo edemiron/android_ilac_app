@@ -5,6 +5,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { calibrateSpeechRate } from '../../../utils/advancedSpeech';
 
 interface TtsSpeechRateCardProps {
   ttsSpeechRate: number;
@@ -26,29 +27,29 @@ interface SpeechRateOption {
 const SPEED_OPTIONS: SpeechRateOption[] = [
   {
     key: 'slow',
-    rate: 0.9,
+    rate: 0.85,
     labelTr: 'Sakin',
     labelEn: 'Calm',
-    subTr: 'Sakin & Net',
-    subEn: 'Calm & Clear',
+    subTr: '0.85x Yaşlı Dostu',
+    subEn: '0.85x Senior-Friendly',
     icon: '🐢',
   },
   {
     key: 'normal',
-    rate: 1.1,
+    rate: 1.0,
     labelTr: 'Normal',
     labelEn: 'Normal',
-    subTr: 'Standart Akış',
-    subEn: 'Default Pace',
+    subTr: '1.0x Standart Akış',
+    subEn: '1.0x Default Pace',
     icon: '⏱️',
   },
   {
     key: 'fast',
-    rate: 1.3,
-    labelTr: 'Hızlı',
-    labelEn: 'Fast',
-    subTr: 'Dinamik & Çevik',
-    subEn: 'Dynamic & Swift',
+    rate: 1.15,
+    labelTr: 'Akıcı',
+    labelEn: 'Fluent',
+    subTr: '1.15x Hızlı Akış',
+    subEn: '1.15x Swift Pace',
     icon: '⚡',
   },
 ];

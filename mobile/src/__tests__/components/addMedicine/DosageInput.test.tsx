@@ -46,7 +46,7 @@ describe('DosageInput', () => {
     jest.clearAllMocks();
   });
 
-  it('telefon modunda form butonlarini ve miktari render eder', () => {
+  it('telefon modunda 9 form butonunu (3x3 izgara) ve miktari render eder', () => {
     const onAmountChange = jest.fn();
     const onFormChange = jest.fn();
 
@@ -65,9 +65,15 @@ describe('DosageInput', () => {
     expect(getByText('Tablet')).toBeTruthy();
     expect(getByText('Kapsül')).toBeTruthy();
     expect(getByText('Şurup')).toBeTruthy();
+    expect(getByText('Damla')).toBeTruthy();
+    expect(getByText('İğne')).toBeTruthy();
+    expect(getByText('Krem')).toBeTruthy();
+    expect(getByText('Sprey')).toBeTruthy();
+    expect(getByText('İnhaler')).toBeTruthy();
+    expect(getByText('Diğer')).toBeTruthy();
   });
 
-  it('form secimi degistirildiginde onFormChange tetiklenir', () => {
+  it('form secimi degistirildiginde onFormChange tetiklenir (Kapsül, Krem, İnhaler)', () => {
     const onFormChange = jest.fn();
 
     const { getByText } = render(
@@ -84,6 +90,15 @@ describe('DosageInput', () => {
 
     fireEvent.press(getByText('Kapsül'));
     expect(onFormChange).toHaveBeenCalledWith('capsule');
+
+    fireEvent.press(getByText('Krem'));
+    expect(onFormChange).toHaveBeenCalledWith('cream');
+
+    fireEvent.press(getByText('İnhaler'));
+    expect(onFormChange).toHaveBeenCalledWith('inhaler');
+
+    fireEvent.press(getByText('Sprey'));
+    expect(onFormChange).toHaveBeenCalledWith('spray');
   });
 
   it('tablet modunda (isTablet: true) dengeli izgara stili ile render edilir', () => {
@@ -102,5 +117,6 @@ describe('DosageInput', () => {
     );
 
     expect(getByText('Kapsül')).toBeTruthy();
+    expect(getByText('İnhaler')).toBeTruthy();
   });
 });

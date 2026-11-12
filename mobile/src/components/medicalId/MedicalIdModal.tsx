@@ -23,6 +23,7 @@ import { format, parse, isValid, differenceInYears } from 'date-fns';
 import { tr, enUS } from 'date-fns/locale';
 import { useMedicalIdStore, BloodType } from '../../stores/medicalIdStore';
 import { useMedicineStore } from '../../stores/medicineStore';
+import { useScreenSecurity } from '../../utils/security';
 import type { ThemeColors } from '../../contexts/ThemeContext';
 import { WheelDatePickerModal } from '../common/wheel';
 import { getLocalDateKey } from '../../domain/doseLog';
@@ -70,6 +71,10 @@ export function MedicalIdModal({
   language,
 }: MedicalIdModalProps) {
   const isTr = language === 'tr';
+
+  // KVKK Kalkanı: Tıbbi acil kimlik kartı açıkken ekran görüntüsü ve Recents sızıntısını önle
+  useScreenSecurity(visible);
+
   const medicalId = useMedicalIdStore(s => s.data);
   const updateMedicalId = useMedicalIdStore(s => s.updateMedicalId);
   const addEmergencyContact = useMedicalIdStore(s => s.addEmergencyContact);

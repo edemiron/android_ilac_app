@@ -8,6 +8,7 @@
 import { EReceteData, EReceteItem, MedicineInstruction } from '../types';
 import { detectFoodInteractions } from './clinicalSafetyEngine';
 import { getLocalDateKey } from '../domain/doseLog';
+import { deduceMedicineDetails } from './clinicalMedicineDeduction';
 
 /**
  * Tıbbi kullanım talimatı metninden (örn: "2x1 Tok", "1x1 Aç", "Günde 1x1.0", "Günde 3 defa")
@@ -125,29 +126,46 @@ export function parseEReceteInput(input: string): EReceteData | null {
 
   // 2. Durum: Reçete Kodu Çıkarımı
   // Formatlar:
+  // - "E-RECETE NUMARANIZ: 2QJQRFP"
   // - "NUMARANIZ: 20W0T04"
   // - "9AB87C nolu e-receteniz"
   // - "RECETE NO: 20W0T04"
   // - "E-RECETE KODU: 20W0T04"
   let recipeNo = 'E-RECETE';
 
+  const RESERVED_WORDS = new Set([
+    'NUMARANIZ',
+    'NUMARASIZ',
+    'NUMARASI',
+    'RECETENIZ',
+    'RECETESI',
+    'TARIHLI',
+    'ILACLARINIZ',
+    'ILACLAR',
+  ]);
+
   const suffixRecipeMatch = text.match(
-    /(?:numaranız|numaraniz|reçete\s*no|recete\s*no|e-reçete|e-recete|reçete|recete|reçete\s*kodu|recete\s*kodu|kod|takip\s*no)[:\s#-]+([A-Za-z0-9]{5,10})/i
+    /(?:e-?reçete\s*(?:numaranız|numarası|kodu|no)|e-?recete\s*(?:numaraniz|numarasi|kodu|no)|reçete\s*numaranız|recete\s*numaraniz|numaranız|numaraniz|reçete\s*(?:no|kodu)|recete\s*(?:no|kodu)|takip\s*no|kod)[:\s#-]+([A-Za-z0-9]{5,10})/i
   );
   const prefixRecipeMatch = text.match(
     /([A-Za-z0-9]{5,10})\s*(?:nolu|numaralı|no'lu)\s*(?:e-reçete|e-recete|reçete|recete)/i
   );
 
-  if (suffixRecipeMatch) {
+  if (suffixRecipeMatch && !RESERVED_WORDS.has(suffixRecipeMatch[1].toUpperCase())) {
     recipeNo = suffixRecipeMatch[1].toUpperCase();
-  } else if (prefixRecipeMatch) {
+  } else if (prefixRecipeMatch && !RESERVED_WORDS.has(prefixRecipeMatch[1].toUpperCase())) {
     recipeNo = prefixRecipeMatch[1].toUpperCase();
+  } else {
+    const directMatch = text.match(/numaran[ıi]z\s*:\s*([A-Za-z0-9]{5,10})/i);
+    if (directMatch && !RESERVED_WORDS.has(directMatch[1].toUpperCase())) {
+      recipeNo = directMatch[1].toUpperCase();
+    }
   }
 
   const medicines: EReceteItem[] = [];
 
-  // Metni satırlara ve tire / noktalı virgül / "ILACLARINIZ:" parçalarına ayır
-  // Örn: "NUMARANIZ: 20W0T04 - ILACLARINIZ: 2 ADET BETMIGA 50 MG ... - ACIL SIFALAR DILERIZ B002"
+  // Metni satırlara ve tire / noktalı virgül parçalarına ayır
+  // Örn: "NUMARANIZ: 20W0T04 - ILACLARINIZ: 1 ADET ... - ACIL SIFALAR DILERIZ B002"
   let segments: string[] = [];
   const lines = text.split('\n');
   for (const line of lines) {
@@ -169,9 +187,9 @@ export function parseEReceteInput(input: string): EReceteData | null {
       lower.includes('dileriz') ||
       lower.includes('mersis') ||
       lower.match(/^[bB]\d{3}$/) ||
-      lower.startsWith('sn.') ||
-      lower.startsWith('numaranız') ||
-      lower.startsWith('numaraniz')
+      (lower.startsWith('sn.') && !lower.includes('adet')) ||
+      (lower.startsWith('numaranız') && !lower.includes('adet')) ||
+      (lower.startsWith('numaraniz') && !lower.includes('adet'))
     ) {
       continue;
     }
@@ -179,9 +197,12 @@ export function parseEReceteInput(input: string): EReceteData | null {
     // "ILACLARINIZ:" veya "İLAÇLARINIZ:" ön ekini temizle
     trimmed = trimmed.replace(/^(?:ilaclariniz|ilaçlarınız|ilaçlar|ilaclar)[:\s]+/i, '').trim();
 
-    // Birden fazla numaralı ilaç içeren tek satır varsa (örn: "1. PAROL 2. MAJEZIK")
-    const numberedMatches = trimmed.split(/(?=\b\d+[.)-]\s+[A-Za-z])/);
-    for (const sub of numberedMatches) {
+    // İlaçları ayrıştır:
+    // 1. Numaralandırılmış liste: "1. PAROL 2. MAJEZIK"
+    // 2. Miktar bazlı liste (virgül veya yeni satır ile ayrılmış): ", 1 ADET NIMES... , 2 KUTU..."
+    const splitRegex = /(?=\b\d+[.)-]\s+[A-Za-z])|(?:,\s*|\n+)(?=\d+\s*(?:adet|kutu|şişe|sise|paket|flakon)\b)/i;
+    const items = trimmed.split(splitRegex);
+    for (const sub of items) {
       if (sub.trim()) candidateSegments.push(sub.trim());
     }
   }
@@ -193,14 +214,29 @@ export function parseEReceteInput(input: string): EReceteData | null {
 
     if (clean.length < 3) continue;
 
-    // Parantez içindeki kullanım dozajını bul: BETMIGA 50 MG (Gunde 1x1.0) veya PAROL (3x1 Tok)
-    const parenMatch = clean.match(/^(.*?)\s*\((.*?)\)$/);
-    let medName = clean;
+    // Parantez içindeki kullanım dozajını bul: (Gunde 1x1.0), (3x1 Tok), (1x1 Aç)
+    // Not: (40 G TUP) veya (10 TABLET) ambalaj bilgisidir, kullanım talimatı değildir.
+    const allParens = [...clean.matchAll(/\(([^)]+)\)/g)];
     let dosageDetail = '1x1 Tok';
+    let medName = clean;
 
-    if (parenMatch) {
-      medName = parenMatch[1].trim();
-      dosageDetail = parenMatch[2].trim();
+    const dosageParen = allParens.reverse().find(m => {
+      const inner = m[1].toLowerCase();
+      return (
+        /\b\d+\s*[xX*]\s*\d+/.test(inner) ||
+        inner.includes('gunde') ||
+        inner.includes('günde') ||
+        inner.includes('tok') ||
+        inner.includes('aç') ||
+        inner.includes(' kez') ||
+        inner.includes(' defa') ||
+        inner.includes('yatmadan')
+      );
+    });
+
+    if (dosageParen) {
+      dosageDetail = dosageParen[1].trim();
+      medName = clean.replace(dosageParen[0], '').trim();
     } else {
       // "PAROL 500 MG 2x1 Tok" formatı
       const dosageMatch = clean.match(/^(.*?)\s+(\d+\s*[xX*]\s*\d+.*)$/);
@@ -210,8 +246,13 @@ export function parseEReceteInput(input: string): EReceteData | null {
       }
     }
 
+    // Ambalaj parantezlerini temizle: "(40 G TUP)", "(10 TABLET)", "(28 KAPSUL)"
+    medName = medName
+      .replace(/\s*\(\s*\d+\s*(?:tablet|kapsül|kapsul|g|gr|ml|tüp|tup|flakon|ampul|doz|saşe|sase)\b[^)]*\)/gi, '')
+      .trim();
+
     // İlaç adı temizleme
-    medName = medName.replace(/^[-*•\d.)]+\s*/, '').trim();
+    medName = medName.replace(/^[-*•\d.)]+\s*/, '').replace(/\s{2,}/g, ' ').trim();
     const lowerName = medName.toLowerCase();
     if (
       medName.length >= 3 &&
@@ -221,11 +262,19 @@ export function parseEReceteInput(input: string): EReceteData | null {
       !lowerName.includes('numaraniz')
     ) {
       const parsed = parseDosageInstruction(dosageDetail);
+      const clinical = deduceMedicineDetails({ name: `${clean} ${medName}` });
+      const hasExplicitFoodInSms = /tok|aç|ac|yemekten\s*önce|yemekle/i.test(dosageDetail);
+      const finalInstruction = hasExplicitFoodInSms
+        ? parsed.instructions
+        : (clinical.instruction || parsed.instructions);
+
       medicines.push({
         name: medName,
-        dosage: parsed.dosageText,
-        frequency: parsed.frequency,
-        instructions: parsed.instructions,
+        dosage: clinical.dosage || parsed.dosageText,
+        frequency: parsed.frequency || clinical.frequency || 1,
+        instructions: finalInstruction,
+        form: clinical.form || 'tablet',
+        dosageAmount: clinical.dosageAmount || '1',
         activeIngredients: detectFoodInteractions(medName).length > 0 ? [medName] : [],
       });
     }
