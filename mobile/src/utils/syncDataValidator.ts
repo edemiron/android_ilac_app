@@ -143,6 +143,7 @@ const UserSettingsSchema = z.object({
   notificationSound: z.string(),
   vibrationEnabled: z.boolean(),
   fullScreenAlarmEnabled: z.boolean(),
+  hideMedicineNameInReminders: z.boolean().optional(),
   language: z.enum(['tr', 'en']),
   alarmSound: z
     .enum([

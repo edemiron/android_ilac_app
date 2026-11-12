@@ -24,7 +24,11 @@ import { ALARM_FSI_CHANNEL_ID, SYNC_STATUS_CHANNEL_ID } from './notifications/ch
 // saatler ve "tam ekran alarm kapali" tercihi sessizce dusuyordu.
 import { resolveNotificationBehavior } from './notifications/behavior';
 import { FULL_SCREEN_ACTION, PRESS_ACTION } from './notifications/config';
-import { buildSnoozeTitle, buildSnoozeBody } from './notifications/content';
+import {
+  buildSnoozeTitle,
+  buildSnoozeBody,
+  resolveShownMedicine,
+} from './notifications/content';
 // Native AlarmModule'e TEK KOPRU (bkz. notifications/nativeAlarm.ts).
 import { scheduleNativeAlarm, ALARM_KIND_SNOOZE } from './notifications/nativeAlarm';
 // Bildirim kimliklerinin tek kaynagi — 'alarm-' literal'i burada uretilmez.
@@ -102,10 +106,11 @@ async function scheduleActiveSnooze(
       settings ?? true,
       triggerTime
     );
-    const title = buildSnoozeTitle(medicine.name, snooze.snoozeCount);
+    const shown = resolveShownMedicine(medicine, behavior.hideMedicineName);
+    const title = buildSnoozeTitle(shown.name, snooze.snoozeCount);
     const subtitle = `${timeStr} • Erteleme`;
     const body = buildSnoozeBody(
-      medicine.dosage ? `${medicine.dosage} dozu` : 'İlaç hatırlatması',
+      shown.dosage ? `${shown.dosage} dozu` : 'İlaç hatırlatması',
       timeStr
     );
 
@@ -120,7 +125,9 @@ async function scheduleActiveSnooze(
           channelId: behavior.fullScreenAlarm ? ALARM_FSI_CHANNEL_ID : behavior.channelId,
           category: AndroidCategory.ALARM,
           importance: AndroidImportance.HIGH,
-          visibility: AndroidVisibility.PUBLIC,
+          visibility: behavior.hideMedicineName
+            ? AndroidVisibility.PRIVATE
+            : AndroidVisibility.PUBLIC,
           ongoing: behavior.fullScreenAlarm,
           autoCancel: !behavior.fullScreenAlarm,
           // Cift ses onlemi: tam ekran alarmda sesi AlarmScreen yonetir
@@ -144,7 +151,7 @@ async function scheduleActiveSnooze(
         },
         data: {
           medicineId: snooze.medicineId,
-          medicineName: medicine.name,
+          medicineName: shown.name,
           reminderTimeId: snooze.reminderTimeId,
           scheduledTime: triggerTime.toISOString(),
           originalScheduledTime: snooze.originalScheduledTime,

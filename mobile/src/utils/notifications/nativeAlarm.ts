@@ -62,6 +62,7 @@ export interface AlarmPermissionsStatus {
 }
 
 interface AlarmModuleShape {
+  isDeviceLocked?: () => Promise<boolean>;
   scheduleNativeAlarm?: (
     triggerAtMs: number,
     medicineId: string,
@@ -253,6 +254,21 @@ export async function getAlarmStreamVolume(): Promise<StreamVolumeInfo | null> {
   } catch (error) {
     log.debug('STREAM_ALARM seviyesi okunamadı', { error: String(error) });
     return null;
+  }
+}
+
+/**
+ * Telefon su an kilitli mi? Native modul yoksa (eski surum, test) `false`
+ * doner: kilit durumu bilinemiyorsa ekran eskisi gibi davranir.
+ */
+export async function isDeviceLocked(): Promise<boolean> {
+  const alarmModule = getAlarmModule();
+  if (!alarmModule?.isDeviceLocked) return false;
+  try {
+    return (await alarmModule.isDeviceLocked()) === true;
+  } catch (error) {
+    log.debug('isDeviceLocked başarısız', { error: String(error) });
+    return false;
   }
 }
 

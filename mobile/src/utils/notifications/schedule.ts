@@ -24,6 +24,7 @@ import {
   buildAlarmBody,
   buildSnoozeTitle,
   buildSnoozeBody,
+  resolveShownMedicine,
 } from './content';
 import { cancelNotification } from './cancel';
 import { createNotificationChannels } from './channels';
@@ -199,10 +200,11 @@ export async function scheduleSnoozeNotification(
       minute: '2-digit',
     });
 
-    const snoozeTitle = buildSnoozeTitle(medicine.name, snoozeCount);
+    const shown = resolveShownMedicine(medicine, behavior.hideMedicineName);
+    const snoozeTitle = buildSnoozeTitle(shown.name, snoozeCount);
     const snoozeSubtitle = `${timeStr} • Erteleme`;
     const snoozeBody = buildSnoozeBody(
-      medicine.dosage ? `${medicine.dosage} dozu` : 'İlaç hatırlatması',
+      shown.dosage ? `${shown.dosage} dozu` : 'İlaç hatırlatması',
       timeStr
     );
 
@@ -216,7 +218,9 @@ export async function scheduleSnoozeNotification(
           channelId: behavior.fullScreenAlarm ? ALARM_FSI_CHANNEL_ID : behavior.channelId,
           category: AndroidCategory.ALARM,
           importance: AndroidImportance.HIGH,
-          visibility: AndroidVisibility.PUBLIC,
+          visibility: behavior.hideMedicineName
+            ? AndroidVisibility.PRIVATE
+            : AndroidVisibility.PUBLIC,
           ongoing: behavior.fullScreenAlarm,
           autoCancel: !behavior.fullScreenAlarm,
           // v2.4.6: Tek Ses Sahibi (Single Audio Owner) İlkesi.
@@ -245,7 +249,7 @@ export async function scheduleSnoozeNotification(
           medicineId: medicine.id,
           // v1.8.2: Ad artik `data` ile tasiniyor. Arka plan erteleme
           // isleyicisi bunu BASLIKTAN ayristiriyordu; bkz. content.ts.
-          medicineName: medicine.name,
+          medicineName: shown.name,
           reminderTimeId: reminderTime.id,
           scheduledTime: triggerTime.toISOString(),
           originalScheduledTime,
@@ -280,8 +284,7 @@ export async function scheduleSnoozeNotification(
         { medicineId: medicine.id, reminderTimeId: reminderTime.id },
         ALARM_KIND_SNOOZE,
         {
-          medicineName: medicine.name,
-          dosage: medicine.dosage,
+          ...resolveNativeAlarmText(medicine, behavior.hideMedicineName),
           soundName: settings?.alarmSound,
         }
       );
@@ -487,6 +490,20 @@ function getInstructionLabel(inst?: string): string {
 }
 
 /**
+ * Native tasiyici bildirimin (AlarmReceiver / AlarmAudioService) metni.
+ * Gizlilik ayari acikken ad ve doz native tarafa HIC gonderilmez; Kotlin adi
+ * bos gorunce genel "İlaç zamanı" metnini yazar.
+ */
+function resolveNativeAlarmText(
+  medicine: Medicine,
+  hideMedicineName: boolean
+): { medicineName: string | undefined; dosage: string | undefined } {
+  return hideMedicineName
+    ? { medicineName: undefined, dosage: undefined }
+    : { medicineName: medicine.name, dosage: medicine.dosage };
+}
+
+/**
  * Bir doz alarmi bildirimini (ana, yedek ya da gece yinelemesi) kurar.
  * Icerik ve davranis hepsinde AYNIDIR; kimlik ve `extraData` degisir.
  *
@@ -523,11 +540,12 @@ async function createMedicineAlarmTrigger(
       : typeof (medicine as any).stock === 'number'
         ? ((medicine as any).stock as number)
         : undefined;
-  const titleText = buildAlarmTitle(medicine.name, medicine.dosage);
+  const shown = resolveShownMedicine(medicine, behavior.hideMedicineName);
+  const titleText = buildAlarmTitle(shown.name, shown.dosage);
   const subtitleText = buildAlarmSubtitle(timeStr);
   const bodyText = buildAlarmBody({
-    medicineName: medicine.name,
-    dosage: medicine.dosage,
+    medicineName: shown.name,
+    dosage: shown.dosage,
     instructionLabel: instructionStr,
     stockCount: resolvedStock,
     timeLabel: timeStr,
@@ -543,7 +561,9 @@ async function createMedicineAlarmTrigger(
         channelId: behavior.fullScreenAlarm ? ALARM_FSI_CHANNEL_ID : behavior.channelId,
         category: AndroidCategory.ALARM,
         importance: AndroidImportance.HIGH,
-        visibility: AndroidVisibility.PUBLIC,
+        visibility: behavior.hideMedicineName
+          ? AndroidVisibility.PRIVATE
+          : AndroidVisibility.PUBLIC,
         ongoing: behavior.fullScreenAlarm,
         autoCancel: !behavior.fullScreenAlarm,
         onlyAlertOnce: false,
@@ -573,7 +593,7 @@ async function createMedicineAlarmTrigger(
       data: {
         medicineId: medicine.id,
         // v1.8.2: Ad artik `data` ile tasiniyor (bkz. content.ts).
-        medicineName: medicine.name,
+        medicineName: shown.name,
         reminderTimeId: reminderTime.id,
         scheduledTime: triggerDate.toISOString(),
         fullScreenAlarm: behavior.fullScreenAlarm ? 'true' : 'false',
@@ -618,8 +638,7 @@ export async function scheduleBackupAlarms(
           { medicineId: medicine.id, reminderTimeId: reminderTime.id },
           ALARM_KIND_BACKUPS[index],
           {
-            medicineName: medicine.name,
-            dosage: medicine.dosage,
+            ...resolveNativeAlarmText(medicine, behavior.hideMedicineName),
             soundName:
               typeof settingsOrFullScreen === 'object' ? settingsOrFullScreen?.alarmSound : undefined,
           }
@@ -770,8 +789,7 @@ export async function scheduleMedicineNotification(
         { medicineId: medicine.id, reminderTimeId: reminderTime.id },
         ALARM_KIND_MAIN,
         {
-          medicineName: medicine.name,
-          dosage: medicine.dosage,
+          ...resolveNativeAlarmText(medicine, behavior.hideMedicineName),
           soundName: typeof settingsOrFullScreen === 'object' ? settingsOrFullScreen?.alarmSound : undefined,
         }
       );

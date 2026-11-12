@@ -158,6 +158,13 @@ export interface UserSettings {
   notificationSound: string;
   vibrationEnabled: boolean;
   fullScreenAlarmEnabled: boolean;
+  /**
+   * Doz hatirlatmalarinda ilac adi ve dozu GIZLENIR (varsayilan kapali).
+   * Bildirim metni, kilit ekranindaki tam ekran alarm ve native tasiyici
+   * bildirim "İlaç zamanı" der; ad yalnizca kilidi acilmis uygulamada gorunur.
+   * Gerekce ve kapsam: src/utils/notifications/content.ts.
+   */
+  hideMedicineNameInReminders?: boolean;
   language: 'tr' | 'en';
 
   /**

@@ -1141,6 +1141,23 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
     }
 
     /**
+     * Telefon su an KILITLI mi? Gizlilik ayari acikken alarm ekrani, kilit
+     * ekraninin ustunde ilac adini gostermemek icin bunu sorar
+     * (bkz. useLockScreenConcealment.ts). Okunamazsa temkinli davranip
+     * "kilitli" doner.
+     */
+    @ReactMethod
+    fun isDeviceLocked(promise: Promise) {
+        try {
+            val keyguard = reactApplicationContext
+                .getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
+            promise.resolve(keyguard?.isKeyguardLocked ?: true)
+        } catch (e: Exception) {
+            promise.resolve(true)
+        }
+    }
+
+    /**
      * Android 14/15 ve OEM alarm izinlerinin tamamını tek seferde denetleyen tanı kalkanı.
      */
     @ReactMethod

@@ -415,6 +415,25 @@ export function NotificationsSection({
         </View>
       )}
 
+      {/* Gizlilik: ilaç adı bildirimde ve kilit ekranında görünmesin */}
+      <SettingRow
+        icon={{ name: 'eye-off', color: '#6366F1' }}
+        label={isTr ? 'Hatırlatmalarda ilaç adını gizle' : 'Hide medicine name in reminders'}
+        description={
+          isTr
+            ? 'Bildirimde ve kilit ekranındaki alarmda ilaç adı ve dozu yazmaz; ad yalnızca telefonun kilidi açıkken uygulamada görünür.'
+            : 'The notification and the lock-screen alarm omit the medicine name and dose; the name shows only in the app once the phone is unlocked.'
+        }
+        rightElement={
+          <Switch
+            value={settings.hideMedicineNameInReminders === true}
+            onValueChange={value => updateSettings({ hideMedicineNameInReminders: value })}
+            trackColor={{ false: isDark ? '#334155' : '#CBD5E1', true: '#0F766E' }}
+            thumbColor={settings.hideMedicineNameInReminders ? '#FFFFFF' : '#F8FAFC'}
+          />
+        }
+      />
+
       {/* 3. Kilit ekranında tam ekran alarm (Genişletilebilir Inset Drawer) */}
       <SettingRow
         icon={{ name: 'notifications', color: '#EF4444' }}

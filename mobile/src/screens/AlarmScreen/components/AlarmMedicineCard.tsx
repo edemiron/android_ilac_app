@@ -17,6 +17,12 @@ interface AlarmMedicineCardProps {
   instructionIconName?: string | null;
   t: (key: TranslationKey, params?: Record<string, string | number>) => string;
   onOpenMissedDoseGuide?: () => void;
+  /**
+   * Telefon kilitli ve gizlilik ayari acik: ad, doz ve ilaca ozgu rozetler
+   * gosterilmez (bkz. useLockScreenConcealment).
+   */
+  concealed?: boolean;
+  language?: string;
 }
 
 export function AlarmMedicineCard({
@@ -26,10 +32,13 @@ export function AlarmMedicineCard({
   instructionIconName,
   t,
   onOpenMissedDoseGuide,
+  concealed = false,
+  language = 'tr',
 }: AlarmMedicineCardProps) {
-  const foodInteractions =
-    medicine.foodInteractions ||
-    detectFoodInteractions(medicine.name, medicine.activeIngredients, medicine.category);
+  const foodInteractions = concealed
+    ? []
+    : medicine.foodInteractions ||
+      detectFoodInteractions(medicine.name, medicine.activeIngredients, medicine.category);
 
   return (
     <View style={styles.medicineSection}>
@@ -51,8 +60,18 @@ export function AlarmMedicineCard({
       </Animated.View>
 
       <Text style={styles.alarmTitle}>{t('alarm_time_to_take')}</Text>
-      <Text style={styles.medicineName}>{medicine.name}</Text>
-      <Text style={styles.dosageText}>{medicine.dosage}</Text>
+      {concealed ? (
+        <Text style={styles.dosageText}>
+          {language === 'tr'
+            ? 'İlacın adını görmek için telefonun kilidini açın'
+            : 'Unlock your phone to see the medicine name'}
+        </Text>
+      ) : (
+        <>
+          <Text style={styles.medicineName}>{medicine.name}</Text>
+          <Text style={styles.dosageText}>{medicine.dosage}</Text>
+        </>
+      )}
 
       {/* Hayati / Kritik İlaç Rozeti */}
       {medicine.isCritical && (

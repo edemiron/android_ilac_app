@@ -17,6 +17,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   notificationSound: 'default',
   vibrationEnabled: true,
   fullScreenAlarmEnabled: true,
+  hideMedicineNameInReminders: false,
   language: 'tr',
 
   // Alarm ayarları
