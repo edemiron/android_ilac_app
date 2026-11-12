@@ -88,6 +88,63 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
             Log.d(TAG, "emitAlarmTriggered sent to JS and cached")
         }
 
+        private const val ACTION_PREFS = "pending_alarm_actions"
+        private const val ACTION_PREFS_KEY = "actions"
+
+        /**
+         * Native bildirim dugmesiyle verilen karari JS'e iletir.
+         *
+         * `emitAlarmTriggered` KULLANILMAZ: o, veriyi "acilacak alarm" olarak
+         * onbellege aliyor; dugmeye basilan doz icin uygulama acildiginda alarm
+         * ekrani YENIDEN caliyordu ve doz hic kaydedilmiyordu.
+         *
+         * "take" KALICI kuyruga yazilir (JS o anda olu olabilir); JS ayaktaysa
+         * `OnAlarmAction` olayi ile hemen haber verilir. Kuyrugu
+         * `src/utils/notifications/nativeAlarmActions.ts` isler.
+         */
+        @JvmStatic
+        fun recordAlarmAction(
+            context: Context,
+            action: String,
+            medicineId: String,
+            reminderTimeId: String
+        ) {
+            val now = System.currentTimeMillis()
+            if (action == "take" && medicineId.isNotEmpty() && reminderTimeId.isNotEmpty()) {
+                try {
+                    val prefs = context.applicationContext
+                        .getSharedPreferences(ACTION_PREFS, Context.MODE_PRIVATE)
+                    val queue = org.json.JSONArray(prefs.getString(ACTION_PREFS_KEY, "[]") ?: "[]")
+                    queue.put(
+                        org.json.JSONObject().apply {
+                            put("action", action)
+                            put("medicineId", medicineId)
+                            put("reminderTimeId", reminderTimeId)
+                            put("timestamp", now)
+                        }
+                    )
+                    prefs.edit().putString(ACTION_PREFS_KEY, queue.toString()).commit()
+                    Log.d(TAG, "recordAlarmAction: kuyruga yazildi ($action)")
+                } catch (e: Exception) {
+                    Log.e(TAG, "recordAlarmAction: kuyruga yazilamadi", e)
+                }
+            }
+
+            val ctx = reactContextCached ?: return
+            try {
+                val params: WritableMap = Arguments.createMap().apply {
+                    putString("action", action)
+                    putString("medicineId", medicineId)
+                    putString("reminderTimeId", reminderTimeId)
+                    putDouble("timestamp", now.toDouble())
+                }
+                ctx.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+                    .emit("OnAlarmAction", params)
+            } catch (e: Exception) {
+                Log.d(TAG, "recordAlarmAction: JS'e iletilemedi (${e.message})")
+            }
+        }
+
         /**
          * Volume button handling aktif mi?
          */
@@ -109,6 +166,31 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
             promise.resolve(map)
         } else {
             promise.resolve(null)
+        }
+    }
+
+    /** Native bildirim dugmesi kuyrugu (JSON dizi metni). Bkz. `recordAlarmAction`. */
+    @ReactMethod
+    fun getPendingAlarmActions(promise: Promise) {
+        try {
+            reactContextCached = reactApplicationContext
+            val prefs = reactApplicationContext
+                .getSharedPreferences(ACTION_PREFS, Context.MODE_PRIVATE)
+            promise.resolve(prefs.getString(ACTION_PREFS_KEY, "[]"))
+        } catch (e: Exception) {
+            promise.resolve("[]")
+        }
+    }
+
+    @ReactMethod
+    fun clearPendingAlarmActions(promise: Promise) {
+        try {
+            reactApplicationContext
+                .getSharedPreferences(ACTION_PREFS, Context.MODE_PRIVATE)
+                .edit().remove(ACTION_PREFS_KEY).commit()
+            promise.resolve(true)
+        } catch (e: Exception) {
+            promise.resolve(false)
         }
     }
 

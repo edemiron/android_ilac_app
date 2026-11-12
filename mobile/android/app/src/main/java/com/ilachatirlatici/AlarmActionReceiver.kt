@@ -9,7 +9,6 @@ import android.net.Uri
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationManagerCompat
-import com.facebook.react.bridge.Arguments
 
 /**
  * AlarmActionReceiver — Bildirim Eylem Butonları Yöneticisi
@@ -65,34 +64,15 @@ class AlarmActionReceiver : BroadcastReceiver() {
         when (action) {
             ACTION_TAKE_DOSE -> {
                 Log.d(TAG, "ACTION_TAKE_DOSE executed directly from notification")
-                // JS tarafı açıksa event gönder
-                try {
-                    val params = Arguments.createMap().apply {
-                        putString("action", "take")
-                        putString("medicineId", medicineId)
-                        putString("reminderTimeId", reminderTimeId)
-                        putDouble("timestamp", System.currentTimeMillis().toDouble())
-                    }
-                    AlarmModule.emitAlarmTriggered(params)
-                } catch (e: Exception) {
-                    Log.d(TAG, "Failed to emit take action to JS: ${e.message}")
-                }
+                // Dozun KAYDEDILMESI JS'in isidir: aksiyon kalici kuyruga yazilir,
+                // JS ayaktaysa hemen, degilse bir sonraki acilista islenir.
+                AlarmModule.recordAlarmAction(context, "take", medicineId, reminderTimeId)
             }
 
             ACTION_SNOOZE -> {
                 Log.d(TAG, "ACTION_SNOOZE (10 dk) executed directly from notification")
                 scheduleNativeSnooze(context, medicineId, reminderTimeId, SNOOZE_DURATION_MS)
-                try {
-                    val params = Arguments.createMap().apply {
-                        putString("action", "snooze")
-                        putString("medicineId", medicineId)
-                        putString("reminderTimeId", reminderTimeId)
-                        putDouble("timestamp", System.currentTimeMillis().toDouble())
-                    }
-                    AlarmModule.emitAlarmTriggered(params)
-                } catch (e: Exception) {
-                    Log.d(TAG, "Failed to emit snooze action to JS: ${e.message}")
-                }
+                AlarmModule.recordAlarmAction(context, "snooze", medicineId, reminderTimeId)
             }
 
             ACTION_DISMISS -> {

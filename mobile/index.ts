@@ -1,4 +1,4 @@
-import { AppRegistry } from 'react-native';
+import { AppRegistry, DeviceEventEmitter } from 'react-native';
 import notifee, {
   EventType,
   Event,
@@ -40,6 +40,7 @@ import {
 // herhangi bir dozu kaydedilince o gunun DIGER dozlarinin alarmi da
 // susturuluyordu (bkz. src/domain/doseLog.ts dosya basi).
 import { isDoseLogged, getLocalDateKey, isLogOnLocalDate } from './src/domain/doseLog';
+import { applyPendingNativeAlarmActions } from './src/utils/notifications/nativeAlarmActions';
 
 const appName = 'main';
 
@@ -719,6 +720,17 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
     await continueAlarmChain(`bg-action:${actionId}`);
   }
 });
+
+// ============================================================
+// NATIVE BILDIRIM DUGMELERI ([İlacı Aldım])
+// Dozu native taraf degil JS kaydeder; gerekce:
+// src/utils/notifications/nativeAlarmActions.ts
+// ============================================================
+DeviceEventEmitter.addListener('OnAlarmAction', () => {
+  void applyPendingNativeAlarmActions('event');
+});
+// JS oluyken basilan dugmeler: surec ayaga kalkar kalkmaz islenir.
+void applyPendingNativeAlarmActions('startup');
 
 // ============================================================
 AppRegistry.registerComponent(appName, () => App);

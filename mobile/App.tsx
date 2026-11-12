@@ -73,6 +73,7 @@ import {
 } from './src/utils/notifications';
 import { useMedicineStore, whenNotificationWorkSettled } from './src/stores/medicineStore';
 import { ensureUpcomingAlarms } from './src/utils/notifications/continuity';
+import { applyPendingNativeAlarmActions } from './src/utils/notifications/nativeAlarmActions';
 import { generateId } from './src/utils/idGenerator';
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
 import { UserProfileProvider } from './src/hooks/useUserProfile';
@@ -1022,7 +1023,10 @@ function AppContent() {
     // yikici degildir (kurulu ve calan alarma dokunmaz), bu yuzden her on
     // plana geliste guvenle calisir. Gerekce: utils/notifications/continuity.ts
     const repairAlarmChain = () => {
-      void whenNotificationWorkSettled()
+      // Once native bildirim dugmesiyle verilen kararlar (doz kaydi), sonra
+      // eksik alarmlar.
+      void applyPendingNativeAlarmActions('foreground')
+        .then(() => whenNotificationWorkSettled())
         .then(() => ensureUpcomingAlarms(useMedicineStore.getState(), 'foreground'))
         .catch(error => appLog.warn('Alarm zinciri onarimi basarisiz', { error }));
     };
