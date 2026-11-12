@@ -23,8 +23,12 @@ import { SecurityStatusCard } from './SecurityScreen/components/SecurityStatusCa
 
 // Presenter Hook
 import { useSecurityController } from './SecurityScreen/hooks/useSecurityController';
+import { useScreenSecurity } from '../utils/security';
 
 export default function SecurityScreen() {
+  // KVKK & Güvenlik Kalkanı: PIN ve güvenlik ayarları ekranında ekran görüntüsünü engelle
+  useScreenSecurity(true);
+
   const navigation = useNavigation();
   const { colors, isDark } = useTheme();
 

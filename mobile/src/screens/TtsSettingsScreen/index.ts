@@ -4,5 +4,6 @@ export { TtsOptionsCard } from './components/TtsOptionsCard';
 export { TtsSpeechRateCard } from './components/TtsSpeechRateCard';
 export { TtsVolumeCard } from './components/TtsVolumeCard';
 export { TtsRepeatCountCard } from './components/TtsRepeatCountCard';
+export { TtsVoiceSelectCard } from './components/TtsVoiceSelectCard';
 export { TtsPreviewCard } from './components/TtsPreviewCard';
 export { useTtsSettingsController } from './hooks/useTtsSettingsController';

@@ -1,6 +1,6 @@
 {
   "name": "ilachatirlatici",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "main": "index.ts",
   "scripts": {
     "test:settings": "jest --testPathPatterns \"[Ss]ettings\"",
@@ -18,7 +18,8 @@
     "lint:fix": "eslint src/ --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,json}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,json}\"",
-    "prepare": "cd .. && husky mobile/.husky",
+    "prepare": "cd .. && husky mobile/.husky && node mobile/scripts/verify-husky.js",
+    "verify:husky": "node scripts/verify-husky.js",
     "bundle": "npx react-native bundle --platform android --dev false --entry-file index.ts --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res",
     "build:release": "npm run bundle && cd android && gradlew assembleRelease",
     "build:aab": "npm run bundle && cd android && gradlew bundleRelease",

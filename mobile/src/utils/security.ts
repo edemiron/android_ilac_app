@@ -30,6 +30,8 @@ export {
 } from './security/pinCrypto';
 import { constantTimeEqual, hashPinWithSalt, generatePinHash } from './security/pinCrypto';
 
+export { setScreenSecurity, useScreenSecurity } from './security/screenSecurity';
+
 export interface SecurityCheckResult {
   success: boolean;
   error?: string;

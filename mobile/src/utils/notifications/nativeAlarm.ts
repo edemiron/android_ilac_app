@@ -37,6 +37,20 @@ export const ALARM_KIND_SNOOZE = 'snooze';
 
 export type NativeAlarmKind = typeof ALARM_KIND_MAIN | typeof ALARM_KIND_SNOOZE;
 
+export interface MedicineAlarmDetails {
+  medicineName?: string;
+  dosage?: string;
+  soundName?: string;
+}
+
+export interface AlarmPermissionsStatus {
+  canScheduleExactAlarms: boolean;
+  canUseFullScreenIntent: boolean;
+  isIgnoringBatteryOptimizations: boolean;
+  areNotificationsEnabled: boolean;
+  isAlarmServiceRunning: boolean;
+}
+
 interface AlarmModuleShape {
   scheduleNativeAlarm?: (
     triggerAtMs: number,
@@ -44,6 +58,19 @@ interface AlarmModuleShape {
     reminderTimeId: string,
     alarmKind: NativeAlarmKind
   ) => Promise<boolean>;
+  scheduleNativeAlarmWithDetails?: (
+    triggerAtMs: number,
+    medicineId: string,
+    reminderTimeId: string,
+    alarmKind: NativeAlarmKind,
+    medicineName: string | null,
+    dosage: string | null,
+    soundName: string | null
+  ) => Promise<boolean>;
+  stopNativeAlarm?: () => Promise<boolean>;
+  isAlarmServiceRunning?: () => Promise<boolean>;
+  triggerTestAlarm?: (delaySeconds: number) => Promise<boolean>;
+  checkAllAlarmPermissions?: () => Promise<AlarmPermissionsStatus>;
   cancelNativeAlarm?: (
     medicineId: string,
     reminderTimeId: string,
@@ -96,19 +123,34 @@ function getAlarmModule(): AlarmModuleShape | undefined {
 export async function scheduleNativeAlarm(
   triggerAtMs: number,
   target: AlarmNotificationTarget,
-  kind: NativeAlarmKind = ALARM_KIND_MAIN
+  kind: NativeAlarmKind = ALARM_KIND_MAIN,
+  details?: MedicineAlarmDetails
 ): Promise<boolean> {
   const alarmModule = getAlarmModule();
-  if (!alarmModule?.scheduleNativeAlarm) return false;
+  if (!alarmModule) return false;
 
   try {
-    await alarmModule.scheduleNativeAlarm(
-      triggerAtMs,
-      target.medicineId,
-      target.reminderTimeId,
-      kind
-    );
-    log.debug('Native alarm kuruldu', { ...target, kind });
+    if (alarmModule.scheduleNativeAlarmWithDetails && details) {
+      await alarmModule.scheduleNativeAlarmWithDetails(
+        triggerAtMs,
+        target.medicineId,
+        target.reminderTimeId,
+        kind,
+        details.medicineName ?? null,
+        details.dosage ?? null,
+        details.soundName ?? null
+      );
+    } else if (alarmModule.scheduleNativeAlarm) {
+      await alarmModule.scheduleNativeAlarm(
+        triggerAtMs,
+        target.medicineId,
+        target.reminderTimeId,
+        kind
+      );
+    } else {
+      return false;
+    }
+    log.debug('Native alarm kuruldu', { ...target, kind, details });
     return true;
   } catch (error) {
     log.debug('Native alarm kurulamadi', { ...target, kind, error: String(error) });
@@ -263,3 +305,52 @@ export async function openFullScreenIntentSettings(): Promise<boolean> {
     return false;
   }
 }
+
+/** DEMİR KUBBE: Native Foreground Alarm Ses Servisini Güvenle Kapatır */
+export async function stopNativeAlarm(): Promise<boolean> {
+  const alarmModule = getAlarmModule();
+  if (!alarmModule?.stopNativeAlarm) return false;
+  try {
+    return await alarmModule.stopNativeAlarm();
+  } catch (error) {
+    log.debug('stopNativeAlarm başarısız', { error: String(error) });
+    return false;
+  }
+}
+
+/** Native AlarmAudioService çalışıyor mu kontrol eder */
+export async function isAlarmServiceRunning(): Promise<boolean> {
+  const alarmModule = getAlarmModule();
+  if (!alarmModule?.isAlarmServiceRunning) return false;
+  try {
+    return await alarmModule.isAlarmServiceRunning();
+  } catch (error) {
+    log.debug('isAlarmServiceRunning başarısız', { error: String(error) });
+    return false;
+  }
+}
+
+/** Kullanıcının canlı alarm testini başlatır (Örn: 5 saniye sonra) */
+export async function triggerTestAlarm(delaySeconds: number = 5): Promise<boolean> {
+  const alarmModule = getAlarmModule();
+  if (!alarmModule?.triggerTestAlarm) return false;
+  try {
+    return await alarmModule.triggerTestAlarm(delaySeconds);
+  } catch (error) {
+    log.debug('triggerTestAlarm başarısız', { error: String(error) });
+    return false;
+  }
+}
+
+/** Tüm alarm ve bildirim izinlerinin durumunu sorgular */
+export async function checkAllAlarmPermissions(): Promise<AlarmPermissionsStatus | null> {
+  const alarmModule = getAlarmModule();
+  if (!alarmModule?.checkAllAlarmPermissions) return null;
+  try {
+    return await alarmModule.checkAllAlarmPermissions();
+  } catch (error) {
+    log.debug('checkAllAlarmPermissions başarısız', { error: String(error) });
+    return null;
+  }
+}
+

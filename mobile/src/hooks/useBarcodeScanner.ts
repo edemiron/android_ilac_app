@@ -13,6 +13,7 @@ import {
 import { GlobalMedicine, Medicine, RootStackParamList } from '../types';
 import { SearchStatus, UseBarcodeScanner } from '../components/barcodeScanner/types';
 import { createScopedLogger } from '../utils/logger';
+import { deduceMedicineDetails } from '../utils/clinicalMedicineDeduction';
 
 const log = createScopedLogger('BarcodeScanner');
 
@@ -159,10 +160,19 @@ export function useBarcodeScanner(options: UseBarcodeHookOptions = {}): UseBarco
       await incrementBarcodeScanCount();
     }
 
+    const deduced = deduceMedicineDetails({
+      name: foundMedicine?.name,
+      rawDosage: foundMedicine?.dosage,
+      titckForm: (foundMedicine as any)?.form,
+      atcCode: foundMedicine?.atcCode,
+      genericName: foundMedicine?.genericName,
+      manufacturer: foundMedicine?.manufacturer,
+    });
+
     if (onScan) {
       onScan({
         name: foundMedicine?.name || '',
-        dosage: foundMedicine?.dosage || '',
+        dosage: deduced.dosage || foundMedicine?.dosage || '',
         barcode: scannedBarcode,
       });
       navigation.goBack();
@@ -172,10 +182,14 @@ export function useBarcodeScanner(options: UseBarcodeHookOptions = {}): UseBarco
         params: {
           barcode: scannedBarcode,
           prefillName: foundMedicine?.name,
-          prefillDosage: foundMedicine?.dosage,
+          prefillDosage: deduced.dosage,
+          prefillDosageAmount: deduced.dosageAmount,
           prefillManufacturer: foundMedicine?.manufacturer,
           prefillGenericName: foundMedicine?.genericName,
-          prefillForm: foundMedicine?.form,
+          prefillForm: deduced.form,
+          prefillFrequency: deduced.frequency,
+          prefillInstruction: deduced.instruction,
+          prefillBadgeText: deduced.badgeText,
         },
         merge: true,
       });
@@ -231,14 +245,28 @@ export function useBarcodeScanner(options: UseBarcodeHookOptions = {}): UseBarco
 
   const handleEditMedicine = useCallback(() => {
     setShowResultModal(false);
+    const deduced = deduceMedicineDetails({
+      name: foundMedicine?.name,
+      rawDosage: foundMedicine?.dosage,
+      titckForm: (foundMedicine as any)?.form,
+      atcCode: foundMedicine?.atcCode,
+      genericName: foundMedicine?.genericName,
+      manufacturer: foundMedicine?.manufacturer,
+    });
+
     navigation.navigate({
       name: 'AddMedicine',
       params: {
         barcode: scannedBarcode,
         prefillName: foundMedicine?.name,
-        prefillDosage: foundMedicine?.dosage,
+        prefillDosage: deduced.dosage,
+        prefillDosageAmount: deduced.dosageAmount,
         prefillManufacturer: foundMedicine?.manufacturer,
         prefillGenericName: foundMedicine?.genericName,
+        prefillForm: deduced.form,
+        prefillFrequency: deduced.frequency,
+        prefillInstruction: deduced.instruction,
+        prefillBadgeText: deduced.badgeText,
       },
       merge: true,
     });

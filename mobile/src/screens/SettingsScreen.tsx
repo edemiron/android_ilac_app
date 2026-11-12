@@ -16,6 +16,8 @@ import { ScreenHeader } from '../components/common/ScreenHeader';
 import {
   ProfileHeaderCard,
   AppearanceSection,
+  DailyScheduleSection,
+  QuietHoursSection,
   DevTestSection,
   createSettingsStyles,
 } from '../components/settings';
@@ -97,6 +99,10 @@ export default function SettingsScreen() {
     handleVersionPress,
     handleFAQPress,
     handleExportBackup,
+    handleImportBackup,
+    handleTimeChange,
+    parseTimeToDate,
+    formatTimeDisplay,
     logout,
   } = useSettingsController();
 
@@ -197,7 +203,21 @@ export default function SettingsScreen() {
           />
         </View>
 
-        {/* 4. Bildirim Ayarları Bölümü */}
+        {/* 4. Günlük Düzen (Uyanma & Uyku Saatleri) */}
+        <DailyScheduleSection
+          wakeUpTime={settings.wakeUpTime || '08:00'}
+          sleepTime={settings.sleepTime || '23:00'}
+          showWakeUpPicker={pickerState.showWakeUpPicker || false}
+          showSleepPicker={pickerState.showSleepPicker || false}
+          onWakeUpPress={() => togglePicker('showWakeUpPicker')}
+          onSleepPress={() => togglePicker('showSleepPicker')}
+          onWakeUpChange={handleTimeChange('wakeUpTime')}
+          onSleepChange={handleTimeChange('sleepTime')}
+          parseTimeToDate={parseTimeToDate}
+          formatTimeDisplay={formatTimeDisplay}
+        />
+
+        {/* 5. Bildirim Ayarları Bölümü */}
         <NotificationsSection
           settings={settings}
           updateSettings={updateSettings}
@@ -211,7 +231,21 @@ export default function SettingsScreen() {
           onGoToDiagnostics={scrollToDiagnostics}
         />
 
-        {/* 5. Görünüm & Dil Tercihleri */}
+        {/* 6. Gece Modu (Sessiz Saatler) */}
+        <QuietHoursSection
+          settings={settings}
+          showQuietStartPicker={pickerState.showQuietStartPicker || false}
+          showQuietEndPicker={pickerState.showQuietEndPicker || false}
+          onSettingChange={updateSettings}
+          onQuietStartPress={() => togglePicker('showQuietStartPicker')}
+          onQuietEndPress={() => togglePicker('showQuietEndPicker')}
+          onQuietStartChange={handleTimeChange('quietHoursStart')}
+          onQuietEndChange={handleTimeChange('quietHoursEnd')}
+          parseTimeToDate={parseTimeToDate}
+          formatTimeDisplay={formatTimeDisplay}
+        />
+
+        {/* 7. Görünüm & Dil Tercihleri */}
         <AppearanceSection
           showThemePicker={pickerState.showThemePicker}
           showLanguagePicker={pickerState.showLanguagePicker}
@@ -229,10 +263,10 @@ export default function SettingsScreen() {
           getLanguageLabel={getLanguageLabel}
         />
 
-        {/* 5. Vurgu Rengi Seçimi */}
+        {/* 8. Vurgu Rengi Seçimi */}
         <AccentColorSection />
 
-        {/* 6. Kolay Mod (Senior Mode) */}
+        {/* 9. Kolay Mod (Senior Mode) */}
         <AccessibilitySection
           settings={settings}
           updateSettings={updateSettings}
@@ -240,9 +274,10 @@ export default function SettingsScreen() {
           language={language}
         />
 
-        {/* 7. Güvenlik & Veri Yönetimi */}
+        {/* 10. Güvenlik & Veri Yönetimi */}
         <DataSecuritySection
           onExportBackup={handleExportBackup}
+          onImportBackup={handleImportBackup}
           navigation={navigation}
           language={language}
           /*

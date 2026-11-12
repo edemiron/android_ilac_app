@@ -1,4 +1,4 @@
-import { MedicineInstruction, MedicineAutocompleteResult } from './index';
+import { MedicineInstruction, MedicineAutocompleteResult, MedicineForm } from './index';
 
 /**
  * AddMedicine form state tipi
@@ -59,9 +59,6 @@ export interface TimePickerState {
   tempTime: Date;
 }
 
-/**
- * Route parametreleri
- */
 export interface AddMedicineRouteParams {
   medicineId?: string;
   scannedName?: string;
@@ -69,6 +66,11 @@ export interface AddMedicineRouteParams {
   barcode?: string;
   prefillName?: string;
   prefillDosage?: string;
+  prefillDosageAmount?: string;
+  prefillForm?: MedicineForm;
+  prefillFrequency?: number;
+  prefillInstruction?: MedicineInstruction;
+  prefillBadgeText?: string;
   prefillManufacturer?: string;
   prefillGenericName?: string;
 }

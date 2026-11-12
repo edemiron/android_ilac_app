@@ -17,7 +17,7 @@ import { STORAGE_KEYS, NOTIFICATION_IDS } from '../constants';
 // Kanal kimliklerinin tek kaynagi. Eskiden `constants.ts` icindeki olu `CHANNELS`
 // sabitinden geliyordu ve boot bildirimleri ESKI `-v4` kanallarina dusuyordu
 // (cihaz logcat'inde dogrulandi: alarm-sync-notification → medicine-reminders-v4).
-import { SYNC_STATUS_CHANNEL_ID } from './notifications/channels';
+import { ALARM_FSI_CHANNEL_ID, SYNC_STATUS_CHANNEL_ID } from './notifications/channels';
 // Bildirim davranisinin (kanal, tam ekran, ses, titresim) TEK KAYNAGI.
 // Eskiden bu dosya kullanicinin ayarlarini hic okumuyordu: yeniden baslatma ve
 // her soguk acilis sonrasi alarmlar VARSAYILAN ayarlarla kuruluyor; sessiz
@@ -116,7 +116,8 @@ async function scheduleActiveSnooze(
         subtitle,
         body,
         android: {
-          channelId: behavior.channelId,
+          // v2.4.6 Tek Ses Sahibi: tam ekran alarmda kanal SESSIZDIR.
+          channelId: behavior.fullScreenAlarm ? ALARM_FSI_CHANNEL_ID : behavior.channelId,
           category: AndroidCategory.ALARM,
           importance: AndroidImportance.HIGH,
           visibility: AndroidVisibility.PUBLIC,
@@ -131,8 +132,8 @@ async function scheduleActiveSnooze(
           largeIcon: 'ic_launcher',
           color: '#0D9488',
           colorized: true,
-          sound: behavior.sound,
-          vibrationPattern: behavior.vibrationPattern,
+          sound: behavior.fullScreenAlarm ? undefined : behavior.sound,
+          vibrationPattern: behavior.fullScreenAlarm ? undefined : behavior.vibrationPattern,
           actions: ALARM_ACTIONS,
           style: {
             type: AndroidStyle?.BIGTEXT ?? 1,

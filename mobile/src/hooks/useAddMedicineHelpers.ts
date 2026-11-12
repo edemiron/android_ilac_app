@@ -30,6 +30,19 @@ export function parseMedicineForm(dosage: string): MedicineForm {
   if (lower.includes('enjeksiyon') || lower.includes('injection') || lower.includes('iğne')) {
     return 'injection';
   }
+  if (
+    lower.includes('krem') ||
+    lower.includes('merhem') ||
+    lower.includes('pomad') ||
+    lower.includes('jel')
+  ) {
+    return 'cream';
+  }
+  if (lower.includes('sprey') || lower.includes('spray')) return 'spray';
+  if (lower.includes('inhal') || lower.includes('aerozol')) return 'inhaler';
+  if (lower.includes('saşe') || lower.includes('toz')) return 'powder';
+  if (lower.includes('fitil')) return 'suppository';
+  if (lower.includes('bant') || lower.includes('flaster')) return 'patch';
   return 'tablet';
 }
 
@@ -65,7 +78,7 @@ export const FORM_LABELS_TR: Record<MedicineForm, string> = {
   inhaler: 'püskürtme', // v1.7.1: MedicineForm'a 'inhaler' eklendi
   patch: 'bant',
   suppository: 'fitil',
-  powder: 'sayet',
+  powder: 'saşe',
   other: 'birim',
 };
 

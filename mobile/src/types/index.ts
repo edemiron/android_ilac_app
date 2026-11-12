@@ -92,6 +92,8 @@ export interface EReceteItem {
   barcode?: string;
   activeIngredients?: string[];
   durationDays?: number;
+  form?: MedicineForm;
+  dosageAmount?: string;
 }
 
 export interface EReceteData {
@@ -211,6 +213,7 @@ export interface UserSettings {
   ttsSpeakMedicineName: boolean; // İlaç adı söylensin mi?
   ttsSpeakDosage: boolean; // Dozaj söylensin mi?
   ttsSpeakInstructions: boolean; // Talimatlar söylensin mi?
+  ttsVoiceId?: string; // Seçili TTS sistem sesi kimliği (örn. Google Türkçe Kadın/Erkek)
 
   // ===== KALICI BİLDİRİM AYARLARI =====
   persistentNotificationEnabled: boolean; // Kalıcı bildirim aktif mi?
@@ -365,10 +368,14 @@ export type RootStackParamList = {
     medicineId?: string;
     barcode?: string;
     scannedName?: string;
-    prefillForm?: string;
+    prefillForm?: MedicineForm;
     scannedDosage?: string;
     prefillName?: string;
     prefillDosage?: string;
+    prefillDosageAmount?: string;
+    prefillFrequency?: number;
+    prefillInstruction?: MedicineInstruction;
+    prefillBadgeText?: string;
     prefillManufacturer?: string;
     prefillGenericName?: string;
   };

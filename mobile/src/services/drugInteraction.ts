@@ -496,6 +496,8 @@ export async function checkMultipleInteractions(
   };
 }
 
+export const checkDrugInteractions = checkMultipleInteractions;
+
 // Şiddet düzeyine göre renk
 export function getSeverityColor(severity: DrugInteraction['severity']): string {
   switch (severity) {
@@ -528,11 +530,21 @@ export function getSeverityIcon(severity: DrugInteraction['severity']): string {
 // 2. RXNAV API BAĞLANTILARI
 // ==========================================
 
+function createTimeoutSignal(timeoutMs: number): AbortSignal {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  // Unref timer if available to avoid hanging event loop
+  if (typeof timer === 'object' && timer !== null && 'unref' in timer) {
+    (timer as { unref: () => void }).unref();
+  }
+  return controller.signal;
+}
+
 // İlacın adından RxNorm Concept Unique Identifier (RxCUI) kodunu bulur
 export async function getRxCuiForDrug(drugName: string): Promise<string | null> {
   try {
     const url = `https://rxnav.nlm.nih.gov/REST/rxcui.json?name=${encodeURIComponent(drugName)}`;
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: createTimeoutSignal(6000) });
     const data = await response.json();
 
     if (data.idGroup && data.idGroup.rxnormId && data.idGroup.rxnormId.length > 0) {
@@ -554,7 +566,7 @@ export async function checkInteractionsFromAPI(
     // https://rxnav.nlm.nih.gov/InteractionAPIs.html
     const url = `https://rxnav.nlm.nih.gov/REST/interaction/list.json?rxcuis=${rxcuis.join('+')}`;
 
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: createTimeoutSignal(6000) });
 
     // ⚠️ HTTP hata durumu da BİR BAŞARISIZLIKTIR, "etkileşim yok" değildir.
     // Eskiden response.ok hiç kontrol edilmiyordu: 500 / 429 / bir HTML hata

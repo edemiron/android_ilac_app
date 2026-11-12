@@ -15,7 +15,7 @@ import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import Tts from 'react-native-tts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createScopedLogger } from '../../../utils/logger';
-import { speakTestMessage, stopAdvancedSpeaking } from '../../../utils/advancedSpeech';
+import { speakTestMessage, stopAdvancedSpeaking, getAvailableVoices } from '../../../utils/advancedSpeech';
 
 const log = createScopedLogger('TtsSettingsController');
 
@@ -29,6 +29,7 @@ export function useTtsSettingsController() {
   const settings = store.settings || {};
   const updateSettings = store.updateSettings || (() => {});
   const [isTesting, setIsTesting] = useState(false);
+  const [voices, setVoices] = useState<{ id: string; name: string; language: string }[]>([]);
 
   const ttsEnabled = settings.ttsEnabled ?? false;
   const ttsSpeakMedicineName = settings.ttsSpeakMedicineName ?? true;
@@ -36,10 +37,21 @@ export function useTtsSettingsController() {
   const ttsSpeakInstructions = settings.ttsSpeakInstructions ?? true;
   const ttsRepeatCount = settings.ttsRepeatCount ?? 1;
   const ttsVolume = settings.ttsVolume ?? 80;
-  const ttsSpeechRate = settings.ttsSpeechRate ?? 1.1;
+  const ttsSpeechRate = settings.ttsSpeechRate ?? 1.0;
+  const ttsVoiceId = settings.ttsVoiceId;
 
   useEffect(() => {
+    let isMounted = true;
+    getAvailableVoices().then(availVoices => {
+      if (isMounted && availVoices.length > 0) {
+        setVoices(availVoices);
+      }
+    }).catch(err => {
+      log.debug('Available voices fetch error', err);
+    });
+
     return () => {
+      isMounted = false;
       stopAdvancedSpeaking();
     };
   }, []);
@@ -91,6 +103,11 @@ export function useTtsSettingsController() {
     triggerHaptic('light');
   };
 
+  const handleSelectVoice = (voiceId: string | undefined) => {
+    updateSettings({ ttsVoiceId: voiceId });
+    triggerHaptic('light');
+  };
+
   const handleTestVoice = async () => {
     if (isTesting) {
       try {
@@ -118,6 +135,8 @@ export function useTtsSettingsController() {
 
       await speakTestMessage(language === 'tr' ? 'tr' : 'en', {
         speechRate: ttsSpeechRate,
+        pitch: 1.0,
+        voiceId: ttsVoiceId,
         speakMedicineName: ttsSpeakMedicineName,
         speakDosage: ttsSpeakDosage,
         speakInstructions: ttsSpeakInstructions,
@@ -145,6 +164,8 @@ export function useTtsSettingsController() {
     ttsRepeatCount,
     ttsVolume,
     ttsSpeechRate,
+    ttsVoiceId,
+    voices,
     isTesting,
     handleToggleTts,
     handleToggleSpeakName,
@@ -153,6 +174,7 @@ export function useTtsSettingsController() {
     handleVolumeChange,
     handleSpeechRateChange,
     handleRepeatCountChange,
+    handleSelectVoice,
     handleTestVoice,
     handleGoBack,
   };

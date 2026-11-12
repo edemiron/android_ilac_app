@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, useMemo, useCallback, ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createScopedLogger } from '../utils/logger';
@@ -245,40 +245,47 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     }
   };
 
-  const setTheme = async (newTheme: ThemeMode) => {
+  const setTheme = useCallback(async (newTheme: ThemeMode) => {
     try {
       await AsyncStorage.setItem(THEME_STORAGE_KEY, newTheme);
       setThemeState(newTheme);
     } catch (error) {
       log.error('Tema kaydedilemedi', error);
     }
-  };
+  }, []);
 
   // Gerçek karanlık mod durumunu hesapla
   const isDark = theme === 'system' ? systemColorScheme === 'dark' : theme === 'dark';
 
   // Sprint 63 & Theme Polish: Accent palette'ten primary ve türev renkleri al
   const { palette } = useAccent();
-  const baseColors = isDark ? darkColors : lightColors;
-  const activePrimary = isDark ? palette.darkPrimary : palette.lightPrimary;
-  const colors = {
-    ...baseColors,
-    primary: activePrimary,
-    primaryDark: isDark ? palette.darkPrimary : palette.lightPrimary,
-    primaryLight: isDark ? palette.lightPrimary : palette.lightPrimary,
-    primaryFixed: palette.lightPrimary,
-    borderFocused: activePrimary,
-    tabActive: activePrimary,
-    gradientStart: activePrimary,
-    gradientEnd: isDark ? palette.lightPrimary : palette.darkPrimary,
-  };
+  const colors = useMemo(() => {
+    const baseColors = isDark ? darkColors : lightColors;
+    const activePrimary = isDark ? palette.darkPrimary : palette.lightPrimary;
+    return {
+      ...baseColors,
+      primary: activePrimary,
+      primaryDark: isDark ? palette.darkPrimary : palette.lightPrimary,
+      primaryLight: isDark ? palette.lightPrimary : palette.lightPrimary,
+      primaryFixed: palette.lightPrimary,
+      borderFocused: activePrimary,
+      tabActive: activePrimary,
+      gradientStart: activePrimary,
+      gradientEnd: isDark ? palette.lightPrimary : palette.darkPrimary,
+    };
+  }, [isDark, palette]);
+
+  const contextValue = useMemo(
+    () => ({ theme, isDark, colors, setTheme }),
+    [theme, isDark, colors, setTheme]
+  );
 
   if (!isLoaded) {
     return null; // veya loading spinner
   }
 
   return (
-    <ThemeContext.Provider value={{ theme, isDark, colors, setTheme }}>
+    <ThemeContext.Provider value={contextValue}>
       {children}
     </ThemeContext.Provider>
   );

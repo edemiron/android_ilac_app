@@ -37,6 +37,7 @@ interface BasicInfoCardProps {
   isAnalyzingPhoto: boolean;
   onVoicePress?: () => void;
   onOpenERecetePress?: () => void;
+  onBatchImportPress?: () => void;
   foodInteractions?: FoodInteractionType[];
   duplicateWarning?: DuplicateTherapyWarning | null;
   titckKubKtUrl?: string;
@@ -52,6 +53,8 @@ interface BasicInfoCardProps {
   labelMedicineName: string;
   placeholderMedicineName: string;
   labelDosage: string;
+  badgeText?: string;
+  onDismissBadge?: () => void;
 }
 
 export function BasicInfoCard({
@@ -68,6 +71,7 @@ export function BasicInfoCard({
   isAnalyzingPhoto,
   onVoicePress,
   onOpenERecetePress,
+  onBatchImportPress,
   foodInteractions = [],
   duplicateWarning = null,
   titckKubKtUrl,
@@ -83,38 +87,74 @@ export function BasicInfoCard({
   labelMedicineName,
   placeholderMedicineName,
   labelDosage,
+  badgeText,
+  onDismissBadge,
 }: BasicInfoCardProps) {
   const [isLoadingPdf, setIsLoadingPdf] = useState(false);
 
   return (
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      {/* E-Reçete Hızlı İçe Aktarma Butonu */}
-      {!isEditing && onOpenERecetePress && (
-        <TouchableOpacity
-          style={[
-            styles.ereceteBanner,
-            { backgroundColor: colors.primary + '15', borderColor: colors.primary },
-          ]}
-          onPress={onOpenERecetePress}
-          activeOpacity={0.7}
-        >
-          <View style={styles.ereceteLeft}>
-            <Text style={styles.ereceteFlag}>🇹🇷</Text>
-            <View>
-              <Text style={[styles.ereceteTitle, { color: colors.primary }]}>
-                {language === 'tr'
-                  ? 'E-Reçete ile Otomatik Ekle'
-                  : 'Auto-Import from E-Prescription'}
-              </Text>
-              <Text style={[styles.ereceteSub, { color: colors.textSecondary }]}>
-                {language === 'tr'
-                  ? 'SMS veya Reçete kodunu yapıştırın'
-                  : 'Paste SMS or prescription code'}
-              </Text>
-            </View>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.primary} />
-        </TouchableOpacity>
+      {/* E-Reçete & Çoklu İlaç Hızlı Eylemleri */}
+      {!isEditing && (onOpenERecetePress || onBatchImportPress) && (
+        <View style={styles.quickActionsContainer}>
+          {onOpenERecetePress && (
+            <TouchableOpacity
+              style={[
+                styles.ereceteBanner,
+                { backgroundColor: colors.primary + '15', borderColor: colors.primary },
+              ]}
+              onPress={onOpenERecetePress}
+              activeOpacity={0.7}
+            >
+              <View style={styles.ereceteLeft}>
+                <Text style={styles.ereceteFlag}>🇹🇷</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.ereceteTitle, { color: colors.primary }]}>
+                    {language === 'tr'
+                      ? 'E-Reçete ile Otomatik Ekle'
+                      : 'Auto-Import from E-Prescription'}
+                  </Text>
+                  <Text style={[styles.ereceteSub, { color: colors.textSecondary }]}>
+                    {language === 'tr'
+                      ? 'SMS veya Reçete kodunu yapıştırın'
+                      : 'Paste SMS or prescription code'}
+                  </Text>
+                </View>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+            </TouchableOpacity>
+          )}
+
+          {onBatchImportPress && (
+            <TouchableOpacity
+              style={[
+                styles.batchBanner,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+              onPress={onBatchImportPress}
+              activeOpacity={0.7}
+            >
+              <View style={styles.ereceteLeft}>
+                <View style={[styles.batchIconBg, { backgroundColor: colors.primary }]}>
+                  <Ionicons name="camera" size={16} color="#FFFFFF" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.batchTitle, { color: colors.text }]}>
+                    {language === 'tr'
+                      ? '📸 Çoklu Kutu / Reçete AI ile Tara'
+                      : '📸 Batch Medicine & Prescription Scan'}
+                  </Text>
+                  <Text style={[styles.ereceteSub, { color: colors.textSecondary }]}>
+                    {language === 'tr'
+                      ? 'Birden fazla ilacı tek seferde listeye aktarın'
+                      : 'Import multiple boxes or prescription at once'}
+                  </Text>
+                </View>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+            </TouchableOpacity>
+          )}
+        </View>
       )}
 
       <MedicineNameInput
@@ -136,6 +176,36 @@ export function BasicInfoCard({
         showVoiceIcon={!isEditing}
         onVoicePress={onVoicePress}
       />
+
+      {/* Akıllı Barkod / Klinik Çıkarım Rozeti */}
+      {badgeText ? (
+        <View
+          style={[
+            styles.smartDeductionBadge,
+            { backgroundColor: colors.primary + '15', borderColor: colors.primary + '35' },
+          ]}
+        >
+          <View style={styles.badgeLeft}>
+            <Ionicons name="sparkles" size={16} color={colors.primary} style={styles.badgeIcon} />
+            <Text style={[styles.badgeText, { color: colors.primary }]}>{badgeText}</Text>
+          </View>
+          {onDismissBadge ? (
+            <TouchableOpacity
+              onPress={onDismissBadge}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              style={styles.badgeClose}
+              accessibilityRole="button"
+              accessibilityLabel={
+                language === 'tr'
+                  ? 'Akıllı çıkarım bildirimini kapat'
+                  : 'Dismiss smart deduction badge'
+              }
+            >
+              <Ionicons name="close-circle" size={16} color={colors.textSecondary} />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
 
       {/* Eklenen kutu fotoğrafı varsa önizleme ve silme çipi */}
       {imageUri && onRemovePhoto ? (
@@ -232,9 +302,9 @@ export function BasicInfoCard({
 const styles = StyleSheet.create({
   card: {
     borderRadius: 16,
-    padding: 16,
-    paddingTop: 14,
-    marginBottom: 16,
+    padding: 14,
+    paddingTop: 12,
+    marginBottom: 12,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
@@ -281,5 +351,58 @@ const styles = StyleSheet.create({
   titckButtonText: {
     fontSize: 12,
     fontWeight: '600',
+  },
+  quickActionsContainer: {
+    gap: 8,
+    marginBottom: 12,
+  },
+  batchBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  batchIconBg: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  batchTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  smartDeductionBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    marginTop: 8,
+    marginBottom: 6,
+  },
+  badgeLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    marginRight: 8,
+  },
+  badgeIcon: {
+    marginRight: 8,
+  },
+  badgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+    flex: 1,
+    lineHeight: 16,
+  },
+  badgeClose: {
+    padding: 2,
   },
 });

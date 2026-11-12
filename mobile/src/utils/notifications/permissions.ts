@@ -131,6 +131,10 @@ export async function openFullScreenIntentSettings(): Promise<void> {
         await NativeModules.AlarmModule.openOEMPopupSettings();
         return;
       }
+      if (NativeModules?.AlarmModule?.openFullScreenIntentSettings) {
+        await NativeModules.AlarmModule.openFullScreenIntentSettings();
+        return;
+      }
     } catch (_e) {
       /* ignore */
     }

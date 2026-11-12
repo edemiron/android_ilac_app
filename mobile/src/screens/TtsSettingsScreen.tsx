@@ -16,6 +16,7 @@ import {
   TtsMainToggleCard,
   TtsPreviewCard,
   TtsSpeechRateCard,
+  TtsVoiceSelectCard,
   TtsVolumeCard,
   TtsOptionsCard,
   TtsRepeatCountCard,
@@ -33,6 +34,8 @@ export default function TtsSettingsScreen() {
     ttsRepeatCount,
     ttsVolume,
     ttsSpeechRate,
+    ttsVoiceId,
+    voices,
     isTesting,
     handleToggleTts,
     handleToggleSpeakName,
@@ -41,6 +44,7 @@ export default function TtsSettingsScreen() {
     handleVolumeChange,
     handleSpeechRateChange,
     handleRepeatCountChange,
+    handleSelectVoice,
     handleTestVoice,
     handleGoBack,
   } = useTtsSettingsController();
@@ -81,7 +85,7 @@ export default function TtsSettingsScreen() {
               language={language}
             />
 
-            {/* 4. Konuşma Hızı (0.8x Yavaş, 1.0x Normal, 1.2x Hızlı) */}
+            {/* 4. Konuşma Hızı (0.85x Sakin, 1.0x Normal, 1.15x Akıcı) */}
             <TtsSpeechRateCard
               ttsSpeechRate={ttsSpeechRate}
               onSelectSpeechRate={handleSpeechRateChange}
@@ -89,7 +93,16 @@ export default function TtsSettingsScreen() {
               language={language}
             />
 
-            {/* 5. Ses Seviyesi (%0 - %100) */}
+            {/* 5. Seslendirici ve Ses Tonu Seçimi */}
+            <TtsVoiceSelectCard
+              voices={voices}
+              selectedVoiceId={ttsVoiceId}
+              onSelectVoice={handleSelectVoice}
+              colors={colors}
+              language={language}
+            />
+
+            {/* 6. Ses Seviyesi (%0 - %100) */}
             <TtsVolumeCard
               ttsVolume={ttsVolume}
               onVolumeChange={handleVolumeChange}

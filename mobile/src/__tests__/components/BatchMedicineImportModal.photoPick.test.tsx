@@ -41,29 +41,38 @@ jest.mock('expo-file-system', () => ({
   File: jest.fn(),
 }));
 
+const mockThemeObj = {
+  colors: {
+    card: '#FFFFFF',
+    text: '#000000',
+    textSecondary: '#666666',
+    primary: '#007AFF',
+    border: '#E5E5E5',
+    background: '#F2F2F7',
+    danger: '#FF3B30',
+  },
+  isDark: false,
+};
+
 jest.mock('../../contexts/ThemeContext', () => ({
-  useTheme: () => ({
-    colors: {
-      card: '#FFFFFF',
-      text: '#000000',
-      textSecondary: '#666666',
-      primary: '#007AFF',
-      border: '#E5E5E5',
-      background: '#F2F2F7',
-      danger: '#FF3B30',
-    },
-    isDark: false,
-  }),
+  useTheme: () => mockThemeObj,
+  useThemeSafe: () => mockThemeObj,
 }));
 
+const mockLangObj = {
+  language: 'tr',
+  t: (key: string) => key,
+};
+
 jest.mock('../../contexts/LanguageContext', () => ({
-  useLanguage: () => ({
-    language: 'tr',
-  }),
+  useLanguage: () => mockLangObj,
+  useLanguageSafe: () => mockLangObj,
 }));
 
 jest.mock('../../stores/medicineStore', () => ({
   useMedicineStore: () => ({
+    medicines: [],
+    settings: { wakeUpTime: '08:00', sleepTime: '23:00' },
     addMedicine: jest.fn().mockResolvedValue(true),
   }),
 }));

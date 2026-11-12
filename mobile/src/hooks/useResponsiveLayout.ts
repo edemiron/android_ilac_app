@@ -6,6 +6,7 @@
  * adaptif ölçekleme sunar.
  */
 
+import React, { useMemo } from 'react';
 import * as RN from 'react-native';
 
 export interface ResponsiveLayout {
@@ -58,14 +59,26 @@ export function useResponsiveLayout(): ResponsiveLayout {
   const horizontalPadding = isTablet ? 24 : 16;
   const fontSizeMultiplier = isTablet ? 1.15 : 1.0;
 
-  return {
-    width,
-    height,
-    isTablet,
-    isLandscape,
-    numColumns,
-    contentMaxWidth,
-    horizontalPadding,
-    fontSizeMultiplier,
-  };
+  return useMemo(
+    () => ({
+      width,
+      height,
+      isTablet,
+      isLandscape,
+      numColumns,
+      contentMaxWidth,
+      horizontalPadding,
+      fontSizeMultiplier,
+    }),
+    [
+      width,
+      height,
+      isTablet,
+      isLandscape,
+      numColumns,
+      contentMaxWidth,
+      horizontalPadding,
+      fontSizeMultiplier,
+    ]
+  );
 }

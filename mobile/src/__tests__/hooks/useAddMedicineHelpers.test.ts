@@ -54,6 +54,12 @@ describe('parseMedicineForm', () => {
     expect(parseMedicineForm('iğne enjeksiyon')).toBe('injection');
   });
 
+  it('detects cream, spray, and inhaler', () => {
+    expect(parseMedicineForm('travazol krem')).toBe('cream');
+    expect(parseMedicineForm('iliadin burun spreyi')).toBe('spray');
+    expect(parseMedicineForm('ventolin inhaler')).toBe('inhaler');
+  });
+
   it('defaults to tablet', () => {
     expect(parseMedicineForm('500mg')).toBe('tablet');
   });
@@ -96,9 +102,12 @@ describe('buildDosageString', () => {
     expect(result).toContain('tablet');
   });
 
-  it('FORM_LABELS_TR contains tablet and capsule', () => {
+  it('FORM_LABELS_TR contains all clinical forms including saşe', () => {
     expect(FORM_LABELS_TR.tablet).toBe('tablet');
     expect(FORM_LABELS_TR.capsule).toBe('kapsül');
+    expect(FORM_LABELS_TR.cream).toBe('krem');
+    expect(FORM_LABELS_TR.spray).toBe('sprey');
+    expect(FORM_LABELS_TR.powder).toBe('saşe');
   });
 });
 

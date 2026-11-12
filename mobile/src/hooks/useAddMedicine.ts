@@ -33,6 +33,7 @@ import {
   getInitialAutoTimes,
   buildDosageString,
 } from './useAddMedicineHelpers';
+import { deduceMedicineDetails } from '../utils/clinicalMedicineDeduction';
 
 const log = createScopedLogger('AddMedicine');
 
@@ -106,7 +107,8 @@ export function useAddMedicine() {
   // Sprint 19.3: getInitialAutoTimes helpers.ts'e taşındı
 
   // Başlangıç frekansı
-  const initialFrequency = existingMedicine?.frequency || 3;
+  const initialFrequency =
+    existingMedicine?.frequency || routeParams.prefillFrequency || 3;
   // Form state
   const [formState, setFormState] = useState<AddMedicineFormState>({
     name: existingMedicine?.name || routeParams.prefillName || routeParams.scannedName || '',
@@ -114,16 +116,19 @@ export function useAddMedicine() {
       existingMedicine?.dosage || routeParams.prefillDosage || routeParams.scannedDosage || '',
     dosageAmount:
       existingMedicine?.dosageAmount ||
+      routeParams.prefillDosageAmount ||
       parseDosageAmount(
         existingMedicine?.dosage || routeParams.prefillDosage || routeParams.scannedDosage || '1'
       ),
     medicineForm:
       existingMedicine?.form ||
+      routeParams.prefillForm ||
       parseMedicineForm(
         existingMedicine?.dosage || routeParams.prefillDosage || routeParams.scannedDosage || ''
       ),
-    frequency: existingMedicine?.frequency || 3,
-    instruction: existingMedicine?.instructions || 'any_time',
+    frequency: existingMedicine?.frequency || routeParams.prefillFrequency || 3,
+    instruction:
+      existingMedicine?.instructions || routeParams.prefillInstruction || 'any_time',
     selectedColor: initialColor,
     category: existingMedicine?.category,
     imageUri: existingMedicine?.imageUri,
@@ -154,6 +159,15 @@ export function useAddMedicine() {
     endDate: existingMedicine?.endDate ?? null,
   });
 
+  // Akıllı Çıkarım Rozet Metni
+  const [prefillBadgeText, setPrefillBadgeText] = useState<string | undefined>(
+    routeParams.prefillBadgeText
+  );
+
+  const handleDismissBadge = useCallback(() => {
+    setPrefillBadgeText(undefined);
+  }, []);
+
   // Autocomplete state
   const [autocompleteState, setAutocompleteState] = useState<AutocompleteState>({
     showAutocomplete: false,
@@ -181,6 +195,18 @@ export function useAddMedicine() {
         updates.name = routeParams.prefillName;
       if (routeParams.prefillDosage && prev.dosage !== routeParams.prefillDosage)
         updates.dosage = routeParams.prefillDosage;
+      if (routeParams.prefillDosageAmount && prev.dosageAmount !== routeParams.prefillDosageAmount)
+        updates.dosageAmount = routeParams.prefillDosageAmount;
+      if (routeParams.prefillForm && prev.medicineForm !== routeParams.prefillForm)
+        updates.medicineForm = routeParams.prefillForm;
+      if (routeParams.prefillFrequency && prev.frequency !== routeParams.prefillFrequency) {
+        updates.frequency = routeParams.prefillFrequency;
+        updates.customTimes = getInitialAutoTimes(routeParams.prefillFrequency);
+        updates.useCustomTimes = true;
+      }
+      if (routeParams.prefillInstruction && prev.instruction !== routeParams.prefillInstruction) {
+        updates.instruction = routeParams.prefillInstruction;
+      }
       if (routeParams.scannedName && prev.name !== routeParams.scannedName)
         updates.name = routeParams.scannedName;
       if (routeParams.scannedDosage && prev.dosage !== routeParams.scannedDosage)
@@ -196,9 +222,18 @@ export function useAddMedicine() {
       }
       return prev;
     });
+
+    if (routeParams.prefillBadgeText) {
+      setPrefillBadgeText(routeParams.prefillBadgeText);
+    }
   }, [
     routeParams.prefillName,
     routeParams.prefillDosage,
+    routeParams.prefillDosageAmount,
+    routeParams.prefillForm,
+    routeParams.prefillFrequency,
+    routeParams.prefillInstruction,
+    routeParams.prefillBadgeText,
     routeParams.scannedName,
     routeParams.scannedDosage,
     routeParams.barcode,
@@ -315,11 +350,22 @@ export function useAddMedicine() {
 
   const handleSelectAutocomplete = useCallback((item: MedicineAutocompleteResult) => {
     lastSelectedNameRef.current = item.name;
+    const deduced = deduceMedicineDetails({
+      name: item.name,
+      rawDosage: item.dosage,
+      titckForm: item.form,
+      genericName: item.genericName,
+      atcCode: item.atcCode,
+      manufacturer: item.manufacturer,
+    });
+
     setFormState(prev => {
-      const validForm = item.form || prev.medicineForm;
-      const amountMatch = (item.dosage || '').match(/^(\d+[.,]?\d*)/);
-      const dosageAmount = amountMatch ? amountMatch[1] : prev.dosageAmount || '1';
-      const dosage = item.dosage || buildDosageString(dosageAmount, validForm);
+      const validForm = deduced.form || item.form || prev.medicineForm;
+      const dosageAmount = deduced.dosageAmount || prev.dosageAmount || '1';
+      const dosage = deduced.dosage || item.dosage || buildDosageString(dosageAmount, validForm);
+      const frequency = deduced.frequency || prev.frequency;
+      const instruction = deduced.instruction || prev.instruction;
+      const customTimes = getInitialAutoTimes(frequency);
 
       return {
         ...prev,
@@ -327,9 +373,14 @@ export function useAddMedicine() {
         dosage,
         dosageAmount,
         medicineForm: validForm,
+        frequency,
+        instruction,
+        customTimes,
+        useCustomTimes: true,
         barcode: item.barcode || prev.barcode,
       };
     });
+    setPrefillBadgeText(deduced.badgeText);
     setAutocompleteState(prev => ({
       ...prev,
       showAutocomplete: false,
@@ -605,5 +656,8 @@ export function useAddMedicine() {
     voiceModalVisible,
     setVoiceModalVisible,
     handleApplyVoiceMedicine,
+    // Akıllı Klinik Çıkarım (Barkod & Autocomplete)
+    prefillBadgeText,
+    handleDismissBadge,
   };
 }

@@ -14,6 +14,7 @@
 import React from 'react';
 import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
 
 // Alt Bileşenler (Modular Form Cards)
 import { BasicInfoCard } from './AddMedicineScreen/components/BasicInfoCard';
@@ -25,12 +26,14 @@ import {
   VoiceAddMedicineModal,
   EReceteImportModal,
 } from '../components/addMedicine';
+import { BatchMedicineImportModal } from '../components/common/BatchMedicineImportModal';
 
 // Presenter Hook & Responsive
 import { useAddMedicineController } from './AddMedicineScreen/hooks/useAddMedicineController';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 
 export default function AddMedicineScreen() {
+  const navigation = useNavigation();
   const { isTablet } = useResponsiveLayout();
   const {
     routeParams,
@@ -77,6 +80,10 @@ export default function AddMedicineScreen() {
     showEReceteModal,
     setShowEReceteModal,
     handleSelectEReceteMedicine,
+    showBatchImportModal,
+    setShowBatchImportModal,
+    prefillBadgeText,
+    handleDismissBadge,
   } = useAddMedicineController();
 
   const renderBasicInfoCard = () => (
@@ -94,6 +101,7 @@ export default function AddMedicineScreen() {
       isAnalyzingPhoto={isAnalyzingPhoto}
       onVoicePress={() => setVoiceModalVisible(true)}
       onOpenERecetePress={() => setShowEReceteModal(true)}
+      onBatchImportPress={() => setShowBatchImportModal(true)}
       foodInteractions={foodInteractions}
       duplicateWarning={duplicateWarning}
       titckKubKtUrl={titckKubKtUrl}
@@ -109,6 +117,8 @@ export default function AddMedicineScreen() {
       labelMedicineName={t('medicine_name')}
       placeholderMedicineName={t('medicine_name_placeholder')}
       labelDosage={t('medicine_dosage')}
+      badgeText={prefillBadgeText}
+      onDismissBadge={handleDismissBadge}
     />
   );
 
@@ -248,8 +258,24 @@ export default function AddMedicineScreen() {
         visible={showEReceteModal}
         onClose={() => setShowEReceteModal(false)}
         onSelectMedicine={handleSelectEReceteMedicine}
+        onBatchSuccess={() => {
+          setShowEReceteModal(false);
+          navigation.goBack();
+        }}
         colors={colors}
         language={language}
+      />
+
+      {/* 📸 Çoklu İlaç & Reçete AI İçe Aktarma Modalı */}
+      <BatchMedicineImportModal
+        visible={showBatchImportModal}
+        onClose={() => setShowBatchImportModal(false)}
+        colors={colors}
+        language={language}
+        onSuccess={() => {
+          setShowBatchImportModal(false);
+          navigation.goBack();
+        }}
       />
 
       {/* 🎉 İlaç Başarıyla Eklendi / Güncellendi Kutlama Modalı */}
@@ -275,8 +301,8 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 40,
+    paddingTop: 12,
+    paddingBottom: 32,
   },
   tabletScrollContent: {
     maxWidth: 1040,

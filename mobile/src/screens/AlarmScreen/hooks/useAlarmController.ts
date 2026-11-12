@@ -19,7 +19,7 @@ import { tr, enUS } from 'date-fns/locale';
 import { useMedicineStore, whenNotificationWorkSettled } from '../../../stores/medicineStore';
 import { STORAGE_KEYS } from '../../../constants';
 import { useLanguage } from '../../../contexts/LanguageContext';
-import { playAlarmSound, stopAlarmSound } from '../../../utils/alarmSoundManager';
+import { playAlarmSound, stopAlarmSound, duckAlarmSound, unduckAlarmSound } from '../../../utils/alarmSoundManager';
 import { stopAdvancedSpeaking, speakAlarmNotification } from '../../../utils/advancedSpeech';
 import {
   scheduleSnoozeNotification,
@@ -34,6 +34,7 @@ import {
   cancelNativeAlarmNotification,
   ensureSafeAlarmVolume,
   restoreAlarmVolume,
+  stopNativeAlarm,
   ALARM_KIND_MAIN,
   ALARM_KIND_SNOOZE,
   type NativeAlarmKind,
@@ -252,6 +253,7 @@ export function useAlarmController() {
   const isStoppedRef = useRef<boolean>(false);
   const isSnoozingRef = useRef<boolean>(false);
   const processTakeRef = useRef<() => Promise<void>>(() => Promise.resolve());
+  const hasStartedAudioRef = useRef<boolean>(false);
 
   const [skipModalVisible, setSkipModalVisible] = useState(false);
   // Artirildiginda ses/titresim/TTS effect'i yeniden calisir (atlama iptali).
@@ -322,6 +324,7 @@ export function useAlarmController() {
   // Ses/titresim/TTS'i ANINDA kes. Await yok: kopru askida kalsa bile UI akisi durmaz.
   const stopAlarmAudio = useCallback(() => {
     isStoppedRef.current = true;
+    hasStartedAudioRef.current = false;
 
     if (vibrationIntervalRef.current) {
       clearInterval(vibrationIntervalRef.current);
@@ -337,6 +340,7 @@ export function useAlarmController() {
 
     void withTimeout(stopAdvancedSpeaking(), 'stopAdvancedSpeaking');
     void withTimeout(stopAlarmSound(), 'stopAlarmSound');
+    void withTimeout(stopNativeAlarm(), 'stopNativeAlarm');
     void withTimeout(restoreAlarmVolume(), 'restoreAlarmVolume');
   }, []);
 
@@ -483,6 +487,12 @@ export function useAlarmController() {
       return;
     }
 
+    if (hasStartedAudioRef.current) {
+      log.debug('Audio ve titresim zaten baslatildi, tekrar baslatilmiyor');
+      return;
+    }
+    hasStartedAudioRef.current = true;
+
     isStoppedRef.current = false;
     const vibrationPattern = [0, 500, 500, 500];
 
@@ -509,6 +519,9 @@ export function useAlarmController() {
     });
 
     if (!isStoppedRef.current) {
+      // DEMİR KUBBE EL SIKIŞMASI: Arka planda native AlarmAudioService çalıyorsa
+      // UI başarıyla yüklendiği için sesi UI yöneticisine (TTS ve ducking desteğiyle) devreder.
+      void stopNativeAlarm();
       // v1.9.4: Volume Shield — Hayati (isCritical) ilaçlar için %80, standart ilaçlar için %70 taban ses garantisi
       const safeRatio = medicine?.isCritical ? 0.8 : 0.7;
       void ensureSafeAlarmVolume(safeRatio);
@@ -522,6 +535,8 @@ export function useAlarmController() {
           return;
         }
         try {
+          // Audio Ducking: TTS konuşurken alarm zil sesini %25 seviyesine indir
+          duckAlarmSound(0.25);
           await speakAlarmNotification(
             medicine.name,
             medicine.dosage,
@@ -531,7 +546,7 @@ export function useAlarmController() {
               ttsEnabled: settings.ttsEnabled,
               ttsVolume: settings.ttsVolume,
               ttsRepeatCount: settings.ttsRepeatCount,
-              ttsSpeechRate: settings.ttsSpeechRate ?? 0.5,
+              ttsSpeechRate: settings.ttsSpeechRate,
               ttsSpeakMedicineName: settings.ttsSpeakMedicineName,
               ttsSpeakDosage: settings.ttsSpeakDosage,
               ttsSpeakInstructions: settings.ttsSpeakInstructions,
@@ -539,12 +554,16 @@ export function useAlarmController() {
           );
         } catch (error) {
           log.debug('TTS hatasi', { error });
+        } finally {
+          // Konuşma bittiğinde alarm sesini orijinal seviyesine geri aç
+          unduckAlarmSound();
         }
       };
       ttsTimeoutRef.current = setTimeout(speakReminder, 1000);
     }
 
     return () => {
+      hasStartedAudioRef.current = false;
       if (ttsTimeoutRef.current) {
         clearTimeout(ttsTimeoutRef.current);
         ttsTimeoutRef.current = null;
@@ -554,6 +573,7 @@ export function useAlarmController() {
         vibrationIntervalRef.current = null;
       }
       Vibration.cancel();
+      unduckAlarmSound();
       stopAdvancedSpeaking();
       stopAlarmSound();
     };

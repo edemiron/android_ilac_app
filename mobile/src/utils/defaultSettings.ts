@@ -48,10 +48,11 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   ttsEnabled: true,
   ttsVolume: 80,
   ttsRepeatCount: 1,
-  ttsSpeechRate: 1.1,
+  ttsSpeechRate: 1.0,
   ttsSpeakMedicineName: true,
   ttsSpeakDosage: true,
   ttsSpeakInstructions: true,
+  ttsVoiceId: undefined,
 
   // Kalıcı bildirim ayarları
   persistentNotificationEnabled: false,

@@ -15,6 +15,7 @@ import {
   checkDuplicateTherapy,
   getTitckKubKtUrl,
 } from '../../../utils/clinicalSafetyEngine';
+import { getInitialAutoTimes } from '../../../hooks/useAddMedicineHelpers';
 
 export function useAddMedicineController() {
   const addMedicineData = useAddMedicine();
@@ -22,6 +23,9 @@ export function useAddMedicineController() {
 
   // E-Reçete İçe Aktarma Modalı State'i
   const [showEReceteModal, setShowEReceteModal] = useState(false);
+
+  // Çoklu İlaç & Reçete AI İçe Aktarma Modalı State'i
+  const [showBatchImportModal, setShowBatchImportModal] = useState(false);
 
   const instructionOptions = useMemo(
     (): { value: MedicineInstruction; label: string }[] => [
@@ -60,12 +64,23 @@ export function useAddMedicineController() {
     (item: EReceteItem, recipeNo: string) => {
       addMedicineData.updateFormField('name', item.name);
       addMedicineData.updateFormField('frequency', item.frequency);
+      if (item.form) {
+        addMedicineData.handleMedicineFormChange(item.form);
+      }
+      if (item.dosage) {
+        addMedicineData.updateFormField('dosage', item.dosage);
+      }
+      if (item.dosageAmount) {
+        addMedicineData.handleDosageAmountChange(item.dosageAmount);
+      }
       if (item.instructions) {
         addMedicineData.updateFormField('instruction', item.instructions as any);
       }
       if (item.barcode) {
         addMedicineData.updateFormField('barcode', item.barcode);
       }
+      const autoTimes = getInitialAutoTimes(item.frequency || 1);
+      addMedicineData.handleAutoTimes(autoTimes);
     },
     [addMedicineData]
   );
@@ -80,5 +95,7 @@ export function useAddMedicineController() {
     showEReceteModal,
     setShowEReceteModal,
     handleSelectEReceteMedicine,
+    showBatchImportModal,
+    setShowBatchImportModal,
   };
 }
