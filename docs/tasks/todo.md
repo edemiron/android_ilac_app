@@ -89,13 +89,31 @@
 
 Dal: `overnight/2026-11-12` (13 commit, push edilmedi). Hiçbiri cihazda denenmedi; aşağıdakiler yalnız birim testiyle doğrulandı.
 
-> **Durum (2026-11-12 22:10):** Engel kalktı. Ana klasördeki 2.5.0 çalışması `9c19b34` olarak commit edildi, bu dal üstüne taşındı (`724dcb8`), yedek alarmlar native ses servisine uyarlandı (`3d5f73d`). Derleme ana klasörde geçici olarak dalsız (`606116d`) yapıldı ve cihaza 2.5.0 (94) olarak verilerin üstüne kuruldu.
+> **Durum (2026-11-12 23:20):** Cihaza kurulu sürüm `802225f` (2.5.0 / 94). Ana klasör yeniden `fix/critical-issues-and-improvements` dalında (`9c19b34`); gece dalı ona birleştirilmedi. Deneme ilaçları silindi, telefonun ses seviyeleri eski haline getirildi.
 >
-> **Cihazda bulunanlar:**
-> - ✅ A1: Eklenen ilaç için ana alarm + 3 yedek, hem notifee hem native (`ALARM_TRIGGER`) olarak `dumpsys alarm`'da görüldü (13–16 Kasım 08:00).
-> - ✅ Uygulama güncellemesinden sonra 8 alarmın tamamı yerinde.
-> - 🐞 **Yeni hata (düzeltildi, `606116d`):** İlaç eklerken saat tekerleği 21:52 gösterirken ilaç 08:00 ile kaydedildi; `ReminderTimes` onayı saati iki kez kaydediyor, ikincisi eski değeri geri yazıyordu. Düzeltmenin cihazda doğrulanması bekliyor.
-> - ⚠️ Derleme bellek yetersizliğinden 4 kez düştü; çalışan komut: `./gradlew assembleRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease "-Dorg.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8"`.
+> **Cihazda doğrulananlar**
+> - ✅ A1: ana alarm + 3 yedek, hem notifee hem native olarak `dumpsys alarm`'da.
+> - ✅ A2: bildirimden "Aldım" → ses ve bildirim kapandı, alarm yarına kuruldu, yedekler kaydı.
+> - ✅ A9: saat değişince eski saatin alarmları temizlendi, yenileri kuruldu.
+> - ✅ A12: aynı güne çift alarm yok.
+> - ✅ Uygulama güncellemesinden sonra alarmlar yerinde.
+> - ✅ E2: "Geç mi kaldım?" penceresi al/atla demiyor, danışmaya yönlendiriyor.
+>
+> **Cihazda bulunup düzeltilenler**
+> - 🐞 Saat tekerleğinde seçilen saat eski değere dönüyordu → `606116d` (cihazda doğrulandı).
+> - 🐞 Native bildirimdeki [İlacı Aldım] dozu kaydetmiyor, uygulama açılınca aynı doz için alarm yeniden çalıyordu → `1d7b98e` (cihazda doğrulandı: 2/2 doz alındı, alarm yeniden açılmadı).
+> - 🐞 Silinen ilacın native alarmları kurulu kalıyordu → `802225f` (**cihazda doğrulanmadı**, telefon kilitlendi).
+> - 🔧 Yayın sürümünde uyarı/hata mesajları artık logcat'e düşüyor (`2460264`).
+>
+> **Açık kalanlar**
+> - ❓ "İki farklı alarm sesi": native servis seçili sesi dosya adına eşleyemiyordu (`2460264` ile düzeltildi), ama varsayılan `alarm` seçiliyken iki tarafın da `alarm.mp3` çalması beklenir. Kullanıcının seçili sesi ve duyduğu iki ses netleşmeden kapanmış sayılmaz.
+> - ❓ JS ayaktayken notifee bildirimindeki "Aldım"ın dozu kaydetmediği iki kez görüldü (22:18, 22:28); o sırada log yoktu. Yeni sürümde `[BG]/[FG] bildirim aksiyonu` izleriyle yeniden denenmeli.
+> - ❓ 23:04 ilacı için yarına native alarm kurulmadı, yalnız notifee bildirimi kuruldu. Sessiz saat ayarından olabilir; ama aynı gün 23:04'te native alarm çalmıştı (düzenleme yolu sessiz saati yok sayıyor olabilir).
+> - ⚠️ `useCaregiverRealtimeWatcher` her açılışta "Hasta ilaç kataloğu okunamadı / log dinleme hatası" uyarısı veriyor (Firestore izinleri?).
+> - ⚠️ Ana ekranda günün dozu `missed` iken "Harika! Bugünkü tüm dozlarınızı tamamladınız" yazıyor (0/1 alındı).
+> - ⚠️ Native [10 Dk Ertele] JS'te erteleme kaydı oluşturmuyor.
+> - Denenmeyenler: A3–A8, A10 (yeniden), A11, B, C, D, E1, E3, F, G.
+> - Derleme komutu (bellek yetersizliği yüzünden): `./gradlew assembleRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease "-Dorg.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8"`
 
 **Hazırlık**
 
@@ -106,7 +124,7 @@ Dal: `overnight/2026-11-12` (13 commit, push edilmedi). Hiçbiri cihazda denenme
 **A. Alarm zinciri (en kritik) — `06cc8de`, `c7dfe24`**
 
 - [x] A1. İlaç ekle → Ayarlar › planlanmış bildirimler (debug) listesinde `alarm-…` ile birlikte 3 adet `backup-…-YYYYMMDD` görünüyor mu
-- [ ] A2. Alarm çalınca bildirimdeki **"Aldım"** → listede `alarm-…` yarına kuruldu mu, yedekler bir gün kaydı mı
+- [x] A2. Alarm çalınca bildirimdeki **"Aldım"** → listede `alarm-…` yarına kuruldu mu, yedekler bir gün kaydı mı
 - [ ] A3. Alarm çalınca bildirimi **kaydırarak kapat** → yarının alarmı kuruldu mu
 - [ ] A4. Alarmı **hiç yanıtlama** (3 dk + ertelemeler) → doz `missed` yazıldı mı, yarının alarmı kuruldu mu
 - [ ] A5. Uygulamayı arka plandan öne getir (soğuk açılış değil) → eksik alarm varsa tamamlanıyor mu
@@ -114,10 +132,10 @@ Dal: `overnight/2026-11-12` (13 commit, push edilmedi). Hiçbiri cihazda denenme
 - [ ] A7. Yedek alarm çalarken native ses servisi çalıyor ve kilit ekranında tam ekran açılıyor mu (her yedeğin kendi native yuvası var: `backup1..3`)
 - [ ] A7b. Uygulama ölüyken native bildirimdeki **[İlacı Aldım]** → ertesi gün yedek alarm çalıyor mu (JS çalışmadığı için doz kaydı yazılmayabilir; not al)
 - [ ] A8. Yedek alarmdan "Aldım" → doz **doğru güne** yazıldı mı, çift alarm çalmadı mı
-- [ ] A9. İlacın saatini değiştir → eski saatin `backup-…` kayıtları kalmadı mı
+- [x] A9. İlacın saatini değiştir → eski saatin `backup-…` kayıtları kalmadı mı
 - [ ] A10. İlacı sil / hatırlatmayı kapat → hiç `alarm-…` / `backup-…` kalmadı mı
 - [ ] A11. Cihazı yeniden başlat → alarmlar ve yedekler yeniden kuruldu mu
-- [ ] A12. Aynı dakikada iki alarm çalmıyor (ana + yedek aynı güne denk gelmiyor)
+- [x] A12. Aynı dakikada iki alarm çalmıyor (ana + yedek aynı güne denk gelmiyor)
 
 **B. Ayarların korunması — `ff21223`**
 
@@ -141,7 +159,7 @@ Dal: `overnight/2026-11-12` (13 commit, push edilmedi). Hiçbiri cihazda denenme
 **E. Hasta güvenliği ekranları — `ca12cb2`, `6ddd7f9`, `a6adc75`**
 
 - [ ] E1. Nöbetçi eczane ekranı uydurma liste göstermiyor; "Haritada nöbetçi eczane ara" harita uygulamasını açıyor
-- [ ] E2. Kaçırılan doz penceresi "al/atla" demiyor, danışmaya yönlendiriyor
+- [x] E2. Kaçırılan doz penceresi "al/atla" demiyor, danışmaya yönlendiriyor
 - [ ] E3. Etkileşim ekranı: internet KAPALI iken yeşil "etkileşim yok" çıkmıyor, "kontrol edilemedi/sınırlı" uyarısı çıkıyor
 
 **F. Senkron ve hesap — `cd9e8a9`, `4cef47b`**
