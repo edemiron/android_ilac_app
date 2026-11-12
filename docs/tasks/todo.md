@@ -89,7 +89,13 @@
 
 Dal: `overnight/2026-11-12` (13 commit, push edilmedi). Hiçbiri cihazda denenmedi; aşağıdakiler yalnız birim testiyle doğrulandı.
 
-> ⛔ **ENGEL (2026-11-12 akşamı):** Cihazda (`43cebdf1`) 2.5.0 (versionCode 94) kurulu; bu dal 2.4.0 (82). 94'ün üstüne 82 kurulamaz (sürüm düşürme), kaldırıp kurmak hasta verisini siler. Ayrıca worktree'de `mobile/.env` yok. Kök neden: ana checkout'ta commit'lenmemiş 2.5.0 çalışması var (68 değişmiş + 42 yeni dosya); bu dal onun gerisindeki tabana yazıldı ve 12 dosya çakışıyor. Karar bekleniyor.
+> **Durum (2026-11-12 22:10):** Engel kalktı. Ana klasördeki 2.5.0 çalışması `9c19b34` olarak commit edildi, bu dal üstüne taşındı (`724dcb8`), yedek alarmlar native ses servisine uyarlandı (`3d5f73d`). Derleme ana klasörde geçici olarak dalsız (`606116d`) yapıldı ve cihaza 2.5.0 (94) olarak verilerin üstüne kuruldu.
+>
+> **Cihazda bulunanlar:**
+> - ✅ A1: Eklenen ilaç için ana alarm + 3 yedek, hem notifee hem native (`ALARM_TRIGGER`) olarak `dumpsys alarm`'da görüldü (13–16 Kasım 08:00).
+> - ✅ Uygulama güncellemesinden sonra 8 alarmın tamamı yerinde.
+> - 🐞 **Yeni hata (düzeltildi, `606116d`):** İlaç eklerken saat tekerleği 21:52 gösterirken ilaç 08:00 ile kaydedildi; `ReminderTimes` onayı saati iki kez kaydediyor, ikincisi eski değeri geri yazıyordu. Düzeltmenin cihazda doğrulanması bekliyor.
+> - ⚠️ Derleme bellek yetersizliğinden 4 kez düştü; çalışan komut: `./gradlew assembleRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease "-Dorg.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8"`.
 
 **Hazırlık**
 
@@ -99,7 +105,7 @@ Dal: `overnight/2026-11-12` (13 commit, push edilmedi). Hiçbiri cihazda denenme
 
 **A. Alarm zinciri (en kritik) — `06cc8de`, `c7dfe24`**
 
-- [ ] A1. İlaç ekle → Ayarlar › planlanmış bildirimler (debug) listesinde `alarm-…` ile birlikte 3 adet `backup-…-YYYYMMDD` görünüyor mu
+- [x] A1. İlaç ekle → Ayarlar › planlanmış bildirimler (debug) listesinde `alarm-…` ile birlikte 3 adet `backup-…-YYYYMMDD` görünüyor mu
 - [ ] A2. Alarm çalınca bildirimdeki **"Aldım"** → listede `alarm-…` yarına kuruldu mu, yedekler bir gün kaydı mı
 - [ ] A3. Alarm çalınca bildirimi **kaydırarak kapat** → yarının alarmı kuruldu mu
 - [ ] A4. Alarmı **hiç yanıtlama** (3 dk + ertelemeler) → doz `missed` yazıldı mı, yarının alarmı kuruldu mu
