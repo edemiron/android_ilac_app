@@ -40,8 +40,13 @@ import { resolveNotificationBehavior, type NotificationSettingsInput } from './b
 import { recordDiagnosticEvent } from '../diagnosticTelemetry';
 import { isMIUIDevice } from '../miuiHelper';
 import { resolveReminderTriggerDate } from './diagnostics';
-import { getAlarmNotificationId, getBackupAlarmNotificationId } from './ids';
+import {
+  getAlarmNotificationId,
+  getBackupAlarmNotificationId,
+  getNightRepeatNotificationId,
+} from './ids';
 import { resolveBackupTriggerDates } from './backupAlarms';
+import { resolveNightRepeatDates, resolveNightRepeatIntervalMs } from './nightRepeats';
 import type { Medicine, ReminderTime, UserSettings } from '../../types';
 
 const log = createScopedLogger('NotificationSchedule');
@@ -482,9 +487,12 @@ function getInstructionLabel(inst?: string): string {
 }
 
 /**
- * Bir doz alarmi bildirimini (ana ya da yedek) `triggerDate` icin kurar.
- * Icerik ve davranis iki tur icin AYNIDIR; yalnizca kimlik ve `isBackup`
- * isareti degisir.
+ * Bir doz alarmi bildirimini (ana, yedek ya da gece yinelemesi) kurar.
+ * Icerik ve davranis hepsinde AYNIDIR; kimlik ve `extraData` degisir.
+ *
+ * `triggerDate` DOZUN zamanidir (metin ve `scheduledTime` buna gore yazilir).
+ * Bildirim baska bir anda calacaksa (gece yinelemesi) `delivery.fireAt`
+ * verilir; boylece yinelemeden verilen karar DOGRU doza kaydedilir.
  */
 async function createMedicineAlarmTrigger(
   medicine: Medicine,
@@ -492,11 +500,12 @@ async function createMedicineAlarmTrigger(
   triggerDate: Date,
   behavior: ReturnType<typeof resolveNotificationBehavior>,
   notificationId: string,
-  extraData: Record<string, string> = {}
+  extraData: Record<string, string> = {},
+  delivery: { fireAt?: Date; timeoutAfterMs?: number } = {}
 ): Promise<string> {
   const trigger: TimestampTrigger = {
     type: TriggerType.TIMESTAMP,
-    timestamp: triggerDate.getTime(),
+    timestamp: (delivery.fireAt ?? triggerDate).getTime(),
     alarmManager: {
       allowWhileIdle: true,
       type: AlarmType.SET_ALARM_CLOCK,
@@ -538,6 +547,7 @@ async function createMedicineAlarmTrigger(
         ongoing: behavior.fullScreenAlarm,
         autoCancel: !behavior.fullScreenAlarm,
         onlyAlertOnce: false,
+        timeoutAfter: delivery.timeoutAfterMs,
         // v2.4.6: Tek Ses Sahibi (Single Audio Owner) İlkesi.
         // Tam ekran alarm açıkken sistem bildirim kanalı SESSIZDIR (ALARM_FSI_CHANNEL_ID, sound: undefined).
         // Sesi, ses seviyesi kalkanını (Volume Shield) ve TTS audio ducking'i yalnızca AlarmScreen yönetir.
@@ -619,6 +629,43 @@ export async function scheduleBackupAlarms(
     }
   } catch (error) {
     log.warn('Yedek alarmlar kurulamadi', {
+      medicineId: medicine.id,
+      reminderTimeId: reminderTime.id,
+      error: String(error),
+    });
+  }
+  return armed;
+}
+
+/**
+ * Gece Modu icindeki doz icin yineleme bildirimlerini kurar (bkz.
+ * nightRepeats.ts). Gunduz dozunda hicbir sey kurmaz. Hata, ana alarmin
+ * kurulumunu BASARISIZ SAYDIRMAZ. Kurulan yineleme sayisini dondurur.
+ */
+export async function scheduleNightRepeats(
+  medicine: Medicine,
+  reminderTime: ReminderTime,
+  settingsOrFullScreen: UserSettings | boolean,
+  triggerDate: Date
+): Promise<number> {
+  let armed = 0;
+  try {
+    const behavior = resolveNotificationBehavior(medicine, settingsOrFullScreen, triggerDate);
+    const timeoutAfterMs = resolveNightRepeatIntervalMs(behavior.settings);
+    for (const [index, fireAt] of resolveNightRepeatDates(behavior, triggerDate).entries()) {
+      await createMedicineAlarmTrigger(
+        medicine,
+        reminderTime,
+        triggerDate,
+        behavior,
+        getNightRepeatNotificationId(medicine.id, reminderTime.id, index + 1),
+        { isNightRepeat: 'true' },
+        { fireAt, timeoutAfterMs }
+      );
+      armed += 1;
+    }
+  } catch (error) {
+    log.warn('Gece yinelemeleri kurulamadi', {
       medicineId: medicine.id,
       reminderTimeId: reminderTime.id,
       error: String(error),
@@ -742,6 +789,9 @@ export async function scheduleMedicineNotification(
     // Ana alarm tek atimlik: JS hic calismazsa zincir kopmasin diye sonraki
     // calmalar da onceden kurulur (bkz. backupAlarms.ts).
     await scheduleBackupAlarms(medicine, reminderTime, settingsOrFullScreen, triggerDate);
+
+    // Gece dozu: tam ekran kapali, melodi tek sefer; yanitlanmazsa yinelensin.
+    await scheduleNightRepeats(medicine, reminderTime, settingsOrFullScreen, triggerDate);
 
     return notificationId;
   } catch (error) {

@@ -36,8 +36,19 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createScopedLogger } from '../logger';
 import { STORAGE_KEYS } from '../../constants';
 import { getLocalDateKey, isLogOnLocalDate, parseScheduledTime } from '../../domain/doseLog';
-import { getAlarmNotificationId, isBackupAlarmFor, isBackupAlarmNotificationId } from './ids';
-import { scheduleBackupAlarms, scheduleMedicineNotification } from './schedule';
+import {
+  getAlarmNotificationId,
+  getNightRepeatNotificationId,
+  isBackupAlarmFor,
+  isBackupAlarmNotificationId,
+} from './ids';
+import { resolveNotificationBehavior } from './behavior';
+import { resolveNightRepeatDates } from './nightRepeats';
+import {
+  scheduleBackupAlarms,
+  scheduleMedicineNotification,
+  scheduleNightRepeats,
+} from './schedule';
 import type { Medicine, MedicineLog, ReminderTime, UserSettings } from '../../types';
 
 const log = createScopedLogger('NotificationContinuity');
@@ -144,21 +155,41 @@ async function readRingingNotificationIds(now: Date): Promise<Set<string>> {
   return ringing;
 }
 
-/** Bekleyen bir tetikleyicinin calacagi an. Okunamazsa `null`. */
-async function readPendingTriggerDate(notificationId: string): Promise<Date | null> {
+/**
+ * Bu hatirlatmanin saati gece yinelemesi gerektirir mi? Sessiz saatler yalnizca
+ * gunun saatine baglidir; bu yuzden bekleyen tetikleyiciler OKUNMADAN karar
+ * verilebilir (gunduz dozlari icin pahali okuma yapilmaz).
+ */
+function expectsNightRepeats(
+  medicine: Medicine,
+  reminderTime: ReminderTime,
+  settings: UserSettings | boolean,
+  now: Date
+): boolean {
+  const [hours, minutes] = String(reminderTime.time).split(':').map(Number);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return false;
+  const atDoseTime = new Date(now);
+  atDoseTime.setHours(hours, minutes, 0, 0);
+  const behavior = resolveNotificationBehavior(medicine, settings, atDoseTime);
+  return resolveNightRepeatDates(behavior, atDoseTime).length > 0;
+}
+
+/** Bekleyen tetikleyicilerin calacagi anlar (kimlik -> an). Okunamazsa bos. */
+async function readPendingTriggerDates(): Promise<Map<string, Date>> {
+  const dates = new Map<string, Date>();
   try {
     const pending = await notifee.getTriggerNotifications();
     for (const item of Array.isArray(pending) ? pending : []) {
-      if (item?.notification?.id !== notificationId) continue;
+      const id = item?.notification?.id;
       const timestamp = (item?.trigger as { timestamp?: unknown } | undefined)?.timestamp;
-      return typeof timestamp === 'number' && Number.isFinite(timestamp)
-        ? new Date(timestamp)
-        : null;
+      if (typeof id === 'string' && typeof timestamp === 'number' && Number.isFinite(timestamp)) {
+        dates.set(id, new Date(timestamp));
+      }
     }
   } catch (error) {
-    log.warn('Tetikleyici zamani okunamadi', { error: String(error) });
+    log.warn('Tetikleyici zamanlari okunamadi', { error: String(error) });
   }
-  return null;
+  return dates;
 }
 
 /**
@@ -172,7 +203,8 @@ async function readPendingTriggerDate(notificationId: string): Promise<Date | nu
  *   engel sayilmaz; sonraki calma kurulur (kurulum eski bildirimi kaldirir,
  *   o doz zaten `missed` olarak kaydedilmistir).
  * - Ana alarmi bekleyen ama HIC yedegi kalmamis hatirlatmanin yedeklerini
- *   tamamlar (eski surumden gelen kurulum ya da yedeklerin tukenmesi).
+ *   tamamlar (eski surumden gelen kurulum ya da yedeklerin tukenmesi). Ayni
+ *   sekilde gece dozunun eksik yinelemelerini tamamlar (bkz. nightRepeats.ts).
  * - Bekleyen tetikleyiciler OKUNAMAZSA hicbir sey yapmaz. Kor bir sekilde
  *   kurmak, `scheduleMedicineNotification`'in ilk adimi iptal oldugu icin,
  *   calan bir alarmi dusurebilir.
@@ -194,6 +226,16 @@ export async function ensureUpcomingAlarms(
   const activeMedicines = new Map(medicines.filter(m => m.isActive).map(m => [m.id, m]));
   let armed = 0;
 
+  // Golgeler (yedek, gece yinelemesi) ana alarmin GERCEK tetik zamanina gore
+  // kurulur; tahmin edilen bir zaman ayni dozu iki kez caldirabilir. Liste
+  // yalnizca ihtiyac olursa ve bir kez okunur.
+  let pendingDates: Map<string, Date> | null = null;
+  const readMainTriggerDate = async (alarmId: string): Promise<Date | undefined> => {
+    pendingDates ??= await readPendingTriggerDates();
+    return pendingDates.get(alarmId);
+  };
+  const settings = state.settings ?? true;
+
   for (const reminderTime of reminderTimes) {
     if (!reminderTime.isEnabled) continue;
     const medicine = activeMedicines.get(reminderTime.medicineId);
@@ -206,16 +248,18 @@ export async function ensureUpcomingAlarms(
         isBackupAlarmFor(id, medicine.id, reminderTime.id)
       );
       if (!hasBackup) {
-        // Yedek, ana alarmin GERCEK tetik zamanindan sonra baslamali; tahmin
-        // edilen bir zaman ayni dozu iki kez caldirabilir.
-        const mainTriggerDate = await readPendingTriggerDate(alarmId);
+        const mainTriggerDate = await readMainTriggerDate(alarmId);
         if (mainTriggerDate) {
-          await scheduleBackupAlarms(
-            medicine,
-            reminderTime,
-            state.settings ?? true,
-            mainTriggerDate
-          );
+          await scheduleBackupAlarms(medicine, reminderTime, settings, mainTriggerDate);
+        }
+      }
+      if (
+        !pendingIds.has(getNightRepeatNotificationId(medicine.id, reminderTime.id, 1)) &&
+        expectsNightRepeats(medicine, reminderTime, settings, now)
+      ) {
+        const mainTriggerDate = await readMainTriggerDate(alarmId);
+        if (mainTriggerDate) {
+          await scheduleNightRepeats(medicine, reminderTime, settings, mainTriggerDate);
         }
       }
       continue;
@@ -225,7 +269,7 @@ export async function ensureUpcomingAlarms(
     const notificationId = await scheduleMedicineNotification(
       medicine,
       reminderTime,
-      state.settings ?? true,
+      settings,
       false,
       forceNextDay
     );

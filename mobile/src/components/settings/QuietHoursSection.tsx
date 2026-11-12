@@ -47,8 +47,8 @@ export const QuietHoursSection: React.FC<QuietHoursSectionProps> = ({
         title={language === 'tr' ? 'Gece Modu' : 'Quiet Hours'}
         description={
           language === 'tr'
-            ? 'Belirtilen saatlerde tam ekran alarm devre dışı kalır'
-            : 'Full screen alarm is disabled during these hours'
+            ? 'Tam ekran alarm açılmaz; yanıtlanmayan doz bildirimi erteleme ayarınız kadar yinelenir'
+            : 'No full screen alarm; an unanswered dose notification repeats per your snooze setting'
         }
       >
         <SettingRow

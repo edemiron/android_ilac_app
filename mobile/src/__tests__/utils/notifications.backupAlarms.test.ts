@@ -231,7 +231,11 @@ describe('iptal', () => {
 
     await cancelNotification('alarm-med-1-rt-1', { medicineId: 'med-1', reminderTimeId: 'rt-1' });
 
-    const ids = mocked.cancelNotification.mock.calls.map(call => call[0]);
+    // Gece yinelemeleri de ana alarmin golgesidir; onlar kendi testinde
+    // (notifications.nightRepeats.test.ts) sinanir.
+    const ids = mocked.cancelNotification.mock.calls
+      .map(call => call[0] as string)
+      .filter(id => !id.startsWith('repeat-'));
     expect(ids).toEqual(['alarm-med-1-rt-1', 'backup-med-1-rt-1-20261113']);
     // Native yuvalar: ana + uc yedek; erteleme yuvasina dokunulmaz.
     const kinds = mockCancelNativeAlarm.mock.calls.map(call => call[2]).sort();

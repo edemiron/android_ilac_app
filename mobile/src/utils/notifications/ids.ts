@@ -90,6 +90,27 @@ export function isBackupAlarmFor(
   );
 }
 
+/**
+ * GECE YINELEMESI kimligi — `repeat-<medicineId>-<reminderTimeId>-<sira>`.
+ *
+ * Gece Modu'nda tam ekran alarm kapalidir ve melodi bir kez calar; doz
+ * yanitlanmazsa bildirim birkac kez yinelenir (bkz. `nightRepeats.ts`).
+ * Sira 1'den baslar ve kimlik DETERMINISTIKTIR: iptal icin listeleme gerekmez.
+ */
+const NIGHT_REPEAT_PREFIX = 'repeat-';
+
+export function getNightRepeatNotificationId(
+  medicineId: string,
+  reminderTimeId: string,
+  index: number
+): string {
+  return `${NIGHT_REPEAT_PREFIX}${medicineId}-${reminderTimeId}-${index}`;
+}
+
+export function isNightRepeatNotificationId(notificationId?: string): boolean {
+  return !!notificationId?.startsWith(NIGHT_REPEAT_PREFIX);
+}
+
 export function isAlarmNotificationId(notificationId?: string): boolean {
   return !!notificationId?.startsWith('alarm-');
 }
@@ -206,7 +227,8 @@ export function belongsToMedicine(notificationId: string | undefined, medicineId
     !!notificationId &&
     (notificationId.startsWith(`alarm-${medicineId}-`) ||
       notificationId.startsWith(`snooze-${medicineId}-`) ||
-      notificationId.startsWith(`${BACKUP_ALARM_PREFIX}${medicineId}-`))
+      notificationId.startsWith(`${BACKUP_ALARM_PREFIX}${medicineId}-`) ||
+      notificationId.startsWith(`${NIGHT_REPEAT_PREFIX}${medicineId}-`))
   );
 }
 

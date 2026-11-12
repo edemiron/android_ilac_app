@@ -11,6 +11,7 @@ import {
   belongsToMedicine,
   isAlarmNotificationId,
   isBackupAlarmNotificationId,
+  isNightRepeatNotificationId,
   isSnoozeNotificationId,
   extractDisplayedMedicineId,
   parseAlarmNotificationId,
@@ -18,6 +19,7 @@ import {
 } from './ids';
 import { cancelNativeAlarmResources, ALARM_KIND_MAIN, ALARM_KIND_SNOOZE } from './nativeAlarm';
 import { cancelBackupAlarms } from './backupAlarms';
+import { cancelNightRepeats } from './nightRepeats';
 
 const log = createScopedLogger('NotificationCancel');
 
@@ -108,8 +110,10 @@ export async function cancelNotification(
 
     // Yedek alarmlar ana alarmin golgesidir: ana alarm iptal edilince onlar da
     // gider (bkz. backupAlarms.ts). Yeniden kurulum onlari yeniden uretir.
+    // Gece yinelemeleri de ayni kurala uyar (bkz. nightRepeats.ts).
     if (isAlarm) {
       await cancelBackupAlarms(resolved.medicineId, resolved.reminderTimeId);
+      await cancelNightRepeats(resolved.medicineId, resolved.reminderTimeId);
     }
 
     await cancelNativeAlarmResources(resolved, isSnooze ? ALARM_KIND_SNOOZE : ALARM_KIND_MAIN);
@@ -219,7 +223,9 @@ export async function cleanupOrphanNotifications(validMedicineIds: string[]): Pr
 
       // Legacy snooze ID'leri medicineId icermeyebilir; yanlis pozitif silmeyi onlemek icin atla.
       if (
-        (isAlarmNotificationId(triggerId) || isBackupAlarmNotificationId(triggerId)) &&
+        (isAlarmNotificationId(triggerId) ||
+          isBackupAlarmNotificationId(triggerId) ||
+          isNightRepeatNotificationId(triggerId)) &&
         !isKnownMedicine
       ) {
         await notifee.cancelNotification(triggerId);
@@ -243,7 +249,8 @@ export async function cleanupOrphanNotifications(validMedicineIds: string[]): Pr
       if (
         (isAlarmNotificationId(notif.id) ||
           isSnoozeNotificationId(notif.id) ||
-          isBackupAlarmNotificationId(notif.id)) &&
+          isBackupAlarmNotificationId(notif.id) ||
+          isNightRepeatNotificationId(notif.id)) &&
         !isKnownMedicine
       ) {
         await notifee.cancelDisplayedNotification(notif.id);
