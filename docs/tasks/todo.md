@@ -83,3 +83,72 @@
 1. **PR #1 review + merge** — https://github.com/edemiron/android_ilac_app/pull/1
 2. **API key rotation** (Anthropic, Gemini, Firebase) — güvenlik için zorunlu
 3. **Geçmiş commit temizliği** — `git filter-repo` ile `.env` geçmişini sil
+---
+
+## 📱 Cihaz Testi — `overnight/2026-11-12` (2026-11-12 akşamı)
+
+Dal: `overnight/2026-11-12` (13 commit, push edilmedi). Hiçbiri cihazda denenmedi; aşağıdakiler yalnız birim testiyle doğrulandı.
+
+> ⛔ **ENGEL (2026-11-12 akşamı):** Cihazda (`43cebdf1`) 2.5.0 (versionCode 94) kurulu; bu dal 2.4.0 (82). 94'ün üstüne 82 kurulamaz (sürüm düşürme), kaldırıp kurmak hasta verisini siler. Ayrıca worktree'de `mobile/.env` yok. Kök neden: ana checkout'ta commit'lenmemiş 2.5.0 çalışması var (68 değişmiş + 42 yeni dosya); bu dal onun gerisindeki tabana yazıldı ve 12 dosya çakışıyor. Karar bekleniyor.
+
+**Hazırlık**
+
+- [ ] `cd mobile/android && ./gradlew clean` sonra `./gradlew assembleRelease` (%99'da takılırsa APK hazır olabilir; doğrudan kur)
+- [ ] `adb -s 43cebdf1 install -r` ile kur; mevcut veriyi silme (yükseltme senaryosu da test edilmiş olur)
+- [ ] Test için 2–3 dakika sonrasına saatli bir ilaç ekle; her senaryoda `adb logcat` açık kalsın
+
+**A. Alarm zinciri (en kritik) — `06cc8de`, `c7dfe24`**
+
+- [ ] A1. İlaç ekle → Ayarlar › planlanmış bildirimler (debug) listesinde `alarm-…` ile birlikte 3 adet `backup-…-YYYYMMDD` görünüyor mu
+- [ ] A2. Alarm çalınca bildirimdeki **"Aldım"** → listede `alarm-…` yarına kuruldu mu, yedekler bir gün kaydı mı
+- [ ] A3. Alarm çalınca bildirimi **kaydırarak kapat** → yarının alarmı kuruldu mu
+- [ ] A4. Alarmı **hiç yanıtlama** (3 dk + ertelemeler) → doz `missed` yazıldı mı, yarının alarmı kuruldu mu
+- [ ] A5. Uygulamayı arka plandan öne getir (soğuk açılış değil) → eksik alarm varsa tamamlanıyor mu
+- [ ] A6. **JS'siz senaryo:** uygulamayı son uygulamalardan at, alarm çalsın, HİÇ dokunma; cihaz saatini ertesi güne al (ya da ertesi gün bekle) → yedek alarm sesli ve düğmeli çalıyor mu
+- [ ] A7. Yedek alarm çalarken kilit ekranında tam ekran açılıyor mu (yedekte native `setAlarmClock` yok; yalnız bildirimin tam ekran eylemi var)
+- [ ] A8. Yedek alarmdan "Aldım" → doz **doğru güne** yazıldı mı, çift alarm çalmadı mı
+- [ ] A9. İlacın saatini değiştir → eski saatin `backup-…` kayıtları kalmadı mı
+- [ ] A10. İlacı sil / hatırlatmayı kapat → hiç `alarm-…` / `backup-…` kalmadı mı
+- [ ] A11. Cihazı yeniden başlat → alarmlar ve yedekler yeniden kuruldu mu
+- [ ] A12. Aynı dakikada iki alarm çalmıyor (ana + yedek aynı güne denk gelmiyor)
+
+**B. Ayarların korunması — `ff21223`**
+
+- [ ] B1. "Kilit ekranında tam ekran alarm"ı KAPAT, cihazı yeniden başlat → alarm tam ekran AÇMIYOR, normal bildirim geliyor
+- [ ] B2. Sessiz saatler açıkken yeniden başlat → sessiz saat davranışı korunuyor
+- [ ] B3. Erteleme kurulu iken yeniden başlat → erteleme kullanıcının melodi/titreşim ayarıyla çalıyor
+
+**C. Atla-iptal ve doz günü — `e215287`**
+
+- [ ] C1. Alarm ekranında "Atla" → onay penceresinde **İptal** → alarm ekranı ve ses geri geliyor (birim testi yok)
+- [ ] C2. Gece yarısına yakın çalan alarmı 00:00'dan sonra "Aldım" → kayıt alarmın planlandığı güne düşüyor
+
+**D. PIN ve otomatik kilit — `a779fe3`**
+
+- [ ] D1. PIN oluştur, uygulamayı tamamen kapat/aç → PIN soruyor
+- [ ] D2. Uygulamayı 3 sn'den uzun arka plana al, geri dön → kilitleniyor; kısa geçişte (izin penceresi, kamera) kilitlenmiyor
+- [ ] D3. PIN'i kaldır → bir daha sormuyor
+- [ ] D4. Biyometri açıkken parmak izi penceresi kilit döngüsüne sokmuyor
+- [ ] D5. (Bilinen açık) Yalnız biyometri + PIN yok + biyometri başarısız → ekran ne gösteriyor, not al
+
+**E. Hasta güvenliği ekranları — `ca12cb2`, `6ddd7f9`, `a6adc75`**
+
+- [ ] E1. Nöbetçi eczane ekranı uydurma liste göstermiyor; "Haritada nöbetçi eczane ara" harita uygulamasını açıyor
+- [ ] E2. Kaçırılan doz penceresi "al/atla" demiyor, danışmaya yönlendiriyor
+- [ ] E3. Etkileşim ekranı: internet KAPALI iken yeşil "etkileşim yok" çıkmıyor, "kontrol edilemedi/sınırlı" uyarısı çıkıyor
+
+**F. Senkron ve hesap — `cd9e8a9`, `4cef47b`**
+
+- [ ] F1. İki cihaz/oturum: A'da dozu değiştir; uzun süredir açılmamış B'de bir ayar değiştir → A'nın değişikliği ezilmiyor
+- [ ] F2. Hesap değiştir (çıkış → başka hesap) → önceki hesabın ilaçları görünmüyor, alarmları çalmıyor (birim testi yok)
+- [ ] F3. (Bilinen davranış) Misafirken ilaç ekle, hesap aç → ilaçlar siliniyor; karar için not al
+
+**G. Erişilebilirlik — `6e737fa`**
+
+- [ ] G1. TalkBack açık: alt sekmeler "sekme, seçili" okunuyor; ortadaki düğme "İlaç ekle"
+- [ ] G2. PIN tuş takımı rakamları ve "Temizle / PIN onayla" okunuyor; hane sayısı duyuruluyor
+- [ ] G3. Kolay mod ana ekranında talimat `before_meal` değil "Aç karnına" gibi çevrilmiş görünüyor
+
+**Sonuç**
+
+- [ ] Başarısız olan her madde için logcat çıktısını ve adımı buraya not düş
