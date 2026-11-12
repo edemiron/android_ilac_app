@@ -287,3 +287,28 @@ describe('iptal', () => {
     expect(notifeeCancels).not.toContain('alarm-med-2-rt-9');
   });
 });
+
+describe('secili alarm melodisi', () => {
+  it('ekle/duzenle yolu TUM ayarlari gecirir: native alarm secili melodiyi tasir', async () => {
+    const mockWithDetails = jest.fn().mockResolvedValue(true);
+    const { NativeModules } = require('react-native');
+    NativeModules.AlarmModule.scheduleNativeAlarmWithDetails = mockWithDetails;
+
+    await scheduleMedicineNotification(
+      medicine,
+      reminderTime,
+      createDefaultUserSettings({
+        fullScreenAlarmEnabled: true,
+        alarmModeEnabled: true,
+        alarmSound: 'urgent_alert',
+      }),
+      true
+    );
+
+    expect(mockWithDetails).toHaveBeenCalledTimes(1 + BACKUP_ALARM_COUNT);
+    for (const call of mockWithDetails.mock.calls) {
+      expect(call[6]).toBe('urgent_alert');
+    }
+    delete NativeModules.AlarmModule.scheduleNativeAlarmWithDetails;
+  });
+});

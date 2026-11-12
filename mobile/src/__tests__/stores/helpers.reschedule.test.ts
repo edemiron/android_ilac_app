@@ -53,6 +53,15 @@ describe('didReminderSchedulingSettingsChange', () => {
     ).toBe(true);
   });
 
+  it('alarm melodisi degisince yeniden planlama ister (melodi native alarma gomulu)', () => {
+    expect(
+      didReminderSchedulingSettingsChange(
+        { ...baseSettings, alarmSound: 'alarm' },
+        { ...baseSettings, alarmSound: 'urgent_alert' }
+      )
+    ).toBe(true);
+  });
+
   it('detects vibrationEnabled change', () => {
     expect(
       didReminderSchedulingSettingsChange(baseSettings, {

@@ -35,7 +35,10 @@ export function didReminderSchedulingSettingsChange(
     prev.alarmModeEnabled !== next.alarmModeEnabled ||
     prev.quietHoursEnabled !== next.quietHoursEnabled ||
     prev.quietHoursStart !== next.quietHoursStart ||
-    prev.quietHoursEnd !== next.quietHoursEnd
+    prev.quietHoursEnd !== next.quietHoursEnd ||
+    // Melodi native alarmin intent'ine GOMULUDUR; yeniden kurulmazsa kurulu
+    // alarmlar eski melodiyle calmaya devam eder.
+    prev.alarmSound !== next.alarmSound
   );
 }
 

@@ -298,12 +298,11 @@ export function useMedicinePersistence({
             for (const time of times) {
               log.debug('Bildirim planlanıyor', { time: time.time });
               // Düzenleme modunda bypassBuffer=true - kullanıcı saati bilinçli değiştirdi
-              await scheduleMedicineNotification(
-                medicine,
-                time,
-                settings.fullScreenAlarmEnabled,
-                true
-              );
+              // TUM ayarlar gecirilir. Eskiden yalnizca `fullScreenAlarmEnabled`
+              // (boolean) geciyordu: secilen alarm melodisi native servise hic
+              // ulasmiyor (varsayilan "Klasik Dijital Alarm" caliyordu), sessiz
+              // saatler de uygulanmiyordu.
+              await scheduleMedicineNotification(medicine, time, settings, true);
             }
             // Son kullanma tarihi bildirimi planla/iptal et
             if (formState.expiryDate && formState.expiryReminderDays) {
@@ -346,10 +345,11 @@ export function useMedicinePersistence({
             for (const time of times) {
               log.debug('Tekli alarm planlaniyor', { time: time.time });
 
+              // TUM ayarlar (melodi, sessiz saatler) — bkz. yukaridaki not.
               const result = await scheduleMedicineNotification(
                 medicine,
                 time,
-                settings.fullScreenAlarmEnabled,
+                settings,
                 true // bypassBuffer=true - kullanıcı bilinçli ekledi
               );
 
@@ -430,7 +430,7 @@ export function useMedicinePersistence({
       navigation,
       updateMedicine,
       addMedicine,
-      settings.fullScreenAlarmEnabled,
+      settings,
       showError,
     ]
   );

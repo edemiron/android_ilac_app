@@ -138,6 +138,18 @@ describe('alarmKind — Kotlin / JS sabit hizasi', () => {
     );
   });
 
+  it('native servis secili melodiyi dosya adina esler ve ses adi yoksa kayitli secimi calar', () => {
+    // Regresyon: ses KIMLIGI ("urgent_alert") dogrudan dosya adi sanildigi icin
+    // hic bulunamiyor, servis her zaman `alarm.mp3` ("Klasik Dijital Alarm")
+    // caliyordu.
+    const service = fs.readFileSync(path.join(ANDROID_JAVA, 'AlarmAudioService.kt'), 'utf8');
+    expect(service).toMatch(/listOf\(alias, "sound_\$alias"\)/);
+    expect(service).toMatch(/DirectBootAlarmHelper\.getSelectedSound\(this\)/);
+
+    const module = fs.readFileSync(path.join(ANDROID_JAVA, 'AlarmModule.kt'), 'utf8');
+    expect(module).toMatch(/DirectBootAlarmHelper\.saveSelectedSound\(context, soundName\)/);
+  });
+
   it('yedek alarm yuvalari Kotlin ve JS tarafinda AYNI', () => {
     // Kotlin tanimadigi turu ANA alarm sayar; hizasiz bir yedek, ana alarmin
     // ustune yazardi.

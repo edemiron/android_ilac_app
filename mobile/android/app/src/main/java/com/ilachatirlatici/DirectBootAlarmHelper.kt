@@ -48,6 +48,49 @@ object DirectBootAlarmHelper {
         return deContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     }
 
+    private const val SOUND_PREFS_NAME = "alarm_sound_prefs"
+    private const val SOUND_KEY = "selected_sound"
+
+    // Alarm kayitlarindan AYRI dosya: `reArmAllAlarms` kendi dosyasindaki her
+    // girdiyi alarm sayar.
+    private fun getSoundPrefs(context: Context): SharedPreferences {
+        val deContext = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            try {
+                context.createDeviceProtectedStorageContext()
+            } catch (e: Exception) {
+                context
+            }
+        } else {
+            context
+        }
+        return deContext.getSharedPreferences(SOUND_PREFS_NAME, Context.MODE_PRIVATE)
+    }
+
+    /**
+     * Kullanicinin sectigi alarm melodisini saklar.
+     *
+     * Her native alarm intent'i ses adini TASIMAZ: yeniden baslatma sonrasi
+     * kurulanlar (`reArmAllAlarms`) ve bildirimden yapilan erteleme
+     * (`AlarmActionReceiver`) tasimiyor. O durumda `AlarmAudioService`
+     * varsayilan sesi caliyordu; artik buradaki secimi calar.
+     */
+    fun saveSelectedSound(context: Context, soundName: String?) {
+        if (soundName.isNullOrBlank()) return
+        try {
+            getSoundPrefs(context).edit().putString(SOUND_KEY, soundName).apply()
+        } catch (e: Exception) {
+            Log.w(TAG, "saveSelectedSound failed", e)
+        }
+    }
+
+    fun getSelectedSound(context: Context): String? {
+        return try {
+            getSoundPrefs(context).getString(SOUND_KEY, null)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     private fun buildKey(medicineId: String, reminderTimeId: String, kind: String): String {
         return "${medicineId}_${reminderTimeId}_${kind}"
     }

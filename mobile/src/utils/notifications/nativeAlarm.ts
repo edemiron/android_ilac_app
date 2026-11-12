@@ -129,6 +129,18 @@ function getAlarmModule(): AlarmModuleShape | undefined {
   }
 }
 
+/** Kullanicinin ayarlardan sectigi alarm melodisi (lazy require: dairesel bagimlilik). */
+function readSelectedAlarmSound(): string | null {
+  try {
+    const storeModule = require('../../stores/medicineStore') as {
+      useMedicineStore: { getState: () => { settings?: { alarmSound?: string } } };
+    };
+    return storeModule.useMedicineStore.getState().settings?.alarmSound ?? null;
+  } catch (_error) {
+    return null;
+  }
+}
+
 /** AlarmManager üzerinden kilit ekranını uyandıran native alarm kur. */
 export async function scheduleNativeAlarm(
   triggerAtMs: number,
@@ -148,7 +160,9 @@ export async function scheduleNativeAlarm(
         kind,
         details.medicineName ?? null,
         details.dosage ?? null,
-        details.soundName ?? null
+        // Cagiran ses adini gecmediyse kullanicinin SECTIGI melodi kullanilir;
+        // `null` gitmesi native servisin varsayilan sesi calmasi demekti.
+        details.soundName ?? readSelectedAlarmSound()
       );
     } else if (alarmModule.scheduleNativeAlarm) {
       await alarmModule.scheduleNativeAlarm(

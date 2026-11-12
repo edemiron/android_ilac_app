@@ -259,10 +259,16 @@ class AlarmAudioService : Service() {
             var uri: Uri? = null
 
             // 1. Res/raw içindeki özel sesleri ara
-            val resId = resolveRawSoundId(soundName)
+            // Intent ses adi tasimiyorsa kullanicinin kayitli secimi calinir.
+            val effectiveSoundName = if (soundName.isNullOrBlank()) {
+                DirectBootAlarmHelper.getSelectedSound(this)
+            } else {
+                soundName
+            }
+            val resId = resolveRawSoundId(effectiveSoundName)
             if (resId != 0) {
                 uri = Uri.parse("android.resource://$packageName/$resId")
-                Log.d(TAG, "Found custom sound in raw: $soundName ($resId)")
+                Log.d(TAG, "Found custom sound in raw: $effectiveSoundName ($resId)")
             }
 
             // 2. Bulunamadıysa res/raw/alarm.mp3 veya sistem alarmı

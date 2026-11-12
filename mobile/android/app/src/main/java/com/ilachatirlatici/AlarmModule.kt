@@ -263,6 +263,10 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
             // 1. Alarm çaldığında çalışacak BroadcastReceiver Intent'i (Killed/Locked uyandırma güvencesi)
             val kind = AlarmReceiver.normalizeKind(targetAlarmKind)
 
+            // Secili melodi kalici tutulur: ses adi tasimayan intent'ler
+            // (yeniden baslatma, bildirimden erteleme) varsayilan sesi calmasin.
+            DirectBootAlarmHelper.saveSelectedSound(context, soundName)
+
             val triggerIntent = Intent(context, AlarmReceiver::class.java).apply {
                 action = AlarmReceiver.ACTION_ALARM_TRIGGER
                 putExtra("medicineId", medicineId)
