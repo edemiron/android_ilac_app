@@ -105,7 +105,8 @@ Dal: `overnight/2026-11-12` (13 commit, push edilmedi). Hiçbiri cihazda denenme
 - [ ] A4. Alarmı **hiç yanıtlama** (3 dk + ertelemeler) → doz `missed` yazıldı mı, yarının alarmı kuruldu mu
 - [ ] A5. Uygulamayı arka plandan öne getir (soğuk açılış değil) → eksik alarm varsa tamamlanıyor mu
 - [ ] A6. **JS'siz senaryo:** uygulamayı son uygulamalardan at, alarm çalsın, HİÇ dokunma; cihaz saatini ertesi güne al (ya da ertesi gün bekle) → yedek alarm sesli ve düğmeli çalıyor mu
-- [ ] A7. Yedek alarm çalarken kilit ekranında tam ekran açılıyor mu (yedekte native `setAlarmClock` yok; yalnız bildirimin tam ekran eylemi var)
+- [ ] A7. Yedek alarm çalarken native ses servisi çalıyor ve kilit ekranında tam ekran açılıyor mu (her yedeğin kendi native yuvası var: `backup1..3`)
+- [ ] A7b. Uygulama ölüyken native bildirimdeki **[İlacı Aldım]** → ertesi gün yedek alarm çalıyor mu (JS çalışmadığı için doz kaydı yazılmayabilir; not al)
 - [ ] A8. Yedek alarmdan "Aldım" → doz **doğru güne** yazıldı mı, çift alarm çalmadı mı
 - [ ] A9. İlacın saatini değiştir → eski saatin `backup-…` kayıtları kalmadı mı
 - [ ] A10. İlacı sil / hatırlatmayı kapat → hiç `alarm-…` / `backup-…` kalmadı mı

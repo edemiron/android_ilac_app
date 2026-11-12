@@ -137,7 +137,7 @@ describe('resolveBackupTriggerDates', () => {
 });
 
 describe('scheduleMedicineNotification', () => {
-  it('ana alarmla birlikte yedekleri kurar; native alarm yalniz ana alarm icin', async () => {
+  it('ana alarmla birlikte yedekleri kurar; her yedegin kendi native yuvasi vardir', async () => {
     await scheduleMedicineNotification(
       medicine,
       reminderTime,
@@ -170,7 +170,25 @@ describe('scheduleMedicineNotification', () => {
       expect(config.android.channelId).toBe(mainConfig.android.channelId);
     }
 
-    expect(mockScheduleNativeAlarm).toHaveBeenCalledTimes(1);
+    // Tam ekranda bildirim sessizdir; sesi native servis calar. Her yedek
+    // kendi yuvasinda (requestCode) ve KENDI zamaninda kurulur.
+    const nativeCalls = mockScheduleNativeAlarm.mock.calls;
+    expect(nativeCalls.map(call => call[3])).toEqual(['main', 'backup1', 'backup2', 'backup3']);
+    calls.forEach(([, trigger], index) => {
+      expect(nativeCalls[index][0]).toBe(trigger.timestamp);
+    });
+  });
+
+  it('tam ekran alarm kapaliyken yedekler icin de native alarm kurulmaz', async () => {
+    await scheduleMedicineNotification(
+      medicine,
+      reminderTime,
+      createDefaultUserSettings({ fullScreenAlarmEnabled: false }),
+      true
+    );
+
+    expect(mocked.createTriggerNotification).toHaveBeenCalledTimes(1 + BACKUP_ALARM_COUNT);
+    expect(mockScheduleNativeAlarm).not.toHaveBeenCalled();
   });
 
   it('yedek kurulumu basarisiz olsa da ana alarm kurulmus sayilir', async () => {
@@ -211,6 +229,9 @@ describe('iptal', () => {
 
     const ids = mocked.cancelNotification.mock.calls.map(call => call[0]);
     expect(ids).toEqual(['alarm-med-1-rt-1', 'backup-med-1-rt-1-20261113']);
+    // Native yuvalar: ana + uc yedek; erteleme yuvasina dokunulmaz.
+    const kinds = mockCancelNativeAlarm.mock.calls.map(call => call[2]).sort();
+    expect(kinds).toEqual(['backup1', 'backup2', 'backup3', 'main']);
   });
 
   it('erteleme iptali yedeklere dokunmaz', async () => {

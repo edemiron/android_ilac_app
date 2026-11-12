@@ -49,6 +49,13 @@ class AlarmActionReceiver : BroadcastReceiver() {
                 notificationManager.cancel(reqCode)
                 val snoozeReqCode = AlarmReceiver.buildNotificationId(medicineId, reminderTimeId, AlarmReceiver.KIND_SNOOZE)
                 notificationManager.cancel(snoozeReqCode)
+                // Calan alarm bir YEDEK ise tasiyici bildirimi yedek yuvasinin
+                // kimligiyle atilmistir.
+                for (backupKind in AlarmReceiver.BACKUP_KINDS) {
+                    notificationManager.cancel(
+                        AlarmReceiver.buildNotificationId(medicineId, reminderTimeId, backupKind)
+                    )
+                }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error cancelling notification: ${e.message}", e)

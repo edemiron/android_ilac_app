@@ -69,7 +69,11 @@ jest.mock('../../utils/logger', () => ({
   }),
 }));
 
-import { ALARM_KIND_MAIN, ALARM_KIND_SNOOZE } from '../../utils/notifications/nativeAlarm';
+import {
+  ALARM_KIND_BACKUPS,
+  ALARM_KIND_MAIN,
+  ALARM_KIND_SNOOZE,
+} from '../../utils/notifications/nativeAlarm';
 import { parseAlarmNotificationId } from '../../utils/notifications/ids';
 import { cancelNotification } from '../../utils/notifications/cancel';
 import {
@@ -125,12 +129,26 @@ describe('alarmKind — Kotlin / JS sabit hizasi', () => {
     expect(snooze?.[1]).toBe(ALARM_KIND_SNOOZE);
   });
 
-  it('requestCode yalnizca erteleme icin tuzlanir (ana alarm geriye donuk uyumlu)', () => {
+  it('requestCode ana alarm DISINDAKI her tur icin tuzlanir (ana alarm geriye donuk uyumlu)', () => {
     // Ana alarmin uretilen degeri DEGISMEMELI: eski kurulumlarda o requestCode
     // ile kurulmus PendingIntent'ler var, aksi halde iptal edilemez hale gelir.
+    // Erteleme icin sonuc eskisiyle aynidir (`kind.hashCode()` = "snooze".hashCode()).
     expect(receiver).toMatch(
-      /val salted = if \(kind == KIND_SNOOZE\) base xor KIND_SNOOZE\.hashCode\(\) else base/
+      /val salted = if \(kind == KIND_MAIN\) base else base xor kind\.hashCode\(\)/
     );
+  });
+
+  it('yedek alarm yuvalari Kotlin ve JS tarafinda AYNI', () => {
+    // Kotlin tanimadigi turu ANA alarm sayar; hizasiz bir yedek, ana alarmin
+    // ustune yazardi.
+    const match = /val BACKUP_KINDS: List<String> = listOf\(([^)]*)\)/.exec(receiver);
+    const kotlinKinds = (match?.[1] ?? '')
+      .split(',')
+      .map(item => item.trim().replace(/"/g, ''))
+      .filter(Boolean);
+
+    expect(kotlinKinds).toEqual([...ALARM_KIND_BACKUPS]);
+    expect(receiver).toMatch(/fun normalizeKind\(kind: String\?\): String/);
   });
 
   it('AlarmReceiver erteleme bilgisini JS tarafina tasir', () => {
@@ -301,7 +319,8 @@ describe('scheduleNativeAlarm — kurulumda dogru alarmKind', () => {
       true
     );
 
-    expect(mockScheduleNativeAlarm).toHaveBeenCalledTimes(1);
+    // Ana alarm + yedek yuvalari (bkz. backupAlarms.ts).
+    expect(mockScheduleNativeAlarm).toHaveBeenCalledTimes(1 + ALARM_KIND_BACKUPS.length);
     expect(mockScheduleNativeAlarm).toHaveBeenCalledWith(
       expect.any(Number),
       'med-1',

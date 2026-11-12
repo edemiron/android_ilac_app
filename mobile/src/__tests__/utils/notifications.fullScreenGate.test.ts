@@ -148,7 +148,7 @@ describe('tam ekran alarm toggle kapısı', () => {
         true
       );
 
-      expect(mockScheduleNativeAlarm).toHaveBeenCalledTimes(1);
+      expect(mockScheduleNativeAlarm).toHaveBeenCalledTimes(1 + BACKUP_ALARM_COUNT);
       const config = lastNotificationConfig();
       expect(config.android.fullScreenAction).toBeDefined();
       expect(config.data.fullScreenAlarm).toBe('true');

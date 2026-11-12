@@ -20,15 +20,17 @@
  *   saat degisikligi, silme, devre disi birakma icin ayri yol gerekmez.
  * - Yedek, ana alarmin tetik zamanindan KESINLIKLE sonradir; ayni dozu iki
  *   kez caldirmaz.
- * - Yedekler icin native `setAlarmClock` kurulmaz (requestCode uzayi
- *   hatirlatma basina tektir). Kilit ekranini bildirimin kendi
- *   `fullScreenAction`'i acar.
+ * - Tam ekran alarm acikken bildirim kanali SESSIZDIR (v2.4.6 Tek Ses Sahibi)
+ *   ve sesi native `AlarmAudioService` calar (v2.5.0). Bu yuzden her yedek
+ *   icin ayri bir native `setAlarmClock` yuvasi da kurulur
+ *   (`ALARM_KIND_BACKUPS`); yoksa JS'siz gunde yedek SESSIZ kalirdi.
  */
 
 import notifee from '@notifee/react-native';
 import { createScopedLogger } from '../logger';
 import { resolveReminderTriggerDate } from './diagnostics';
 import { isBackupAlarmFor } from './ids';
+import { ALARM_KIND_BACKUPS, cancelNativeAlarmResources } from './nativeAlarm';
 import type { Medicine, ReminderTime } from '../../types';
 
 const log = createScopedLogger('NotificationBackup');
@@ -38,9 +40,10 @@ const log = createScopedLogger('NotificationBackup');
  *
  * 3 = hic JS calismadan ust uste 4 gun (ana + 3) hatirlatma. Daha buyuk bir
  * sayi Android'in uygulama basina ~500 bekleyen alarm sinirina yaklasir
- * (40 hatirlatma x (1 ana + 1 native + N yedek)).
+ * (40 hatirlatma x (ana + N yedek) x (bildirim + native) = 320).
+ * Native yuva sayisiyla AYNI olmak zorunda.
  */
-export const BACKUP_ALARM_COUNT = 3;
+export const BACKUP_ALARM_COUNT = ALARM_KIND_BACKUPS.length;
 
 /**
  * `after` anindan SONRAKI ilk `count` calma zamani (gun kurallari ve `endDate`
@@ -89,6 +92,11 @@ export async function cancelBackupAlarms(
     }
   } catch (error) {
     log.warn('Gosterilen yedek alarmlar okunamadi', { error: String(error) });
+  }
+
+  // Native yuvalar (bekleyen AlarmManager alarmi + calmissa tasiyici bildirim).
+  for (const kind of ALARM_KIND_BACKUPS) {
+    await cancelNativeAlarmResources({ medicineId, reminderTimeId }, kind);
   }
 
   let cancelled = 0;

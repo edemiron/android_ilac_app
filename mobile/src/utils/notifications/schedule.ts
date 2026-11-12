@@ -30,7 +30,12 @@ import { createNotificationChannels } from './channels';
 import { buildSnoozeNotificationId, TEST_ALARM_TARGET } from './ids';
 // Native AlarmModule'e TEK KOPRU. Argument sayisi bridge tarafinda KATI
 // dogrulandigi icin dagilmis `NativeModules.AlarmModule.*` cagrilari yasak.
-import { scheduleNativeAlarm, ALARM_KIND_MAIN, ALARM_KIND_SNOOZE } from './nativeAlarm';
+import {
+  scheduleNativeAlarm,
+  ALARM_KIND_BACKUPS,
+  ALARM_KIND_MAIN,
+  ALARM_KIND_SNOOZE,
+} from './nativeAlarm';
 import { resolveNotificationBehavior, type NotificationSettingsInput } from './behavior';
 import { recordDiagnosticEvent } from '../diagnosticTelemetry';
 import { isMIUIDevice } from '../miuiHelper';
@@ -584,7 +589,8 @@ export async function scheduleBackupAlarms(
 ): Promise<number> {
   let armed = 0;
   try {
-    for (const triggerDate of resolveBackupTriggerDates(medicine, reminderTime, after)) {
+    const triggerDates = resolveBackupTriggerDates(medicine, reminderTime, after);
+    for (const [index, triggerDate] of triggerDates.entries()) {
       const behavior = resolveNotificationBehavior(medicine, settingsOrFullScreen, triggerDate);
       await createMedicineAlarmTrigger(
         medicine,
@@ -594,6 +600,21 @@ export async function scheduleBackupAlarms(
         getBackupAlarmNotificationId(medicine.id, reminderTime.id, triggerDate),
         { isBackup: 'true' }
       );
+      // Tam ekranda bildirim SESSIZDIR; sesi native servis calar. Ana alarmla
+      // ayni kosul: ayar kapaliysa (ya da sessiz saatlerde) native kurulmaz.
+      if (behavior.fullScreenAlarm) {
+        await scheduleNativeAlarm(
+          triggerDate.getTime(),
+          { medicineId: medicine.id, reminderTimeId: reminderTime.id },
+          ALARM_KIND_BACKUPS[index],
+          {
+            medicineName: medicine.name,
+            dosage: medicine.dosage,
+            soundName:
+              typeof settingsOrFullScreen === 'object' ? settingsOrFullScreen?.alarmSound : undefined,
+          }
+        );
+      }
       armed += 1;
     }
   } catch (error) {

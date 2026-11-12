@@ -35,7 +35,17 @@ const log = createScopedLogger('NativeAlarm');
 export const ALARM_KIND_MAIN = 'main';
 export const ALARM_KIND_SNOOZE = 'snooze';
 
-export type NativeAlarmKind = typeof ALARM_KIND_MAIN | typeof ALARM_KIND_SNOOZE;
+/**
+ * Yedek alarm yuvalari — ana alarmdan SONRAKI calmalar (bkz. backupAlarms.ts).
+ * Kotlin karsiligi: `AlarmReceiver.BACKUP_KINDS`. Ikisi AYNI olmali; Kotlin
+ * tanimadigi turu ANA alarm sayar ve ana alarmin ustune yazar.
+ */
+export const ALARM_KIND_BACKUPS = ['backup1', 'backup2', 'backup3'] as const;
+
+export type NativeAlarmKind =
+  | typeof ALARM_KIND_MAIN
+  | typeof ALARM_KIND_SNOOZE
+  | (typeof ALARM_KIND_BACKUPS)[number];
 
 export interface MedicineAlarmDetails {
   medicineName?: string;

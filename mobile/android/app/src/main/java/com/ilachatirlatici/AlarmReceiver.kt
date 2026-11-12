@@ -42,7 +42,26 @@ class AlarmReceiver : BroadcastReceiver() {
         /** Erteleme (snooze) alarmi. */
         const val KIND_SNOOZE = "snooze"
 
-        /** Intent extra: alarmin turu (main / snooze). */
+        /**
+         * Yedek alarm yuvalari (v2.5.1). Ana alarm tek atimliktir ve bir sonraki
+         * calmayi JS kurar; JS hic calismazsa (uygulama olu + hasta bildirime
+         * dokunmuyor, ya da doz native [Ilaci Aldim] dugmesiyle kapatildi)
+         * zincir kopar. Bu yuzden ana alarmdan SONRAKI calmalar da ayri
+         * requestCode'larla onceden kurulur. Kimliklerin tek kaynagi:
+         * src/utils/notifications/nativeAlarm.ts (ALARM_KIND_BACKUPS).
+         */
+        @JvmField
+        val BACKUP_KINDS: List<String> = listOf("backup1", "backup2", "backup3")
+
+        /** Bilinmeyen / bos tur ANA alarm sayilir (eski davranis). */
+        @JvmStatic
+        fun normalizeKind(kind: String?): String = when {
+            kind == KIND_SNOOZE -> KIND_SNOOZE
+            kind != null && BACKUP_KINDS.contains(kind) -> kind
+            else -> KIND_MAIN
+        }
+
+        /** Intent extra: alarmin turu (main / snooze / backupN). */
         const val EXTRA_ALARM_KIND = "alarmKind"
 
         /**
@@ -70,7 +89,9 @@ class AlarmReceiver : BroadcastReceiver() {
             val base = medicineId.hashCode() xor reminderTimeId.hashCode()
             // Ana alarm icin davranis AYNEN korunur (geriye donuk uyumluluk):
             // eski kurulumlarda zaten kurulmus PendingIntent'ler bulunabilir.
-            val salted = if (kind == KIND_SNOOZE) base xor KIND_SNOOZE.hashCode() else base
+            // Ana disindaki her tur (snooze, backupN) kendi adiyla tuzlanir;
+            // snooze icin sonuc eskisiyle AYNIDIR.
+            val salted = if (kind == KIND_MAIN) base else base xor kind.hashCode()
             return salted and 0x7FFFFFFF
         }
     }

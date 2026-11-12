@@ -179,11 +179,7 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
             }
 
             // 1. Alarm çaldığında çalışacak BroadcastReceiver Intent'i (Killed/Locked uyandırma güvencesi)
-            val kind = if (targetAlarmKind == AlarmReceiver.KIND_SNOOZE) {
-                AlarmReceiver.KIND_SNOOZE
-            } else {
-                AlarmReceiver.KIND_MAIN
-            }
+            val kind = AlarmReceiver.normalizeKind(targetAlarmKind)
 
             val triggerIntent = Intent(context, AlarmReceiver::class.java).apply {
                 action = AlarmReceiver.ACTION_ALARM_TRIGGER
@@ -378,11 +374,7 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                     PendingIntent.FLAG_UPDATE_CURRENT
                 }
                 // `kind` verilmezse ana alarm iptal edilir (eski davranis).
-                val kind = if (alarmKind == AlarmReceiver.KIND_SNOOZE) {
-                    AlarmReceiver.KIND_SNOOZE
-                } else {
-                    AlarmReceiver.KIND_MAIN
-                }
+                val kind = AlarmReceiver.normalizeKind(alarmKind)
                 val requestCode =
                     AlarmReceiver.buildNotificationId(medicineId, reminderTimeId, kind)
                 val pendingIntent = PendingIntent.getBroadcast(context, requestCode, intent, flags)
@@ -778,11 +770,7 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
     ) {
         try {
             val context = reactApplicationContext
-            val kind = if (alarmKind == AlarmReceiver.KIND_SNOOZE) {
-                AlarmReceiver.KIND_SNOOZE
-            } else {
-                AlarmReceiver.KIND_MAIN
-            }
+            val kind = AlarmReceiver.normalizeKind(alarmKind)
             val notificationId =
                 AlarmReceiver.buildNotificationId(medicineId, reminderTimeId, kind)
             NotificationManagerCompat.from(context).cancel(notificationId)
