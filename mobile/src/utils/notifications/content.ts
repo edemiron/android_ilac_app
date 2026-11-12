@@ -104,7 +104,10 @@ export function buildAlarmBody(input: AlarmContentInput): string {
   const stock =
     typeof input.stockCount === 'number' ? `\nKalan stok: ${input.stockCount} adet` : '';
 
-  return `${instruction}${dosage}dozunun saati: ${input.timeLabel}${stock}`;
+  // Talimat da doz da yoksa (dozu girilmemis ilac, ya da ad gizleme ayari)
+  // cumle buyuk harfle baslar: "Dozunun saati: 08:30".
+  const lead = `${instruction}${dosage}`;
+  return `${lead}${lead ? 'dozunun' : 'Dozunun'} saati: ${input.timeLabel}${stock}`;
 }
 
 /**

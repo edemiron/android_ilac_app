@@ -85,9 +85,9 @@
 3. **Geçmiş commit temizliği** — `git filter-repo` ile `.env` geçmişini sil
 ---
 
-## 🗺️ Cihaz testinde çıkan üç gözlem (2026-11-13) — uygulandı, cihaz testi bekliyor
+## 🗺️ Cihaz testinde çıkan üç gözlem (2026-11-13) — uygulandı, cihazda doğrulandı (iki istisna)
 
-> Üçü de hata değil, bilerek yazılmış davranıştı. Kullanıcı üçünde de (a) seçeneğini onayladı. Kod yazıldı, testler geçiyor, APK (`a4357b7`) telefona kuruldu (01:01). **Cihaz testi yarım kaldı (01:03–01:13):** yalnız G1'in kurulumu görüldü; kullanıcı telefonu kullanmaya başlayınca (bankacılık uygulaması öndeydi) adb ile dokunmayı bıraktım. ⚠️ Telefonda `GeceTest` deneme ilacı (01:07) duruyor — silinmeli. Ayrıntı: `docs/archive/v2.5.0_2026-11-13_01-05_gece-yinelemesi-ilac-adi-gizleme-ses-kalkani.md`.
+> Üçü de hata değil, bilerek yazılmış davranıştı. Kullanıcı üçünde de (a) seçeneğini onayladı. Kod yazıldı, testler geçiyor, APK (`a4357b7`) telefona kuruldu (01:01). **Cihazda doğrulandı (01:20–01:45)**; denenemeyen iki şey: kilitli telefonda tam ekran alarmın adı gizlemesi (telefonu ben kilitleyip açamam) ve hayati ilaçta sesin %80'e çıkıp geri dönmesi. Deneme ilaçları silindi, ayarlar eski hâlinde. Telefondaki APK `a4357b7`; sonradan yapılan iki metin düzeltmesi (Gece Modu açıklaması, "Dozunun saati" büyük harf) o APK'da YOK. Ayrıntı: `docs/archive/v2.5.0_2026-11-13_01-05_gece-yinelemesi-ilac-adi-gizleme-ses-kalkani.md`.
 
 ### G1. Gece Modu içindeki doz kolay kaçıyordu → `3aee0f2`
 
@@ -95,8 +95,8 @@
 - [x] `nightRepeats.ts` + `schedule.ts` / `cancel.ts` / `continuity.ts`. Plandan sapma: yineleme "erteleme yuvası" üzerinden değil, ÖNCEDEN kurulan `repeat-<ilaç>-<hatırlatma>-<sıra>` bildirimleriyle yapıldı (erteleme yolu JS gerektiriyordu).
 - [x] Test: `notifications.nightRepeats.test.ts`.
 - [x] **Cihaz (kısmen, 2026-11-13 01:04–01:12):** 01:07 dozu için bildirim alarmları 01:07 + 01:12 / 01:17 / 01:22 kuruldu, native alarm yok; 01:07'de `sound_urgent_alert` çaldı. 01:08:46'da bildirim panelinde "tümünü temizle"ye basıldı → bugünkü yinelemeler iptal edildi, ertesi günün dozu 3 yinelemesi ve 3 yedeğiyle yeniden kuruldu (tasarlanan davranış).
-- [ ] **Cihaz (kalan):** Gece Modu açıkken birkaç dakika sonrasına ilaç kur → `dumpsys alarm` içinde ana + 3 yineleme (5/10/15 dk) + 3 yedek; ilk çalmadan sonra dokunma → 5 dk sonra yeniden çalıyor, eski yineleme kendiliğinden kalkıyor; "Aldım" → kalan yinelemeler siliniyor, doz DOĞRU saate yazılıyor.
-- [ ] **Cihaz:** yinelemenin üstündeki "Aldım" da dozu kaydediyor.
+- [x] **Cihaz (01:22–01:32):** 01:26 dozu → ana + 01:31 / 01:36 / 01:41 yineleme kuruldu. 01:26 ve 01:31'de `sound_urgent_alert` çaldı; 01:31'de ekranda ana bildirim + yineleme birlikte duruyordu. Uygulamadan "Şimdi Al" → 01:36 / 01:41 silindi, bildirimler kalktı, doz 2/2 kaydedildi, ertesi gün yinelemeleriyle kuruldu.
+- [ ] **Cihaz (kalan):** yinelemenin ÜSTÜNDEKİ "Aldım" düğmesi dozu kaydediyor mu; yineleme 5 dk sonra kendiliğinden kalkıyor mu (`timeoutAfter`).
 - Bilinen sınır: yedek günlerde (JS hiç çalışmadıysa) yineleme yok.
 
 ### G3. Kilit ekranında ilaç adı görünüyordu → `76aaafa`
@@ -105,14 +105,17 @@
 - [x] Plandan sapma: `PRIVATE` + `publicVersion` yapılamadı (notifee desteklemiyor; `PRIVATE` tek başına telefonda "hassas içeriği göster" açıksa hiçbir şey gizlemiyor). Bunun yerine ayar açıkken ad ve doz bildirim metnine HİÇ yazılmıyor; kilit ekranındaki tam ekran alarm da kilit açılana kadar adı göstermiyor.
 - [x] CLAUDE.md #8 gerçek durumla eşitlendi.
 - [x] Test: `notifications.privacy.test.ts`, `useLockScreenConcealment.test.ts`.
-- [ ] **Cihaz:** ayarı aç → kurulu alarmlar yeniden kuruluyor; bildirimde "İlaç zamanı", ad/doz yok; native taşıyıcı bildirimde ad yok; telefon kilitliyken tam ekran alarmda "kilidi açın" yazısı, kilit açılınca 1–2 sn içinde ad görünüyor; ayar kapalıyken her şey eskisi gibi.
+- [x] **Cihaz (01:20–01:43):** anahtar açıldı; bildirim başlığı "İlaç zamanı", hiçbir alanda ilaç adı yok, `vis=0` (PRIVATE) — gece bildirimi, yineleme ve tam ekran alarmın üstündeki bildirimde. Telefon kilitli DEĞİLKEN alarm ekranı adı gösteriyor (beklenen). Anahtar sonra kapatıldı.
+- [ ] **Cihaz (kalan, kullanıcı gerekir):** telefon KİLİTLİYKEN tam ekran alarmda "kilidi açın" yazısı çıkıyor, kilit açılınca 1–2 sn içinde ad görünüyor. Native taşıyıcı bildirimin metni doğrudan görülmedi (JS 100 ms içinde kaldırıyor); logda ad geçmedi.
 - Kapsam dışı (ad hâlâ görünür): stok / son kullanma bildirimleri, bakıcıya giden bildirimler, sesli okuma.
 
 ### G2. Alarm, kullanıcının kıstığı sesi yükseltiyordu → `a4357b7`
 
 - [x] Karar: (a) ses kalkanı yalnız hayati ilaçlarda (%80).
 - [x] `AlarmScreen/helpers.ts` → `resolveAlarmVolumeFloor`; Ayarlar'daki ses satırına açıklama.
-- [ ] **Cihaz:** alarm sesi kısıkken normal ilaç alarmı → telefonun alarm sesi DEĞİŞMİYOR; hayati işaretli ilaç → %80'e çıkıyor ve alarm kapanınca eski seviyeye dönüyor.
+- [x] **Cihaz (01:42):** alarm sesi 2/15 iken normal ilacın tam ekran alarmı çaldı; telefonun sesi 2/15'te KALDI, logda `ensureSafeAlarmVolume` yok.
+- [ ] **Cihaz (kalan):** hayati işaretli ilaç → %80'e çıkıyor ve alarm kapanınca eski seviyeye dönüyor (bu yol değişmedi).
+- 🧪 Test notu: ilaç ekleme formunda klavye açıkken alttaki "Kaydet" yerine klavyenin kelime önerisine basılıyor; adb ile sürerken önce klavyeyi kapat (`dumpsys input_method | grep mInputShown`). Alarm ekranı animasyonlu olduğu için `uiautomator dump` orada ESKİ dosyayı döndürüyor — o ekranda ekran görüntüsü kullan.
 
 ---
 
