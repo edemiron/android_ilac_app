@@ -14,6 +14,8 @@ import {
   ALARM_TAKE_ACTION_LABELS,
   DEFAULT_SNOOZE_DURATION,
   DEFAULT_MAX_SNOOZE_COUNT,
+  CRITICAL_ALARM_VOLUME_FLOOR,
+  resolveAlarmVolumeFloor,
 } from '../../screens/AlarmScreen/helpers';
 import type { MedicineInstruction } from '../../types';
 import { hasEmoji } from '../helpers/emoji';
@@ -305,5 +307,19 @@ describe('resolveDoseLogTime — log gunu alarmin PLANLANDIGI gundur', () => {
         now,
       })
     ).toBe('2026-11-12T14:00:00');
+  });
+});
+
+describe('resolveAlarmVolumeFloor (ses kalkani)', () => {
+  it('hayati ilacta telefonun alarm sesini en az %80 seviyesine cikarir', () => {
+    expect(resolveAlarmVolumeFloor({ isCritical: true })).toBe(CRITICAL_ALARM_VOLUME_FLOOR);
+    expect(CRITICAL_ALARM_VOLUME_FLOOR).toBe(0.8);
+  });
+
+  it('diger ilaclarda telefonun sesine DOKUNMAZ: kullanicinin sectigi seviye gecerlidir', () => {
+    expect(resolveAlarmVolumeFloor({ isCritical: false })).toBeNull();
+    expect(resolveAlarmVolumeFloor({})).toBeNull();
+    expect(resolveAlarmVolumeFloor(null)).toBeNull();
+    expect(resolveAlarmVolumeFloor(undefined)).toBeNull();
   });
 });

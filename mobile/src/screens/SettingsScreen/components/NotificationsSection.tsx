@@ -299,7 +299,11 @@ export function NotificationsSection({
         icon={{ name: 'volume-high', color: '#F59E0B' }}
         label={isTr ? 'Ses Seviyesi & Test' : 'Alarm Volume & Test'}
         value={`%${currentVolume}`}
-        description={isTr ? 'Dokununca canlı ses testi çalar' : 'Plays live sound test'}
+        description={
+          isTr
+            ? 'Dokununca canlı ses testi çalar. Hayati işaretli ilaçlarda telefonun alarm sesi en az %80 seviyesine çıkarılır.'
+            : 'Plays a live sound test. For medicines marked critical, the phone alarm volume is raised to at least 80%.'
+        }
         onPress={() => togglePicker('showVolumePicker')}
         showChevron
         chevronDirection={pickerState.showVolumePicker ? 'up' : 'down'}

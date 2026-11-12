@@ -61,6 +61,7 @@ import {
   getInstructionIcon,
   resolveSnoozeRights,
   resolveDoseLogTime,
+  resolveAlarmVolumeFloor,
 } from '../helpers';
 import { evaluateMissedDoseAction } from '../../../utils/clinicalSafetyEngine';
 import type { RootStackParamList, ReminderTime, Medicine } from '../../../types';
@@ -522,9 +523,12 @@ export function useAlarmController() {
       // DEMİR KUBBE EL SIKIŞMASI: Arka planda native AlarmAudioService çalıyorsa
       // UI başarıyla yüklendiği için sesi UI yöneticisine (TTS ve ducking desteğiyle) devreder.
       void stopNativeAlarm();
-      // v1.9.4: Volume Shield — Hayati (isCritical) ilaçlar için %80, standart ilaçlar için %70 taban ses garantisi
-      const safeRatio = medicine?.isCritical ? 0.8 : 0.7;
-      void ensureSafeAlarmVolume(safeRatio);
+      // Ses kalkani yalnizca HAYATI ilaclarda: digerlerinde kullanicinin
+      // sectigi seviye gecerlidir (bkz. helpers.resolveAlarmVolumeFloor).
+      const volumeFloor = resolveAlarmVolumeFloor(medicine);
+      if (volumeFloor !== null) {
+        void ensureSafeAlarmVolume(volumeFloor);
+      }
       playAlarmSound(settings.alarmVolume ?? 80, settings.alarmSound ?? 'soft_chime');
     }
 
