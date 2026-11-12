@@ -85,44 +85,33 @@
 3. **Geçmiş commit temizliği** — `git filter-repo` ile `.env` geçmişini sil
 ---
 
-## 🗺️ Plan — Cihaz testinde çıkan üç gözlem (2026-11-13)
+## 🗺️ Cihaz testinde çıkan üç gözlem (2026-11-13) — uygulandı, cihaz testi bekliyor
 
-> Üçü de kod hatası değil, **ürün kararı**: bugünkü davranış kasıtlı yazılmış. Her birinde önce karar, sonra uygulama. Kod henüz değişmedi.
+> Üçü de hata değil, bilerek yazılmış davranıştı. Kullanıcı üçünde de (a) seçeneğini onayladı. Kod yazıldı, testler geçiyor, APK (`a4357b7`) telefona kuruldu (01:01). **Cihazda denenmedi: telefon kilitliydi.** Ayrıntı: `docs/archive/v2.5.0_2026-11-13_01-05_gece-yinelemesi-ilac-adi-gizleme-ses-kalkani.md`.
 
-### G1. Gece Modu içindeki doz kolay kaçıyor
+### G1. Gece Modu içindeki doz kolay kaçıyordu → `3aee0f2`
 
-**Bugün:** `behavior.ts:68` — Gece Modu (23:00–07:00) içinde `fullScreenAlarm = false`. Native servis kurulmuyor, tam ekran açılmıyor; bildirim kanalının melodisi BİR kez (2,3 sn) çalıyor. Ayar metni yalnız "tam ekran alarm devre dışı kalır" diyor; sesin tek seferlik olacağını söylemiyor.
+- [x] Karar: (a) tam ekran kapalı kalır; yanıtlanmayan doz bildirimi erteleme ayarı kadar (5 dk × 3) yinelenir.
+- [x] `nightRepeats.ts` + `schedule.ts` / `cancel.ts` / `continuity.ts`. Plandan sapma: yineleme "erteleme yuvası" üzerinden değil, ÖNCEDEN kurulan `repeat-<ilaç>-<hatırlatma>-<sıra>` bildirimleriyle yapıldı (erteleme yolu JS gerektiriyordu).
+- [x] Test: `notifications.nightRepeats.test.ts`.
+- [ ] **Cihaz:** Gece Modu açıkken birkaç dakika sonrasına ilaç kur → `dumpsys alarm` içinde ana + 3 yineleme (5/10/15 dk) + 3 yedek; ilk çalmadan sonra dokunma → 5 dk sonra yeniden çalıyor, eski yineleme kendiliğinden kalkıyor; "Aldım" → kalan yinelemeler siliniyor, doz DOĞRU saate yazılıyor.
+- [ ] **Cihaz:** yinelemenin üstündeki "Aldım" da dozu kaydediyor.
+- Bilinen sınır: yedek günlerde (JS hiç çalışmadıysa) yineleme yok.
 
-- [ ] **Karar:** gece dozunda ne olsun?
-  - (a) *Önerilen* — Tam ekran yine kapalı, ama hasta cevap vermezse bildirim 5 dk arayla en çok 3 kez yinelensin (erteleme ayarındaki süre/sayı kullanılır). Gece modu "sessiz" kalır, doz kaçmaz.
-  - (b) Hayati (`isCritical`) ilaçlar Gece Modu'nu delsin, diğerleri bugünkü gibi kalsın.
-  - (c) Davranış aynı kalsın; yalnız ayar metni ve ilaç ekleme ekranı "gece dozu tek sefer çalar" diye uyarsın.
-- [ ] Uygulama (a/b): `behavior.ts` + `schedule.ts` (yineleme = `snooze` yuvası üzerinden, yeni kimlik uzayı açmadan); `continuity.ts` yinelemeyi "çalan alarm" saymalı.
-- [ ] Test: `notifications.fullScreenGate.test.ts` içine gece senaryosu; cihazda 23:00 sonrası deneme.
+### G3. Kilit ekranında ilaç adı görünüyordu → `76aaafa`
 
-### G2. Alarm, kullanıcının kıstığı sesi yükseltiyor
+- [x] Karar: (a) ayar anahtarı, varsayılan kapalı. Adı: "Hatırlatmalarda ilaç adını gizle" (Ayarlar > Bildirimler).
+- [x] Plandan sapma: `PRIVATE` + `publicVersion` yapılamadı (notifee desteklemiyor; `PRIVATE` tek başına telefonda "hassas içeriği göster" açıksa hiçbir şey gizlemiyor). Bunun yerine ayar açıkken ad ve doz bildirim metnine HİÇ yazılmıyor; kilit ekranındaki tam ekran alarm da kilit açılana kadar adı göstermiyor.
+- [x] CLAUDE.md #8 gerçek durumla eşitlendi.
+- [x] Test: `notifications.privacy.test.ts`, `useLockScreenConcealment.test.ts`.
+- [ ] **Cihaz:** ayarı aç → kurulu alarmlar yeniden kuruluyor; bildirimde "İlaç zamanı", ad/doz yok; native taşıyıcı bildirimde ad yok; telefon kilitliyken tam ekran alarmda "kilidi açın" yazısı, kilit açılınca 1–2 sn içinde ad görünüyor; ayar kapalıyken her şey eskisi gibi.
+- Kapsam dışı (ad hâlâ görünür): stok / son kullanma bildirimleri, bakıcıya giden bildirimler, sesli okuma.
 
-**Bugün:** `useAlarmController.ts:525` — "Volume Shield" (v1.9.4): alarm ekranı açılınca sistem alarm sesi en az %70'e (hayati ilaçta %80) çıkarılıyor; alarm kapanınca eski seviye geri yükleniyor (`AlarmModule.kt:1077`). Kasıtlı bir güvenlik özelliği, ama Ayarlar'daki "Ses Seviyesi %30" ile çelişiyor: kullanıcı %30 seçmişken telefon %70'te çalıyor.
+### G2. Alarm, kullanıcının kıstığı sesi yükseltiyordu → `a4357b7`
 
-- [ ] **Karar:**
-  - (a) *Önerilen* — Kalkan yalnız hayati ilaçlarda çalışsın; diğerlerinde kullanıcının seçtiği seviye geçerli olsun. Ayarlar'a tek satır açıklama.
-  - (b) Ayarlar'a "Alarm sesini otomatik yükselt" anahtarı (varsayılan açık).
-  - (c) Aynı kalsın; yalnız Ayarlar'daki ses kaydırıcısının altına "telefonun alarm sesi en az %70'e çıkarılır" notu.
-- [ ] Doğrulanacak: alarm kapandıktan sonra eski seviyenin geri yüklendiği cihazda görülmedi (test sırasında sesi elle kıstım).
-- [ ] Uygulama: `useAlarmController.ts` (+ (b) için `types/index.ts`, ayar ekranı); test `useAlarmController` testlerine.
-
-### G3. Kilit ekranında bildirim `PUBLIC`
-
-**Bugün:** Koddaki bütün bildirimler ve kanallar `AndroidVisibility.PUBLIC` (`schedule.ts:214/370/537`, `channels.ts`, `bootHandler.ts`, `index.ts`, Kotlin `AlarmReceiver.kt:346`, `AlarmAudioService.kt:399`). `PRIVATE` en son v1.7.5 dolaylarında kaldırılmış. CLAUDE.md #8 ise "`PRIVATE` kasıtlı; `PUBLIC`'e çevirme" diyor → **belge ile kod çelişiyor.** `PUBLIC` = ilaç adı kilitli ekranda herkese görünür (sağlık verisi); `PRIVATE` = kilitliyken yalnız "İlaç zamanı" görünür, yaşlı kullanıcı kilidi açmadan hangi ilaç olduğunu göremez.
-
-- [ ] **Karar:**
-  - (a) *Önerilen* — Ayarlar > Güvenlik'e "Kilit ekranında ilaç adını gizle" anahtarı (varsayılan kapalı = bugünkü davranış). Açıkken `PRIVATE` + ilaç adı içermeyen `publicVersion`.
-  - (b) Her yerde `PRIVATE`'a dön (CLAUDE.md'deki kural).
-  - (c) `PUBLIC` kalsın; CLAUDE.md #8 güncellensin.
-- [ ] Not: kanalın `lockscreenVisibility` değeri oluşturulduktan sonra değişmez; (a)/(b) bildirim düzeyinde `visibility` ile yapılmalı, kanal yeniden adlandırılmamalı. Native tam ekran bildirimi (`AlarmReceiver`) de aynı ayarı okumalı (`DirectBootAlarmHelper` üzerinden, `alarm_sound_prefs` örneği gibi).
-- [ ] Karar ne olursa olsun CLAUDE.md #8 gerçek durumla eşitlenecek.
-
-**Sıra önerisi:** G1 (doz kaçırma riski) → G3 (gizlilik + belge çelişkisi) → G2. Her biri ayrı commit; G1 ve G3 native kod içerdiği için yeni APK ve cihaz testi ister.
+- [x] Karar: (a) ses kalkanı yalnız hayati ilaçlarda (%80).
+- [x] `AlarmScreen/helpers.ts` → `resolveAlarmVolumeFloor`; Ayarlar'daki ses satırına açıklama.
+- [ ] **Cihaz:** alarm sesi kısıkken normal ilaç alarmı → telefonun alarm sesi DEĞİŞMİYOR; hayati işaretli ilaç → %80'e çıkıyor ve alarm kapanınca eski seviyeye dönüyor.
 
 ---
 
@@ -148,7 +137,7 @@ Dal: `overnight/2026-11-12` (13 commit, push edilmedi). Hiçbiri cihazda denenme
 >
 > **Açık kalanlar**
 > - 🐞 Yanlış alarm sesi (kullanıcı bildirdi: "Kritik & Acil" seçiliyken bazen "Klasik Dijital Alarm" çalıyor) → `2460264` + `31fd4a9`. Neden: ilaç ekle/düzenle yolu ayarların tamamı yerine boolean geçiriyordu; melodi değişince alarmlar yeniden kurulmuyordu; yeniden başlatma ve bildirimden erteleme intent'leri ses adı taşımıyordu; native servis ses kimliğini dosya adına eşleyemiyordu. ✅ **Cihazda doğrulandı (2026-11-13 00:25–00:33)**, üç ses yolunda da `urgent_alert`: (1) Gece Modu içinde bildirim kanalı `medicine-alarms-sound_urgent_alert-novib-r1`, sistem `raw/sound_urgent_alert` çaldı; (2) Gece Modu kapalıyken native servis `Found custom sound in raw: urgent_alert (2131820558)`; (3) JS alarm ekranı aynı 2,3 sn'lik mono dosyayı döngüde çaldı. Kulakla dinlenmedi; kanıt log ve çalan dosya adıdır.
-> - 👀 Gözlem (aynı test): Gece Modu (23:00–07:00) içindeki dozda native alarm ve tam ekran YOK, melodi yalnız BİR kez (2,3 sn) çalıyor — tasarım gereği ama gece dozu kolay kaçar. `ensureSafeAlarmVolume` alarm sesini 2 → 10'a çıkardı (kullanıcının kıstığı sesi eziyor). Xiaomi logunda bildirim `vis=PUBLIC` görünüyor; CLAUDE.md #8 `PRIVATE` diyor — kontrol edilmeli.
+> - 👀 Gözlem (aynı test; üçü de yukarıdaki G1–G3 ile ele alındı): Gece Modu (23:00–07:00) içindeki dozda native alarm ve tam ekran YOK, melodi yalnız BİR kez (2,3 sn) çalıyor — tasarım gereği ama gece dozu kolay kaçar. `ensureSafeAlarmVolume` alarm sesini 2 → 10'a çıkardı (kullanıcının kıstığı sesi eziyor). Xiaomi logunda bildirim `vis=PUBLIC` görünüyor; CLAUDE.md #8 `PRIVATE` diyor — kontrol edilmeli.
 > - ❓ JS ayaktayken notifee bildirimindeki "Aldım"ın dozu kaydetmediği iki kez görüldü (22:18, 22:28); o sırada log yoktu. Yeni sürümde `[BG]/[FG] bildirim aksiyonu` izleriyle yeniden denenmeli.
 > - ❓ 23:04 ilacı için yarına native alarm kurulmadı, yalnız notifee bildirimi kuruldu. Sessiz saat ayarından olabilir; ama aynı gün 23:04'te native alarm çalmıştı (düzenleme yolu sessiz saati yok sayıyor olabilir).
 > - ⚠️ `useCaregiverRealtimeWatcher` her açılışta "Hasta ilaç kataloğu okunamadı / log dinleme hatası" uyarısı veriyor (Firestore izinleri?).
