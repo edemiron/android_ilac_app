@@ -87,14 +87,15 @@
 
 ## 🗺️ Cihaz testinde çıkan üç gözlem (2026-11-13) — uygulandı, cihaz testi bekliyor
 
-> Üçü de hata değil, bilerek yazılmış davranıştı. Kullanıcı üçünde de (a) seçeneğini onayladı. Kod yazıldı, testler geçiyor, APK (`a4357b7`) telefona kuruldu (01:01). **Cihazda denenmedi: telefon kilitliydi.** Ayrıntı: `docs/archive/v2.5.0_2026-11-13_01-05_gece-yinelemesi-ilac-adi-gizleme-ses-kalkani.md`.
+> Üçü de hata değil, bilerek yazılmış davranıştı. Kullanıcı üçünde de (a) seçeneğini onayladı. Kod yazıldı, testler geçiyor, APK (`a4357b7`) telefona kuruldu (01:01). **Cihaz testi yarım kaldı (01:03–01:13):** yalnız G1'in kurulumu görüldü; kullanıcı telefonu kullanmaya başlayınca (bankacılık uygulaması öndeydi) adb ile dokunmayı bıraktım. ⚠️ Telefonda `GeceTest` deneme ilacı (01:07) duruyor — silinmeli. Ayrıntı: `docs/archive/v2.5.0_2026-11-13_01-05_gece-yinelemesi-ilac-adi-gizleme-ses-kalkani.md`.
 
 ### G1. Gece Modu içindeki doz kolay kaçıyordu → `3aee0f2`
 
 - [x] Karar: (a) tam ekran kapalı kalır; yanıtlanmayan doz bildirimi erteleme ayarı kadar (5 dk × 3) yinelenir.
 - [x] `nightRepeats.ts` + `schedule.ts` / `cancel.ts` / `continuity.ts`. Plandan sapma: yineleme "erteleme yuvası" üzerinden değil, ÖNCEDEN kurulan `repeat-<ilaç>-<hatırlatma>-<sıra>` bildirimleriyle yapıldı (erteleme yolu JS gerektiriyordu).
 - [x] Test: `notifications.nightRepeats.test.ts`.
-- [ ] **Cihaz:** Gece Modu açıkken birkaç dakika sonrasına ilaç kur → `dumpsys alarm` içinde ana + 3 yineleme (5/10/15 dk) + 3 yedek; ilk çalmadan sonra dokunma → 5 dk sonra yeniden çalıyor, eski yineleme kendiliğinden kalkıyor; "Aldım" → kalan yinelemeler siliniyor, doz DOĞRU saate yazılıyor.
+- [x] **Cihaz (kısmen, 2026-11-13 01:04–01:12):** 01:07 dozu için bildirim alarmları 01:07 + 01:12 / 01:17 / 01:22 kuruldu, native alarm yok; 01:07'de `sound_urgent_alert` çaldı. 01:08:46'da bildirim panelinde "tümünü temizle"ye basıldı → bugünkü yinelemeler iptal edildi, ertesi günün dozu 3 yinelemesi ve 3 yedeğiyle yeniden kuruldu (tasarlanan davranış).
+- [ ] **Cihaz (kalan):** Gece Modu açıkken birkaç dakika sonrasına ilaç kur → `dumpsys alarm` içinde ana + 3 yineleme (5/10/15 dk) + 3 yedek; ilk çalmadan sonra dokunma → 5 dk sonra yeniden çalıyor, eski yineleme kendiliğinden kalkıyor; "Aldım" → kalan yinelemeler siliniyor, doz DOĞRU saate yazılıyor.
 - [ ] **Cihaz:** yinelemenin üstündeki "Aldım" da dozu kaydediyor.
 - Bilinen sınır: yedek günlerde (JS hiç çalışmadıysa) yineleme yok.
 
