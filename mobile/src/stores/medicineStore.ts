@@ -65,6 +65,9 @@ import {
   calculateCurrentStreak,
   filterLowStockMedicines,
   countActiveSnoozes,
+  buildDoseSnoozeKey,
+  countSnoozesForDose,
+  recordDoseSnoozeCount,
   uniqueNotificationIds,
   getActiveSnoozesForReminder,
   updateMedicineInList,
@@ -259,6 +262,11 @@ interface MedicineState {
   reminderTimes: ReminderTime[];
   medicineLogs: MedicineLog[];
   snoozes: Snooze[];
+  /**
+   * Doz basina erteleme sayisi: `<reminderTimeId>|<yyyy-MM-dd>` → kac kez.
+   * YEREL ve yalnizca bilgi amacli (bkz. helpers/snoozes.ts).
+   */
+  doseSnoozeCounts: Record<string, number>;
   settings: UserSettings;
   alarmState: AlarmState;
 
@@ -391,6 +399,7 @@ export const useMedicineStore = create<MedicineState>()(
       reminderTimes: [],
       medicineLogs: [],
       snoozes: [],
+      doseSnoozeCounts: {},
       settings: DEFAULT_USER_SETTINGS,
       alarmState: DEFAULT_ALARM_STATE,
       /**
@@ -1152,6 +1161,21 @@ export const useMedicineStore = create<MedicineState>()(
 
         const medicine = findMedicineById(medicines, actualMedicineId);
         const medicineName = medicine?.name;
+
+        // Bu doz kac kez ertelendi? Erteleme kayitlari gecici oldugu icin
+        // sayi SIMDI saklanir (bkz. helpers/snoozes.ts). Yalnizca bilgi notu.
+        const snoozeKey = buildDoseSnoozeKey(reminderTimeId, scheduledTime);
+        const snoozeCount = countSnoozesForDose(
+          get().snoozes,
+          actualMedicineId,
+          reminderTimeId,
+          scheduledTime
+        );
+        if (snoozeKey && snoozeCount > 0) {
+          set(state => ({
+            doseSnoozeCounts: recordDoseSnoozeCount(state.doseSnoozeCounts, snoozeKey, snoozeCount),
+          }));
+        }
 
         const baseLog = buildMedicineLogBase(
           actualMedicineId,
@@ -2164,6 +2188,7 @@ export const useMedicineStore = create<MedicineState>()(
             // yeni id ve yeni `updatedAt` tasidigi icin zaten etkilenmezdi,
             // ama bos baslamak daha temiz.
             deletions: EMPTY_DELETIONS,
+            doseSnoozeCounts: {},
           });
 
           log.info('Tum veriler basariyla temizlendi');
@@ -2236,6 +2261,7 @@ export const useMedicineStore = create<MedicineState>()(
         reminderTimes: state.reminderTimes,
         medicineLogs: state.medicineLogs,
         snoozes: state.snoozes,
+        doseSnoozeCounts: state.doseSnoozeCounts,
         settings: state.settings,
         lastSyncAt: state.lastSyncAt,
         userId: state.userId,

@@ -116,3 +116,74 @@ describe('DEFAULT_STATISTICS_DAYS', () => {
     expect(DEFAULT_STATISTICS_DAYS).toBe(7);
   });
 });
+
+describe('buildMedicineBreakdown', () => {
+  const { buildMedicineBreakdown } = require('../../screens/StatisticsScreen/helpers');
+
+  const med = (id: string, overrides: Record<string, unknown> = {}) => ({
+    id,
+    name: `Ilac ${id}`,
+    dosage: '500mg',
+    frequency: 1,
+    color: '#0D9488',
+    isActive: true,
+    startDate: '2026-01-01',
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-01T00:00:00Z',
+    ...overrides,
+  });
+  const logEntry = (medicineId: string, status: string, n: number) => ({
+    id: `${medicineId}-${status}-${n}`,
+    medicineId,
+    reminderTimeId: `rt-${medicineId}`,
+    scheduledTime: `2026-11-${String(n).padStart(2, '0')}T08:00:00`,
+    status,
+  });
+
+  it('kaydi olmayan ilac icin %100 UYDURMAZ: hasData=false', () => {
+    const [item] = buildMedicineBreakdown([med('a')], []);
+    expect(item.hasData).toBe(false);
+    expect(item.total).toBe(0);
+    expect(item.adherenceRate).not.toBe(100);
+  });
+
+  it('orani PLANLANAN doza gore hesaplar (alinan / alinan+atlanan+kacirilan)', () => {
+    const logs = [
+      logEntry('a', 'taken', 1),
+      logEntry('a', 'taken', 2),
+      logEntry('a', 'skipped', 3),
+      logEntry('a', 'missed', 4),
+    ];
+    const [item] = buildMedicineBreakdown([med('a')], logs);
+    expect(item).toMatchObject({
+      taken: 2,
+      skipped: 1,
+      missed: 1,
+      total: 4,
+      hasData: true,
+      adherenceRate: 50,
+    });
+  });
+
+  it('bekleyen (pending) kayitlari paydaya katmaz', () => {
+    const logs = [logEntry('a', 'taken', 1), logEntry('a', 'pending', 2)];
+    const [item] = buildMedicineBreakdown([med('a')], logs);
+    expect(item.total).toBe(1);
+    expect(item.adherenceRate).toBe(100);
+  });
+
+  it('pasif ilaci yalnizca bu donemde kaydi varsa listeler', () => {
+    const logs = [logEntry('b', 'taken', 1)];
+    const list = buildMedicineBreakdown(
+      [med('a', { isActive: false }), med('b', { isActive: false })],
+      logs
+    );
+    expect(list.map((i: { medicineId: string }) => i.medicineId)).toEqual(['b']);
+  });
+
+  it('en cok planli dozu olan ilac ustte', () => {
+    const logs = [logEntry('b', 'taken', 1), logEntry('b', 'missed', 2), logEntry('a', 'taken', 1)];
+    const list = buildMedicineBreakdown([med('a'), med('b')], logs);
+    expect(list.map((i: { medicineId: string }) => i.medicineId)).toEqual(['b', 'a']);
+  });
+});

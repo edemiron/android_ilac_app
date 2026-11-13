@@ -68,7 +68,11 @@ export function MedicineBreakdownList({
             let rateBadgeBg = isDark ? 'rgba(52, 211, 153, 0.22)' : `${colors.success}18`;
             let rateBadgeText = isDark ? '#34D399' : colors.success || '#10B981';
 
-            if (rate < 75) {
+            if (!item.hasData) {
+              // Bu donemde kayit yok: oran UYDURULMAZ, notr rozet.
+              rateBadgeBg = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)';
+              rateBadgeText = colors.textMuted;
+            } else if (rate < 75) {
               rateBadgeBg = isDark ? 'rgba(248, 113, 113, 0.22)' : `${colors.error}18`;
               rateBadgeText = isDark ? '#F87171' : colors.error || '#EF4444';
             } else if (rate < 90) {
@@ -109,7 +113,9 @@ export function MedicineBreakdownList({
                       {item.name}
                     </Text>
                     <View style={[styles.rateBadge, { backgroundColor: rateBadgeBg }]}>
-                      <Text style={[styles.rateBadgeText, { color: rateBadgeText }]}>%{rate}</Text>
+                      <Text style={[styles.rateBadgeText, { color: rateBadgeText }]}>
+                        {item.hasData ? `%${rate}` : '—'}
+                      </Text>
                     </View>
                   </View>
 
@@ -128,7 +134,7 @@ export function MedicineBreakdownList({
                       style={[
                         styles.progressBarFill,
                         {
-                          width: `${Math.max(rate, 4)}%`,
+                          width: item.hasData ? `${Math.max(rate, 4)}%` : '0%',
                           backgroundColor: rate >= 90 ? medColor : rateBadgeText,
                         },
                       ]}
@@ -139,7 +145,11 @@ export function MedicineBreakdownList({
                   <View style={styles.detailRow}>
                     <Text style={[styles.detailText, { color: colors.textMuted }]}>
                       {item.dosage ? `${item.dosage} • ` : ''}
-                      {item.taken}/{item.total} {isTr ? 'doz alındı' : 'doses taken'}
+                      {item.hasData
+                        ? `${item.taken}/${item.total} ${isTr ? 'doz alındı' : 'doses taken'}`
+                        : isTr
+                          ? 'Bu dönemde kayıt yok'
+                          : 'No records in this period'}
                     </Text>
                     {item.skipped > 0 && (
                       <Text style={[styles.skippedText, { color: colors.warning || '#F59E0B' }]}>

@@ -4,6 +4,9 @@
  * Sprint 6.1: StatisticsScreen.tsx (910 satir) modularizasyonu.
  */
 
+import { summarizeAdherence } from '../../domain/adherence';
+import type { Medicine, MedicineLog } from '../../types';
+
 export type Period = 'weekly' | 'monthly';
 
 export const DEFAULT_STATISTICS_DAYS = 7;
@@ -93,3 +96,62 @@ export const STREAK_LABELS = {
   title_tr: 'İlaç Serisi',
   title_en: 'Medication Streak',
 } as const;
+
+export interface MedicineBreakdownItem {
+  medicineId: string;
+  name: string;
+  dosage?: string;
+  form?: string;
+  color?: string;
+  taken: number;
+  skipped: number;
+  missed: number;
+  /** PLANLANAN doz sayisi (taken + skipped + missed). */
+  total: number;
+  /**
+   * Bu donemde kayit var mi? `false` iken `adherenceRate` GOSTERILMEMELIDIR —
+   * arayuz "—" gosterir.
+   */
+  hasData: boolean;
+  adherenceRate: number;
+}
+
+/**
+ * Ilac bazli uyum dokumu.
+ *
+ * Hesap `domain/adherence.ts`te (TEK KAYNAK). Eskiden burada
+ * `total > 0 ? ... : 100` vardi: bu donemde HIC kaydi olmayan ilac "%100
+ * uyumlu" gorunuyordu. Ayni ekranin genel orani ayni durumda "—" gosteriyor;
+ * yeni eklenen ya da hic yanitlanmayan bir ilac icin %100 uydurmak doktora
+ * giden ozette yanlis bir basari iddiasidir.
+ */
+export function buildMedicineBreakdown(
+  medicines: ReadonlyArray<Medicine>,
+  logs: ReadonlyArray<MedicineLog>
+): MedicineBreakdownItem[] {
+  const list: MedicineBreakdownItem[] = [];
+
+  for (const med of medicines) {
+    const summary = summarizeAdherence(logs.filter(l => l.medicineId === med.id));
+
+    // Ilac aktifse veya bu donemde kaydi varsa listeye dahil et.
+    if (!med.isActive && !summary.hasData) continue;
+
+    list.push({
+      medicineId: med.id,
+      name: med.name,
+      dosage: med.dosage,
+      form: med.form,
+      color: med.color,
+      taken: summary.taken,
+      skipped: summary.skipped,
+      missed: summary.missed,
+      total: summary.planned,
+      hasData: summary.hasData,
+      // `hasData` false iken 0 yalnizca tip uyumu icin — gosterilecek deger degil.
+      adherenceRate: summary.rate ?? 0,
+    });
+  }
+
+  return list.sort((a, b) => b.total - a.total);
+}

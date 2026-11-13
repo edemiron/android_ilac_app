@@ -50,6 +50,7 @@ export default function StatisticsScreen() {
     medicines,
     reminderTimes,
     medicineLogs,
+    doseSnoozeCounts,
     showPDFOptions,
     handleShareWhatsAppSummary,
   } = useStatisticsController();
@@ -265,6 +266,7 @@ export default function StatisticsScreen() {
                 medicines={medicines}
                 reminderTimes={reminderTimes}
                 medicineLogs={medicineLogs}
+                doseSnoozeCounts={doseSnoozeCounts}
                 colors={colors}
                 isDark={isDark}
               />

@@ -402,6 +402,26 @@ describe('MedicineStore', () => {
       reminderTimeId = reminderTimes.find(rt => rt.medicineId === medicineId)!.id;
     });
 
+    it('records how many times the dose was snoozed before it was resolved', () => {
+      const store = useMedicineStore.getState();
+      const now = new Date();
+      const scheduledTime = now.toISOString();
+
+      store.createSnooze(medicineId, reminderTimeId, scheduledTime, now, 'snooze-1');
+      store.createSnooze(medicineId, reminderTimeId, scheduledTime, now, 'snooze-2');
+      store.logMedicineTaken(reminderTimeId, scheduledTime);
+
+      expect(useMedicineStore.getState().doseSnoozeCounts).toEqual({
+        [`${reminderTimeId}|${getLocalDateKey(now)}`]: 2,
+      });
+    });
+
+    it('records nothing for a dose that was never snoozed', () => {
+      useMedicineStore.getState().logMedicineTaken(reminderTimeId, new Date().toISOString());
+
+      expect(useMedicineStore.getState().doseSnoozeCounts).toEqual({});
+    });
+
     it('should create a taken log', () => {
       const store = useMedicineStore.getState();
       const scheduledTime = '2024-01-15T08:00:00';

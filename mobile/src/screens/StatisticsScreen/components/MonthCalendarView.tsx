@@ -23,6 +23,8 @@ interface MonthCalendarViewProps {
   medicines: Medicine[];
   reminderTimes: ReminderTime[];
   medicineLogs: MedicineLog[];
+  /** `<reminderTimeId>|<yyyy-MM-dd>` → erteleme sayisi (bkz. stores/helpers/snoozes.ts). */
+  doseSnoozeCounts?: Record<string, number>;
   colors: ThemeColors;
   isDark: boolean;
 }
@@ -34,12 +36,15 @@ interface DayDoseItem {
   takenAt?: string;
   skipReason?: string;
   skipReasonNote?: string;
+  /** Bu doz cozumlenmeden once kac kez ertelendi (0 = hic). */
+  snoozeCount: number;
 }
 
 export function MonthCalendarView({
   medicines,
   reminderTimes,
   medicineLogs,
+  doseSnoozeCounts,
   colors,
   isDark,
 }: MonthCalendarViewProps) {
@@ -126,12 +131,14 @@ export function MonthCalendarView({
           takenAt: log?.takenAt,
           skipReason: log?.skipReason,
           skipReasonNote: log?.skipReasonNote,
+          // Yalnizca cozumlenmis dozda: bekleyen dozun ertelemesi henuz bitmedi.
+          snoozeCount: log ? (doseSnoozeCounts?.[`${rt.id}|${dayStr}`] ?? 0) : 0,
         });
       });
     });
 
     return doses.sort((a, b) => a.time.localeCompare(b.time));
-  }, [selectedDate, medicines, reminderTimes, medicineLogs]);
+  }, [selectedDate, medicines, reminderTimes, medicineLogs, doseSnoozeCounts]);
 
   const handlePrevMonth = () => setCurrentMonth(prev => subMonths(prev, 1));
   const handleNextMonth = () => setCurrentMonth(prev => addMonths(prev, 1));
@@ -288,6 +295,13 @@ export function MonthCalendarView({
             <Text style={[styles.doseDetailsText, { color: colors.textSecondary }]}>
               {dose.medicine.dosage || ''} · ⏰ {dose.time}
             </Text>
+            {dose.snoozeCount > 0 && (
+              <Text style={[styles.snoozeNoteText, { color: colors.textMuted }]}>
+                {isTr
+                  ? `${dose.snoozeCount} kez ertelendi`
+                  : `Snoozed ${dose.snoozeCount} time${dose.snoozeCount > 1 ? 's' : ''}`}
+              </Text>
+            )}
             {dose.skipReason && (
               <Text style={styles.skipReasonText}>
                 ⚠️ {isTr ? 'Atlama Nedeni: ' : 'Skip: '}
@@ -677,6 +691,13 @@ export function MonthCalendarView({
                       <Text style={[styles.doseDetailsText, { color: colors.textSecondary }]}>
                         {dose.medicine.dosage || ''} · ⏰ {dose.time}
                       </Text>
+                      {dose.snoozeCount > 0 && (
+                        <Text style={[styles.snoozeNoteText, { color: colors.textMuted }]}>
+                          {isTr
+                            ? `${dose.snoozeCount} kez ertelendi`
+                            : `Snoozed ${dose.snoozeCount} time${dose.snoozeCount > 1 ? 's' : ''}`}
+                        </Text>
+                      )}
                       {dose.skipReason && (
                         <Text style={styles.skipReasonText}>
                           ⚠️ {isTr ? 'Atlama Nedeni: ' : 'Skip: '}
@@ -944,6 +965,11 @@ const styles = StyleSheet.create({
   doseDetailsText: {
     fontSize: 12,
     marginTop: 2,
+  },
+  snoozeNoteText: {
+    fontSize: 11,
+    marginTop: 3,
+    fontWeight: '500',
   },
   skipReasonText: {
     fontSize: 11,

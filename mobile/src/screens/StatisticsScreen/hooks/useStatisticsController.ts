@@ -21,7 +21,7 @@ import {
   ReportOptions,
 } from '../../../services/pdfReportService';
 import { createScopedLogger } from '../../../utils/logger';
-import type { Period } from '../helpers';
+import { buildMedicineBreakdown, type MedicineBreakdownItem, type Period } from '../helpers';
 // Uyum hesabinin TEK KAYNAGI (payda = PLANLANAN doz; veri yoksa null).
 import { summarizeAdherence } from '../../../domain/adherence';
 import { findTopMissedTimes } from '../chartHelpers';
@@ -43,18 +43,7 @@ export interface DailyStatItem {
   adherenceRate: number;
 }
 
-export interface MedicineBreakdownItem {
-  medicineId: string;
-  name: string;
-  dosage?: string;
-  form?: string;
-  color?: string;
-  taken: number;
-  skipped: number;
-  missed: number;
-  total: number;
-  adherenceRate: number;
-}
+export type { MedicineBreakdownItem };
 
 export interface OverallStats {
   taken: number;
@@ -76,6 +65,7 @@ export function useStatisticsController() {
 
   const medicineLogs = useMedicineStore(state => state.medicineLogs);
   const medicines = useMedicineStore(state => state.medicines);
+  const doseSnoozeCounts = useMedicineStore(state => state.doseSnoozeCounts);
   const reminderTimes = useMedicineStore(state => state.reminderTimes);
   const settings = useMedicineStore(state => state.settings);
   const getAdherenceRate = useMedicineStore(state => state.getAdherenceRate);
@@ -195,34 +185,7 @@ export function useStatisticsController() {
   const medicineBreakdown: MedicineBreakdownItem[] = useMemo(() => {
     const logs = medicineLogs.filter(l => isWithinInterval(new Date(l.scheduledTime), dateRange));
 
-    const list: MedicineBreakdownItem[] = [];
-
-    medicines.forEach(med => {
-      const medLogs = logs.filter(l => l.medicineId === med.id);
-      const taken = medLogs.filter(l => l.status === 'taken').length;
-      const skipped = medLogs.filter(l => l.status === 'skipped').length;
-      const missed = medLogs.filter(l => l.status === 'missed').length;
-      const total = medLogs.length;
-
-      // İlaç aktifse veya bu dönemde log kaydı varsa listeye dahil et
-      if (med.isActive || total > 0) {
-        const rate = total > 0 ? Math.round((taken / total) * 100) : 100;
-        list.push({
-          medicineId: med.id,
-          name: med.name,
-          dosage: med.dosage,
-          form: med.form,
-          color: med.color,
-          taken,
-          skipped,
-          missed,
-          total,
-          adherenceRate: rate,
-        });
-      }
-    });
-
-    return list.sort((a, b) => b.total - a.total);
+    return buildMedicineBreakdown(medicines, logs);
   }, [medicineLogs, dateRange, medicines]);
 
   const suggestions = useMemo(() => {
@@ -348,7 +311,8 @@ export function useStatisticsController() {
 
       const medListText = medicineBreakdown
         .slice(0, 5)
-        .map(m => `• ${m.name}: %${m.adherenceRate} (${m.taken}/${m.total})`)
+        // Kaydi olmayan ilac icin oran UYDURULMAZ (bkz. buildMedicineBreakdown).
+        .map(m => `• ${m.name}: ${m.hasData ? `%${m.adherenceRate} (${m.taken}/${m.total})` : '—'}`)
         .join('\n');
 
       const message = isTr
@@ -398,6 +362,7 @@ export function useStatisticsController() {
     medicines,
     reminderTimes,
     medicineLogs,
+    doseSnoozeCounts,
     healthInsight,
     medicineBreakdown,
     handleGeneratePDF,
