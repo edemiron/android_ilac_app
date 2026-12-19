@@ -25,6 +25,14 @@ class MedicineWidgetProvider : AppWidgetProvider() {
          * göstermez (bkz. `updateWidget`).
          */
         const val KEY_CACHE_DATE = "widget_medicines_date"
+
+        /** Yerel bugünün `yyyy-MM-dd` anahtarı (önbellek gün damgasıyla aynı biçim). */
+        fun currentDateKey(): String =
+            SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+        /** Önbellek bugüne mi damgalı? Damga yoksa (eski sürüm önbelleği) bayat sayılır. */
+        fun isCacheFromToday(prefs: android.content.SharedPreferences): Boolean =
+            prefs.getString(KEY_CACHE_DATE, null) == currentDateKey()
         
         // Widget boyutları
         const val WIDGET_SMALL = "small"
@@ -81,7 +89,7 @@ class MedicineWidgetProvider : AppWidgetProvider() {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         // Önbellek başka bir güne aitse (tarih damgası yok = eski sürüm önbelleği dahil)
         // satırlar GÖSTERİLMEZ: dünkü satıra basılan [Alındı] doğru doza yazılamaz.
-        val stale = prefs.getString(KEY_CACHE_DATE, null) != currentDateKey()
+        val stale = !isCacheFromToday(prefs)
         val medicinesJson = if (stale) "[]" else (prefs.getString(KEY_MEDICINES, "[]") ?: "[]")
         val medicines = JSONArray(medicinesJson)
         
@@ -364,8 +372,15 @@ class MedicineWidgetProvider : AppWidgetProvider() {
         else -> null
     }
 
-    private fun currentDateKey(): String =
-        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    /**
+     * Önbelleği DEĞİŞTİRMEDEN tüm widget'ları yeniden çizer. Bayat günde satırlar
+     * gizlenip "Uygulamayı açın" gösterilir (bkz. `updateWidget`).
+     */
+    fun redrawWidgets(context: Context) {
+        val appWidgetManager = AppWidgetManager.getInstance(context)
+        val componentName = android.content.ComponentName(context, MedicineWidgetProvider::class.java)
+        onUpdate(context, appWidgetManager, appWidgetManager.getAppWidgetIds(componentName))
+    }
 
     /**
      * React Native'den çağrılır. Önbellek BUGÜNE damgalanır (JS her zaman bugünün

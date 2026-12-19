@@ -24,6 +24,13 @@
  * dozun zamaninda basilan bildirim dugmesi icin guvenlidir (bkz.
  * `resolveItemScheduledTime`: bayat widget onbellegi dunku satira basilmasina yol acar).
  *
+ * ERKEN ALIM YOK: widget [Alindi] yalnizca saati gelmis/gecmis dozlar icindir
+ * (basis anindan en fazla `EARLY_TAKE_TOLERANCE_MS` erken). Gelecekteki bir doz
+ * icin kaydi native taraf hic yazmaz; yazilmis olsa bile (eski kuyruk, saat
+ * degisimi) `resolveItemScheduledTime` ATLAR: erken kaydedilen doz alarm zincirini
+ * (notifee tam ekran tetigi) yerinde birakir ve "doz alindi mi" kontroluyle
+ * yarisarak cift doza yol acardi.
+ *
  * KUYRUK YARISI: temizleme yalnizca ISLENEN ogeleri siler
  * (`clearProcessedAlarmActions`); okuma ile silme arasinda yazilan oge kaybolmaz
  * ve isleme surerken gelen olay icin ikinci bir tur calisir.
@@ -65,6 +72,12 @@ function getAlarmModule(): AlarmActionModule | undefined {
     return undefined;
   }
 }
+
+/**
+ * Widget [Alindi] icin doz saatinden en fazla bu kadar ONCE basis kabul edilir.
+ * Native `WidgetTakenReceiver.EARLY_TAKE_TOLERANCE_MS` ile ayni olmali.
+ */
+const EARLY_TAKE_TOLERANCE_MS = 15 * 60 * 1000;
 
 /** Bir sonraki gunun ilk saatlerinde basilan dugme, onceki gecenin dozuna aittir. */
 const LATE_PRESS_WINDOW_MS = 12 * 60 * 60 * 1000;
@@ -115,17 +128,37 @@ function toLocalScheduledTime(date: Date): string {
  * Kosullar tutmazsa "bugun HH:mm" kullanilir. 12 saatlik bildirim kurali widget icin
  * UYGULANMAZ: 10:00'da basilan 23:58 satiri dune degil bugune aittir.
  *
+ * Widget icin cozulen zaman basis anindan `EARLY_TAKE_TOLERANCE_MS` fazla ileride
+ * ise `null` doner (erken alim: kayit ATLANIR).
+ *
  * Bildirim dugmesi (kaynaksiz oge) basma anindan cozumlenir.
  */
 function resolveItemScheduledTime(
   item: NativeAlarmAction,
   reminderTime: Pick<ReminderTime, 'time'>
-): string {
+): string | null {
   const pressedAt = new Date(item.timestamp);
   if (item.source !== 'widget') {
     return resolveActionScheduledTime(reminderTime, pressedAt);
   }
+  const resolved = resolveWidgetScheduledTime(item, reminderTime, pressedAt);
+  return isTooEarly(resolved, pressedAt) ? null : resolved;
+}
 
+/** Yerel `YYYY-MM-DDTHH:mm:ss` metni basis anindan tolerans fazla ileride mi? */
+function isTooEarly(scheduledTime: string, pressedAt: Date): boolean {
+  const match = LOCAL_SCHEDULED_TIME_RE.exec(scheduledTime);
+  if (!match) return false;
+  const [, y, mo, d, hh, mm] = match;
+  const scheduledAt = new Date(Number(y), Number(mo) - 1, Number(d), Number(hh), Number(mm), 0, 0);
+  return scheduledAt.getTime() - pressedAt.getTime() > EARLY_TAKE_TOLERANCE_MS;
+}
+
+function resolveWidgetScheduledTime(
+  item: NativeAlarmAction,
+  reminderTime: Pick<ReminderTime, 'time'>,
+  pressedAt: Date
+): string {
   const match =
     typeof item.scheduledTime === 'string'
       ? LOCAL_SCHEDULED_TIME_RE.exec(item.scheduledTime)
@@ -213,7 +246,9 @@ async function drain(reason: string): Promise<number> {
 
 /**
  * Yalnizca ISLENEN ogeleri native kuyruktan siler. Okuma ile silme arasinda
- * yazilan oge kuyrukta kalir. Yeni metot yoksa (eski native) eski tam-temizlemeye duser.
+ * yazilan oge kuyrukta kalir. Native ayrica `parseNativeAlarmActions`in eledigi
+ * bozuk ogeleri de siler (kendi dogrulamasiyla). Yeni metot yoksa (eski native)
+ * eski tam-temizlemeye duser.
  */
 async function clearProcessed(
   alarmModule: AlarmActionModule,
@@ -234,14 +269,28 @@ async function run(reason: string): Promise<number> {
   const alarmModule = getAlarmModule();
   if (!alarmModule?.getPendingAlarmActions) return 0;
 
+  let raw: string | null;
   let actions: NativeAlarmAction[];
   try {
-    actions = parseNativeAlarmActions(await alarmModule.getPendingAlarmActions());
+    raw = await alarmModule.getPendingAlarmActions();
+    actions = parseNativeAlarmActions(raw);
   } catch (error) {
     log.warn('Native aksiyon kuyrugu okunamadi', { reason, error: String(error) });
     return 0;
   }
-  if (actions.length === 0) return 0;
+  if (actions.length === 0) {
+    // Kuyrukta yalnizca BOZUK ogeler olabilir: parse bunlari eler ama kimse silmezse kalici
+    // birikirler. Bos "islendi" listesi native'e bozuk ogeleri temizletir. Eski native'de
+    // (yalniz tam-temizleme var) dokunulmaz: o, arada yazilan gecerli ogeyi de silerdi.
+    if (raw && raw.trim() !== '[]' && alarmModule.clearProcessedAlarmActions) {
+      try {
+        await clearProcessed(alarmModule, []);
+      } catch (error) {
+        log.warn('Bozuk native aksiyon ogeleri temizlenemedi', { reason, error: String(error) });
+      }
+    }
+    return 0;
+  }
 
   // LAZY REQUIRE: store bu barrel'i import ediyor (dairesel bagimlilik).
   const { useMedicineStore, whenNotificationWorkSettled } =
@@ -268,6 +317,11 @@ async function run(reason: string): Promise<number> {
       continue;
     }
     const scheduledTime = resolveItemScheduledTime(item, reminderTime);
+    if (!scheduledTime) {
+      // Erken alim: doz saati henuz gelmedi. Kayit yazilmaz; kuyruktan yine temizlenir.
+      log.warn('Widget aksiyonu doz saatinden erken, atlandi', { reason });
+      continue;
+    }
     const doseKey = `${item.reminderTimeId}|${scheduledTime}`;
     if (seen.has(doseKey)) continue;
     seen.add(doseKey);

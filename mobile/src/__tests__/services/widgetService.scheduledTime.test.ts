@@ -65,10 +65,31 @@ describe('widgetService.updateWidgetData', () => {
  * birakirdi: refreshWidget bugunun verisini store'dan yazmali.
  */
 describe('widgetService.refreshWidget', () => {
-  it('on plana donuste bugunun verisini bellekteki store dan widget a yazar', async () => {
+  const storeState = {
+    medicines: [{ id: 'med-1', name: 'Aspirin', dosage: '', color: '#4ECDC4', isActive: true }],
+    reminderTimes: [{ id: 'rt-1', medicineId: 'med-1', time: '08:00', isEnabled: true }],
+    medicineLogs: [] as unknown[],
+  };
+
+  interface Setup {
+    hydrated?: boolean;
+    applyPending?: jest.Mock;
+  }
+
+  /** Modulleri taze kurar; store (hidrasyon durumuyla) ve bekleyen-aksiyon uygulayici taklit edilir. */
+  function setup({ hydrated = true, applyPending }: Setup = {}) {
     jest.resetModules();
-    const writeRows = jest.fn().mockResolvedValue(undefined);
+    const calls: string[] = [];
+    const writeRows = jest.fn().mockImplementation(async () => {
+      calls.push('write');
+    });
     const nativeRefresh = jest.fn().mockResolvedValue(undefined);
+    const apply =
+      applyPending ??
+      jest.fn().mockImplementation(async () => {
+        calls.push('apply');
+        return 0;
+      });
     jest.doMock('react-native', () => ({
       Platform: { OS: 'android' },
       NativeModules: {
@@ -77,22 +98,52 @@ describe('widgetService.refreshWidget', () => {
     }));
     jest.doMock('../../stores/medicineStore', () => ({
       useMedicineStore: {
-        getState: () => ({
-          medicines: [
-            { id: 'med-1', name: 'Aspirin', dosage: '', color: '#4ECDC4', isActive: true },
-          ],
-          reminderTimes: [{ id: 'rt-1', medicineId: 'med-1', time: '08:00', isEnabled: true }],
-          medicineLogs: [],
-        }),
+        getState: () => storeState,
+        persist: { hasHydrated: () => hydrated },
       },
+      // Hidrasyon bitmediyse gercek davranis: zaman asimina kadar bekleyip doner.
+      waitForMedicineStoreHydration: jest.fn().mockResolvedValue(undefined),
     }));
-
+    jest.doMock('../../utils/notifications/nativeAlarmActions', () => ({
+      applyPendingNativeAlarmActions: apply,
+    }));
     const { refreshWidget } =
       require('../../services/widgetService') as typeof import('../../services/widgetService');
+    return { refreshWidget, writeRows, nativeRefresh, apply, calls };
+  }
+
+  it('on plana donuste bugunun verisini bellekteki store dan widget a yazar', async () => {
+    const { refreshWidget, writeRows, nativeRefresh } = setup();
     await refreshWidget();
 
     expect(writeRows).toHaveBeenCalledTimes(1);
     expect(nativeRefresh).not.toHaveBeenCalled();
+  });
+
+  it('bekleyen [Alindi] kuyrugu widget verisi YAZILMADAN ONCE uygulanir', async () => {
+    const { refreshWidget, calls } = setup();
+    await refreshWidget();
+
+    expect(calls).toEqual(['apply', 'write']);
+  });
+
+  it('bekleyen aksiyonlar uygulanamazsa widget yine de yazilir', async () => {
+    const { refreshWidget, writeRows, nativeRefresh } = setup({
+      applyPending: jest.fn().mockRejectedValue(new Error('kuyruk hatasi')),
+    });
+    await refreshWidget();
+
+    expect(writeRows).toHaveBeenCalledTimes(1);
+    expect(nativeRefresh).not.toHaveBeenCalled();
+  });
+
+  it('store hidrasyonu BITMEDIYSE bos liste YAZMAZ, native yeniden cizime duser', async () => {
+    const { refreshWidget, writeRows, nativeRefresh, apply } = setup({ hydrated: false });
+    await refreshWidget();
+
+    expect(writeRows).not.toHaveBeenCalled();
+    expect(apply).not.toHaveBeenCalled();
+    expect(nativeRefresh).toHaveBeenCalledTimes(1);
   });
 
   it('store okunamazsa native yeniden cizime duser', async () => {

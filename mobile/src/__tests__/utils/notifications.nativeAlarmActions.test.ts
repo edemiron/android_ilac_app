@@ -164,13 +164,59 @@ describe('widget kaynakli "take" aksiyonu', () => {
     source: 'widget',
     medicineId: 'med-1',
     reminderTimeId: 'rt-geceyarisi',
-    timestamp: new Date(2026, 10, 12, 10, 0, 0).getTime(),
+    // Varsayilan: doz saatinde (23:58) hemen sonra basis; erken alim testleri zamani kendisi verir.
+    timestamp: new Date(2026, 10, 12, 23, 59, 0).getTime(),
     ...extra,
   });
 
-  it('dozdan SAATLER ONCE basilan widget dugmesi ayni gunun dozuna yazilir (dune DEGIL)', async () => {
-    // 10:00'da 23:58 dozu icin basildi: saatten-sonra-basma kurali (12 sa) bunu
-    // "dune ait" sanip 11 Kasim'a yazardi.
+  it('dozdan SAATLER ONCE basilan widget dugmesi (erken alim) KAYDEDILMEZ, kuyruktan temizlenir', async () => {
+    // 10:00'da 23:58 dozu icin basildi: kayit yazilirsa notifee tam ekran alarm tetigi
+    // yerinde kalir ve doz saatinde alarm yine calar (cift doz). Alarm zinciri bozulmaz.
+    mockGetPending.mockResolvedValue(
+      queue([
+        widgetItem({
+          scheduledTime: '2026-11-12T23:58:00',
+          timestamp: new Date(2026, 10, 12, 10, 0, 0).getTime(),
+        }),
+      ])
+    );
+
+    expect(await applyPendingNativeAlarmActions('widget')).toBe(0);
+    expect(mockLogTaken).not.toHaveBeenCalled();
+    expect(mockEnsure).not.toHaveBeenCalled();
+    expect(mockClearProcessed).toHaveBeenCalledTimes(1);
+  });
+
+  it('erken alim toleransi: 15 dk once kabul edilir, 15 dk 1 sn once reddedilir', async () => {
+    const at = (h: number, m: number, sn: number) => new Date(2026, 10, 12, h, m, sn).getTime();
+    // Doz 23:58:00. Basis 23:43:00 = tam 15 dk erken -> kabul.
+    mockGetPending.mockResolvedValue(
+      queue([widgetItem({ scheduledTime: '2026-11-12T23:58:00', timestamp: at(23, 43, 0) })])
+    );
+    expect(await applyPendingNativeAlarmActions('sinir')).toBe(1);
+    expect(mockLogTaken).toHaveBeenLastCalledWith('rt-geceyarisi', '2026-11-12T23:58:00', 'med-1');
+
+    mockLogTaken.mockClear();
+    // 23:42:59 = 15 dk 1 sn erken -> red.
+    mockGetPending.mockResolvedValue(
+      queue([widgetItem({ scheduledTime: '2026-11-12T23:58:00', timestamp: at(23, 42, 59) })])
+    );
+    expect(await applyPendingNativeAlarmActions('sinir')).toBe(0);
+    expect(mockLogTaken).not.toHaveBeenCalled();
+  });
+
+  it('scheduledTime olmayan/bozuk widget ogesi: bugun HH:mm gelecekteyse (erken) ATLANIR ve temizlenir', async () => {
+    // Geri dusus yolu: HH:mm kismi ile bugun slotu cozulur; slot basistan 15 dk fazla ileride.
+    mockGetPending.mockResolvedValue(
+      queue([widgetItem({ timestamp: new Date(2026, 10, 12, 10, 0, 0).getTime() })])
+    );
+
+    expect(await applyPendingNativeAlarmActions('widget')).toBe(0);
+    expect(mockLogTaken).not.toHaveBeenCalled();
+    expect(mockClearProcessed).toHaveBeenCalledTimes(1);
+  });
+
+  it('dozu gelmis/gecmis widget dugmesi ayni gunun dozuna yazilir', async () => {
     mockGetPending.mockResolvedValue(queue([widgetItem({ scheduledTime: '2026-11-12T23:58:00' })]));
 
     expect(await applyPendingNativeAlarmActions('widget')).toBe(1);
@@ -202,7 +248,7 @@ describe('widget kaynakli "take" aksiyonu', () => {
       mockGetPending.mockResolvedValue(queue([widgetItem({ scheduledTime: bad })]));
 
       await applyPendingNativeAlarmActions('widget');
-      // 10:00'da basilan 23:58 satiri: "dune kayma" kurali widget icin uygulanmaz.
+      // Doz saatinde basilan 23:58 satiri: "dune kayma" kurali widget icin uygulanmaz.
       expect(mockLogTaken).toHaveBeenCalledWith('rt-geceyarisi', '2026-11-12T23:58:00', 'med-1');
     }
   );
@@ -231,7 +277,8 @@ describe('widget kaynakli "take" aksiyonu', () => {
   });
 
   it('onceki gun ancak basistan en fazla 12 saat once ise kabul edilir (sinirda)', async () => {
-    // 11 Kasim 23:58 -> 12 Kasim 11:58 = tam 12 sa: kabul; bir dakika sonrasi: bugune yazilir.
+    // 11 Kasim 23:58 -> 12 Kasim 11:58 = tam 12 sa: kabul; bir dakika sonrasi: onceki gun
+    // artik gecerli degil, "bugun 23:58" ise gelecekte (erken alim) -> atlanir.
     mockGetPending.mockResolvedValue(
       queue([
         widgetItem({
@@ -251,8 +298,9 @@ describe('widget kaynakli "take" aksiyonu', () => {
         }),
       ])
     );
+    mockLogTaken.mockClear();
     await applyPendingNativeAlarmActions('widget');
-    expect(mockLogTaken).toHaveBeenLastCalledWith('rt-geceyarisi', '2026-11-12T23:58:00', 'med-1');
+    expect(mockLogTaken).not.toHaveBeenCalled();
   });
 
   it('saati degisen hatirlatmanin eski slotuna yazilmaz (HH:mm eslesmesi)', async () => {
@@ -262,7 +310,7 @@ describe('widget kaynakli "take" aksiyonu', () => {
         widgetItem({
           reminderTimeId: 'rt-1',
           scheduledTime: '2026-11-12T07:30:00',
-          timestamp: new Date(2026, 10, 12, 10, 0, 0).getTime(),
+          timestamp: new Date(2026, 10, 12, 22, 43, 0).getTime(),
         }),
       ])
     );
@@ -311,6 +359,58 @@ describe('widget kaynakli "take" aksiyonu', () => {
     expect(await applyPendingNativeAlarmActions('karisik')).toBe(2);
     expect(mockLogTaken).toHaveBeenCalledWith('rt-geceyarisi', '2026-11-12T23:58:00', 'med-1');
     expect(mockLogTaken).toHaveBeenCalledWith('rt-1', '2026-11-12T22:42:00', 'med-1');
+  });
+});
+
+/**
+ * BOZUK OGE: `parseNativeAlarmActions` eksik alanli ogeleri eler; elenen oge "islendi"
+ * listesinde olmadigi icin native kuyrukta KALICI birikirdi. Kuyruk yalnizca bozuk
+ * ogelerden olusunca bile native temizleme cagrilmali (native bozuk ogeleri kendisi atar).
+ */
+describe('bozuk kuyruk ogeleri', () => {
+  it('kuyrukta YALNIZCA bozuk oge varsa bos "islendi" listesiyle temizleme istenir', async () => {
+    mockGetPending.mockResolvedValue(queue([{ action: 'take' }, 'saçma', { medicineId: 5 }]));
+
+    expect(await applyPendingNativeAlarmActions('bozuk')).toBe(0);
+    expect(mockLogTaken).not.toHaveBeenCalled();
+    expect(mockClearProcessed).toHaveBeenCalledTimes(1);
+    expect(mockClearProcessed).toHaveBeenCalledWith('[]');
+    // Tam temizleme (arada yazilan gecerli ogeyi de silerdi) KULLANILMAZ.
+    expect(mockClearPending).not.toHaveBeenCalled();
+  });
+
+  it('JSON olarak okunamayan kuyruk metni de temizletilir', async () => {
+    mockGetPending.mockResolvedValue('{bozuk json');
+
+    expect(await applyPendingNativeAlarmActions('bozuk-metin')).toBe(0);
+    expect(mockClearProcessed).toHaveBeenCalledWith('[]');
+  });
+
+  it.each([[null], ['[]'], ['  [] ']])(
+    'bos kuyrukta (%p) native temizleme CAGRILMAZ',
+    async raw => {
+      mockGetPending.mockResolvedValue(raw);
+
+      expect(await applyPendingNativeAlarmActions('bos')).toBe(0);
+      expect(mockClearProcessed).not.toHaveBeenCalled();
+    }
+  );
+
+  it('gecerli ogeyle karisik kuyrukta gecerli oge islenir, temizleme cagrisi yapilir', async () => {
+    mockGetPending.mockResolvedValue(
+      queue([
+        { action: 'take' },
+        {
+          action: 'take',
+          medicineId: 'med-1',
+          reminderTimeId: 'rt-1',
+          timestamp: pressedAt.getTime(),
+        },
+      ])
+    );
+
+    expect(await applyPendingNativeAlarmActions('karisik-bozuk')).toBe(1);
+    expect(mockClearProcessed).toHaveBeenCalledTimes(1);
   });
 });
 
