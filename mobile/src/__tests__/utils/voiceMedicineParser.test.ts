@@ -49,4 +49,40 @@ describe('voiceMedicineParser', () => {
     expect(parseVoiceMedicinePrescription('')).toEqual({ rawText: '' });
     expect(parseVoiceMedicinePrescription(null as any)).toEqual({ rawText: '' });
   });
+
+  // Regresyon: ondalık doz ve mcg/µg birimi kaybı (hasta güvenliği)
+  describe('dozaj miktarı ve birimi (tablo tabanlı)', () => {
+    const cases: Array<[string, string, string]> = [
+      ['xanax 0,5 mg', '0.5', '0.5 MG'],
+      ['xanax 0.5 mg günde 2 kez', '0.5', '0.5 MG'],
+      ['levotiron 12.5 mcg', '12.5', '12.5 MCG'],
+      ['levotiron 12,5 mcg günde 1 kez', '12.5', '12.5 MCG'],
+      ['levotiron 50 µg', '50', '50 MCG'],
+      ['levotiron 50 μg', '50', '50 MCG'],
+      ['levotiron 75 mikrogram', '75', '75 MCG'],
+      ['lanoxin 0,125 mg', '0.125', '0.125 MG'],
+      ['vitamin d 1000 iu', '1000', '1000 IU'],
+      ['Parol 500mg günde 3 kez', '500', '500 MG'],
+      ['Nexium 40 mg', '40', '40 MG'],
+      ['Parol 500', '500', '500 MG'],
+    ];
+    it.each(cases)('%s -> %s / %s', (text, amount, dosage) => {
+      const r = parseVoiceMedicinePrescription(text);
+      expect(r.dosageAmount).toBe(amount);
+      expect(r.dosage).toBe(dosage);
+    });
+
+    it('ondalık doz ve birim ilaç adına sızmaz', () => {
+      expect(parseVoiceMedicinePrescription('xanax 0,5 mg').name).toBe('Xanax');
+      expect(parseVoiceMedicinePrescription('Parol 500mg').name).toBe('Parol');
+      expect(parseVoiceMedicinePrescription('levotiron 75 mikrogram').name).toBe('Levotiron');
+    });
+
+    it('süre ve sıklık ondalık dozu bozmaz', () => {
+      const r = parseVoiceMedicinePrescription('xanax 0,5 mg günde 2 kez 10 gün');
+      expect(r.dosage).toBe('0.5 MG');
+      expect(r.frequency).toBe(2);
+      expect(r.durationDays).toBe(10);
+    });
+  });
 });
