@@ -2,7 +2,9 @@
  * CaregiverPermissionsModal — Bakıcı İzin ve Yetki Yönetimi Modalı
  *
  * Granüler İzinler:
- * 1. Hayati Doz & Acil Bildirimler (SMS / Push)
+ * 1. Doz Uyarıları (alındı / atlandı / kaçırıldı bildirimi). Acil durum (SOS)
+ *    çağrıları bu izinden BAĞIMSIZ olarak tüm aktif bakıcılara gider
+ *    (ürün kararı 2026-12-20); SOS'u kapatmanın yolu ilişkiyi duraklatmak/kaldırmaktır.
  * 2. İlaç Takvimi Görüntüleme
  * 3. Tedavi & Doz Geçmişi İnceleme
  */
@@ -64,6 +66,19 @@ export function CaregiverPermissionsModal({
 
   if (!caregiver) return null;
 
+  const alertsTitle = isTr ? 'Doz Uyarıları' : 'Dose Alerts';
+  const alertsDesc = isTr
+    ? 'İlaç alındığında, atlandığında veya kaçırıldığında bildirim alır. Acil durum (SOS) çağrıları bu ayardan bağımsız olarak tüm aktif bakıcılara her zaman gider.'
+    : 'Notified when a dose is taken, skipped or missed. Emergency (SOS) calls always reach every active caregiver regardless of this setting.';
+  const scheduleTitle = isTr ? 'İlaç Takvimini Görme' : 'View Medication Schedule';
+  const scheduleDesc = isTr
+    ? 'Haftalık ilaç saatlerini ve doz planını görüntüleyebilir.'
+    : 'Can view weekly medication schedule and dosage plan.';
+  const historyTitle = isTr ? 'Tedavi Geçmişi & Raporlar' : 'History & Compliance Reports';
+  const historyDesc = isTr
+    ? 'Alınan ve atlanan ilaçların geçmiş istatistiğini inceleyebilir.'
+    : 'Can review past medication adherence and logs.';
+
   const caregiverName =
     caregiver.caregiverName || caregiver.caregiverEmail || (isTr ? 'İsimsiz Bakıcı' : 'Caregiver');
 
@@ -112,24 +127,20 @@ export function CaregiverPermissionsModal({
 
           {/* İzin Satırları */}
           <View style={styles.permissionsContainer}>
-            {/* 1. Acil Bildirimler */}
+            {/* 1. Doz Uyarıları (SOS bu izinden bağımsız) */}
             <View style={[styles.permRow, { borderColor: colors.border }]}>
               <View style={[styles.permIcon, { backgroundColor: '#FEE2E2' }]}>
                 <Ionicons name="notifications" size={18} color="#DC2626" />
               </View>
               <View style={styles.permTextContainer}>
-                <Text style={[styles.permTitle, { color: colors.text }]}>
-                  {isTr ? 'Hayati Doz & Acil Uyarılar' : 'Critical Dose & Urgent Alerts'}
-                </Text>
-                <Text style={[styles.permDesc, { color: colors.textSecondary }]}>
-                  {isTr
-                    ? 'İlaç atlandığında veya acil durumda anında bildirim alır.'
-                    : 'Receives instant notification when a dose is missed.'}
-                </Text>
+                <Text style={[styles.permTitle, { color: colors.text }]}>{alertsTitle}</Text>
+                <Text style={[styles.permDesc, { color: colors.textSecondary }]}>{alertsDesc}</Text>
               </View>
               <Switch
                 value={canReceiveAlerts}
                 onValueChange={setCanReceiveAlerts}
+                accessibilityLabel={alertsTitle}
+                accessibilityHint={alertsDesc}
                 trackColor={{ false: '#CBD5E1', true: colors.primary + '80' }}
                 thumbColor={canReceiveAlerts ? colors.primary : '#F1F5F9'}
               />
@@ -141,18 +152,16 @@ export function CaregiverPermissionsModal({
                 <Ionicons name="calendar" size={18} color="#0284C7" />
               </View>
               <View style={styles.permTextContainer}>
-                <Text style={[styles.permTitle, { color: colors.text }]}>
-                  {isTr ? 'İlaç Takvimini Görme' : 'View Medication Schedule'}
-                </Text>
+                <Text style={[styles.permTitle, { color: colors.text }]}>{scheduleTitle}</Text>
                 <Text style={[styles.permDesc, { color: colors.textSecondary }]}>
-                  {isTr
-                    ? 'Haftalık ilaç saatlerini ve doz planını görüntüleyebilir.'
-                    : 'Can view weekly medication schedule and dosage plan.'}
+                  {scheduleDesc}
                 </Text>
               </View>
               <Switch
                 value={canViewSchedule}
                 onValueChange={setCanViewSchedule}
+                accessibilityLabel={scheduleTitle}
+                accessibilityHint={scheduleDesc}
                 trackColor={{ false: '#CBD5E1', true: colors.primary + '80' }}
                 thumbColor={canViewSchedule ? colors.primary : '#F1F5F9'}
               />
@@ -164,18 +173,16 @@ export function CaregiverPermissionsModal({
                 <Ionicons name="analytics" size={18} color="#16A34A" />
               </View>
               <View style={styles.permTextContainer}>
-                <Text style={[styles.permTitle, { color: colors.text }]}>
-                  {isTr ? 'Tedavi Geçmişi & Raporlar' : 'History & Compliance Reports'}
-                </Text>
+                <Text style={[styles.permTitle, { color: colors.text }]}>{historyTitle}</Text>
                 <Text style={[styles.permDesc, { color: colors.textSecondary }]}>
-                  {isTr
-                    ? 'Alınan ve atlanan ilaçların geçmiş istatistiğini inceleyebilir.'
-                    : 'Can review past medication adherence and logs.'}
+                  {historyDesc}
                 </Text>
               </View>
               <Switch
                 value={canViewHistory}
                 onValueChange={setCanViewHistory}
+                accessibilityLabel={historyTitle}
+                accessibilityHint={historyDesc}
                 trackColor={{ false: '#CBD5E1', true: colors.primary + '80' }}
                 thumbColor={canViewHistory ? colors.primary : '#F1F5F9'}
               />

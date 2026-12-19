@@ -9,7 +9,6 @@ import {
   orderBy,
   limit,
   updateDoc,
-  increment,
   Timestamp,
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
@@ -38,12 +37,7 @@ export async function searchByBarcode(barcode: string): Promise<GlobalMedicine |
     }
 
     const doc = snapshot.docs[0];
-    const medicine = { ...doc.data(), id: doc.id } as GlobalMedicine;
-
-    // Arama sayısını artır (popülerlik için)
-    await incrementSearchCount(medicine.id);
-
-    return medicine;
+    return { ...doc.data(), id: doc.id } as GlobalMedicine;
   } catch (error) {
     log.error('Barkod aramasi hatasi', error);
     return null;
@@ -231,22 +225,6 @@ export async function verifyMedicine(id: string): Promise<void> {
   } catch (error) {
     log.error('Ilac onaylama hatasi', error);
     throw error;
-  }
-}
-
-// ============ ARAMA SAYISI ARTIR ============
-
-/**
- * İlaç arama sayısını artır (popülerlik için)
- */
-async function incrementSearchCount(id: string): Promise<void> {
-  try {
-    const docRef = doc(db, GLOBAL_MEDICINES_COLLECTION, id);
-    await updateDoc(docRef, {
-      searchCount: increment(1),
-    });
-  } catch (error) {
-    log.error('Arama sayisi artirma hatasi', error);
   }
 }
 

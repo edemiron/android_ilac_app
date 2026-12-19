@@ -70,6 +70,69 @@ describe('isActiveAlertRecipient', () => {
     await expect(notify.isActiveAlertRecipient(db, 'p1', 'c1')).resolves.toBe(false);
   });
 
+  describe('{ requireAlertsPermission: false } — SOS izin bayrağından bağımsız (ÜRÜN KARARI 2026-12-20)', () => {
+    const sos = { requireAlertsPermission: false };
+
+    it('izin kapalı (üst düzey) + aktif → yetkili', async () => {
+      const db = makeFakeFirestore({ [`${REL}/p1__c1`]: { ...active, canReceiveAlerts: false } });
+      await expect(notify.isActiveAlertRecipient(db, 'p1', 'c1', sos)).resolves.toBe(true);
+    });
+
+    it('izin alanı HİÇ yok (eski ilişki) + aktif → yetkili', async () => {
+      const db = makeFakeFirestore({
+        [`${REL}/p1__c1`]: { patientId: 'p1', caregiverId: 'c1', status: 'active' },
+      });
+      await expect(notify.isActiveAlertRecipient(db, 'p1', 'c1', sos)).resolves.toBe(true);
+      // Varsayılan (doz yolu) aynı ilişkiyi hâlâ reddeder.
+      await expect(notify.isActiveAlertRecipient(db, 'p1', 'c1')).resolves.toBe(false);
+    });
+
+    it('izin kapalı (iç içe şema) + aktif → yetkili', async () => {
+      const db = makeFakeFirestore({
+        [`${REL}/p1__c1`]: {
+          patientId: 'p1',
+          caregiverId: 'c1',
+          status: 'active',
+          permissions: { canReceiveAlerts: false },
+        },
+      });
+      await expect(notify.isActiveAlertRecipient(db, 'p1', 'c1', sos)).resolves.toBe(true);
+    });
+
+    it('⚠️ ilişki YOK → yine yetkisiz', async () => {
+      const db = makeFakeFirestore({});
+      await expect(notify.isActiveAlertRecipient(db, 'attacker', 'victim', sos)).resolves.toBe(
+        false
+      );
+    });
+
+    it.each(['paused', 'removed', 'pending'])('⚠️ durum %s → yine yetkisiz', async status => {
+      const db = makeFakeFirestore({ [`${REL}/p1__c1`]: { ...active, status } });
+      await expect(notify.isActiveAlertRecipient(db, 'p1', 'c1', sos)).resolves.toBe(false);
+    });
+
+    it('⚠️ kimlik uyuşmazlığı (patientId / caregiverId) → yine yetkisiz', async () => {
+      const dbPatient = makeFakeFirestore({
+        [`${REL}/p1__c1`]: { ...active, patientId: 'p-baska' },
+      });
+      await expect(notify.isActiveAlertRecipient(dbPatient, 'p1', 'c1', sos)).resolves.toBe(false);
+      const dbCaregiver = makeFakeFirestore({
+        [`${REL}/p1__c1`]: { ...active, caregiverId: 'c-baska' },
+      });
+      await expect(notify.isActiveAlertRecipient(dbCaregiver, 'p1', 'c1', sos)).resolves.toBe(
+        false
+      );
+    });
+
+    it("⚠️ kendi kendinin bakıcısı olamaz ve eksik girdide Firestore'a gidilmez", async () => {
+      const db = makeFakeFirestore({});
+      const spy = jest.spyOn(db, 'collection');
+      await expect(notify.isActiveAlertRecipient(db, 'same', 'same', sos)).resolves.toBe(false);
+      await expect(notify.isActiveAlertRecipient(db, undefined, 'c1', sos)).resolves.toBe(false);
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
   it.each([
     [undefined, 'c1'],
     ['p1', undefined],
@@ -159,7 +222,36 @@ describe('index.js — onCaregiverAlertCreated ilişkiyi push ÖNCESİ doğruluy
     expect(send).toBeGreaterThan(-1);
     expect(guard).toBeLessThan(send);
     // Doğrulama alert'in kendi patientId'si ve DOKÜMANIN SAHİBİ bakıcı ile yapılıyor.
-    expect(body).toMatch(/isActiveAlertRecipient\(db, alertData\.patientId, caregiverId\)/);
+    // SOS izin bayrağından bağımsız: requireAlertsPermission: false.
+    expect(body).toMatch(
+      /isActiveAlertRecipient\(db, alertData\.patientId, caregiverId, \{\s*requireAlertsPermission: false,?\s*\}\)/
+    );
+  });
+
+  describe('SOS bayraktan bağımsız, doz yolu varsayılanda kalır (kaynak kapısı)', () => {
+    const bodyOf = (name: string): string => {
+      const start = code.indexOf(`exports.${name}`);
+      expect(start).toBeGreaterThan(-1);
+      const rest = code.slice(start + 1);
+      const next = rest.search(/\nexports\./);
+      return next === -1 ? rest : rest.slice(0, next);
+    };
+
+    it('onEmergencyAlertCreated gövdesi requireAlertsPermission: false geçer', () => {
+      expect(bodyOf('onEmergencyAlertCreated')).toMatch(
+        /getAuthorizedCaregiverTokens\(db, userId, \{\s*requireAlertsPermission: false,?\s*\}\)/
+      );
+    });
+
+    it('onCaregiverAlertCreated gövdesi requireAlertsPermission: false geçer', () => {
+      expect(bodyOf('onCaregiverAlertCreated')).toMatch(/requireAlertsPermission: false/);
+    });
+
+    it('⚠️ onMedicineLogCreated gövdesi requireAlertsPermission İÇERMEZ (doz yolu fail-closed)', () => {
+      const body = bodyOf('onMedicineLogCreated');
+      expect(body).toMatch(/getAuthorizedCaregiverTokens\(db, userId\)/);
+      expect(body).not.toMatch(/requireAlertsPermission/);
+    });
   });
 
   it('⚠️ push başlık/gövde/telefon/konumu BEYAN edilen alan değil sunucudan türetiliyor', () => {
