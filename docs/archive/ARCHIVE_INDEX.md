@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-19 23:13** | v2.5.1 — `master` push'u, uzak dal temizliği ve gereksiz dosya temizliği | [`v2.5.1_2026-12-19_23-13_yayin-push-uzak-dal-ve-dosya-temizligi.md`](./v2.5.1_2026-12-19_23-13_yayin-push-uzak-dal-ve-dosya-temizligi.md) | Konsolidasyon / depo hijyeni |
 | `v2.5.1` | **2026-12-19 23:40** | v2.5.1 — Widget [Alındı] tolerans sıfır, bayat gün ve boş planlanan zaman kuralları | [`v2.5.1_2026-12-19_23-40_widget-tolerans-sifir.md`](./v2.5.1_2026-12-19_23-40_widget-tolerans-sifir.md) | Konsolidasyon / kritik düzeltmeler |
 | `v2.5.1` | **2026-12-19 23:10** | v2.5.1 — İlişki taşıma köken kanıtı, SOS kimliği sunucudan, kısmi AI analizi, CI emülatör kapısı | [`v2.5.1_2026-12-19_23-10_kurallar-migrasyon-sos-ai-ci.md`](./v2.5.1_2026-12-19_23-10_kurallar-migrasyon-sos-ai-ci.md) | Konsolidasyon / kritik düzeltmeler |
 | `v2.5.1` | **2026-12-19 22:10** | v2.5.1 — Yayın takip düzeltmeleri: imza kapısı, CI doğrulaması, betik hijyeni | [`v2.5.1_2026-12-19_22-10_yayin-takip-imza-kapisi-ve-ci-dogrulama.md`](./v2.5.1_2026-12-19_22-10_yayin-takip-imza-kapisi-ve-ci-dogrulama.md) | Konsolidasyon / kritik düzeltmeler |
