@@ -133,4 +133,28 @@ describe('Header', () => {
     const caregiverButton = getByLabelText('Bakıcı Takibi');
     expect(caregiverButton).toBeTruthy();
   });
+
+  it("eylem dugmeleri 48dp dokunma kabi tasir (hitSlop'a guvenilmez)", () => {
+    const { getByLabelText } = render(
+      <Header
+        greeting="Merhaba"
+        displayName="Enes"
+        totalDoses={2}
+        completedCount={1}
+        onSosPress={jest.fn()}
+        onCaregiverPress={jest.fn()}
+        onNotificationPress={jest.fn()}
+        onSettingsPress={jest.fn()}
+      />
+    );
+    const flat = (style: unknown): Record<string, unknown> =>
+      Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
+    for (const label of ['Acil Durum SOS', 'Bakıcı Takibi', 'Bildirimler', 'Ayarlar']) {
+      const touch = getByLabelText(label);
+      const style = flat(touch.props.style);
+      expect(style.width).toBe(48);
+      expect(style.height).toBe(48);
+      expect(touch.props.hitSlop).toBeUndefined();
+    }
+  });
 });

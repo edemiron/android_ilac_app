@@ -36,21 +36,25 @@ export function ScreenHeader({
     <View style={[styles.container, style]}>
       <View style={styles.leftRow}>
         {showBack && onBack && (
+          // 48x48 seffaf dokunma kabi; gorsel 38x38 kare ic View'de (hitSlop olculmuyor)
           <TouchableOpacity
             onPress={onBack}
-            style={[
-              styles.backButton,
-              {
-                backgroundColor: isDark ? colors.surfaceContainer : '#F1F5F9',
-                borderColor: colors.border,
-              },
-            ]}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            style={styles.backTouch}
             activeOpacity={0.7}
             accessibilityRole="button"
             accessibilityLabel="Geri"
           >
-            <Ionicons name="chevron-back" size={20} color={colors.text} />
+            <View
+              style={[
+                styles.backButton,
+                {
+                  backgroundColor: isDark ? colors.surfaceContainer : '#F1F5F9',
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Ionicons name="chevron-back" size={20} color={colors.text} />
+            </View>
           </TouchableOpacity>
         )}
         <View style={styles.titleContainer}>
@@ -90,6 +94,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  // Gorsel konum eskisiyle ayni kalsin diye negatif margin: (48 - 38) / 2 = 5dp
+  backTouch: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: -5,
+    marginRight: spacing.md - 5,
+  },
   backButton: {
     width: 38,
     height: 38,
@@ -97,7 +110,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: spacing.md,
   },
   titleContainer: {
     flex: 1,

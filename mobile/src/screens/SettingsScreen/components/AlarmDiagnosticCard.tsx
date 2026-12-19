@@ -238,7 +238,7 @@ export function AlarmDiagnosticCard({
           >
             <Ionicons name="shield-checkmark" size={18} color={isDark ? '#2DD4BF' : '#0D9488'} />
           </View>
-          <View>
+          <View style={styles.headerTextCol}>
             <Text style={[styles.title, { color: colors.text }]}>
               {isTr ? 'Canlı Alarm & Sistem Teşhisi' : 'Live Alarm & System Diagnostics'}
             </Text>
@@ -252,13 +252,14 @@ export function AlarmDiagnosticCard({
           onPress={() => {
             void refreshShieldStatus();
           }}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          style={styles.refreshButton}
+          accessibilityRole="button"
           accessibilityLabel={isTr ? 'Yenile' : 'Refresh'}
         >
           {isRefreshing ? (
             <ActivityIndicator size="small" color={colors.primary} />
           ) : (
-            <Ionicons name="sync" size={16} color={colors.textSecondary} />
+            <Ionicons name="sync" size={18} color={colors.textSecondary} />
           )}
         </TouchableOpacity>
       </View>
@@ -279,8 +280,8 @@ export function AlarmDiagnosticCard({
                 : 'Exact Alarm: Checking…'
               : exactAlarmGranted
                 ? isTr
-                  ? 'USE_EXACT_ALARM: Aktif'
-                  : 'USE_EXACT_ALARM: Active'
+                  ? 'Kesin Alarm İzni: Açık'
+                  : 'Exact Alarm: Allowed'
                 : isTr
                   ? 'Kesin Alarm İzni: Kapalı'
                   : 'Exact Alarm: Disabled'}
@@ -292,6 +293,7 @@ export function AlarmDiagnosticCard({
           style={[styles.badge, { backgroundColor: batteryToneColors.bg }]}
           onPress={onBatteryPress}
           activeOpacity={0.7}
+          accessibilityRole="button"
         >
           <Ionicons
             name={
@@ -332,12 +334,12 @@ export function AlarmDiagnosticCard({
           ]}
           onPress={handleOpenLockScreenPermission}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityHint={isTr ? 'Sistem ayarlarını açar' : 'Opens system settings'}
         >
           <Ionicons name="lock-open" size={15} color={isDark ? '#60A5FA' : '#2563EB'} />
           <Text style={[styles.lockscreenBadgeText, { color: isDark ? '#93C5FD' : '#1D4ED8' }]}>
-            {isTr
-              ? '🔒 Kilit Ekranında Gösterme İznini Aç (Dokunun)'
-              : '🔒 Enable Show on Lock Screen Permission (Tap)'}
+            {isTr ? 'Kilit Ekranında Gösterme İznini Aç' : 'Enable Show on Lock Screen'}
           </Text>
         </TouchableOpacity>
       )}
@@ -463,8 +465,8 @@ export function AlarmDiagnosticCard({
                 ? `Kuruldu — ${alarmTest.seconds ?? selectedSeconds} sn içinde çalacak, ekranı kilitleyin`
                 : `Armed — fires in ${alarmTest.seconds ?? selectedSeconds}s, lock your screen`
               : isTr
-                ? `🧪 ${selectedSeconds} Saniye Sonra Test Alarmı Çal`
-                : `🧪 Fire Test Alarm in ${selectedSeconds}s`}
+                ? `${selectedSeconds} Saniye Sonra Test Alarmı Çal`
+                : `Fire Test Alarm in ${selectedSeconds}s`}
         </Text>
       </TouchableOpacity>
 
@@ -523,7 +525,19 @@ const styles = StyleSheet.create({
   headerTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
     gap: 10,
+  },
+  headerTextCol: {
+    flexShrink: 1,
+  },
+  // 48dp dokunma kabi; negatif margin basligi ve kart yuksekligini eskisi gibi tutar
+  refreshButton: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    margin: -12,
   },
   iconWrapper: {
     width: 32,
@@ -599,6 +613,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
+    minHeight: 48,
     paddingVertical: 6,
     paddingHorizontal: 8,
     borderRadius: 8,
@@ -606,6 +621,7 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 10.5,
     fontWeight: '700',
+    flexShrink: 1,
   },
   lockscreenBadgeRow: {
     flexDirection: 'row',
@@ -621,6 +637,7 @@ const styles = StyleSheet.create({
   lockscreenBadgeText: {
     fontSize: 11.5,
     fontWeight: '700',
+    flexShrink: 1,
   },
   summaryBox: {
     borderRadius: 12,

@@ -160,12 +160,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    columnGap: 8,
+    rowGap: 2,
     marginBottom: 10,
   },
   sectionTitle: {
     fontSize: 17,
     fontWeight: '700',
     letterSpacing: -0.3,
+    flexShrink: 1,
   },
   sectionHint: {
     fontSize: 14,

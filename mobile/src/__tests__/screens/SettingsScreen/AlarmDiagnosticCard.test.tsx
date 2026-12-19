@@ -169,7 +169,7 @@ describe('AlarmDiagnosticCard — Live Diagnostic Self-Check', () => {
   const testTimes = mockTimes as unknown as ReminderTime[];
 
   it('renders diagnostic headers, badges and 14-day projection summary', () => {
-    const { getByText } = render(
+    const { getByText, queryByText } = render(
       <AlarmDiagnosticCard
         language="tr"
         isDark={false}
@@ -180,9 +180,10 @@ describe('AlarmDiagnosticCard — Live Diagnostic Self-Check', () => {
     );
 
     expect(getByText('Canlı Alarm & Sistem Teşhisi')).toBeTruthy();
-    expect(getByText('USE_EXACT_ALARM: Aktif')).toBeTruthy();
+    expect(getByText('Kesin Alarm İzni: Açık')).toBeTruthy();
+    expect(queryByText(/USE_EXACT_ALARM/)).toBeNull();
     expect(getByText('14 Günlük Planlanan Doz')).toBeTruthy();
-    expect(getByText('🧪 5 Saniye Sonra Test Alarmı Çal')).toBeTruthy();
+    expect(getByText('5 Saniye Sonra Test Alarmı Çal')).toBeTruthy();
   });
 
   it('triggers the test through the single-source engine with the default delay', async () => {
@@ -196,7 +197,7 @@ describe('AlarmDiagnosticCard — Live Diagnostic Self-Check', () => {
       />
     );
 
-    fireEvent.press(getByText('🧪 5 Saniye Sonra Test Alarmı Çal'));
+    fireEvent.press(getByText('5 Saniye Sonra Test Alarmı Çal'));
 
     await waitFor(() => {
       expect(mockRunTest).toHaveBeenCalledWith(5);
@@ -219,7 +220,7 @@ describe('AlarmDiagnosticCard — Live Diagnostic Self-Check', () => {
     );
 
     fireEvent.press(getByText('30 sn'));
-    fireEvent.press(getByText('🧪 30 Saniye Sonra Test Alarmı Çal'));
+    fireEvent.press(getByText('30 Saniye Sonra Test Alarmı Çal'));
 
     await waitFor(() => {
       expect(mockRunTest).toHaveBeenCalledWith(30);
@@ -243,7 +244,7 @@ describe('AlarmDiagnosticCard — Live Diagnostic Self-Check', () => {
       />
     );
 
-    fireEvent.press(getByText('🧪 5 Saniye Sonra Test Alarmı Çal'));
+    fireEvent.press(getByText('5 Saniye Sonra Test Alarmı Çal'));
 
     await waitFor(() => {
       expect(mockShowError).toHaveBeenCalledWith(
@@ -307,7 +308,7 @@ describe('AlarmDiagnosticCard — Live Diagnostic Self-Check', () => {
     expect(getByText('Pil Muafiyeti: Kontrol ediliyor…')).toBeTruthy();
 
     // Veri hazır olmadan "izin yok" uyarısı FLASH ETMEMELİ
-    expect(queryByText('🔒 Kilit Ekranında Gösterme İznini Aç (Dokunun)')).toBeNull();
+    expect(queryByText('Kilit Ekranında Gösterme İznini Aç')).toBeNull();
     expect(queryByText('Kesin Alarm İzni: Kapalı')).toBeNull();
   });
 
@@ -328,6 +329,60 @@ describe('AlarmDiagnosticCard — Live Diagnostic Self-Check', () => {
     );
 
     expect(getByText('Kesin Alarm İzni: Kapalı')).toBeTruthy();
-    expect(getByText('🔒 Kilit Ekranında Gösterme İznini Aç (Dokunun)')).toBeTruthy();
+    expect(getByText('Kilit Ekranında Gösterme İznini Aç')).toBeTruthy();
+  });
+
+  it('kilit ekrani satiri emojisiz, button rolu ve ipucuyla okunur; EN metin sadelesir', () => {
+    mockShieldState = {
+      phase: 'resolved',
+      status: { ...mockShieldStatus, fullScreenIntent: false, exactAlarm: true },
+    };
+
+    const tr = render(
+      <AlarmDiagnosticCard
+        language="tr"
+        isDark={false}
+        colors={testColors}
+        medicines={testMeds}
+        reminderTimes={testTimes}
+      />
+    );
+    expect(tr.getByText('Kilit Ekranında Gösterme İznini Aç')).toBeTruthy();
+    const touch = tr.UNSAFE_queryAllByProps({ accessibilityHint: 'Sistem ayarlarını açar' });
+    expect(touch.length).toBeGreaterThan(0);
+    expect(touch[0].props.accessibilityRole).toBe('button');
+    expect(tr.queryByText(/🔒|\(Dokunun\)/)).toBeNull();
+    expect(tr.queryByText(/🧪/)).toBeNull();
+    tr.unmount();
+
+    const en = render(
+      <AlarmDiagnosticCard
+        language="en"
+        isDark={false}
+        colors={testColors}
+        medicines={testMeds}
+        reminderTimes={testTimes}
+      />
+    );
+    expect(en.getByText('Enable Show on Lock Screen')).toBeTruthy();
+    expect(en.getByText('Exact Alarm: Allowed')).toBeTruthy();
+  });
+
+  it('Yenile dugmesi 48x48 dokunma kabi ve button rolu tasir, hitSlop kullanmaz', () => {
+    const { getByLabelText } = render(
+      <AlarmDiagnosticCard
+        language="tr"
+        isDark={false}
+        colors={testColors}
+        medicines={testMeds}
+        reminderTimes={testTimes}
+      />
+    );
+    const refresh = getByLabelText('Yenile');
+    expect(refresh.props.accessibilityRole).toBe('button');
+    expect(refresh.props.hitSlop).toBeUndefined();
+    const style = Object.assign({}, ...[refresh.props.style].flat(Infinity).filter(Boolean));
+    expect(style.width).toBe(48);
+    expect(style.height).toBe(48);
   });
 });
