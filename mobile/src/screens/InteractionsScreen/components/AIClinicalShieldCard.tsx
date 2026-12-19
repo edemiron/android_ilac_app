@@ -112,49 +112,82 @@ export const AIClinicalShieldCard: React.FC<AIClinicalShieldCardProps> = ({
               olarak render ediliyordu. Artık servis başarısızlıkta skor
               üretmiyor (0 = "skor yok") ve kart burada hiç çizmiyor. */}
           {report.success ? (
-            <View style={[styles.scoreCard, { backgroundColor: colors.card }]}>
-              <View style={styles.scoreRow}>
-                <View
-                  style={[
-                    styles.scoreBadge,
-                    { backgroundColor: getScoreColor(report.overallSafetyScore) + '20' },
-                  ]}
-                >
-                  <Text
+            report.partial ? (
+              // Kısmi analiz: skor YALNIZCA analiz edilen ilaçlar içindir; "Güvenli
+              // Kombinasyon" gibi bütün liste hükmü verilmez, skor gizlenir.
+              <View
+                style={[
+                  styles.scoreCard,
+                  { backgroundColor: colors.card, borderColor: '#FF980050' },
+                ]}
+                testID="ai-clinical-partial-card"
+              >
+                <Text style={[styles.summaryTitle, { color: colors.text }]}>
+                  {isTr ? '⚠️ Kısmi analiz' : '⚠️ Partial analysis'}
+                </Text>
+                <Text style={[styles.summaryText, { color: colors.textSecondary }]}>
+                  {isTr
+                    ? 'Liste çok uzun olduğu için bazı ilaçlar analize dahil edilemedi; genel güvenlik skoru gösterilmiyor.'
+                    : 'Some medicines could not be included because the list is too long; no overall safety score is shown.'}
+                </Text>
+                {report.omittedMedicines && report.omittedMedicines.length > 0 ? (
+                  <Text style={[styles.summaryText, { color: colors.text }]}>
+                    {isTr ? 'Analiz dışı kalanlar: ' : 'Not analyzed: '}
+                    {report.omittedMedicines.join(', ')}
+                  </Text>
+                ) : null}
+                <Text style={[styles.summaryText, { color: colors.textSecondary }]}>
+                  {report.summary}
+                </Text>
+              </View>
+            ) : (
+              <View style={[styles.scoreCard, { backgroundColor: colors.card }]}>
+                <View style={styles.scoreRow}>
+                  <View
                     style={[
-                      styles.scoreNumber,
-                      { color: getScoreColor(report.overallSafetyScore) },
+                      styles.scoreBadge,
+                      { backgroundColor: getScoreColor(report.overallSafetyScore) + '20' },
                     ]}
                   >
-                    {report.overallSafetyScore}
-                  </Text>
-                  <Text
-                    style={[styles.scoreLabel, { color: getScoreColor(report.overallSafetyScore) }]}
-                  >
-                    /100
-                  </Text>
-                </View>
+                    <Text
+                      style={[
+                        styles.scoreNumber,
+                        { color: getScoreColor(report.overallSafetyScore) },
+                      ]}
+                    >
+                      {report.overallSafetyScore}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.scoreLabel,
+                        { color: getScoreColor(report.overallSafetyScore) },
+                      ]}
+                    >
+                      /100
+                    </Text>
+                  </View>
 
-                <View style={styles.summaryContainer}>
-                  <Text style={[styles.summaryTitle, { color: colors.text }]}>
-                    {report.overallSafetyScore >= 80
-                      ? isTr
-                        ? '✅ Güvenli Kombinasyon'
-                        : '✅ Safe Combination'
-                      : report.overallSafetyScore >= 60
+                  <View style={styles.summaryContainer}>
+                    <Text style={[styles.summaryTitle, { color: colors.text }]}>
+                      {report.overallSafetyScore >= 80
                         ? isTr
-                          ? '⚠️ Dikkat Edilmeli'
-                          : '⚠️ Caution Advised'
-                        : isTr
-                          ? '🚨 Yüksek Klinik Risk'
-                          : '🚨 High Clinical Risk'}
-                  </Text>
-                  <Text style={[styles.summaryText, { color: colors.textSecondary }]}>
-                    {report.summary}
-                  </Text>
+                          ? '✅ Güvenli Kombinasyon'
+                          : '✅ Safe Combination'
+                        : report.overallSafetyScore >= 60
+                          ? isTr
+                            ? '⚠️ Dikkat Edilmeli'
+                            : '⚠️ Caution Advised'
+                          : isTr
+                            ? '🚨 Yüksek Klinik Risk'
+                            : '🚨 High Clinical Risk'}
+                    </Text>
+                    <Text style={[styles.summaryText, { color: colors.textSecondary }]}>
+                      {report.summary}
+                    </Text>
+                  </View>
                 </View>
               </View>
-            </View>
+            )
           ) : (
             <View
               style={[styles.scoreCard, { backgroundColor: colors.card, borderColor: '#FF980050' }]}

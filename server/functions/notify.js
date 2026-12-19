@@ -178,6 +178,46 @@ async function getPatientToken(db, userId) {
 }
 
 /**
+ * Bir hastanın SUNUCUDA doğrulanmış kimlik bilgisi (ad + telefon).
+ *
+ * `onCaregiverAlertCreated`: alert dokümanı bakıcının KENDİ alt koleksiyonuna
+ * yazılır; içindeki `patientName`/`patientPhone` yazanın BEYANIDIR. `patientId`yi
+ * doğru yazan ama başka bir ad/telefon beyan eden hasta, bakıcıya yanıltıcı
+ * (başka biri gibi görünen) sirenli SOS gönderebilirdi. Bu yüzden ad ve
+ * telefon Admin SDK ile `users/{patientId}` dokümanından okunur; beyan
+ * edilen YOK SAYILIR. Doküman/alan yoksa ad 'Hastanız', telefon boş.
+ *
+ * @returns {Promise<{ patientName: string, patientPhone: string }>}
+ */
+async function getPatientIdentity(db, patientId) {
+  const snap = await db.collection('users').doc(patientId).get();
+  const data = (snap.exists && snap.data()) || {};
+  const text = value => (typeof value === 'string' ? value.trim() : '');
+  return {
+    patientName: text(data.displayName) || text(data.name) || 'Hastanız',
+    patientPhone: text(data.phoneNumber),
+  };
+}
+
+/**
+ * Konumdan Google Maps bağlantısı üretir. İstemcinin gönderdiği `mapsUrl`
+ * dizgesine GÜVENİLMEZ (keyfi bağlantı = oltalama); yalnızca geçerli aralıkta
+ * sayısal enlem/boylam kabul edilir ve bağlantı sunucuda kurulur.
+ */
+function buildMapsUrl(location) {
+  const lat = location && location.latitude;
+  const lng = location && location.longitude;
+  const valid =
+    typeof lat === 'number' &&
+    typeof lng === 'number' &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lng) <= 180;
+  return valid ? `https://maps.google.com/?q=${lat},${lng}` : '';
+}
+
+/**
  * Token listesine gönderir; geçersiz token'ları temizler.
  *
  * @returns {Promise<{ sent: number, failed: number, pruned: number }>}
@@ -262,5 +302,7 @@ module.exports = {
   isActiveAlertRecipient,
   getAuthorizedCaregiverTokens,
   getPatientToken,
+  getPatientIdentity,
+  buildMapsUrl,
   sendToTokens,
 };

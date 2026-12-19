@@ -22,6 +22,11 @@
  * `FIRESTORE_EMULATOR_HOST` tanımlı DEĞİLSE tüm suite skip edilir — böylece
  * düz `npx jest` veya CI (emülatörsüz) kırılmaz. Skip durumu sessiz değildir:
  * aşağıdaki `beforeAll` neden atlandığını loglar.
+ *
+ * İSTİSNA: `REQUIRE_FIRESTORE_EMULATOR=1` (CI'daki emülatör adımı) iken emülatör
+ * ortamı YOKSA suite atlanmaz, BAŞARISIZ olur; aksi halde o adım 0 testle yeşil
+ * geçerdi. (CI=true yeterli değil: aynı job'daki coverage adımı da CI=true ile
+ * emülatörsüz çalışır ve suite'i bilerek atlar.)
  */
 
 /* global __dirname */
@@ -40,7 +45,19 @@ const RULES_PATH = path.join(__dirname, '..', '..', '..', '..', 'firestore.rules
 const PROJECT_ID = 'demo-ilac-rules-behaviour';
 
 const EMULATOR_HOST = process.env.FIRESTORE_EMULATOR_HOST;
+const REQUIRE_EMULATOR = process.env.REQUIRE_FIRESTORE_EMULATOR === '1';
 const describeFn = EMULATOR_HOST ? describe : describe.skip;
+
+if (!EMULATOR_HOST && REQUIRE_EMULATOR) {
+  describe('firestore.rules — emülatör ZORUNLU', () => {
+    it('FIRESTORE_EMULATOR_HOST tanımlı olmalı (suite sessizce atlanamaz)', () => {
+      throw new Error(
+        'REQUIRE_FIRESTORE_EMULATOR=1 ama FIRESTORE_EMULATOR_HOST yok: kural davranış testleri ' +
+          'çalışmadı. firebase emulators:exec --only firestore ile çalıştırın.'
+      );
+    });
+  });
+}
 
 const PATIENT = 'patient1';
 const CAREGIVER = 'caregiver1'; // aktif ilişkisi olan bakıcı

@@ -205,7 +205,12 @@ jobs:
           fi
 
       # Firestore kural DAVRANIŞ testleri emülatör gerektirir; FIRESTORE_EMULATOR_HOST
-      # yoksa suite sessizce atlanır (sozlesme testi yalniz kural METNINI denetler).
+      # yoksa suite normalde atlanır (sozlesme testi yalniz kural METNINI denetler).
+      # BU ADIMDA atlanma = 0 testle yesil gecmek demek olurdu: iki bagimsiz kapi var.
+      #  1) REQUIRE_FIRESTORE_EMULATOR=1: emulator ortami yoksa suite ATLANMAZ, BASARISIZ olur.
+      #  2) jest JSON ciktisinda calisan test sayisi > 0 ve atlanan/bekleyen test 0 olmali.
+      # (Gate 1 icin CI=true yeterli degil: ayni job'daki coverage adimi emulatorsuz
+      # CI=true ile calisir ve suite'i bilerek atlar.)
       # Emulatör Java 21+ ister (firebase-tools >= 15). firebase.json repo kökünde;
       # CLI üst dizinlerde arar, bu yüzden mobile/ içinden çalışır. `demo-` proje
       # kimliği gerçek bir Firebase projesine/kimlik bilgisine ihtiyaç duymaz.
@@ -217,10 +222,14 @@ jobs:
 
       - name: Run Firestore rules behavioral tests (emulator)
         shell: bash
+        env:
+          REQUIRE_FIRESTORE_EMULATOR: '1'
         run: |
+          export RULES_JSON="$RUNNER_TEMP/rules-behavioral.json"
           npx --yes firebase-tools@15.4.0 emulators:exec --only firestore \
             --project demo-ilac-rules-behaviour \
-            "npm test -- firestoreRules.behavioral"
+            "npm test -- firestoreRules.behavioral --json --outputFile=$RULES_JSON"
+          node scripts/assertJestRan.js "$RULES_JSON"
 
       - name: Run full test suite with coverage gate
         id: mobile_coverage

@@ -161,4 +161,74 @@ describe('index.js — onCaregiverAlertCreated ilişkiyi push ÖNCESİ doğruluy
     // Doğrulama alert'in kendi patientId'si ve DOKÜMANIN SAHİBİ bakıcı ile yapılıyor.
     expect(body).toMatch(/isActiveAlertRecipient\(db, alertData\.patientId, caregiverId\)/);
   });
+
+  it('⚠️ push başlık/gövde/telefon/konumu BEYAN edilen alan değil sunucudan türetiliyor', () => {
+    const start = code.indexOf('exports.onCaregiverAlertCreated');
+    const body = code.slice(start);
+
+    expect(body).toMatch(/getPatientIdentity\(db, alertData\.patientId\)/);
+    expect(body).toMatch(/buildMapsUrl\(alertData\.location\)/);
+    // Beyan edilen ad/telefon/mapsUrl payload'a HİÇ girmemeli.
+    expect(body).not.toMatch(/alertData\.patientName/);
+    expect(body).not.toMatch(/alertData\.patientPhone/);
+    expect(body).not.toMatch(/\.mapsUrl/);
+  });
+});
+
+describe('getPatientIdentity — SOS ad/telefonu sunucudan (beyan edilen yok sayılır)', () => {
+  it('users/{patientId} dokümanındaki displayName ve phoneNumber döner', async () => {
+    const db = makeFakeFirestore({
+      'users/p1': { displayName: ' Ayşe Yılmaz ', phoneNumber: '+905551112233' },
+    });
+    expect(await notify.getPatientIdentity(db, 'p1')).toEqual({
+      patientName: 'Ayşe Yılmaz',
+      patientPhone: '+905551112233',
+    });
+  });
+
+  it('displayName yoksa name; hiçbiri yoksa Hastanız; telefon yoksa boş', async () => {
+    const db = makeFakeFirestore({ 'users/p1': { name: 'Mehmet' }, 'users/p2': {} });
+    expect(await notify.getPatientIdentity(db, 'p1')).toEqual({
+      patientName: 'Mehmet',
+      patientPhone: '',
+    });
+    expect(await notify.getPatientIdentity(db, 'p2')).toEqual({
+      patientName: 'Hastanız',
+      patientPhone: '',
+    });
+    // Doküman hiç yok (ör. silinmiş hesap): yine güvenli varsayılan.
+    expect(await notify.getPatientIdentity(db, 'yok')).toEqual({
+      patientName: 'Hastanız',
+      patientPhone: '',
+    });
+  });
+
+  it('biçimsiz (dizge olmayan) alanlar yok sayılır', async () => {
+    const db = makeFakeFirestore({ 'users/p1': { displayName: 42, phoneNumber: { x: 1 } } });
+    expect(await notify.getPatientIdentity(db, 'p1')).toEqual({
+      patientName: 'Hastanız',
+      patientPhone: '',
+    });
+  });
+});
+
+describe('buildMapsUrl — beyan edilen mapsUrl dizgesine güvenilmez', () => {
+  it('geçerli koordinattan bağlantıyı sunucuda kurar', () => {
+    expect(notify.buildMapsUrl({ latitude: 41.01, longitude: 28.97 })).toBe(
+      'https://maps.google.com/?q=41.01,28.97'
+    );
+  });
+
+  it('⚠️ keyfi mapsUrl taşıyan ama koordinatsız konum boş döner (oltalama bağlantısı gitmez)', () => {
+    expect(notify.buildMapsUrl({ mapsUrl: 'https://evil.example/x' })).toBe('');
+    expect(notify.buildMapsUrl(undefined)).toBe('');
+    expect(notify.buildMapsUrl(null)).toBe('');
+  });
+
+  it('aralık dışı / sayısal olmayan koordinat reddedilir', () => {
+    expect(notify.buildMapsUrl({ latitude: 91, longitude: 0 })).toBe('');
+    expect(notify.buildMapsUrl({ latitude: 0, longitude: 181 })).toBe('');
+    expect(notify.buildMapsUrl({ latitude: '41', longitude: '28' })).toBe('');
+    expect(notify.buildMapsUrl({ latitude: NaN, longitude: 0 })).toBe('');
+  });
 });

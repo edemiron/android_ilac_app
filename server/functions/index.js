@@ -22,6 +22,8 @@ const admin = require('firebase-admin');
 const {
   getAuthorizedCaregiverTokens,
   getPatientToken,
+  getPatientIdentity,
+  buildMapsUrl,
   isActiveAlertRecipient,
   sendToTokens,
 } = require('./notify');
@@ -593,7 +595,14 @@ exports.onCaregiverAlertCreated = onDocumentCreated('users/{caregiverId}/caregiv
       return;
     }
 
-    const patientName = alertData.patientName || 'Hastanız';
+    /*
+     * Ad/telefon SUNUCUDAN: alert dokümanındaki `patientName`/`patientPhone`
+     * yazanın beyanı (ilişkisi doğrulanan ama başka bir ad/telefon beyan eden
+     * hasta yanıltıcı SOS yollayabilirdi). `patientId` kural gereği yazanın
+     * uid'i; kimlik ondan türetilir. Konum yalnızca sayısal koordinattan
+     * yeniden kurulur (beyan edilen `mapsUrl` dizgesine güvenilmez).
+     */
+    const { patientName, patientPhone } = await getPatientIdentity(db, alertData.patientId);
     const bodyText = alertData.customNote || `${patientName} acil durum butonuna basarak yardım talep etti! Lütfen hemen kontrol edin veya arayın.`;
     const titleText = `🚨 ACİL DURUM: ${patientName} Yardım İstiyor!`;
 
@@ -609,9 +618,9 @@ exports.onCaregiverAlertCreated = onDocumentCreated('users/{caregiverId}/caregiv
       alertId: event.params.alertId,
       patientId: alertData.patientId || '',
       patientName,
-      patientPhone: alertData.patientPhone || '',
+      patientPhone,
       customNote: alertData.customNote || '',
-      mapsUrl: alertData.location?.mapsUrl || '',
+      mapsUrl: buildMapsUrl(alertData.location),
       createdAt: alertData.createdAt || new Date().toISOString(),
       channelId: 'emergency-sos-v6',
       sound: 'sound_urgent_alert',
