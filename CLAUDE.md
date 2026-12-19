@@ -28,6 +28,19 @@ Server/functions kurulumu, ABI yapılandırması, API key rotation runbook → [
 
 ---
 
+## Kural Dosyaları Haritası (tek kaynak ilkesi)
+
+Her kural türünün TEK bir kaynağı var; kopya oluşturma, yönlendir.
+
+| Kural türü | Tek kaynak | Not |
+|---|---|---|
+| Claude Code proje yönergeleri | [CLAUDE.md](CLAUDE.md) | Kısa tut; detay ARCHITECTURE.md'de |
+| Ajan çalışma protokolü (görev döngüsü, SemVer, teslimat, hakem) | [AGENTS.md](AGENTS.md) | [GEMINI.md](GEMINI.md) yalnız yönlendirir, içerik eklenmez |
+| Firestore erişim kuralları | [firestore.rules](firestore.rules) | `firebase.json` bu dosyaya bağlı; başka kopya YOK. Sözleşme testi: `mobile/src/__tests__/security/firestoreRules.contract.test.ts` |
+| Stil / lint | `.editorconfig`, `mobile/eslint.config.mjs`, `server/eslint.config.mjs` | |
+| Sürüm | `mobile/src/config/version.ts` → `npm run sync-version` | `package.json`/`app.json` buradan türer |
+| Dal modeli | `master` tek ana dal | Eski dallar `archive/*` etiketlerinde |
+
 ## Önce Okunacak Dosyalar
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — mimari, state, bildirim pipeline, build config
@@ -69,7 +82,7 @@ Server/functions kurulumu, ABI yapılandırması, API key rotation runbook → [
 - **Hook extraction (lessons #5):** refactor = kod hareketi, sıfır davranış değişimi. Store'a doğrudan mutasyon antipattern — bunun yerine `hooks/` altında hook ekle/genişlet.
 - **Atomic commit:** sprint-based, her sprint = 1 commit, format: `Sprint N: ...`. `--no-verify` → `.claude/settings.local.json` allowlist.
 - **Coverage disiplini:** eşik = `current - 5%` (sprint başına +5 headroom). Detaylar → jest.config.js.
-- **PR workflow:** default `master`, aktif `fix/critical-issues-and-improvements`. Template'ler → `docs/pull-requests/`.
+- **PR workflow:** tek ana dal `master`; özellik/düzeltme dalları kısa ömürlü, merge sonrası silinir. Eski dallar `archive/*` etiketlerinde. Template'ler → `docs/pull-requests/`.
 - **Otomatik Operasyon Arşivleme (`docs/archive/`):** Her teknik işlem, geliştirme, hata düzeltmesi veya sürüm sonrasında `docs/archive/[version]_YYYY-MM-DD_HH-mm_[konu-basligi].md` formatında kalıcı arşiv kaydı oluşturulmalı ve `docs/archive/ARCHIVE_INDEX.md` kataloğu güncellenmelidir.
 
 ---
