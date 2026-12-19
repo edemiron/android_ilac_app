@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import org.json.JSONArray
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 /**
  * WidgetTakenReceiver — Ana ekran widget'ındaki [Alındı] butonu
@@ -15,6 +17,10 @@ import org.json.JSONArray
  * JS kaydeder (`nativeAlarmActions.ts`): JS ayaktaysa hemen, değilse uygulamanın
  * bir sonraki açılışında. Ardından widget önbelleğinde satırı anında "alındı"
  * yapıp widget'ı yeniler.
+ *
+ * Erken alım: doz henüz çalmamışsa (örn. 10:00'da 23:58 dozu) JS ölü olsa da o
+ * dozun native alarmı burada iptal edilir; yoksa alarm saatinde yine çalardı
+ * (çift doz). Zinciri JS açılınca `ensureUpcomingAlarms` yeniden kurar.
  *
  * Güvenlik: manifestte `exported=false` ve intent-filter YOK; yalnızca
  * `MedicineWidgetProvider`'ın açık bileşen hedefli, değişmez (FLAG_IMMUTABLE)
@@ -51,7 +57,32 @@ class WidgetTakenReceiver : BroadcastReceiver() {
             Log.e(TAG, "Aksiyon kuyruğa yazılamadı, widget önbelleği değiştirilmedi")
             return
         }
+        cancelEarlyTakenDoseAlarms(context, medicineId, reminderTimeId, scheduledTime)
         markTakenInWidgetCache(context, medicineId, reminderTimeId)
+    }
+
+    /**
+     * Planlanan zamanı henüz gelmemiş dozun alarmlarını iptal eder. Geçmiş bir
+     * satıra basıldıysa hiçbir şey iptal edilmez (kurulu alarmlar sonraki günlerindir).
+     */
+    private fun cancelEarlyTakenDoseAlarms(
+        context: Context,
+        medicineId: String,
+        reminderTimeId: String,
+        scheduledTime: String?
+    ) {
+        if (scheduledTime.isNullOrEmpty()) return
+        try {
+            val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply {
+                isLenient = false
+            }
+            val scheduledMs = format.parse(scheduledTime)?.time ?: return
+            if (scheduledMs <= System.currentTimeMillis()) return
+            AlarmModule.cancelUpcomingDoseAlarms(context, medicineId, reminderTimeId, scheduledMs)
+        } catch (e: Exception) {
+            // Alarm iptali başarısız olsa da doz kaydı kuyrukta; JS açılınca zincir onarılır.
+            Log.w(TAG, "Erken alım alarmı iptal edilemedi: ${e.message}")
+        }
     }
 
     /** Widget önbelleğinde satırı anında "alındı" yapar ve widget'ları yeniler. */
@@ -76,7 +107,12 @@ class WidgetTakenReceiver : BroadcastReceiver() {
                 }
             }
             if (changed) {
-                MedicineWidgetProvider().updateWidgetData(context, medicines.toString())
+                // Gün damgası KORUNUR: bayat önbellek bu dokunuşla "bugün" sayılmasın.
+                MedicineWidgetProvider().updateWidgetData(
+                    context,
+                    medicines.toString(),
+                    prefs.getString(MedicineWidgetProvider.KEY_CACHE_DATE, "") ?: ""
+                )
             }
         } catch (e: Exception) {
             Log.e(TAG, "Widget önbelleği güncellenemedi: ${e.message}", e)

@@ -17,11 +17,35 @@ class MedicineWidgetProvider : AppWidgetProvider() {
     companion object {
         const val PREFS_NAME = "MedicineWidgetPrefs"
         const val KEY_MEDICINES = "widget_medicines"
+
+        /**
+         * Önbelleğin ait olduğu gün (yerel `yyyy-MM-dd`). Önbelleği yalnızca JS
+         * yeniler; uygulama açılmazsa ertesi gün dünkü satırlar görünür ve
+         * [Alındı] dokunuşu yanlış güne yazılırdı. Gün değiştiyse widget satırları
+         * göstermez (bkz. `updateWidget`).
+         */
+        const val KEY_CACHE_DATE = "widget_medicines_date"
         
         // Widget boyutları
         const val WIDGET_SMALL = "small"
         const val WIDGET_MEDIUM = "medium" 
         const val WIDGET_LARGE = "large"
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        // Gece yarısı / saat / saat dilimi değişimi: bayat günün satırlarını hemen gizle.
+        when (intent.action) {
+            Intent.ACTION_DATE_CHANGED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED -> {
+                val appWidgetManager = AppWidgetManager.getInstance(context)
+                val ids = appWidgetManager.getAppWidgetIds(
+                    android.content.ComponentName(context, MedicineWidgetProvider::class.java)
+                )
+                onUpdate(context, appWidgetManager, ids)
+            }
+        }
     }
 
     override fun onUpdate(
@@ -55,11 +79,14 @@ class MedicineWidgetProvider : AppWidgetProvider() {
         
         // Verileri al
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val medicinesJson = prefs.getString(KEY_MEDICINES, "[]") ?: "[]"
+        // Önbellek başka bir güne aitse (tarih damgası yok = eski sürüm önbelleği dahil)
+        // satırlar GÖSTERİLMEZ: dünkü satıra basılan [Alındı] doğru doza yazılamaz.
+        val stale = prefs.getString(KEY_CACHE_DATE, null) != currentDateKey()
+        val medicinesJson = if (stale) "[]" else (prefs.getString(KEY_MEDICINES, "[]") ?: "[]")
         val medicines = JSONArray(medicinesJson)
         
         // Widget'ı güncelle
-        updateWidgetViews(context, views, medicines, layoutRes)
+        updateWidgetViews(context, views, medicines, layoutRes, stale)
         
         // Ana uygulamaya tıklama intent'i
         val launchIntent = Intent(context, MainActivity::class.java)
@@ -76,17 +103,25 @@ class MedicineWidgetProvider : AppWidgetProvider() {
         context: Context,
         views: RemoteViews,
         medicines: JSONArray,
-        layoutRes: Int
+        layoutRes: Int,
+        stale: Boolean
     ) {
         when (layoutRes) {
-            R.layout.widget_small -> updateSmallWidget(views, medicines)
-            R.layout.widget_medium -> updateMediumWidget(views, medicines)
-            R.layout.widget_large -> updateLargeWidget(context, views, medicines)
+            R.layout.widget_small -> updateSmallWidget(views, medicines, stale)
+            R.layout.widget_medium -> updateMediumWidget(views, medicines, stale)
+            R.layout.widget_large -> updateLargeWidget(context, views, medicines, stale)
         }
     }
 
-    private fun updateSmallWidget(views: RemoteViews, medicines: JSONArray) {
+    private fun updateSmallWidget(views: RemoteViews, medicines: JSONArray, stale: Boolean) {
         val count = medicines.length()
+
+        if (stale) {
+            views.setTextViewText(R.id.medicine_name, "Uygulamayı açın")
+            views.setTextViewText(R.id.medicine_time, "")
+            views.setTextViewText(R.id.medicine_dosage, "Bugünün listesi güncellenmedi")
+            return
+        }
 
         if (count == 0) {
             views.setTextViewText(R.id.medicine_name, "İlaç yok")
@@ -130,8 +165,14 @@ class MedicineWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    private fun updateMediumWidget(views: RemoteViews, medicines: JSONArray) {
+    private fun updateMediumWidget(views: RemoteViews, medicines: JSONArray, stale: Boolean) {
         val count = medicines.length()
+
+        if (stale) {
+            views.setTextViewText(R.id.title, "Uygulamayı açın")
+            views.setViewVisibility(R.id.medicine_list, android.view.View.GONE)
+            return
+        }
 
         if (count == 0) {
             views.setTextViewText(R.id.title, "Bugün için ilaç yok")
@@ -209,8 +250,19 @@ class MedicineWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    private fun updateLargeWidget(context: Context, views: RemoteViews, medicines: JSONArray) {
+    private fun updateLargeWidget(
+        context: Context,
+        views: RemoteViews,
+        medicines: JSONArray,
+        stale: Boolean
+    ) {
         val count = medicines.length()
+
+        if (stale) {
+            views.setTextViewText(R.id.title, "Uygulamayı açın")
+            views.setViewVisibility(R.id.medicine_list, android.view.View.GONE)
+            return
+        }
 
         if (count == 0) {
             views.setTextViewText(R.id.title, "Bugün için ilaç yok")
@@ -312,10 +364,25 @@ class MedicineWidgetProvider : AppWidgetProvider() {
         else -> null
     }
 
-    // React Native'den çağrılacak
-    fun updateWidgetData(context: Context, medicinesJson: String) {
+    private fun currentDateKey(): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+    /**
+     * React Native'den çağrılır. Önbellek BUGÜNE damgalanır (JS her zaman bugünün
+     * verisini yazar). Mevcut önbelleği yalnızca değiştiren çağıranlar
+     * (`WidgetTakenReceiver`) gün damgasını KORUMAK için `cacheDate` verir; yoksa
+     * bayat önbellek "bugün" sayılırdı.
+     */
+    fun updateWidgetData(
+        context: Context,
+        medicinesJson: String,
+        cacheDate: String = currentDateKey()
+    ) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().putString(KEY_MEDICINES, medicinesJson).apply()
+        prefs.edit()
+            .putString(KEY_MEDICINES, medicinesJson)
+            .putString(KEY_CACHE_DATE, cacheDate)
+            .apply()
         
         // Widget'ları güncelle
         val appWidgetManager = AppWidgetManager.getInstance(context)

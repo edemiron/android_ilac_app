@@ -92,6 +92,15 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
         private const val ACTION_PREFS_KEY = "actions"
 
         /**
+         * Kalici aksiyon kuyrugunun oku-degistir-yaz kilidi. `recordAlarmAction`
+         * (bildirim/widget alicilari) ile `clearProcessedAlarmActions` (JS) ayni
+         * SharedPreferences degerini degistirir; kilitsiz olunca biri digerinin
+         * yazdigini ezip dokunusu KAYBEDEBILIR. Tum yazanlar ayni surecte oldugu
+         * icin surec ici kilit yeterlidir.
+         */
+        private val ACTION_QUEUE_LOCK = Any()
+
+        /**
          * Native bildirim dugmesiyle verilen karari JS'e iletir.
          *
          * `emitAlarmTriggered` KULLANILMAZ: o, veriyi "acilacak alarm" olarak
@@ -122,20 +131,22 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
             var queued = false
             if (action == "take" && medicineId.isNotEmpty() && reminderTimeId.isNotEmpty()) {
                 try {
-                    val prefs = context.applicationContext
-                        .getSharedPreferences(ACTION_PREFS, Context.MODE_PRIVATE)
-                    val queue = org.json.JSONArray(prefs.getString(ACTION_PREFS_KEY, "[]") ?: "[]")
-                    queue.put(
-                        org.json.JSONObject().apply {
-                            put("action", action)
-                            put("medicineId", medicineId)
-                            put("reminderTimeId", reminderTimeId)
-                            put("timestamp", now)
-                            if (!scheduledTime.isNullOrEmpty()) put("scheduledTime", scheduledTime)
-                            if (!source.isNullOrEmpty()) put("source", source)
-                        }
-                    )
-                    queued = prefs.edit().putString(ACTION_PREFS_KEY, queue.toString()).commit()
+                    synchronized(ACTION_QUEUE_LOCK) {
+                        val prefs = context.applicationContext
+                            .getSharedPreferences(ACTION_PREFS, Context.MODE_PRIVATE)
+                        val queue = org.json.JSONArray(prefs.getString(ACTION_PREFS_KEY, "[]") ?: "[]")
+                        queue.put(
+                            org.json.JSONObject().apply {
+                                put("action", action)
+                                put("medicineId", medicineId)
+                                put("reminderTimeId", reminderTimeId)
+                                put("timestamp", now)
+                                if (!scheduledTime.isNullOrEmpty()) put("scheduledTime", scheduledTime)
+                                if (!source.isNullOrEmpty()) put("source", source)
+                            }
+                        )
+                        queued = prefs.edit().putString(ACTION_PREFS_KEY, queue.toString()).commit()
+                    }
                     Log.d(TAG, "recordAlarmAction: kuyruga yazildi ($action, kaynak: ${source ?: "bildirim"})")
                 } catch (e: Exception) {
                     Log.e(TAG, "recordAlarmAction: kuyruga yazilamadi", e)
@@ -156,6 +167,81 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                 Log.d(TAG, "recordAlarmAction: JS'e iletilemedi (${e.message})")
             }
             return queued
+        }
+
+        private fun actionQueueKey(timestamp: Long, reminderTimeId: String): String =
+            "$timestamp|$reminderTimeId"
+
+        /** Tek bir (ilac, hatirlatma, tur) AlarmManager yuvasini iptal eder. */
+        private fun cancelAlarmSlot(
+            context: Context,
+            alarmManager: AlarmManager,
+            medicineId: String,
+            reminderTimeId: String,
+            kind: String
+        ) {
+            val intent = Intent(context, AlarmReceiver::class.java).apply {
+                action = AlarmReceiver.ACTION_ALARM_TRIGGER
+            }
+            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            } else {
+                PendingIntent.FLAG_UPDATE_CURRENT
+            }
+            val requestCode = AlarmReceiver.buildNotificationId(medicineId, reminderTimeId, kind)
+            val pendingIntent = PendingIntent.getBroadcast(context, requestCode, intent, flags)
+            alarmManager.cancel(pendingIntent)
+            pendingIntent.cancel()
+            // DirectBoot DE storage aynasindan sil (v1.9.3)
+            DirectBootAlarmHelper.removeAlarm(context, medicineId, reminderTimeId, kind)
+        }
+
+        /** Erken alimda dozun alarm saati ile kurulu alarm tetik zamani arasindaki tolerans. */
+        private const val EARLY_TAKE_MATCH_TOLERANCE_MS = 5 * 60 * 1000L
+
+        /**
+         * Henuz CALMAMIS bir dozun (widget'tan erken "alindi") native alarmlarini
+         * iptal eder. JS olu iken widget dokunusu dozu yalnizca kuyruga yazar;
+         * alarm iptal edilmezse doz saatinde yine calar (cift doz riski).
+         *
+         * Kurulu alarmlar DirectBoot aynasindan okunur: ana alarm + yedek yuvalar
+         * (`BACKUP_KINDS`) farkli gunlerin tetik zamanlarini tasir. YALNIZCA tetik
+         * zamani dozun planlanan zamanindan +-`EARLY_TAKE_MATCH_TOLERANCE_MS` icinde
+         * VE henuz gecmemis olan yuva iptal edilir; sonraki gunlerin yedekleri
+         * (zincir) yerinde kalir, erteleme (snooze) yuvasina dokunulmaz. Zinciri
+         * JS acilinca `ensureUpcomingAlarms` yeniden kurar.
+         *
+         * @return iptal edilen yuva sayisi
+         */
+        @JvmStatic
+        fun cancelUpcomingDoseAlarms(
+            context: Context,
+            medicineId: String,
+            reminderTimeId: String,
+            scheduledTimeMs: Long,
+            nowMs: Long = System.currentTimeMillis()
+        ): Int {
+            var cancelled = 0
+            try {
+                val alarmManager =
+                    context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return 0
+                val prefs = DirectBootAlarmHelper.getPrefs(context)
+                val kinds = listOf(AlarmReceiver.KIND_MAIN) + AlarmReceiver.BACKUP_KINDS
+                for (kind in kinds) {
+                    val raw = prefs.getString("${medicineId}_${reminderTimeId}_$kind", null) ?: continue
+                    val triggerMs = org.json.JSONObject(raw).optLong("triggerTimeMs", 0L)
+                    if (triggerMs <= nowMs) continue
+                    if (Math.abs(triggerMs - scheduledTimeMs) > EARLY_TAKE_MATCH_TOLERANCE_MS) continue
+                    cancelAlarmSlot(context, alarmManager, medicineId, reminderTimeId, kind)
+                    cancelled++
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "cancelUpcomingDoseAlarms hatasi", e)
+            }
+            if (cancelled > 0) {
+                Log.i(TAG, "cancelUpcomingDoseAlarms: $cancelled alarm yuvasi iptal edildi (erken alim)")
+            }
+            return cancelled
         }
 
         /**
@@ -195,14 +281,66 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
         }
     }
 
+    /**
+     * ESKI: kuyrugun TAMAMINI siler. JS okuma ile silme arasinda yazilan ogeyi de
+     * yok ettigi icin JS artik `clearProcessedAlarmActions` kullanir; bu metot
+     * yalnizca eski JS paketleriyle uyumluluk icin kalir.
+     */
     @ReactMethod
     fun clearPendingAlarmActions(promise: Promise) {
         try {
-            reactApplicationContext
-                .getSharedPreferences(ACTION_PREFS, Context.MODE_PRIVATE)
-                .edit().remove(ACTION_PREFS_KEY).commit()
+            synchronized(ACTION_QUEUE_LOCK) {
+                reactApplicationContext
+                    .getSharedPreferences(ACTION_PREFS, Context.MODE_PRIVATE)
+                    .edit().remove(ACTION_PREFS_KEY).commit()
+            }
             promise.resolve(true)
         } catch (e: Exception) {
+            promise.resolve(false)
+        }
+    }
+
+    /**
+     * Kuyruktan YALNIZCA islenen ogeleri siler. `processedJson`, JS'in okuyup
+     * isledigi ogelerin `[{"timestamp":..,"reminderTimeId":".."}]` dizisidir.
+     * Okuma ile silme arasinda yazilan oge kuyrukta kalir. Eslesme bire-bir
+     * tuketilir (ayni anahtar iki kez geldiyse yalnizca o kadar oge silinir).
+     * Kuyruk semasi degismedi.
+     */
+    @ReactMethod
+    fun clearProcessedAlarmActions(processedJson: String?, promise: Promise) {
+        try {
+            val processed = org.json.JSONArray(processedJson ?: "[]")
+            val pending = HashMap<String, Int>()
+            for (i in 0 until processed.length()) {
+                val entry = processed.optJSONObject(i) ?: continue
+                val key = actionQueueKey(entry.optLong("timestamp"), entry.optString("reminderTimeId"))
+                pending[key] = (pending[key] ?: 0) + 1
+            }
+            synchronized(ACTION_QUEUE_LOCK) {
+                val prefs = reactApplicationContext
+                    .getSharedPreferences(ACTION_PREFS, Context.MODE_PRIVATE)
+                val queue = org.json.JSONArray(prefs.getString(ACTION_PREFS_KEY, "[]") ?: "[]")
+                val remaining = org.json.JSONArray()
+                for (i in 0 until queue.length()) {
+                    val item = queue.optJSONObject(i) ?: continue
+                    val key = actionQueueKey(item.optLong("timestamp"), item.optString("reminderTimeId"))
+                    val left = pending[key] ?: 0
+                    if (left > 0) {
+                        pending[key] = left - 1
+                    } else {
+                        remaining.put(item)
+                    }
+                }
+                val ok = if (remaining.length() == 0) {
+                    prefs.edit().remove(ACTION_PREFS_KEY).commit()
+                } else {
+                    prefs.edit().putString(ACTION_PREFS_KEY, remaining.toString()).commit()
+                }
+                promise.resolve(ok)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "clearProcessedAlarmActions hatası", e)
             promise.resolve(false)
         }
     }
@@ -464,23 +602,9 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
             val context = reactApplicationContext
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
             if (alarmManager != null) {
-                val intent = Intent(context, AlarmReceiver::class.java).apply {
-                    action = AlarmReceiver.ACTION_ALARM_TRIGGER
-                }
-                val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                } else {
-                    PendingIntent.FLAG_UPDATE_CURRENT
-                }
                 // `kind` verilmezse ana alarm iptal edilir (eski davranis).
                 val kind = AlarmReceiver.normalizeKind(alarmKind)
-                val requestCode =
-                    AlarmReceiver.buildNotificationId(medicineId, reminderTimeId, kind)
-                val pendingIntent = PendingIntent.getBroadcast(context, requestCode, intent, flags)
-                alarmManager.cancel(pendingIntent)
-                pendingIntent.cancel()
-                // DirectBoot DE storage aynasından sil (v1.9.3)
-                DirectBootAlarmHelper.removeAlarm(context, medicineId, reminderTimeId, kind)
+                cancelAlarmSlot(context, alarmManager, medicineId, reminderTimeId, kind)
                 Log.d(TAG, "cancelNativeAlarm: Alarm iptal edildi ($medicineId - $reminderTimeId, kind=$kind)")
             }
             promise.resolve(true)

@@ -58,3 +58,60 @@ describe('widgetService.updateWidgetData', () => {
     });
   });
 });
+
+/**
+ * Native onbellek gune damgali; gun degisince widget satirlari gizler. On plana
+ * donuste YALNIZ native yeniden cizim bayat onbellegi "Uygulamayi acin"da
+ * birakirdi: refreshWidget bugunun verisini store'dan yazmali.
+ */
+describe('widgetService.refreshWidget', () => {
+  it('on plana donuste bugunun verisini bellekteki store dan widget a yazar', async () => {
+    jest.resetModules();
+    const writeRows = jest.fn().mockResolvedValue(undefined);
+    const nativeRefresh = jest.fn().mockResolvedValue(undefined);
+    jest.doMock('react-native', () => ({
+      Platform: { OS: 'android' },
+      NativeModules: {
+        WidgetDataModule: { updateWidgetData: writeRows, refreshWidget: nativeRefresh },
+      },
+    }));
+    jest.doMock('../../stores/medicineStore', () => ({
+      useMedicineStore: {
+        getState: () => ({
+          medicines: [
+            { id: 'med-1', name: 'Aspirin', dosage: '', color: '#4ECDC4', isActive: true },
+          ],
+          reminderTimes: [{ id: 'rt-1', medicineId: 'med-1', time: '08:00', isEnabled: true }],
+          medicineLogs: [],
+        }),
+      },
+    }));
+
+    const { refreshWidget } =
+      require('../../services/widgetService') as typeof import('../../services/widgetService');
+    await refreshWidget();
+
+    expect(writeRows).toHaveBeenCalledTimes(1);
+    expect(nativeRefresh).not.toHaveBeenCalled();
+  });
+
+  it('store okunamazsa native yeniden cizime duser', async () => {
+    jest.resetModules();
+    const nativeRefresh = jest.fn().mockResolvedValue(undefined);
+    jest.doMock('react-native', () => ({
+      Platform: { OS: 'android' },
+      NativeModules: {
+        WidgetDataModule: { updateWidgetData: jest.fn(), refreshWidget: nativeRefresh },
+      },
+    }));
+    jest.doMock('../../stores/medicineStore', () => {
+      throw new Error('store yuklenemedi');
+    });
+
+    const { refreshWidget } =
+      require('../../services/widgetService') as typeof import('../../services/widgetService');
+    await refreshWidget();
+
+    expect(nativeRefresh).toHaveBeenCalledTimes(1);
+  });
+});

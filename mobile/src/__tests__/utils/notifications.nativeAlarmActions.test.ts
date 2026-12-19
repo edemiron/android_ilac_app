@@ -5,11 +5,13 @@
 
 const mockGetPending = jest.fn();
 const mockClearPending = jest.fn().mockResolvedValue(true);
+const mockClearProcessed = jest.fn().mockResolvedValue(true);
 jest.mock('react-native', () => ({
   NativeModules: {
     AlarmModule: {
       getPendingAlarmActions: (...args: unknown[]) => mockGetPending(...args),
       clearPendingAlarmActions: (...args: unknown[]) => mockClearPending(...args),
+      clearProcessedAlarmActions: (...args: unknown[]) => mockClearProcessed(...args),
     },
   },
 }));
@@ -94,7 +96,7 @@ describe('applyPendingNativeAlarmActions', () => {
     );
     const order: string[] = [];
     mockLogTaken.mockImplementation(() => order.push('log'));
-    mockClearPending.mockImplementation(async () => {
+    mockClearProcessed.mockImplementation(async () => {
       order.push('clear');
       return true;
     });
@@ -113,7 +115,7 @@ describe('applyPendingNativeAlarmActions', () => {
 
     expect(await applyPendingNativeAlarmActions('test')).toBe(0);
     expect(mockLogTaken).not.toHaveBeenCalled();
-    expect(mockClearPending).not.toHaveBeenCalled();
+    expect(mockClearProcessed).not.toHaveBeenCalled();
   });
 
   it('hatirlatmasi silinmis aksiyonu kaydetmez ama kuyrukta da birakmaz', async () => {
@@ -130,7 +132,7 @@ describe('applyPendingNativeAlarmActions', () => {
 
     expect(await applyPendingNativeAlarmActions('test')).toBe(0);
     expect(mockLogTaken).not.toHaveBeenCalled();
-    expect(mockClearPending).toHaveBeenCalledTimes(1);
+    expect(mockClearProcessed).toHaveBeenCalledTimes(1);
   });
 
   it('"snooze" aksiyonu doz kaydi yazmaz', async () => {
@@ -173,7 +175,7 @@ describe('widget kaynakli "take" aksiyonu', () => {
 
     expect(await applyPendingNativeAlarmActions('widget')).toBe(1);
     expect(mockLogTaken).toHaveBeenCalledWith('rt-geceyarisi', '2026-11-12T23:58:00', 'med-1');
-    expect(mockClearPending).toHaveBeenCalledTimes(1);
+    expect(mockClearProcessed).toHaveBeenCalledTimes(1);
   });
 
   it('gece yarisindan sonra eski gunun widget satirina basilirsa o gunun dozuna yazilir', async () => {
@@ -194,12 +196,79 @@ describe('widget kaynakli "take" aksiyonu', () => {
     ['bozuk bicim', 'dun-gece'],
     ['gunlerce bayat onbellek', '2026-11-05T23:58:00'],
     ['gelecek gun', '2026-11-14T23:58:00'],
-  ])('planlanan zaman guvenilmezse (%s) bildirimdeki cozumlemeye duser', async (_ad, bad) => {
-    mockGetPending.mockResolvedValue(queue([widgetItem({ scheduledTime: bad })]));
+  ])(
+    'planlanan zaman guvenilmezse (%s) BUGUN HH:mm kullanilir (12 saatlik kurala dusmez)',
+    async (_ad, bad) => {
+      mockGetPending.mockResolvedValue(queue([widgetItem({ scheduledTime: bad })]));
+
+      await applyPendingNativeAlarmActions('widget');
+      // 10:00'da basilan 23:58 satiri: "dune kayma" kurali widget icin uygulanmaz.
+      expect(mockLogTaken).toHaveBeenCalledWith('rt-geceyarisi', '2026-11-12T23:58:00', 'med-1');
+    }
+  );
+
+  it('BAYAT widget: ertesi gun 09:00 basista dunku 08:00 satiri BUGUNUN dozuna yazilir', async () => {
+    mockState.reminderTimes.push({
+      id: 'rt-sabah',
+      medicineId: 'med-1',
+      time: '08:00',
+      isEnabled: true,
+    });
+    mockGetPending.mockResolvedValue(
+      queue([
+        widgetItem({
+          reminderTimeId: 'rt-sabah',
+          // Onbellek dunku gune ait (uygulama acilmadi), basis bugun 09:00.
+          scheduledTime: '2026-11-11T08:00:00',
+          timestamp: new Date(2026, 10, 12, 9, 0, 0).getTime(),
+        }),
+      ])
+    );
 
     await applyPendingNativeAlarmActions('widget');
-    // Eski davranis: dugme basma anina gore cozumleme (10:00 -> 23:58 dune kayar).
-    expect(mockLogTaken).toHaveBeenCalledWith('rt-geceyarisi', '2026-11-11T23:58:00', 'med-1');
+    expect(mockLogTaken).toHaveBeenCalledWith('rt-sabah', '2026-11-12T08:00:00', 'med-1');
+    mockState.reminderTimes.pop();
+  });
+
+  it('onceki gun ancak basistan en fazla 12 saat once ise kabul edilir (sinirda)', async () => {
+    // 11 Kasim 23:58 -> 12 Kasim 11:58 = tam 12 sa: kabul; bir dakika sonrasi: bugune yazilir.
+    mockGetPending.mockResolvedValue(
+      queue([
+        widgetItem({
+          scheduledTime: '2026-11-11T23:58:00',
+          timestamp: new Date(2026, 10, 12, 11, 58, 0).getTime(),
+        }),
+      ])
+    );
+    await applyPendingNativeAlarmActions('widget');
+    expect(mockLogTaken).toHaveBeenLastCalledWith('rt-geceyarisi', '2026-11-11T23:58:00', 'med-1');
+
+    mockGetPending.mockResolvedValue(
+      queue([
+        widgetItem({
+          scheduledTime: '2026-11-11T23:58:00',
+          timestamp: new Date(2026, 10, 12, 11, 59, 0).getTime(),
+        }),
+      ])
+    );
+    await applyPendingNativeAlarmActions('widget');
+    expect(mockLogTaken).toHaveBeenLastCalledWith('rt-geceyarisi', '2026-11-12T23:58:00', 'med-1');
+  });
+
+  it('saati degisen hatirlatmanin eski slotuna yazilmaz (HH:mm eslesmesi)', async () => {
+    // Widget onbellegi 07:30 gosteriyordu; hatirlatma sonradan 22:42 oldu.
+    mockGetPending.mockResolvedValue(
+      queue([
+        widgetItem({
+          reminderTimeId: 'rt-1',
+          scheduledTime: '2026-11-12T07:30:00',
+          timestamp: new Date(2026, 10, 12, 10, 0, 0).getTime(),
+        }),
+      ])
+    );
+
+    await applyPendingNativeAlarmActions('widget');
+    expect(mockLogTaken).toHaveBeenCalledWith('rt-1', '2026-11-12T22:42:00', 'med-1');
   });
 
   it('planlanan zamani olmayan eski kuyruk ogesi (bildirim dugmesi) aynen calisir', async () => {
@@ -242,5 +311,108 @@ describe('widget kaynakli "take" aksiyonu', () => {
     expect(await applyPendingNativeAlarmActions('karisik')).toBe(2);
     expect(mockLogTaken).toHaveBeenCalledWith('rt-geceyarisi', '2026-11-12T23:58:00', 'med-1');
     expect(mockLogTaken).toHaveBeenCalledWith('rt-1', '2026-11-12T22:42:00', 'med-1');
+  });
+});
+
+/**
+ * KUYRUK YARISI: JS kuyrugu okuyup temizlerken arada native yeni oge yazabilir
+ * (widget dokunusu). Eski `clearPendingAlarmActions` kuyrugun TAMAMINI siliyordu;
+ * oge kayboluyor ama widget satiri "alindi" gosteriyordu.
+ */
+describe('kuyruk yarisi (okuma ile temizleme arasinda yazilan oge)', () => {
+  type Item = { action: string; medicineId: string; reminderTimeId: string; timestamp: number };
+  const taken = (reminderTimeId: string, timestamp: number): Item => ({
+    action: 'take',
+    medicineId: 'med-1',
+    reminderTimeId,
+    timestamp,
+  });
+
+  /** Native kuyrugun taklidi: get = anlik goruntu, clearProcessed = yalnizca verilenleri sil. */
+  function fakeNativeQueue(initial: Item[]) {
+    const state = { items: [...initial] };
+    mockGetPending.mockImplementation(async () => JSON.stringify(state.items));
+    mockClearProcessed.mockImplementation(async (json: string) => {
+      const processed = JSON.parse(json) as { timestamp: number; reminderTimeId: string }[];
+      state.items = state.items.filter(
+        it =>
+          !processed.some(
+            p => p.timestamp === it.timestamp && p.reminderTimeId === it.reminderTimeId
+          )
+      );
+      return true;
+    });
+    return state;
+  }
+
+  it('temizleme yalnizca ISLENEN ogeleri ister, tam temizleme KULLANILMAZ', async () => {
+    const t = pressedAt.getTime();
+    fakeNativeQueue([taken('rt-1', t), taken('rt-geceyarisi', t + 5)]);
+
+    await applyPendingNativeAlarmActions('test');
+
+    expect(mockClearProcessed).toHaveBeenCalledWith(
+      JSON.stringify([
+        { timestamp: t, reminderTimeId: 'rt-1' },
+        { timestamp: t + 5, reminderTimeId: 'rt-geceyarisi' },
+      ])
+    );
+    expect(mockClearPending).not.toHaveBeenCalled();
+  });
+
+  it('isleme sirasinda yazilan oge KAYBOLMAZ ve ikinci turda kaydedilir', async () => {
+    const t = pressedAt.getTime();
+    const queueState = fakeNativeQueue([taken('rt-1', t)]);
+
+    let racedOnce = false;
+    mockLogTaken.mockImplementation(() => {
+      if (racedOnce) return;
+      racedOnce = true;
+      // Okuma ile temizleme ARASINDA: widget yeni bir oge yazar ve JS'e olay gelir.
+      queueState.items.push(taken('rt-geceyarisi', t + 1000));
+      void applyPendingNativeAlarmActions('olay');
+    });
+
+    const applied = await applyPendingNativeAlarmActions('ilk');
+
+    expect(applied).toBe(2);
+    expect(mockLogTaken).toHaveBeenCalledWith('rt-1', '2026-11-12T22:42:00', 'med-1');
+    expect(mockLogTaken).toHaveBeenCalledWith('rt-geceyarisi', '2026-11-12T23:58:00', 'med-1');
+    expect(queueState.items).toEqual([]);
+  });
+
+  it('ikinci tura ragmen temizleme sonrasi gelen oge kuyrukta durur (kayip yok)', async () => {
+    const t = pressedAt.getTime();
+    const queueState = fakeNativeQueue([taken('rt-1', t)]);
+    // Temizleme cagrisi sirasinda yeni oge yazilir, JS olay almaz: oge kuyrukta KALMALI.
+    const baseClear = mockClearProcessed.getMockImplementation()!;
+    mockClearProcessed.mockImplementation(async (json: string) => {
+      queueState.items.push(taken('rt-geceyarisi', t + 2000));
+      return baseClear(json);
+    });
+
+    await applyPendingNativeAlarmActions('test');
+
+    expect(queueState.items).toEqual([taken('rt-geceyarisi', t + 2000)]);
+  });
+
+  it('yeni native metot yoksa (eski ikili) eski tam temizlemeye duser', async () => {
+    jest.resetModules();
+    jest.doMock('react-native', () => ({
+      NativeModules: {
+        AlarmModule: {
+          getPendingAlarmActions: (...args: unknown[]) => mockGetPending(...args),
+          clearPendingAlarmActions: (...args: unknown[]) => mockClearPending(...args),
+        },
+      },
+    }));
+    mockGetPending.mockResolvedValue(queue([taken('rt-1', pressedAt.getTime())]));
+
+    const fresh =
+      require('../../utils/notifications/nativeAlarmActions') as typeof import('../../utils/notifications/nativeAlarmActions');
+    await fresh.applyPendingNativeAlarmActions('eski-native');
+
+    expect(mockClearPending).toHaveBeenCalledTimes(1);
+    expect(mockClearProcessed).not.toHaveBeenCalled();
   });
 });
