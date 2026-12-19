@@ -54,12 +54,15 @@ module.exports = {
   ],
   coverageThreshold: {
     global: {
-      // Sprint 8 Tier 4 devamı sonu (2026-07): %28.8 coverage. Threshold = current -3.
-      // Sprint 8 son final: lines 60, branches 50, functions 55, statements 60 (hedef).
-      branches: 16,
-      functions: 27,
-      lines: 28,
-      statements: 28,
+      // CLAUDE.md konvansiyonu: esik = olculen - 5 puan (asagi yuvarlanmis).
+      // Olcum 2026-12-19 (250 suite / 2644 test):
+      //   statements 52.55, branches 41.57, functions 46.91, lines 52.88.
+      // Eski esikler (%28) gercegin cok altindaydi, regresyonu yakalamiyordu.
+      // Yeni test eklendikce esikleri yeniden olc ve +5 headroom ile yukselt.
+      branches: 36,
+      functions: 41,
+      lines: 47,
+      statements: 47,
     },
   },
 };
