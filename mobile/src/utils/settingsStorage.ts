@@ -33,25 +33,61 @@
  * sürüm gerçek bir dönüşüm yazmak zorundadır.
  */
 
+// Zaman damgası -> ISO dönüşümünün tek kaynağı (bulut normalizasyonuyla paylaşılır).
+import { toIsoString } from '../domain/timestamps';
+
 /**
  * Persist şeması sürümü.
  *
  * ⚠️ Bunu artırdığında `migrateMedicineStoreState` içine GERÇEK bir dönüşüm
- * yazman gerekir — aşağıdaki "state'i at" davranışı yalnızca yayın öncesi
- * için geçerlidir.
+ * yazman gerekir — `version < 2` için "state'i at" davranışı yalnızca yayın
+ * öncesi v1 verisi içindir; v2'den sonraki her sürüm dönüşüm taşımalıdır.
+ *
+ *  - 2 → 3 (v2.5.1): bakıcı doz kayıtlarındaki ham `createdAtServer`
+ *    (`{ seconds, nanoseconds }`) ISO string'e çevrilir; bkz. aşağıdaki gerekçe.
  */
-export const SETTINGS_STORAGE_VERSION = 2;
+export const SETTINGS_STORAGE_VERSION = 3;
 
 /**
- * v1 (beş ayrı persist) → v2 (tek persist) göçü.
+ * Bakıcı kaydının `createdAtServer`ı yerel state'te ISO string olmalı
+ * (`normalizeCloudMedicineLog` / `MedicineLogSchema` ile aynı biçim).
  *
- * Eski state ATILIR; `undefined` döndürmek zustand'a "kalıcı veri yok, temiz
- * başlangıç durumunu kullan" demektir. Gerekçe dosya başında.
+ * Normalizasyondan ÖNCE persist edilmiş kayıtlarda bu alan düz
+ * `{ seconds, nanoseconds }` nesnesidir. Birleştirmede yerel kayıt kazandığı
+ * için bu biçim kendiliğinden düzelmez: `decideCloudWrite` her senkronda
+ * "içerik farklı" der ve bakıcı dokümanını `batch.set` ile ezip sunucu zaman
+ * damgasını siler. Bu yüzden diskteki kayıtlar BİR KEZ, göç sırasında
+ * düzeltilir. Çevrilemeyen değer atılır; başka hiçbir alana dokunulmaz.
+ */
+function normalizePersistedServerTimestamps(persistedState: unknown): unknown {
+  if (!persistedState || typeof persistedState !== 'object') return persistedState;
+  const state = persistedState as { medicineLogs?: unknown };
+  if (!Array.isArray(state.medicineLogs)) return persistedState;
+
+  const medicineLogs = state.medicineLogs.map(entry => {
+    if (!entry || typeof entry !== 'object') return entry;
+    const { createdAtServer, ...rest } = entry as Record<string, unknown>;
+    if (createdAtServer === undefined || typeof createdAtServer === 'string') return entry;
+    const iso = toIsoString(createdAtServer);
+    return iso === undefined ? rest : { ...rest, createdAtServer: iso };
+  });
+  return { ...state, medicineLogs };
+}
+
+/**
+ * Persist göçü.
+ *
+ *  - v1 (beş ayrı persist) → ATILIR; `undefined` döndürmek zustand'a "kalıcı
+ *    veri yok, temiz başlangıç durumunu kullan" demektir (gerekçe dosya başında).
+ *  - v2 → v3: bakıcı kayıtlarının `createdAtServer`ı ISO'ya çevrilir.
  */
 export function migrateMedicineStoreState(persistedState: unknown, version: number): unknown {
-  if (version < SETTINGS_STORAGE_VERSION) {
+  if (version < 2) {
     // Bilinçli olarak taşınmıyor — bkz. dosya başı.
     return undefined;
+  }
+  if (version < 3) {
+    return normalizePersistedServerTimestamps(persistedState);
   }
   return persistedState;
 }

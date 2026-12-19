@@ -104,24 +104,41 @@ describe('syncDataValidator utils', () => {
       const [log] = result.data.medicineLogs;
       expect(log.source).toBe('caregiver_action');
       expect(log.actorUid).toBe('bakici-uid');
-      expect(log.reminderTimeId).toBe('');
       expect(log.medicineId).toBe('');
     });
 
-    it('createdAtServer yerel anlam tasimaz: ISO ve JSON-Timestamp bicimi kabul edilir, ATILIR', () => {
-      const eskiYedek = bakiciLogu({
+    it('ASIL REGRESYON: reminderTimeId UYDURULMAZ (anahtar bile yazilmaz; bos string buluttaki dokumandan farkli olurdu)', () => {
+      const result = validateSyncData(yedekle([bakiciLogu()]));
+      expect(result.success).toBe(true);
+      if (!result.success) return;
+      const [log] = result.data.medicineLogs;
+      expect(log.reminderTimeId).toBeUndefined();
+      expect('reminderTimeId' in log).toBe(false);
+    });
+
+    it("eski surumun yedege yazdigi bos reminderTimeId ('') de yok sayilir", () => {
+      const result = validateSyncData(yedekle([bakiciLogu({ reminderTimeId: '' })]));
+      expect(result.success).toBe(true);
+      if (!result.success) return;
+      expect(result.data.medicineLogs[0].reminderTimeId).toBeUndefined();
+    });
+
+    it('ASIL REGRESYON: createdAtServer ATILMAZ; ISO korunur, JSON-Timestamp ISO string olur', () => {
+      const jsonTimestamp = bakiciLogu({
+        id: 'log-ts',
         createdAtServer: {
           seconds: 1766131501,
-          nanoseconds: 0,
+          nanoseconds: 123_456_789,
           type: 'firestore/timestamp/1.0',
         },
       });
-      const result = validateSyncData(yedekle([bakiciLogu(), eskiYedek]));
+      const result = validateSyncData(yedekle([bakiciLogu(), jsonTimestamp]));
       expect(result.success).toBe(true);
       if (!result.success) return;
-      for (const log of result.data.medicineLogs) {
-        expect(log.createdAtServer).toBeUndefined();
-      }
+      const [iso, ts] = result.data.medicineLogs;
+      expect(iso.createdAtServer).toBe('2026-12-19T08:05:01.000Z');
+      // Timestamp.toDate() ile BIREBIR: nanosaniye milisaniyeye kirpilir.
+      expect(ts.createdAtServer).toBe('2025-12-19T08:05:01.123Z');
     });
 
     it('hastanin kendi logu (reminderTimeId dolu) degismeden gecer', () => {

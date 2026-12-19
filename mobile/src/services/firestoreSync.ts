@@ -45,34 +45,10 @@ import {
   buildDeletionsDocRef,
 } from './firestoreSyncHelpers';
 import { db as firestoreDb } from '../config/firebase';
+// Zaman damgasi -> ISO donusumunun tek kaynagi (yedek dogrulayicisi ile paylasilir).
+import { toIsoString } from '../domain/timestamps';
 
 const log = createScopedLogger('FirestoreSync');
-
-/** Firestore `Timestamp` | Plain Timestamp Object | ISO string | Date → ISO string */
-export function toIsoString(value: unknown): string | undefined {
-  if (!value) return undefined;
-  if (typeof value === 'string') return value;
-  if (value instanceof Date) return value.toISOString();
-  const maybeTimestamp = value as {
-    toDate?: () => Date;
-    seconds?: number;
-    _seconds?: number;
-  };
-  if (typeof maybeTimestamp.toDate === 'function') {
-    try {
-      return maybeTimestamp.toDate().toISOString();
-    } catch {
-      return undefined;
-    }
-  }
-  if (typeof maybeTimestamp.seconds === 'number') {
-    return new Date(maybeTimestamp.seconds * 1000).toISOString();
-  }
-  if (typeof maybeTimestamp._seconds === 'number') {
-    return new Date(maybeTimestamp._seconds * 1000).toISOString();
-  }
-  return undefined;
-}
 
 function sanitizeMedicine(medicine: Medicine): Medicine {
   const normalizedUpdatedAt =

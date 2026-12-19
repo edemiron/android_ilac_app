@@ -6,6 +6,8 @@
  */
 import { z } from 'zod';
 import type { Medicine, MedicineLog, ReminderTime } from '../types';
+// Zaman damgasi -> ISO donusumunun tek kaynagi (bulut normalizasyonuyla paylasilir).
+import { toIsoString } from '../domain/timestamps';
 
 /**
  * Time format regex: HH:MM (00:00 - 23:59)
@@ -153,10 +155,10 @@ const MedicineLogStatusSchema = z.enum(['pending', 'taken', 'skipped', 'missed']
 
 /**
  * Firestore `serverTimestamp()` degerinin yedege JSON olarak yazilmis hali
- * (`{ seconds, nanoseconds, type? }`). Yalnizca ESKI yedekleri kabul etmek icin
- * var; deger yerelde bir anlam tasimaz ve ATILIR (bkz. `MedicineLogSchema`).
+ * (`{ seconds, nanoseconds, type? }`) ya da ISO string'i. `MedicineLogSchema`
+ * bunu ISO string'e cevirir (bkz. `domain/timestamps.ts`).
  */
-const LegacyServerTimestampSchema = z.union([
+const ServerTimestampSchema = z.union([
   z.string(),
   z
     .object({
@@ -177,16 +179,28 @@ const LegacyServerTimestampSchema = z.union([
  * reddedince TUM yedek geri yuklenemiyordu. Burada yalnizca bu sekil kabul
  * edilir; baska bilinmeyen anahtar yine reddedilir.
  *
- *  - `reminderTimeId` yoksa `''` olur (`domain/doseLog.ts` bos degeri "yok"
- *    sayar; tip `string` kalir).
- *  - `createdAtServer` sunucu meta verisidir, atilir.
+ * ⚠️ Geri yukleme, bulut normalizasyonunun (`normalizeCloudMedicineLog`)
+ * urettigi sekli BIREBIR korumali; aksi halde yerel kayit buluttaki
+ * dokumandan "icerik olarak farkli" gorunur ve sonraki senkron (`batch.set`,
+ * birlestirme yok) bakici dokumanini ezip sunucu zaman damgasini siler:
+ *
+ *  - `reminderTimeId` yoksa YOK kalir (varsayilan yok). Bos string yazmak
+ *    icerigi degistirir. `domain/doseLog.ts` zaten `reminderTimeId`yi yalnizca
+ *    kimlik eslesmesinde kullanir; yok/bos ayni sonucu verir. Eski bir surumun
+ *    `''` olarak yedege yazdigi deger de yok sayilir (hastanin kendi logunun
+ *    `reminderTimeId`si hicbir zaman bos degildir).
+ *  - `createdAtServer` ATILMAZ; `firestoreSync` ile AYNI yardimciyla ISO
+ *    string'e cevrilir (kalici KVKK butunlugu: bakici kaydinin sunucu zamani).
  */
 const MedicineLogSchema = z
   .object({
     id: z.string().min(1),
     medicineId: z.string(),
     medicineName: z.string().optional(),
-    reminderTimeId: z.string().default(''),
+    reminderTimeId: z
+      .string()
+      .optional()
+      .transform(value => (value === '' ? undefined : value)),
     scheduledTime: z.string(),
     takenAt: z.string().optional(),
     status: MedicineLogStatusSchema,
@@ -197,7 +211,7 @@ const MedicineLogSchema = z
     createdAt: z.string().optional(),
     source: z.string().max(64).optional(),
     actorUid: z.string().max(128).optional(),
-    createdAtServer: LegacyServerTimestampSchema.optional().transform(() => undefined),
+    createdAtServer: ServerTimestampSchema.optional().transform(value => toIsoString(value)),
   })
   .strict();
 
