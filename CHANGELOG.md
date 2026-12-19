@@ -16,6 +16,7 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - E-reçete/sesli giriş: kapsam dışı `NxM` doz sessizce varsayılana düşmez, incelemeye işaretlenir; toplu ekleme işaretlileri kaydetmez.
 - Kolay Mod MVP: `useSeniorMode`, gövde/etiket yazısı ölçeği, CustomAlert büyük yazı; kapalıyken davranış aynı.
 - Erişilebilirlik: %200 yazı ölçeğinde alt sekme/Takvim şeridi, 48dp dokunma hedefleri, ikon glifleri TalkBack'ten gizli, Switch adları, Premium radyo grubu, hareketi azalt desteği.
+- App Check istemci kurulumu (izleme modu; zorunlu değil): `@react-native-firebase/app-check` + Play Integrity; sunucuda `[appCheck]` logu. Release'te `EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN` boş olmalı.
 - Kaldırıldı: `seedMedicines.js`, `addTestMedicine.js`; `importTITCK.js --upload-firebase`.
 
 ### Fixed (2026-12-19 konsolidasyon, yayınlanmadı)

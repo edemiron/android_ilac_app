@@ -7,7 +7,8 @@
 Ayrıntı: [docs/archive/v2.5.1_2026-12-20_01-40_acik-isler-karar-ve-uygulama.md](../archive/v2.5.1_2026-12-20_01-40_acik-isler-karar-ve-uygulama.md)
 
 - ✅ **Karar verildi + uygulandı:** SOS bayraktan bağımsız (S1), bakıcı hesabı silinince `remoteReminders` silinir (S2), AI kotası 60/gün + sıkı model/token (S3a), `seedMedicines.js` silindi + `importTITCK.js` Firebase kolu kaldırıldı (M1), widget Toast (W1), tansiyon metni nedensellik iddiasız (W2), Türkçe eşanlamlılar (K1), NxM doz incelemesi (K2), `endDate` geriye uyumlu okuma (K3), Kolay Mod MVP (M2), %200 ölçek/48dp/ikon glifi/Switch/Premium radyo/hareketi azalt (A1–A7).
-- ⏳ **Açık (kullanıcı/hesap erişimi gerekir):** App Check istemci kurulumu (S3b, native) ve zorunlu kılma (S3c: ≥30 gün izleme, doğrulanmış oran ≥%98); anahtar rotasyonu; cihaz doğrulaması; Play Console/KVKK; gizlilik/KVKK taslak cümlelerinin hukuk incelemesi.
+- ✅ **App Check istemci kurulumu yapıldı (S3b, izleme modu)**; cihazda doğrulanmadı.
+- ⏳ **Açık (kullanıcı/hesap/süre gerekir):** App Check Console kaydı + zorunlu kılma (S3c: ≥30 gün izleme, doğrulanmış oran ≥%98); anahtar rotasyonu; cihaz doğrulaması; Play Console/KVKK; gizlilik/KVKK taslak cümlelerinin hukuk incelemesi.
 - 🎨 **Ayrı tasarım sprinti:** palet kontrastı (5/6 vurgu paleti AA başarısız), tipografi birleştirme (415 küçük font noktası), tablet/yatay yerleşim, Kolay Mod'un tüm uygulamaya yayılması (MVP ötesi).
 - 🚀 **Deploy sırası:** `firestore:indexes` → `functions` → `firestore:rules` → uygulama (SOS için `functions` uygulamadan önce).
 
