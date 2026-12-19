@@ -19,6 +19,8 @@ interface WidgetMedicine {
   dosage: string;
   instruction?: string;
   reminderTimeId: string;
+  /** Bugunun planlanan zamani (yerel, saat dilimsiz); widget [Alindi] kuyruk ogesine tasinir. */
+  scheduledTime: string;
   color: number;
   isTaken: boolean;
   isSkipped: boolean;
@@ -79,6 +81,7 @@ function formatMedicinesForWidget(
           dosage: medicine.dosage || '',
           instruction: medicine.instructions || '',
           reminderTimeId: time.id,
+          scheduledTime,
           color: parseInt((medicine.color ?? '4ecdc4').replace('#', ''), 16) || 0xff4ecdc4,
           isTaken,
           isSkipped,
