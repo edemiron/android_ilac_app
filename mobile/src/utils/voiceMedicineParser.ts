@@ -19,6 +19,23 @@ export interface ParsedVoiceMedicine {
   rawText: string;
 }
 
+const DOSAGE_UNIT_ALIASES: Record<string, string> = {
+  mg: 'MG',
+  miligram: 'MG',
+  ml: 'ML',
+  mcg: 'MCG',
+  µg: 'MCG', // U+00B5 (mikro işareti)
+  μg: 'MCG', // U+03BC (Yunanca mu)
+  mikrogram: 'MCG',
+  g: 'G',
+  gr: 'G',
+  gram: 'G',
+  iu: 'IU',
+};
+
+const DOSAGE_PATTERN =
+  /(\d+(?:[.,]\d+)?)\s*(mikrogram|miligram|mcg|µg|μg|mg|ml|gram|gr|g|iu)?(?![a-zçğıöşü])/;
+
 /**
  * Verilen serbest konuşma cümlesini analiz eder ve yapılandırılmış ilaç verisi üretir.
  */
@@ -160,14 +177,19 @@ export function parseVoiceMedicinePrescription(transcript: string): ParsedVoiceM
   }
 
   // 5. Dozaj Miktarı (Frekans ve gün ayıklandıktan sonra kalan sayı)
-  const dosageMatch = cleanedForNumbers.match(/(\d+)\s*(mg|ml|mcg|g|iu)?/);
+  // Ondalık sayı (virgül ya da nokta) ve mcg/µg birimi korunur; aksi hâlde "0,5 mg" -> "0 MG",
+  // "12.5 mcg" -> "12 MG" olur ve hastaya 10-100 kat farklı doz yazılırdı.
+  const dosageMatch = cleanedForNumbers.match(DOSAGE_PATTERN);
   if (dosageMatch) {
-    const rawNumber = dosageMatch[1];
-    const unit =
-      dosageMatch[2] ||
-      (result.medicineForm === 'syrup' || result.medicineForm === 'drops' ? 'ml' : 'mg');
+    const rawNumber = dosageMatch[1].replace(',', '.');
+    const spokenUnit = dosageMatch[2]?.toLowerCase();
+    const unit = spokenUnit
+      ? DOSAGE_UNIT_ALIASES[spokenUnit]
+      : result.medicineForm === 'syrup' || result.medicineForm === 'drops'
+        ? 'ML'
+        : 'MG';
     result.dosageAmount = rawNumber;
-    result.dosage = `${rawNumber} ${unit.toUpperCase()}`;
+    result.dosage = `${rawNumber} ${unit}`;
   }
 
   // 6. İlaç Adı Ayıklama
@@ -224,6 +246,10 @@ export function parseVoiceMedicinePrescription(transcript: string): ParsedVoiceM
     'mcg',
     'g',
     'iu',
+    'mikrogram',
+    'miligram',
+    'gram',
+    'gr',
     'gün',
     'gun',
     'hafta',
@@ -252,6 +278,8 @@ export function parseVoiceMedicinePrescription(transcript: string): ParsedVoiceM
     const wLower = w.toLowerCase().replace(/[^a-z0-9çğıöşü]/g, '');
     if (!wLower) return false;
     if (/^\d+$/.test(wLower)) return false; // Sadece sayı ise atla
+    if (/^\d+(?:[.,]\d+)?(?:mikrogram|miligram|mcg|µg|μg|mg|ml|gram|gr|g|iu)$/i.test(w))
+      return false; // "500mg", "0,5mg"
     if (stopWords.includes(wLower)) return false;
     return true;
   });

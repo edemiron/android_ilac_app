@@ -21,6 +21,27 @@ interface VitalCorrelationCardProps {
   language: 'tr' | 'en';
 }
 
+export type BloodPressureStage = 'optimal' | 'normal' | 'stage1' | 'stage2';
+
+/**
+ * Sistolik ve diyastolik değerlerden TEK bir evre üretir; iki değerden hangisi
+ * daha yüksek evredeyse o geçerlidir (VEYA mantığı). Eşikler: Evre 2 >=140 veya >=90,
+ * Evre 1 130-139 veya 80-89, Normal 120-129 ve <80, Optimal <120 ve <80.
+ */
+export function classifyBloodPressure(systolic: number, diastolic: number): BloodPressureStage {
+  if (systolic >= 140 || diastolic >= 90) return 'stage2';
+  if (systolic >= 130 || diastolic >= 80) return 'stage1';
+  if (systolic >= 120) return 'normal';
+  return 'optimal';
+}
+
+const BP_STAGE_LABELS: Record<BloodPressureStage, { tr: string; en: string; color: string }> = {
+  optimal: { tr: 'Optimal', en: 'Optimal', color: '#10B981' },
+  normal: { tr: 'Normal', en: 'Normal', color: '#3B82F6' },
+  stage1: { tr: 'Evre 1 Yüksek', en: 'Stage 1 High', color: '#F59E0B' },
+  stage2: { tr: 'Evre 2 Yüksek', en: 'Stage 2 High', color: '#EF4444' },
+};
+
 export function VitalCorrelationCard({
   medicines,
   overallAdherenceRate,
@@ -59,23 +80,10 @@ export function VitalCorrelationCard({
   let bpStatusEn = 'No Data';
   let bpColor = colors.textMuted;
   if (avgSystolic && avgDiastolic) {
-    if (avgSystolic < 120 && avgDiastolic < 80) {
-      bpStatusTr = 'Optimal';
-      bpStatusEn = 'Optimal';
-      bpColor = '#10B981';
-    } else if (avgSystolic <= 129 && avgDiastolic < 80) {
-      bpStatusTr = 'Normal';
-      bpStatusEn = 'Normal';
-      bpColor = '#3B82F6';
-    } else if (avgSystolic <= 139 || avgDiastolic <= 89) {
-      bpStatusTr = 'Evre 1 Yüksek';
-      bpStatusEn = 'Stage 1 High';
-      bpColor = '#F59E0B';
-    } else {
-      bpStatusTr = 'Evre 2 Yüksek';
-      bpStatusEn = 'Stage 2 High';
-      bpColor = '#EF4444';
-    }
+    const bp = BP_STAGE_LABELS[classifyBloodPressure(avgSystolic, avgDiastolic)];
+    bpStatusTr = bp.tr;
+    bpStatusEn = bp.en;
+    bpColor = bp.color;
   }
 
   // Klinik korelasyon içgörü metni

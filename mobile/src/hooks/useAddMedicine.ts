@@ -26,12 +26,12 @@ import {
 import { CelebrationData } from '../components/addMedicine/MedicineAddedCelebrationModal';
 import { ParsedVoiceMedicine } from '../utils/voiceMedicineParser';
 import { createScopedLogger } from '../utils/logger';
-import { getLocalDateKey } from '../domain/doseLog';
 import {
   parseDosageAmount,
   parseMedicineForm,
   getInitialAutoTimes,
   buildDosageString,
+  applyParsedVoiceMedicine,
 } from './useAddMedicineHelpers';
 import { deduceMedicineDetails } from '../utils/clinicalMedicineDeduction';
 
@@ -589,33 +589,7 @@ export function useAddMedicine() {
   }, []);
 
   const handleApplyVoiceMedicine = useCallback((parsed: ParsedVoiceMedicine) => {
-    setFormState(prev => {
-      const updated = { ...prev };
-      if (parsed.name) updated.name = parsed.name;
-      if (parsed.dosageAmount) {
-        updated.dosageAmount = parsed.dosageAmount;
-        updated.dosage = parsed.dosage || `${parsed.dosageAmount} MG`;
-      }
-      if (parsed.medicineForm) updated.medicineForm = parsed.medicineForm;
-      if (parsed.frequency) {
-        updated.frequency = parsed.frequency;
-        updated.customTimes = getInitialAutoTimes(parsed.frequency);
-        updated.useCustomTimes = true;
-      }
-      if (parsed.instruction) updated.instruction = parsed.instruction;
-      if (parsed.durationDays) {
-        const now = new Date();
-        const end = new Date(now.getTime() + parsed.durationDays * 24 * 60 * 60 * 1000);
-        // ⚠️ v1.7.10 — YEREL gun. `toISOString()` UTC gununu verir ve TR
-        // (UTC+3) icin gece yarisina yakin saatlerde tarihi BIR GUN GERI
-        // kaydirir. v1.7.7'den beri `endDate` alarmin kurulup kurulmayacagini
-        // BELIRLIYOR (bkz. notifications/diagnostics.ts), yani bir gun kayma
-        // tedavinin alarmini bir gun ERKEN susturur.
-        updated.endDate = getLocalDateKey(end);
-        updated.scheduleType = 'cycle';
-      }
-      return updated;
-    });
+    setFormState(prev => applyParsedVoiceMedicine(prev, parsed));
   }, []);
 
   return {

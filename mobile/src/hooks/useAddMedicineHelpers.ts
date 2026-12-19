@@ -6,6 +6,9 @@
  */
 
 import type { MedicineForm } from '../types';
+import type { AddMedicineFormState } from '../types/addMedicine.types';
+import type { ParsedVoiceMedicine } from '../utils/voiceMedicineParser';
+import { getLocalDateKey } from '../domain/doseLog';
 
 /**
  * Dozaj string'inin basindaki sayiyi ayristir (ornek "500mg tablet" -> "500").
@@ -123,4 +126,39 @@ export function extractRoutePrefills(source: RoutePrefillSource): { name: string
     dosage:
       pickFirstDefined(source.existingDosage, source.prefillDosage, source.scannedDosage) || '',
   };
+}
+
+/**
+ * Sesli girişten ayrıştırılan ilacı form durumuna uygular (saf fonksiyon).
+ *
+ * `durationDays` bir "çalışma süresi" olarak ele alınır: yalnızca `endDate` (bitiş tarihi)
+ * yazılır. `scheduleType` DEĞİŞTİRİLMEZ; eskiden 'cycle' (21 gün açık / 7 gün kapalı) olarak
+ * ayarlanıyordu ve 22-28. günlerde alarm kurulmuyordu.
+ */
+export function applyParsedVoiceMedicine(
+  prev: AddMedicineFormState,
+  parsed: ParsedVoiceMedicine,
+  now: Date = new Date()
+): AddMedicineFormState {
+  const updated = { ...prev };
+  if (parsed.name) updated.name = parsed.name;
+  if (parsed.dosageAmount) {
+    updated.dosageAmount = parsed.dosageAmount;
+    updated.dosage = parsed.dosage || `${parsed.dosageAmount} MG`;
+  }
+  if (parsed.medicineForm) updated.medicineForm = parsed.medicineForm;
+  if (parsed.frequency) {
+    updated.frequency = parsed.frequency;
+    updated.customTimes = getInitialAutoTimes(parsed.frequency);
+    updated.useCustomTimes = true;
+  }
+  if (parsed.instruction) updated.instruction = parsed.instruction;
+  if (parsed.durationDays) {
+    const end = new Date(now.getTime() + parsed.durationDays * 24 * 60 * 60 * 1000);
+    // v1.7.10 — YEREL gün. `toISOString()` UTC gününü verir ve TR (UTC+3) için gece yarısına
+    // yakın saatlerde tarihi BİR GÜN GERİ kaydırır; `endDate` alarmın kurulup kurulmayacağını
+    // belirlediği için kayma tedavinin alarmını bir gün ERKEN susturur.
+    updated.endDate = getLocalDateKey(end);
+  }
+  return updated;
 }

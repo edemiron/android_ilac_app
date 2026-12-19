@@ -80,3 +80,46 @@ describe('parseDosageInstruction — talimat', () => {
     expect(parseDosageInstruction('sabah aç karnına').dosageText).toBe('1x1 Aç');
   });
 });
+
+describe('parseDosageInstruction — aksansiz (ASCII) metin ve buyuk harf', () => {
+  const freqCases: Array<[string, number]> = [
+    ['SABAH OGLE AKSAM', 3],
+    ['sabah ogle aksam', 3],
+    ['SABAH ÖĞLE AKŞAM', 3],
+    ['Sabah, Ogle ve Aksam tok', 3],
+    ['SABAH AKSAM', 2],
+    ['SABAH OGLE', 2],
+    ['OGLE AKSAM', 2],
+    ['SABAH ACLIK', 1],
+    ['AKSAM YATMADAN', 1],
+    ['GUNDE 2 KEZ', 2],
+    ['GÜNDE 3 DEFA', 3],
+    ['GUNDE 4 KEZ', 4],
+    ['3X1', 3],
+    ['2×1', 2],
+  ];
+  it.each(freqCases)('"%s" -> günde %i', (text, expected) => {
+    expect(parseDosageInstruction(text).frequency).toBe(expected);
+  });
+
+  const instrCases: Array<[string, string]> = [
+    ['SABAH AC KARNINA', 'empty_stomach'],
+    ['1x1 AÇ', 'empty_stomach'],
+    ['YEMEKTEN ONCE', 'before_meal'],
+    ['YEMEKTEN ÖNCE', 'before_meal'],
+    ['AKSAM YATMADAN', 'before_sleep'],
+    ['YEMEKLE BIRLIKTE', 'with_meal'],
+    ['TOK KARNINA', 'after_meal'],
+    ['ACIKLAMA YOK 2x1', 'after_meal'], // "ac" ile baslayan baska kelime aç karnına sayilmaz
+  ];
+  it.each(instrCases)('"%s" -> %s', (text, expected) => {
+    expect(parseDosageInstruction(text).instructions).toBe(expected);
+  });
+
+  it('NxM: N günlük sayıdır (M tek seferdeki adet); "1x2" günde 1 olarak kalır', () => {
+    // Sözleşme: "Günde 1x1.0" ve "3x1" biçimlerinde ilk sayı günlük doz sayısıdır.
+    // "1x2" ürün kararı gerektirir (bkz. rapor); mevcut davranış sabitlenir.
+    expect(parseDosageInstruction('1x2').frequency).toBe(1);
+    expect(parseDosageInstruction('2x2').frequency).toBe(2);
+  });
+});

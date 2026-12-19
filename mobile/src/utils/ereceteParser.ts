@@ -11,6 +11,25 @@ import { getLocalDateKey } from '../domain/doseLog';
 import { deduceMedicineDetails } from './clinicalMedicineDeduction';
 
 /**
+ * Küçük harfe çevirip Türkçe aksanlı harfleri ASCII karşılıklarına katlar
+ * ("ÖĞLE" ve "OGLE" aynı sonucu verir). `\b` tabanlı kelime sınırı için ASCII gerekir.
+ */
+function foldTurkish(text: string): string {
+  return (text || '')
+    .replace(/İ/g, 'i')
+    .replace(/I/g, 'i')
+    .toLowerCase()
+    .replace(/ı/g, 'i')
+    .replace(/ö/g, 'o')
+    .replace(/ü/g, 'u')
+    .replace(/ş/g, 's')
+    .replace(/ğ/g, 'g')
+    .replace(/ç/g, 'c')
+    .replace(/\u0307/g, '')
+    .trim();
+}
+
+/**
  * Tıbbi kullanım talimatı metninden (örn: "2x1 Tok", "1x1 Aç", "Günde 1x1.0", "Günde 3 defa")
  * sıklık (frequency) ve talimat (instructions) çıkarır.
  */
@@ -19,7 +38,7 @@ export function parseDosageInstruction(text: string): {
   instructions: MedicineInstruction;
   dosageText: string;
 } {
-  const normalized = (text || '').toLowerCase().trim();
+  const normalized = foldTurkish(text);
 
   // 1. Sıklık tespiti (NxM veya NxM.0 formatı veya günde X kez)
   //
@@ -30,39 +49,37 @@ export function parseDosageInstruction(text: string): {
   // yerine 2 alarm alıyor, HER GÜN BİR DOZ KAÇIRIYORDU. ESLint bunu
   // `no-dupe-else-if` ("bu dal asla çalışamaz") olarak işaretliyordu.
   // Kural: daha ÖZEL koşul önce gelir.
+  //
+  // Metin ASCII'ye katlanmış (foldTurkish) karşılaştırılır: SMS/OCR çıktısı çoğu kez
+  // "SABAH OGLE AKSAM" gibi aksansızdır ve aksanlı aramalar bunu 1'e düşürüyordu.
   let frequency = 1;
-  const nxmMatch = normalized.match(/(\d+)\s*[xX*]\s*(\d+(?:\.\d+)?)/);
+  const nxmMatch = normalized.match(/(\d+)\s*[x*×]\s*(\d+(?:\.\d+)?)/);
+  const hasMorning = /\bsabah/.test(normalized);
+  const hasNoon = /\bogle/.test(normalized);
+  const hasEvening = /\baksam/.test(normalized);
   if (nxmMatch) {
     const timesPerDay = parseInt(nxmMatch[1], 10);
     if (!isNaN(timesPerDay) && timesPerDay >= 1 && timesPerDay <= 6) {
       frequency = timesPerDay;
     }
-  } else if (
-    normalized.includes('sabah') &&
-    normalized.includes('öğle') &&
-    normalized.includes('akşam')
-  ) {
+  } else if (hasMorning && hasNoon && hasEvening) {
     frequency = 3;
-  } else if (
-    (normalized.includes('sabah') && normalized.includes('akşam')) ||
-    (normalized.includes('sabah') && normalized.includes('öğle')) ||
-    (normalized.includes('öğle') && normalized.includes('akşam'))
-  ) {
+  } else if ((hasMorning && hasEvening) || (hasMorning && hasNoon) || (hasNoon && hasEvening)) {
     frequency = 2;
   } else if (
-    normalized.includes('günde 2') ||
+    normalized.includes('gunde 2') ||
     normalized.includes('2 kez') ||
     normalized.includes('2 defa')
   ) {
     frequency = 2;
   } else if (
-    normalized.includes('günde 3') ||
+    normalized.includes('gunde 3') ||
     normalized.includes('3 kez') ||
     normalized.includes('3 defa')
   ) {
     frequency = 3;
   } else if (
-    normalized.includes('günde 4') ||
+    normalized.includes('gunde 4') ||
     normalized.includes('4 kez') ||
     normalized.includes('4 defa')
   ) {
@@ -77,13 +94,9 @@ export function parseDosageInstruction(text: string): {
     normalized.includes('uyumadan')
   ) {
     instructions = 'before_sleep';
-  } else if (
-    normalized.includes('aç karnına') ||
-    normalized.includes(' aç') ||
-    normalized.startsWith('aç')
-  ) {
+  } else if (/\bac\b/.test(normalized) || normalized.includes('ac karnina')) {
     instructions = 'empty_stomach';
-  } else if (normalized.includes('yemekten önce') || normalized.includes('önce')) {
+  } else if (normalized.includes('yemekten once') || normalized.includes('once')) {
     instructions = 'before_meal';
   } else if (normalized.includes('yemekle') || normalized.includes('birlikte')) {
     instructions = 'with_meal';

@@ -301,6 +301,26 @@ const INGREDIENT_FOOD_RULES: Array<{
   },
 ];
 
+/** Bu uzunluğun altındaki anahtar kelimeler alt dize değil, TAM TOKEN olarak eşleşir. */
+const MIN_SUBSTRING_KEYWORD_LENGTH = 5;
+
+/**
+ * Anahtar kelime eşleşmesi. Uzun kelimeler (>=5) alt dize olarak aranır (marka+doz bitişikliği
+ * "euthyrox50mcg" gibi durumlar için). Kısa kelimeler ('asa', 'ator', 'enap') alt dize olarak
+ * aranırsa "Nasal Sprey" -> 'asa' (aspirin), "Regulator" -> 'ator' (statin) gibi SAHTE uyarı
+ * üretir; bu yüzden tam token (ya da token + doz rakamı, örn. "asa100") olmalıdır.
+ */
+function keywordMatches(text: string, keyword: string): boolean {
+  if (keyword.length >= MIN_SUBSTRING_KEYWORD_LENGTH) return text.includes(keyword);
+  return text
+    .split(/[^a-z0-9çğıöşüâîû]+/)
+    .some(
+      token =>
+        token === keyword ||
+        (token.startsWith(keyword) && /^\d+$/.test(token.slice(keyword.length)))
+    );
+}
+
 /**
  * İlaç adı, etken maddeleri veya kategorisine göre gıda etkileşimlerini tespit eder.
  */
@@ -314,9 +334,9 @@ export function detectFoodInteractions(
   const normalizedIngredients = (activeIngredients || []).map(i => i.toLowerCase().trim());
 
   for (const rule of INGREDIENT_FOOD_RULES) {
-    const nameMatch = rule.keywords.some(kw => normalizedName.includes(kw));
+    const nameMatch = rule.keywords.some(kw => keywordMatches(normalizedName, kw));
     const ingredientMatch = normalizedIngredients.some(ing =>
-      rule.keywords.some(kw => ing.includes(kw))
+      rule.keywords.some(kw => keywordMatches(ing, kw))
     );
 
     if (nameMatch || ingredientMatch) {
@@ -346,8 +366,8 @@ export function resolveCanonicalIngredient(
 
   for (const rule of INGREDIENT_FOOD_RULES) {
     if (
-      rule.keywords.some(kw => normalizedName.includes(kw)) ||
-      normalizedIngredients.some(ing => rule.keywords.some(kw => ing.includes(kw)))
+      rule.keywords.some(kw => keywordMatches(normalizedName, kw)) ||
+      normalizedIngredients.some(ing => rule.keywords.some(kw => keywordMatches(ing, kw)))
     ) {
       return rule.canonicalIngredient;
     }
