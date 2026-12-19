@@ -260,6 +260,8 @@ export interface MedicationPromptList {
   included: string[];
   /** Toplam bütçeye sığmadığı için DIŞARIDA kalan ilaç sayısı. */
   omitted: number;
+  /** DIŞARIDA kalan ilaçların adları (sıra korunur; `included`'ın devamı). */
+  omittedNames: string[];
 }
 
 /**
@@ -288,7 +290,14 @@ export function buildMedicationPromptList(
     total += line.length + 1;
   }
 
-  return { text: lines.join('\n'), included, omitted: medicines.length - included.length };
+  // Döngü ilk taşmada durur: dışarıda kalanlar listenin `included` sonrasındaki kuyruğudur.
+  const omittedNames = medicines.slice(included.length).map(m => m.name);
+  return {
+    text: lines.join('\n'),
+    included,
+    omitted: omittedNames.length,
+    omittedNames,
+  };
 }
 
 /**

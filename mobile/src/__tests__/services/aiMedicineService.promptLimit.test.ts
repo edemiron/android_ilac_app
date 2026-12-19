@@ -75,3 +75,30 @@ describe('analyzeClinicalAndFoodInteractionsWithAI — prompt sınırı', () => 
     expect(report.summary).toBe('Tamam.');
   });
 });
+
+describe('analyzeClinicalAndFoodInteractionsWithAI — kısmi analiz işareti', () => {
+  beforeEach(() => {
+    mockCallable.mockReset();
+    mockCallable.mockResolvedValue(okResponse);
+  });
+
+  it('⚠️ bütçeye sığmayan ilaçlar varsa partial:true ve dışarıda kalan ilaç adları döner', async () => {
+    const meds = makeMedicines(60, 1000).map((m, i) => ({ ...m, name: `Ilac${i}` }));
+    const report = await analyzeClinicalAndFoodInteractionsWithAI(meds, 'tr');
+
+    expect(report.success).toBe(true);
+    expect(report.partial).toBe(true);
+    const analyzed = report.analyzedMedicines;
+    expect(report.omittedMedicines).toEqual(meds.slice(analyzed.length).map(m => m.name));
+    expect(analyzed.length + (report.omittedMedicines?.length ?? 0)).toBe(60);
+    expect(report.omittedMedicines?.length).toBeGreaterThan(0);
+  });
+
+  it('eksiksiz analizde partial/omittedMedicines YOK', async () => {
+    const meds = makeMedicines(10, 80).map((m, i) => ({ ...m, name: `Ilac${i}` }));
+    const report = await analyzeClinicalAndFoodInteractionsWithAI(meds, 'tr');
+
+    expect(report.partial).toBeUndefined();
+    expect(report.omittedMedicines).toBeUndefined();
+  });
+});

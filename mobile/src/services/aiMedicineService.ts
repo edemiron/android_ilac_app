@@ -473,6 +473,14 @@ export interface ClinicalInteractionAIReport {
   }[];
   lifestyleTips: string[];
   analyzedMedicines: string[];
+  /**
+   * true: liste bütçeye sığmadığı için bazı ilaçlar analize GİRMEDİ; skor ve
+   * sonuç yalnızca `analyzedMedicines` içindir. Arayüz skoru "güvenli" hükmü
+   * gibi göstermemeli (yanlış güven).
+   */
+  partial?: boolean;
+  /** `partial` iken analiz dışı kalan ilaç adları. */
+  omittedMedicines?: string[];
   error?: string;
 }
 
@@ -504,6 +512,7 @@ export async function analyzeClinicalAndFoodInteractionsWithAI(
       text: medListStr,
       included: analyzedNames,
       omitted: omittedCount,
+      omittedNames,
     } = buildMedicationPromptList(medicines);
 
     const prompt = `Sen uzman bir klinik farmakolog ve tıp doktoru yapay zekasısın.
@@ -640,6 +649,9 @@ Tüm metinleri ${language === 'tr' ? 'Türkçe' : 'İngilizce'} yaz. JSON dış�
       })),
       lifestyleTips: tips.items,
       analyzedMedicines: analyzedNames,
+      // Dışarıda kalan ilaç varsa skor KISMİ listeden hesaplandı: işaretle ki
+      // kart skoru bütün liste için geçerli bir güvenlik hükmü gibi çizmesin.
+      ...(omittedCount > 0 ? { partial: true, omittedMedicines: omittedNames } : {}),
     };
   } catch (error: unknown) {
     log.error('analyzeClinicalAndFoodInteractionsWithAI error', error);
