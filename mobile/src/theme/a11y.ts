@@ -3,7 +3,8 @@
  *
  * Neden bu dosya var (v1.8.3):
  *
- * Denetim (madde 24) ≥16pt yazı ve ≥44dp dokunma hedefi istiyordu. Kod
+ * Denetim (madde 24) ≥16pt yazı ve ≥44dp dokunma hedefi istiyordu (taban
+ * sonradan Android kılavuzuna, 48dp'ye çekildi). Kod
  * tabanını ölçtüm ve gerçek durum şu çıktı:
  *
  *   398 dosyada `fontSize:` sayısal literalinin dağılımı
@@ -53,9 +54,11 @@ export const TARGET_BODY_FONT_SIZE = 16;
 
 /**
  * Asgari dokunma hedefi (dp). Android erişilebilirlik kılavuzu 48dp,
- * WCAG 2.1 AA (2.5.5) 44px diyor. 44'ü taban, 48'i hedef aldım.
+ * WCAG 2.1 AA (2.5.5) 44px diyor; uygulama Android'e özgü olduğundan taban
+ * Android kılavuzuna (48dp) çekildi. Üretimde varsayılan parametreyle
+ * çağıran yok (ReminderTimes hedefi açıkça `TARGET_TOUCH_TARGET` geçiyor).
  */
-export const MIN_TOUCH_TARGET = 44;
+export const MIN_TOUCH_TARGET = 48;
 
 /** Hedeflenen dokunma hedefi (yeni kod bunu kullanmalı). */
 export const TARGET_TOUCH_TARGET = 48;
@@ -89,7 +92,7 @@ export function clampFontSize(size: number, min: number = MIN_FONT_SIZE): number
  * ekranlarda dokunma hedefini düzeltmenin tek risksiz yolu.
  *
  * @param actualSize Kutunun gerçek kenar uzunluğu (dp)
- * @param target     Ulaşılmak istenen dokunma hedefi (varsayılan 44dp)
+ * @param target     Ulaşılmak istenen dokunma hedefi (varsayılan 48dp)
  * @returns Her kenara eklenecek taşma; kutu zaten yeterliyse hepsi 0
  */
 export function touchTargetHitSlop(actualSize: number, target: number = MIN_TOUCH_TARGET): HitSlop {
@@ -110,4 +113,54 @@ export function touchTargetHitSlop(actualSize: number, target: number = MIN_TOUC
 /** Kutu ölçüsü dokunma hedefini karşılıyor mu? */
 export function meetsTouchTarget(size: number, target: number = MIN_TOUCH_TARGET): boolean {
   return Number.isFinite(size) && size >= target;
+}
+
+// ---------------------------------------------------------------------------
+// KOLAY MOD (seniorModeEnabled) — yalnız bayrak AÇIKKEN devreye giren ölçek.
+//
+// Neden yalnız bayrakla: Kolay Mod kapalıyken (varsayılan) hiçbir çıktı
+// değişmemeli; bu yardımcılar `enabled=false` iken girdiyi AYNEN döndürür.
+// Neden başlıklar hariç: ScreenHeader başlığı `numberOfLines={1}`; başlığı
+// büyütmek uzun Türkçe başlıkları keser. Yalnız gövde/etiket metni ve ortak
+// diyalog büyür (bkz. ThemedText, CustomAlert).
+// ---------------------------------------------------------------------------
+
+/** Kolay Mod yazı ölçeği çarpanı. */
+export const SENIOR_FONT_SCALE = 1.2;
+
+/** Kolay Mod'da ölçeklenen metnin asgari boyutu. */
+export const SENIOR_MIN_FONT_SIZE = TARGET_BODY_FONT_SIZE;
+
+/** Kolay Mod'da düğmelerin asgari yüksekliği (dp). */
+export const SENIOR_TOUCH_TARGET = 56;
+
+/**
+ * Kolay Mod'da sistem yazı ölçeği tavanı. 1.2 × 1.3 ≈ 1.56, bugünkü en kötü
+ * durum (1.5) ile aynı büyüklükte; taşmayı sınırlar.
+ */
+export const SENIOR_MAX_FONT_SIZE_MULTIPLIER = 1.3;
+
+/**
+ * Kolay Mod açıksa yazı boyutunu büyütür (en az 16); kapalıysa girdiyi
+ * AYNEN döndürür. Sonlu olmayan değer (NaN/Infinity) tabana düşer — NaN
+ * `fontSize` React Native'de metni görünmez yapar.
+ */
+export function seniorFontSize(size: number, enabled: boolean): number {
+  if (!enabled) return size;
+  if (!Number.isFinite(size)) return SENIOR_MIN_FONT_SIZE;
+  return Math.max(SENIOR_MIN_FONT_SIZE, Math.round(size * SENIOR_FONT_SCALE));
+}
+
+/**
+ * Yazı boyutu `baseSize`'dan `scaledSize`'a çıkınca satır yüksekliğini aynı
+ * oranda büyütür; satır yüksekliği yoksa (`undefined`) ya da oran
+ * hesaplanamıyorsa girdiyi aynen döndürür.
+ */
+export function seniorLineHeight(
+  lineHeight: number | undefined,
+  baseSize: number,
+  scaledSize: number
+): number | undefined {
+  if (lineHeight === undefined || !(baseSize > 0)) return lineHeight;
+  return Math.round(lineHeight * (scaledSize / baseSize));
 }

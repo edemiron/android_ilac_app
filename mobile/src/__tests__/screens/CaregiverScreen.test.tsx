@@ -29,6 +29,8 @@ jest.mock('react-native-safe-area-context', () => ({
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('react-native-qrcode-svg', () => 'QRCode');
+// Kolay Mod kancasi: ScreenHeader -> ThemedText zinciri store'u bu react-native mock'unda yuklemesin
+jest.mock('../../hooks/useSeniorMode', () => ({ useSeniorMode: jest.fn(() => false) }));
 jest.mock('../../components/common/ModalSheet', () => ({
   ModalSheet: 'ModalSheet',
 }));

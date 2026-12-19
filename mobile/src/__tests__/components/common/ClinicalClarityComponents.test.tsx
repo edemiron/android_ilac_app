@@ -17,6 +17,9 @@ jest.mock('react-native', () => ({
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 
+// Kolay Mod kancasi (store import zinciri bu kismi react-native mock'unda yuklenmesin)
+jest.mock('../../../hooks/useSeniorMode', () => ({ useSeniorMode: jest.fn(() => false) }));
+
 jest.mock('../../../contexts/ThemeContext', () => ({
   useTheme: () => ({
     colors: {

@@ -13,6 +13,12 @@ import React from 'react';
 import { Text, StyleSheet, type TextStyle, type StyleProp } from 'react-native';
 import * as ThemeContextModule from '../../contexts/ThemeContext';
 import * as ResponsiveLayoutModule from '../../hooks/useResponsiveLayout';
+import { useSeniorMode } from '../../hooks/useSeniorMode';
+import {
+  SENIOR_MAX_FONT_SIZE_MULTIPLIER,
+  seniorFontSize,
+  seniorLineHeight,
+} from '../../theme/a11y';
 
 function useThemeSafeFallback() {
   const mod = ThemeContextModule as any;
@@ -88,6 +94,17 @@ const VARIANT_STYLES: Record<ThemedTextVariant, TextStyle> = {
   },
 };
 
+/**
+ * Kolay Mod'da büyüyen varyantlar. Başlıklar BİLEREK hariç: ScreenHeader
+ * başlığı `numberOfLines={1}` ile çiziliyor, büyütmek uzun başlıkları keser.
+ */
+const SENIOR_SCALED_VARIANTS: ReadonlySet<ThemedTextVariant> = new Set<ThemedTextVariant>([
+  'bodyLg',
+  'bodyMd',
+  'labelMd',
+  'labelSm',
+]);
+
 function useResponsiveMultiplier(): number {
   try {
     const mod = ResponsiveLayoutModule as any;
@@ -107,9 +124,11 @@ export function ThemedText({ variant, children, color, style, numberOfLines }: T
   const theme = useThemeSafeFallback();
   const textColor = color ?? theme?.colors?.text ?? '#0F172A';
   const multiplier = useResponsiveMultiplier();
+  // Hook koşulsuz çağrılmalı (rules-of-hooks); bayrak kapalıyken çıktı değişmez.
+  const senior = useSeniorMode();
 
   const baseStyle = VARIANT_STYLES[variant];
-  const scaledStyle =
+  let scaledStyle: TextStyle | null =
     multiplier > 1 && baseStyle.fontSize
       ? {
           fontSize: Math.round(baseStyle.fontSize * multiplier),
@@ -119,12 +138,20 @@ export function ThemedText({ variant, children, color, style, numberOfLines }: T
         }
       : null;
 
+  if (senior && SENIOR_SCALED_VARIANTS.has(variant) && baseStyle.fontSize) {
+    // Mevcut responsive ölçeğin ÜZERİNE uygulanır; yalnız boyut değiştiğinde stil eklenir.
+    const size0 = scaledStyle?.fontSize ?? baseStyle.fontSize;
+    const line0 = scaledStyle ? scaledStyle.lineHeight : baseStyle.lineHeight;
+    const size1 = seniorFontSize(size0, true);
+    scaledStyle = { fontSize: size1, lineHeight: seniorLineHeight(line0, size0, size1) };
+  }
+
   return (
     <Text
       style={[baseStyle, scaledStyle, { color: textColor }, style]}
       numberOfLines={numberOfLines}
       allowFontScaling
-      maxFontSizeMultiplier={1.5}
+      maxFontSizeMultiplier={senior ? SENIOR_MAX_FONT_SIZE_MULTIPLIER : 1.5}
     >
       {children}
     </Text>
