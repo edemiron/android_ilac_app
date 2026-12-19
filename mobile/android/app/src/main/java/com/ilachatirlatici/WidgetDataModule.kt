@@ -38,6 +38,10 @@ class WidgetDataModule(reactContext: ReactApplicationContext) : ReactContextBase
                     jsonObject.put("time", medicine.getString("time") ?: "")
                     jsonObject.put("dosage", medicine.getString("dosage") ?: "")
                     jsonObject.put("reminderTimeId", medicine.getString("reminderTimeId") ?: "")
+                    // [Alındı] dokunuşunun kuyruk öğesine taşıdığı planlanan zaman
+                    if (medicine.hasKey("scheduledTime")) {
+                        jsonObject.put("scheduledTime", medicine.getString("scheduledTime") ?: "")
+                    }
 
                     // isTaken, isSkipped, isMissed durumları
                     jsonObject.put("isTaken", medicine.getBoolean("isTaken"))

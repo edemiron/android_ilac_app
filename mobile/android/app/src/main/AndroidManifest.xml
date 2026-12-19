@@ -113,6 +113,13 @@
       </intent-filter>
     </receiver>
     
+    <!-- Widget [Alındı] butonu: yalnızca widget'ın açık bileşen hedefli PendingIntent'i ulaşır
+         (exported=false, intent-filter yok); aksiyon alarm bildirimiyle AYNI kalıcı kuyruğa yazılır. -->
+    <receiver
+        android:name=".WidgetTakenReceiver"
+        android:enabled="true"
+        android:exported="false" />
+
     <!-- Widget Provider - Ox Alpha Flux v4.0 (V-03): Harici ACTION_MEDICINE_TAKEN kaldırıldı -->
     <receiver 
         android:name=".MedicineWidgetProvider"

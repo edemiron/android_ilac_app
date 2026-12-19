@@ -101,15 +101,25 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
          * "take" KALICI kuyruga yazilir (JS o anda olu olabilir); JS ayaktaysa
          * `OnAlarmAction` olayi ile hemen haber verilir. Kuyrugu
          * `src/utils/notifications/nativeAlarmActions.ts` isler.
+         *
+         * Widget [Alindi] dugmesi de buraya yazar (`source = "widget"`); widget
+         * gun icinde her saatte basilabildigi icin planlanan zamani
+         * (`scheduledTime`) de tasir. Her iki alan opsiyoneldir: bildirim
+         * dugmesinin kuyruk ogesi degismez.
+         *
+         * @return "take" kalici kuyruga yazildiysa true.
          */
         @JvmStatic
         fun recordAlarmAction(
             context: Context,
             action: String,
             medicineId: String,
-            reminderTimeId: String
-        ) {
+            reminderTimeId: String,
+            scheduledTime: String? = null,
+            source: String? = null
+        ): Boolean {
             val now = System.currentTimeMillis()
+            var queued = false
             if (action == "take" && medicineId.isNotEmpty() && reminderTimeId.isNotEmpty()) {
                 try {
                     val prefs = context.applicationContext
@@ -121,16 +131,18 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                             put("medicineId", medicineId)
                             put("reminderTimeId", reminderTimeId)
                             put("timestamp", now)
+                            if (!scheduledTime.isNullOrEmpty()) put("scheduledTime", scheduledTime)
+                            if (!source.isNullOrEmpty()) put("source", source)
                         }
                     )
-                    prefs.edit().putString(ACTION_PREFS_KEY, queue.toString()).commit()
-                    Log.d(TAG, "recordAlarmAction: kuyruga yazildi ($action)")
+                    queued = prefs.edit().putString(ACTION_PREFS_KEY, queue.toString()).commit()
+                    Log.d(TAG, "recordAlarmAction: kuyruga yazildi ($action, kaynak: ${source ?: "bildirim"})")
                 } catch (e: Exception) {
                     Log.e(TAG, "recordAlarmAction: kuyruga yazilamadi", e)
                 }
             }
 
-            val ctx = reactContextCached ?: return
+            val ctx = reactContextCached ?: return queued
             try {
                 val params: WritableMap = Arguments.createMap().apply {
                     putString("action", action)
@@ -143,6 +155,7 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
             } catch (e: Exception) {
                 Log.d(TAG, "recordAlarmAction: JS'e iletilemedi (${e.message})")
             }
+            return queued
         }
 
         /**

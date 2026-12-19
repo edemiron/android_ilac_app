@@ -17,7 +17,6 @@ class MedicineWidgetProvider : AppWidgetProvider() {
     companion object {
         const val PREFS_NAME = "MedicineWidgetPrefs"
         const val KEY_MEDICINES = "widget_medicines"
-        const val ACTION_MEDICINE_TAKEN = "com.ilachatirlatici.MEDICINE_TAKEN"
         
         // Widget boyutları
         const val WIDGET_SMALL = "small"
@@ -32,24 +31,6 @@ class MedicineWidgetProvider : AppWidgetProvider() {
     ) {
         for (appWidgetId in appWidgetIds) {
             updateWidget(context, appWidgetManager, appWidgetId)
-        }
-    }
-
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-        
-        when (intent.action) {
-            ACTION_MEDICINE_TAKEN -> {
-                val medicineId = intent.getStringExtra("medicine_id")
-                val reminderTimeId = intent.getStringExtra("reminder_time_id")
-                // Ox Alpha Flux v4.0 (V-03): PHI sızıntısını önlemek için broadcast hedef pakete kilitlenir (Explicit Broadcast)
-                val takenIntent = Intent("com.ilachatirlatici.MEDICINE_TAKEN_FROM_WIDGET").apply {
-                    setPackage(context.packageName)
-                    putExtra("medicine_id", medicineId)
-                    putExtra("reminder_time_id", reminderTimeId)
-                }
-                context.sendBroadcast(takenIntent)
-            }
         }
     }
 
@@ -276,7 +257,10 @@ class MedicineWidgetProvider : AppWidgetProvider() {
 
             rowId?.let { id ->
                 views.setTextViewText(id, "$time - $name")
-                views.setViewVisibility(id, android.view.View.VISIBLE)
+                // Satır kapsayıcısı (metin + [Alındı] butonu) birlikte görünür/gizlenir.
+                largeRowContainerId(displayedCount)?.let {
+                    views.setViewVisibility(it, android.view.View.VISIBLE)
+                }
 
                 // Alındı butonu (sadece alınmamış ilaçlar için)
                 val takenButtonId = when (displayedCount) {
@@ -289,10 +273,19 @@ class MedicineWidgetProvider : AppWidgetProvider() {
                 }
 
                 takenButtonId?.let { buttonId ->
-                    val takenIntent = Intent(context, MedicineWidgetProvider::class.java).apply {
-                        action = ACTION_MEDICINE_TAKEN
-                        putExtra("medicine_id", medicine.optString("id"))
-                        putExtra("reminder_time_id", medicine.optString("reminderTimeId"))
+                    // Dışa kapalı (exported=false) WidgetTakenReceiver'a açık bileşen
+                    // hedefli intent; aksiyon aynı kalıcı kuyruğa yazılır.
+                    val takenIntent = Intent(context, WidgetTakenReceiver::class.java).apply {
+                        action = WidgetTakenReceiver.ACTION_WIDGET_TAKE
+                        putExtra(WidgetTakenReceiver.EXTRA_MEDICINE_ID, medicine.optString("id"))
+                        putExtra(
+                            WidgetTakenReceiver.EXTRA_REMINDER_TIME_ID,
+                            medicine.optString("reminderTimeId")
+                        )
+                        putExtra(
+                            WidgetTakenReceiver.EXTRA_SCHEDULED_TIME,
+                            medicine.optString("scheduledTime")
+                        )
                     }
                     val takenPendingIntent = PendingIntent.getBroadcast(
                         context, i, takenIntent,
@@ -304,18 +297,19 @@ class MedicineWidgetProvider : AppWidgetProvider() {
             displayedCount++
         }
 
-        // Kalanları gizle
+        // Kalan satırları (metin + [Alındı] butonu) gizle
         for (i in displayedCount until 5) {
-            val rowId = when (i) {
-                0 -> R.id.med1
-                1 -> R.id.med2
-                2 -> R.id.med3
-                3 -> R.id.med4
-                4 -> R.id.med5
-                else -> null
-            }
-            rowId?.let { views.setViewVisibility(it, android.view.View.GONE) }
+            largeRowContainerId(i)?.let { views.setViewVisibility(it, android.view.View.GONE) }
         }
+    }
+
+    private fun largeRowContainerId(index: Int): Int? = when (index) {
+        0 -> R.id.med1_row
+        1 -> R.id.med2_row
+        2 -> R.id.med3_row
+        3 -> R.id.med4_row
+        4 -> R.id.med5_row
+        else -> null
     }
 
     // React Native'den çağrılacak
