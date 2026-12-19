@@ -134,6 +134,59 @@ describe('initializeFirebaseAppCheck (Android, izleme modu)', () => {
     expect(mockCustomProviderOptions).toHaveLength(1);
   });
 
+  describe('debug token (EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN)', () => {
+    const originalToken = process.env.EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN;
+
+    afterEach(() => {
+      if (originalToken === undefined) {
+        delete process.env.EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN;
+      } else {
+        process.env.EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN = originalToken;
+      }
+    });
+
+    /** Modulu env degeri ayarlanmis taze bir kayit defterinde yukleyip kurulumu calistirir. */
+    async function configureWithEnv(value: string | undefined) {
+      if (value === undefined) {
+        delete process.env.EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN;
+      } else {
+        process.env.EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN = value;
+      }
+      let isolatedProvider: { configure: jest.Mock } | undefined;
+      jest.isolateModules(() => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        isolatedProvider = (require('@react-native-firebase/app-check') as any).__mockProvider;
+        const isolated = require('../../config/appCheck') as typeof import('../../config/appCheck');
+        isolated.initializeFirebaseAppCheck(fakeApp);
+      });
+      await flush();
+      return isolatedProvider as { configure: jest.Mock };
+    }
+
+    it("env bos string ('.env.example' kopyalandiginda) ise debugToken undefined gecer", async () => {
+      // Bos string RNFB native tarafinda null sayilmaz; DebugAppCheckProvider bos
+      // secret ile kurulur ve her token takasi basarisiz olur.
+      const provider = await configureWithEnv('');
+      expect(provider.configure).toHaveBeenCalledWith({
+        android: { provider: 'debug', debugToken: undefined },
+      });
+    });
+
+    it('env tanimsizsa debugToken undefined gecer', async () => {
+      const provider = await configureWithEnv(undefined);
+      expect(provider.configure).toHaveBeenCalledWith({
+        android: { provider: 'debug', debugToken: undefined },
+      });
+    });
+
+    it('env dolu ise debugToken aynen gecer', async () => {
+      const provider = await configureWithEnv('11111111-2222-3333-4444-555555555555');
+      expect(provider.configure).toHaveBeenCalledWith({
+        android: { provider: 'debug', debugToken: '11111111-2222-3333-4444-555555555555' },
+      });
+    });
+  });
+
   it("kopru native token'i JWT exp'i ile dondurur; opak token icin 5 dk varsayilan", async () => {
     initializeFirebaseAppCheck(fakeApp);
     await flush();

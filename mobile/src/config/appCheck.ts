@@ -162,7 +162,9 @@ async function setupAndroidAppCheck(app: FirebaseApp): Promise<void> {
   provider.configure({
     android: {
       provider: isDevelopment ? 'debug' : 'playIntegrity',
-      debugToken: isDevelopment ? DEBUG_TOKEN : undefined,
+      // Bos string ('.env.example' kopyalandiginda) undefined'a indirgenir: RNFB native
+      // tarafi yalniz `!= null` kontrol eder; '' bos secret'li DebugAppCheckProvider kurar.
+      debugToken: isDevelopment && DEBUG_TOKEN ? DEBUG_TOKEN : undefined,
     },
   });
   await rnfbAppCheck().initializeAppCheck({ provider, isTokenAutoRefreshEnabled: true });
