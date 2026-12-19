@@ -121,8 +121,11 @@ export function meetsTouchTarget(size: number, target: number = MIN_TOUCH_TARGET
 // Neden yalnız bayrakla: Kolay Mod kapalıyken (varsayılan) hiçbir çıktı
 // değişmemeli; bu yardımcılar `enabled=false` iken girdiyi AYNEN döndürür.
 // Neden başlıklar hariç: ScreenHeader başlığı `numberOfLines={1}`; başlığı
-// büyütmek uzun Türkçe başlıkları keser. Yalnız gövde/etiket metni ve ortak
-// diyalog büyür (bkz. ThemedText, CustomAlert).
+// büyütmek uzun Türkçe başlıkları keser. Yalnız gövde/etiket metni, ortak
+// diyalog (ThemedText, CustomAlert), alarm eylem düğmeleri (AlarmActionButtons,
+// AlarmMedicineNotFound, AlarmMedicineCard 'Geç mi Kaldım?') ve ilaç listesi
+// satırı (MedicineRow: ad, doz satırı, dokunma alanları) büyür; çipler ve
+// başlıklar hariç.
 // ---------------------------------------------------------------------------
 
 /** Kolay Mod yazı ölçeği çarpanı. */
@@ -163,4 +166,14 @@ export function seniorLineHeight(
 ): number | undefined {
   if (lineHeight === undefined || !(baseSize > 0)) return lineHeight;
   return Math.round(lineHeight * (scaledSize / baseSize));
+}
+
+/**
+ * Kolay Mod stil birleştirici: kapalıyken `base`'i AYNEN (aynı referans)
+ * döndürür, açıkken `[base, extra]`. `senior && {...}` deseni kapalıyken stil
+ * dizisine `false` ekler ve tek nesne olan stili diziye çevirir; bu yardımcı
+ * kapalı moddaki stil prop'unu kod öncesiyle birebir aynı bırakır.
+ */
+export function withSeniorStyle<B, E>(base: B, extra: E, enabled: boolean): B | [B, E] {
+  return enabled ? [base, extra] : base;
 }

@@ -27,6 +27,13 @@ import { ThemeColors } from '../../../contexts/ThemeContext';
 import { TranslationKey } from '../../../contexts/LanguageContext';
 import { Pill } from '../../../components/common/Pill';
 import { Medicine } from '../../../types';
+import { useSeniorMode } from '../../../hooks/useSeniorMode';
+import {
+  SENIOR_TOUCH_TARGET,
+  seniorFontSize,
+  seniorLineHeight,
+  withSeniorStyle,
+} from '../../../theme/a11y';
 import { formatTimeDisplay, getInstructionText } from '../../../utils/timeCalculator';
 import {
   decodeDosage,
@@ -96,6 +103,7 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
   onLongPressSelect,
   style,
 }) => {
+  const senior = useSeniorMode();
   const isTr = language === 'tr';
   const medColor = medicine.color || colors.primary || '#0D9488';
 
@@ -229,7 +237,7 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
       <View style={styles.cardInner}>
         {/* Ana İçerik Dokunma Alanı (Düzenleme / Seçim) */}
         <TouchableOpacity
-          style={styles.mainTouchableArea}
+          style={withSeniorStyle(styles.mainTouchableArea, seniorStyles.mainTouchableArea, senior)}
           onPress={handlePress}
           onLongPress={handleLongPress}
           activeOpacity={0.75}
@@ -289,11 +297,15 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
             {/* Başlık Satırı */}
             <View style={styles.titleRow}>
               <Text
-                style={[
-                  styles.medicineTitle,
-                  { color: colors.text },
-                  !medicine.isActive && { color: colors.textMuted },
-                ]}
+                style={withSeniorStyle(
+                  [
+                    styles.medicineTitle,
+                    { color: colors.text },
+                    !medicine.isActive && { color: colors.textMuted },
+                  ],
+                  seniorStyles.medicineTitle,
+                  senior
+                )}
                 numberOfLines={2}
               >
                 {medicine.name}
@@ -310,7 +322,13 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
             </View>
 
             {/* Doz & Sıklık Açıklaması */}
-            <Text style={[styles.dosageText, { color: colors.textSecondary }]}>
+            <Text
+              style={withSeniorStyle(
+                [styles.dosageText, { color: colors.textSecondary }],
+                seniorStyles.dosageText,
+                senior
+              )}
+            >
               {decodeDosage(medicine.dosage)}
               {medicine.dosage ? ' • ' : ''}
               {t('medicines_times_per_day', { count: medicine.frequency })}
@@ -414,7 +432,7 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
         {/* Sağ Menü Butonu (3 Nokta) */}
         <TouchableOpacity
           onPress={() => onShowActionMenu(medicine)}
-          style={styles.moreButton}
+          style={withSeniorStyle(styles.moreButton, seniorStyles.moreButton, senior)}
           hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
           activeOpacity={0.6}
           accessibilityRole="button"
@@ -571,5 +589,33 @@ const styles = StyleSheet.create({
   badgePillText: {
     fontSize: 10.5,
     fontWeight: '700',
+  },
+});
+
+/**
+ * Kolay Mod (seniorModeEnabled): ad ve doz satırı büyür, dokunma alanları
+ * >= 56dp. Çipler/rozetler (10.5-11pt) BİLEREK değişmez: dört çip tipinden
+ * birini büyütmek dengesiz, hepsini büyütmek cihazda görsel doğrulama ister.
+ * Yalnız boyut taşır, renk taşımaz (duraklatılmış ilacın textMuted rengi korunur).
+ */
+const seniorTitleFontSize = seniorFontSize(styles.medicineTitle.fontSize, true);
+const seniorStyles = StyleSheet.create({
+  mainTouchableArea: {
+    minHeight: SENIOR_TOUCH_TARGET,
+  },
+  moreButton: {
+    width: SENIOR_TOUCH_TARGET,
+    height: SENIOR_TOUCH_TARGET,
+  },
+  medicineTitle: {
+    fontSize: seniorTitleFontSize,
+    lineHeight: seniorLineHeight(
+      styles.medicineTitle.lineHeight,
+      styles.medicineTitle.fontSize,
+      seniorTitleFontSize
+    ),
+  },
+  dosageText: {
+    fontSize: seniorFontSize(styles.dosageText.fontSize, true),
   },
 });
