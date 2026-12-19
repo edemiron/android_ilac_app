@@ -81,6 +81,16 @@ let cache: OutboxEntry[] | null = null;
 let loading: Promise<OutboxEntry[]> | null = null;
 /** Aynı anda tek flush — `syncQueue`'nun mutex fikri, ama kalıcı kuyruk üzerinde. */
 let flushing: Promise<FlushResult> | null = null;
+/**
+ * `clearOutbox` her cagrildiginda artar (hesap siniri).
+ *
+ * Ucustaki `load` / `flush` / `enqueue` islemleri basladiklari andaki degeri
+ * yakalar; deger degistiyse ESKI hesabin verisiyle calisiyorlar demektir ve
+ * sonuclarini yazmazlar. Aksi halde A hesabindan cikis sirasinda suren bir
+ * okuma/yazma, temizlenen kuyrugu A'nin saglik verisiyle yeniden doldurur ve
+ * B hesabi altinda teslim edilirdi.
+ */
+let generation = 0;
 
 export interface FlushResult {
   delivered: number;
@@ -91,9 +101,12 @@ export interface FlushResult {
 async function load(): Promise<OutboxEntry[]> {
   if (cache) return cache;
   if (!loading) {
+    const loadGeneration = generation;
     loading = (async () => {
       try {
         const raw = await AsyncStorage.getItem(OUTBOX_STORAGE_KEY);
+        // Okuma surerken hesap degisti: okunan veri ESKI hesabin, yazma.
+        if (loadGeneration !== generation) return cache ?? [];
         if (!raw) {
           cache = [];
           return cache;
@@ -122,7 +135,7 @@ async function load(): Promise<OutboxEntry[]> {
         cache = [];
         return cache;
       } finally {
-        loading = null;
+        if (loadGeneration === generation) loading = null;
       }
     })();
   }
@@ -156,7 +169,13 @@ export async function enqueueOutbox(
     log.error('enqueueOutbox: boş id, giriş atlandı');
     return;
   }
+  const enqueueGeneration = generation;
   const entries = await load();
+  if (enqueueGeneration !== generation) {
+    // Hesap siniri asildi: bu giris ESKI hesaba ait, yeni kuyruga sizmasin.
+    log.warn('Outbox girişi hesap değişimi nedeniyle atlandı', { kind, id });
+    return;
+  }
 
   // Aynı id zaten kuyruktaysa YENİDEN EKLEME — çökme/yeniden deneme anında
   // çift giriş oluşmasın. Mevcut girişin yükünü tazelemek yeterli.
@@ -205,6 +224,7 @@ export async function flushOutbox(deliver: OutboxDelivery): Promise<FlushResult>
   if (flushing) return flushing;
 
   flushing = (async () => {
+    const flushGeneration = generation;
     let delivered = 0;
     let failed = 0;
 
@@ -221,13 +241,17 @@ export async function flushOutbox(deliver: OutboxDelivery): Promise<FlushResult>
       due.sort((a, b) => a.createdAt - b.createdAt);
 
       for (const entry of due) {
+        // Hesap degisti (clearOutbox): kalan girisler ESKI hesabindir.
+        if (flushGeneration !== generation) break;
         try {
           await deliver(entry);
+          if (flushGeneration !== generation) break;
           delivered += 1;
           // Başarılı: kuyruktan çıkar.
           cache = (cache ?? []).filter(e => !(e.id === entry.id && e.kind === entry.kind));
           await persist();
         } catch (err) {
+          if (flushGeneration !== generation) break;
           failed += 1;
           const attempts = (entry.attempts ?? 0) + 1;
           // Üstel geri çekilme, tavanla sınırlı. Giriş SİLİNMİYOR — doz kaydı
@@ -280,6 +304,7 @@ export async function getOutboxEntries(): Promise<OutboxEntry[]> {
  * hasta hesabını sildikten sonra doz kayıtları cihazda kalır.
  */
 export async function clearOutbox(): Promise<void> {
+  generation += 1;
   cache = [];
   loading = null;
   try {

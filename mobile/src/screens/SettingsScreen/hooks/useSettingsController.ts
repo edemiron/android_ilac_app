@@ -16,6 +16,7 @@ import {
   createBackupPayload,
   shareBackup,
   parseAndValidateBackupJson,
+  buildRestoreSyncData,
 } from '../../../services/backupRestoreService';
 import * as Clipboard from 'expo-clipboard';
 import { createScopedLogger } from '../../../utils/logger';
@@ -178,16 +179,22 @@ export function useSettingsController() {
             style: 'destructive',
             onPress: async () => {
               try {
-                useMedicineStore.setState({
-                  medicines: payload.medicines,
-                  reminderTimes: payload.reminderTimes,
-                  medicineLogs: payload.medicineLogs,
-                  settings: {
-                    ...useMedicineStore.getState().settings,
-                    ...payload.settings,
-                    settingsUpdatedAt: new Date().toISOString(),
-                  },
-                });
+                // Ham setState DEGIL: dogrulama + eski alarmlarin iptali +
+                // yeni verinin yeniden planlanmasi store'da (restoreFromBackup).
+                const restored = await useMedicineStore
+                  .getState()
+                  .restoreFromBackup(
+                    buildRestoreSyncData(payload, useMedicineStore.getState().settings)
+                  );
+                if (!restored) {
+                  showError(
+                    language === 'tr' ? 'Geri Yükleme Hatası' : 'Restore Error',
+                    language === 'tr'
+                      ? 'Yedek doğrulanamadı; mevcut verileriniz değiştirilmedi.'
+                      : 'The backup could not be validated; your current data was not changed.'
+                  );
+                  return;
+                }
                 showInfo(
                   language === 'tr' ? 'Başarılı' : 'Success',
                   language === 'tr'

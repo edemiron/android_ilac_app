@@ -1469,4 +1469,83 @@ describe('silme senkronu (tombstone)', () => {
 
     expect(useMedicineStore.getState().deletions).toEqual({ medicines: {}, reminderTimes: {} });
   });
+
+  describe("yeniden olusan doz saati tombstone'u asar (3 -> 2 -> 3)", () => {
+    const ucIkiUc = () => {
+      const store = useMedicineStore.getState();
+      store.setUserId('user-1');
+      const medicineId = store.addMedicine({
+        name: 'Gunde 3 doz',
+        dosage: '1',
+        frequency: 3,
+        color: MEDICINE_COLORS[0],
+        startDate: '2024-01-01',
+      });
+      const thirdId = `${medicineId}_2`;
+
+      // addMedicine rastgele doz id'si uretir; regenerateReminderTimes ise
+      // deterministik `${id}_${index}` kullanir. Once o forma gec.
+      useMedicineStore.getState().updateMedicine(medicineId, { frequency: 2 });
+      useMedicineStore.getState().updateMedicine(medicineId, { frequency: 3 });
+      expect(useMedicineStore.getState().reminderTimes.some(rt => rt.id === thirdId)).toBe(true);
+
+      // 3 -> 2:`_2` kalkar ve tombstone yazilir.
+      useMedicineStore.getState().updateMedicine(medicineId, { frequency: 2 });
+      expect(useMedicineStore.getState().reminderTimes.some(rt => rt.id === thirdId)).toBe(false);
+      expect(useMedicineStore.getState().deletions.reminderTimes[thirdId]).toBeDefined();
+
+      // 2 -> 3: `_2` yeniden olusur.
+      useMedicineStore.getState().updateMedicine(medicineId, { frequency: 3 });
+      return { medicineId, thirdId };
+    };
+
+    it('ASIL REGRESYON: yeniden olusan 3. doz acilis senkronunda SILINMEZ', async () => {
+      const { medicineId, thirdId } = ucIkiUc();
+      expect(useMedicineStore.getState().reminderTimes.some(rt => rt.id === thirdId)).toBe(true);
+
+      mockDownloadAllDataFromCloud.mockResolvedValue({
+        medicines: useMedicineStore.getState().medicines,
+        reminderTimes: [],
+        medicineLogs: [],
+        settings: {},
+        deletions: { medicines: {}, reminderTimes: {} },
+      });
+
+      await useMedicineStore.getState().syncFromCloud();
+
+      const ids = useMedicineStore
+        .getState()
+        .reminderTimes.filter(rt => rt.medicineId === medicineId)
+        .map(rt => rt.id);
+      expect(ids).toContain(thirdId);
+      expect(ids).toHaveLength(3);
+    });
+
+    it('baska cihaz eski tombstone ile bile yeniden olusan 3. dozu korur', async () => {
+      const { medicineId, thirdId } = ucIkiUc();
+      const diriltilen = useMedicineStore.getState().reminderTimes.find(rt => rt.id === thirdId)!;
+      const eskiTombstone = useMedicineStore.getState().deletions.reminderTimes[thirdId];
+
+      // Bu cihaz `_2`yi hic gormemis gibi: yerelde yok, tombstone eski.
+      useMedicineStore.setState({
+        reminderTimes: useMedicineStore.getState().reminderTimes.filter(rt => rt.id !== thirdId),
+        deletions: { medicines: {}, reminderTimes: { [thirdId]: eskiTombstone } },
+      });
+      mockDownloadAllDataFromCloud.mockResolvedValue({
+        medicines: useMedicineStore.getState().medicines,
+        reminderTimes: [diriltilen],
+        medicineLogs: [],
+        settings: {},
+        deletions: { medicines: {}, reminderTimes: { [thirdId]: eskiTombstone } },
+      });
+
+      await useMedicineStore.getState().syncFromCloud();
+
+      expect(
+        useMedicineStore
+          .getState()
+          .reminderTimes.some(rt => rt.id === thirdId && rt.medicineId === medicineId)
+      ).toBe(true);
+    });
+  });
 });

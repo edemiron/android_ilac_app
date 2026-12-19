@@ -69,6 +69,31 @@ const ROOT_COLLECTION_FIELDS = [
 ];
 
 /**
+ * BAŞKA kullanıcıların ağacında duran, bu hesaba ait kopyalar.
+ *
+ * `recursiveDelete(users/{uid})` yalnızca KENDİ ağacını siler. Ama bu hesabın
+ * kimliğiyle başkalarının ağacına yazılan kayıtlar var ve hesap silinince
+ * onlara bir daha hiçbir kimlik erişemez (silinecek sahibi kalmaz):
+ *
+ *   - `/users/{caregiverId}/caregiverAlerts` — hasta, bakıcısının alarm kutusuna
+ *     doz/SOS kopyası yazar (ilaç adı, durum, hasta adı/telefonu, SOS konumu).
+ *     Kutunun sahibi bakıcıdır; hasta hesabını silse de bakıcıda kalırdı. KVKK
+ *     m.7 / GDPR Art. 17: silme talebi hastanın sağlık verisinin TÜM kopyalarını
+ *     kapsamalı.
+ *   - `/users/{patientId}/remoteReminders` — bu hesap BAKICI olarak hastaların
+ *     altına uzaktan hatırlatma yazdı (`caregiverId` = bu hesap).
+ *
+ * Sorgu alan adı eşitliği (`where(field, '==', uid)`) kullanıyor; koleksiyon
+ * grubu sorguları tek-alan indeksi muafiyeti ister: `firestore.indexes.json`
+ * (COLLECTION_GROUP kapsamı) bu fonksiyondan ÖNCE yayınlanmalı, yoksa sorgu
+ * FAILED_PRECONDITION ile düşer ve silme tekrar denenebilir şekilde başarısız olur.
+ */
+const COLLECTION_GROUP_SWEEPS = [
+  { group: 'caregiverAlerts', field: 'patientId' },
+  { group: 'remoteReminders', field: 'caregiverId' },
+];
+
+/**
  * Bir sorgunun sonuçlarını parça parça siler.
  *
  * Firestore batch sınırı 500; `recursiveDelete` kök koleksiyon sorgularında
@@ -90,6 +115,8 @@ async function deleteQueryResults(db, query, label, summary) {
   summary[label] = (summary[label] || 0) + docs.length;
 }
 
+exports.COLLECTION_GROUP_SWEEPS = COLLECTION_GROUP_SWEEPS;
+exports.deleteQueryResults = deleteQueryResults;
 exports.deleteMyAccount = onCall({ region: 'europe-west1' }, async request => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Bu islem icin giris yapmalisiniz.');
@@ -130,6 +157,21 @@ exports.deleteMyAccount = onCall({ region: 'europe-west1' }, async request => {
         console.error(`[deleteMyAccount] ${collection}.${field} silinemedi`, error);
         throw new HttpsError('internal', 'Iliskili kayitlar silinemedi, lutfen tekrar deneyin.');
       }
+    }
+  }
+
+  // ── 2b. BASKA kullanicilarin agacindaki kopyalar (koleksiyon gruplari) ──
+  for (const { group, field } of COLLECTION_GROUP_SWEEPS) {
+    try {
+      await deleteQueryResults(
+        db,
+        db.collectionGroup(group).where(field, '==', uid),
+        `${group}.${field}`,
+        summary
+      );
+    } catch (error) {
+      console.error(`[deleteMyAccount] ${group}.${field} silinemedi`, error);
+      throw new HttpsError('internal', 'Iliskili kayitlar silinemedi, lutfen tekrar deneyin.');
     }
   }
 

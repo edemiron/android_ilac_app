@@ -51,6 +51,8 @@ import {
   normalizeDeletions,
   recordDeletion,
   recordDeletions,
+  resurrectionStamp,
+  isDeleted,
   mergeDeletionRegistries,
   pruneDeletions,
   partitionByDeletions,
@@ -58,6 +60,10 @@ import {
 } from '../domain/deletions';
 import { generateId } from '../utils/idGenerator';
 import { getSyncQueue } from '../utils/syncQueue';
+// Hesap sinirinda bellekten de temizlenen, kullaniciya ozel saglik verisi kaynaklari.
+import { clearOutbox } from '../utils/outboxStore';
+import { useMedicalIdStore } from './medicalIdStore';
+import { useSymptomStore } from './symptomStore';
 import { markMissedReminders as calculateMissedReminders } from '../utils/missedReminders';
 import { validateSyncData } from '../utils/syncDataValidator';
 import {
@@ -382,7 +388,17 @@ interface MedicineState {
   deletions: DeletionRegistries;
 
   clearAllData: (options?: { deleteFromCloud?: boolean }) => Promise<void>;
-  importData: (data: SyncData) => void;
+  /**
+   * Dogrulanmis veriyi store'a YAZAR ve alarmlari yeniden planlatir.
+   * Gecersiz veride durumu degistirmez ve `false` doner.
+   */
+  importData: (data: SyncData) => boolean;
+  /**
+   * Yedekten geri yukleme: ONCE mevcut ilaclarin alarmlarini/ertelemelerini
+   * iptal eder (eski ilaclar calmaya devam etmesin), sonra `importData`.
+   * Dogrulama basarisizsa hicbir seye dokunmaz ve `false` doner.
+   */
+  restoreFromBackup: (data: SyncData) => Promise<boolean>;
 }
 
 // generateId is now imported from '../utils/idGenerator' - uses UUID v7
@@ -1085,7 +1101,19 @@ export const useMedicineStore = create<MedicineState>()(
           }
 
           set(state => ({
-            reminderTimes: [...otherTimes, ...newTimes],
+            // Daha once silinmis (tombstone'lu) bir id'nin yeniden olusmasi
+            // = bilincli diriltme: `updatedAt` damgasi tombstone'u asar
+            // (bkz. isDeleted — son yazan kazanir). Damga olmazsa kayit
+            // `updatedAt`siz oldugu icin acilis senkronunda tekrar silinir
+            // ve 3. doz alarmi kaybolurdu (3 -> 2 -> 3).
+            reminderTimes: [
+              ...otherTimes,
+              ...newTimes.map(rt =>
+                state.deletions.reminderTimes[rt.id]
+                  ? { ...rt, updatedAt: resurrectionStamp(state.deletions.reminderTimes[rt.id]) }
+                  : rt
+              ),
+            ],
             deletions:
               removedIds.length > 0
                 ? {
@@ -2175,6 +2203,17 @@ export const useMedicineStore = create<MedicineState>()(
             await deleteAllUserData(userId);
           }
 
+          // 4a. Kullaniciya ozel DIGER saglik verisi BELLEKTEN de temizlenir.
+          // AsyncStorage anahtarlarini silmek yetmez: store'lar bellekte (ve
+          // acik ekranlarda) durur, bir sonraki yazimda persist eski veriyi
+          // diske geri yazar. A'dan cikip B ile girildiginde A'nin tibbi
+          // kimligi / vitalleri / bekleyen doz kayitlari B altinda gorunur ya
+          // da teslim edilirdi. Bellek sifirlamasi, anahtar silmeden ONCE
+          // yapilir ki persist'in sifirlama yazimi silmeyle ezilsin.
+          useMedicalIdStore.getState().clearMedicalId();
+          useSymptomStore.getState().clearAllLogs();
+          await clearOutbox();
+
           // 4. AsyncStorage'ı temizle (persist middleware için kritik)
           // Sprint 24.2: pure helper'a delege edildi
           await AsyncStorage.multiRemove([...getMedicineStoreStorageKeysForRemoval()]);
@@ -2198,48 +2237,80 @@ export const useMedicineStore = create<MedicineState>()(
         }
       },
 
-      // Veri import et (buluttan gelen veriler için)
-      importData: (data: SyncData) => {
-        const validationResult = validateSyncData(data);
+      // Veri import et (buluttan gelen veriler / yedekten geri yukleme)
+      importData: (data: SyncData): boolean => {
+        // `deletions` semada yok (strict); dogrulamadan ONCE ayrilir.
+        const { deletions: importedDeletions, ...syncData } = data;
+        const validationResult = validateSyncData(syncData);
 
         if (!validationResult.success) {
           log.error('ImportData validation failed', new Error(validationResult.error.message));
-          return;
+          return false;
         }
 
         const validatedData = validationResult.data;
-
-        // Sprint 26.2: pure helper'a delege edildi
-        set({
-          ...buildValidatedSyncState({
-            medicines: validatedData.medicines,
-            reminderTimes: validatedData.reminderTimes,
-            medicineLogs: validatedData.medicineLogs,
-            // Sprint 1: cast — ValidatedSyncData'dan gelen settings tüm
-            // UserSettings alanlarını içermeyebilir (defaultSyncData).
-            settings: validatedData.settings as UserSettings,
-          }),
-        });
+        const previous = get();
+        const now = new Date().toISOString();
+        const incoming = normalizeDeletions(importedDeletions);
 
         // v1.7.8: import edilen veri silme kaydi tasiyorsa uygulanir; aksi
         // halde disari aktarilmis eski bir yedegi geri yuklemek silinmis
         // ilaclari diriltir.
-        set(state => ({
+        let medicineDeletions = mergeDeletionRegistries(
+          previous.deletions.medicines,
+          incoming.medicines
+        );
+        let reminderDeletions = mergeDeletionRegistries(
+          previous.deletions.reminderTimes,
+          incoming.reminderTimes
+        );
+
+        // Import = DEGISTIRME: iceri alinan veride olmayan yerel kayitlar
+        // kalkar. Tombstone'suz birakilirlarsa bir sonraki `syncFromCloud`
+        // (birlesim) bulut kopyasini geri getirir ve eski ilaclar alarmlariyla
+        // donerdi.
+        const importedMedicineIds = new Set(validatedData.medicines.map(m => m.id));
+        const importedReminderIds = new Set(validatedData.reminderTimes.map(rt => rt.id));
+        medicineDeletions = recordDeletions(
+          medicineDeletions,
+          previous.medicines.filter(m => !importedMedicineIds.has(m.id)).map(m => m.id),
+          now
+        );
+        reminderDeletions = recordDeletions(
+          reminderDeletions,
+          previous.reminderTimes.filter(rt => !importedReminderIds.has(rt.id)).map(rt => rt.id),
+          now
+        );
+
+        // Tersi: iceri alinan kayit eski bir tombstone'dan ESKI ise (yedek
+        // silmeden once alinmis) bilincli geri yukleme tombstone'u asmali;
+        // yoksa bir sonraki senkron geri yuklenen kaydi siler.
+        const medicines = validatedData.medicines.map(m =>
+          isDeleted(medicineDeletions, m.id, m.updatedAt)
+            ? { ...m, updatedAt: resurrectionStamp(medicineDeletions[m.id]) }
+            : m
+        );
+        const reminderTimes = validatedData.reminderTimes.map(rt =>
+          isDeleted(reminderDeletions, rt.id, rt.updatedAt)
+            ? { ...rt, updatedAt: resurrectionStamp(reminderDeletions[rt.id]) }
+            : rt
+        );
+
+        // Sprint 26.2: pure helper'a delege edildi
+        set({
+          ...buildValidatedSyncState({
+            medicines,
+            reminderTimes,
+            medicineLogs: validatedData.medicineLogs,
+            // Sema bilmedigi (yerel-ozel) ayar alanlari dogrulayicida ATILIR;
+            // mevcut ayarlarin uzerine birlestirilir ki kaybolmasinlar.
+            settings: { ...previous.settings, ...validatedData.settings } as UserSettings,
+          }),
           deletions: {
-            medicines: pruneDeletions(
-              mergeDeletionRegistries(
-                state.deletions.medicines,
-                normalizeDeletions((data as { deletions?: unknown }).deletions).medicines
-              )
-            ),
-            reminderTimes: pruneDeletions(
-              mergeDeletionRegistries(
-                state.deletions.reminderTimes,
-                normalizeDeletions((data as { deletions?: unknown }).deletions).reminderTimes
-              )
-            ),
+            medicines: pruneDeletions(medicineDeletions),
+            reminderTimes: pruneDeletions(reminderDeletions),
           },
-        }));
+        });
 
         // v1.7.7 — firtina birlestirildi (bkz. rescheduleCoalescer.ts).
         requestFullReschedule(async () => {
@@ -2249,6 +2320,39 @@ export const useMedicineStore = create<MedicineState>()(
             }));
           });
         }, 'import-data');
+
+        return true;
+      },
+
+      restoreFromBackup: async (data: SyncData): Promise<boolean> => {
+        // Gecersiz yedekte alarmlara DOKUNMA: iptal geri alinamaz.
+        const { deletions: _deletions, ...syncData } = data;
+        if (!validateSyncData(syncData).success) {
+          log.error('Yedek dogrulamasi basarisiz, geri yukleme iptal edildi');
+          return false;
+        }
+
+        // Iptal, durum DEGISMEDEN once bitmeli: `cancelMedicineNotifications`
+        // eski ilacin doz saatlerini store'dan da okuyor.
+        const { medicines, snoozes } = get();
+        await Promise.allSettled([
+          ...medicines.map(medicine => cancelMedicineNotifications(medicine.id)),
+          ...snoozes
+            .filter(snooze => snooze.notificationId)
+            .map(snooze =>
+              cancelNotification(snooze.notificationId, {
+                medicineId: snooze.medicineId,
+                reminderTimeId: snooze.reminderTimeId,
+              })
+            ),
+        ]);
+        stopAlarmVibration();
+
+        if (!get().importData(data)) return false;
+
+        // Eski ertelemeler artik var olmayan doz/ilaclara aittir.
+        set({ snoozes: [], doseSnoozeCounts: {} });
+        return true;
       },
     }),
     {
@@ -2286,6 +2390,29 @@ export const useMedicineStore = create<MedicineState>()(
     }
   )
 );
+
+/**
+ * Persist edilmis state diskten yuklenene kadar bekler (en fazla `timeoutMs`).
+ *
+ * AsyncStorage hidrasyonu ASENKRON: acilista `userId` ilk anlarda `null`
+ * gorunur. Hesap siniri karari (bkz. domain/sessionBoundary.ts) hidrasyondan
+ * ONCE verilirse diskteki onceki hesap fark edilmez. Zaman asimi, bozuk bir
+ * depolamanin girisi sonsuza kadar bloklamasini onler.
+ */
+export function waitForMedicineStoreHydration(timeoutMs = 3000): Promise<void> {
+  if (useMedicineStore.persist.hasHydrated()) return Promise.resolve();
+  return new Promise<void>(resolve => {
+    const timer = setTimeout(() => {
+      unsubscribe();
+      resolve();
+    }, timeoutMs);
+    const unsubscribe = useMedicineStore.persist.onFinishHydration(() => {
+      clearTimeout(timer);
+      unsubscribe();
+      resolve();
+    });
+  });
+}
 
 // ============ SELECTOR HOOKS ============
 // Bu hook'lar performans için optimize edilmiş selector'ler sağlar

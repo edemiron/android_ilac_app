@@ -116,6 +116,19 @@ export function isDeleted(registry: DeletionRegistry, id: string, updatedAt?: st
   return deletedAt >= updatedAt;
 }
 
+/**
+ * Silinmis bir kaydin YENIDEN olusturulmasi icin `updatedAt` damgasi.
+ *
+ * `isDeleted` esitlikte silmeyi kazandirir (`deletedAt >= updatedAt`); silme
+ * ile yeniden olusturma ayni milisaniyeye dusse kayit dirilmezdi. Bu yuzden
+ * damga HER ZAMAN tombstone'dan kesinlikle sonradir.
+ */
+export function resurrectionStamp(deletedAt: string, nowMs: number = Date.now()): string {
+  const deletedMs = Date.parse(deletedAt);
+  const base = Number.isNaN(deletedMs) ? nowMs : Math.max(nowMs, deletedMs + 1);
+  return new Date(base).toISOString();
+}
+
 /** Iki cihazin silme kayitlarini birlestir (her id icin EN YENI silme). */
 export function mergeDeletionRegistries(
   local: DeletionRegistry | undefined,

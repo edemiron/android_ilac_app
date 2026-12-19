@@ -134,6 +134,11 @@ export interface ReminderTime {
   time: string; // "HH:mm" formatında
   notificationId?: string;
   isEnabled: boolean;
+  /**
+   * Yalnizca silinmis (tombstone'lu) bir id'nin YENIDEN olusturulmasinda
+   * damgalanir; tombstone'u asmak icin (bkz. domain/deletions.ts isDeleted).
+   */
+  updatedAt?: string;
   // Smoke testi icin trigger time (Sprint 1'de eklenen alan, opsiyonel)
   smokeTriggerTime?: string;
 }

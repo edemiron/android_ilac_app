@@ -3,6 +3,7 @@
   "description": "Firebase Cloud Functions for Ilac Hatirlatici",
   "scripts": {
     "test:deletion": "node --test test/deleteMyAccount.test.js",
+    "test:deletion:unit": "node --test test/deleteMyAccount.sweeps.test.js",
     "serve": "firebase emulators:start --only functions",
     "shell": "firebase functions:shell",
     "start": "npm run shell",

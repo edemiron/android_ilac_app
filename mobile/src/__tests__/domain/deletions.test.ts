@@ -16,6 +16,7 @@ import {
   mergeDeletionRegistries,
   pruneDeletions,
   partitionByDeletions,
+  resurrectionStamp,
 } from '../../domain/deletions';
 
 describe('recordDeletion', () => {
@@ -158,5 +159,24 @@ describe('normalizeDeletions', () => {
       reminderTimes: {},
     });
     expect(Object.keys(r.medicines)).toEqual(['a']);
+  });
+});
+
+describe('resurrectionStamp', () => {
+  it("tombstone ile AYNI milisaniyede bile tombstone'u asar", () => {
+    const deletedAt = '2026-09-03T10:00:00.000Z';
+    const stamp = resurrectionStamp(deletedAt, Date.parse(deletedAt));
+    expect(stamp > deletedAt).toBe(true);
+    expect(isDeleted({ r: deletedAt }, 'r', stamp)).toBe(false);
+  });
+
+  it("simdiki zaman tombstone'dan sonraysa simdiyi kullanir", () => {
+    const now = Date.parse('2026-09-04T10:00:00.000Z');
+    expect(resurrectionStamp('2026-09-03T10:00:00.000Z', now)).toBe('2026-09-04T10:00:00.000Z');
+  });
+
+  it('gecersiz tombstone icin simdiyi kullanir', () => {
+    const now = Date.parse('2026-09-04T10:00:00.000Z');
+    expect(resurrectionStamp('bozuk', now)).toBe('2026-09-04T10:00:00.000Z');
   });
 });

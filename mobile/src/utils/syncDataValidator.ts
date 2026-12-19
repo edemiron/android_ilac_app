@@ -5,6 +5,7 @@
  * This prevents corrupted or malicious data from entering the store.
  */
 import { z } from 'zod';
+import type { Medicine, MedicineLog, ReminderTime } from '../types';
 
 /**
  * Time format regex: HH:MM (00:00 - 23:59)
@@ -95,6 +96,38 @@ const MedicineSchema = z
     imageUri: z.string().optional(),
     category: MedicineCategorySchema.optional(),
     form: MedicineFormSchema.optional(),
+    // Uygulamanin gercekte urettigi, ama semada eksik olan alanlar. `.strict()`
+    // bunlari REDDEDIYORDU: gercek bir yedegi/buluttan gelen kaydi
+    // importData'ya vermek "Unrecognized key" ile basarisiz olurdu. Kapsam,
+    // dosya sonundaki derleme-zamani kontrolleriyle kilitlidir.
+    dosageAmount: z.string().optional(),
+    imageStoragePath: z.string().optional(),
+    imageMimeType: z.string().optional(),
+    imageSize: z.number().optional(),
+    imageUpdatedAt: z.string().optional(),
+    isCritical: z.boolean().optional(),
+    foodInteractions: z
+      .array(
+        z.enum([
+          'dairy',
+          'grapefruit',
+          'alcohol',
+          'sunlight',
+          'caffeine',
+          'empty_stomach_strict',
+          'potassium',
+          'vitamin_k',
+          'tyramine',
+        ])
+      )
+      .optional(),
+    activeIngredients: z.array(z.string()).optional(),
+    titckKubKtUrl: z.string().optional(),
+    missedDoseRule: z
+      .enum(['take_now_if_half_time', 'skip_if_close_to_next', 'never_double_dose'])
+      .optional(),
+    refillThreshold: z.number().optional(),
+    batchNumber: z.string().optional(),
   })
   .strict();
 
@@ -108,6 +141,8 @@ const ReminderTimeSchema = z
     time: z.string().regex(TIME_REGEX, 'Invalid time format (expected HH:MM)'),
     notificationId: z.string().optional(),
     isEnabled: z.boolean(),
+    updatedAt: z.string().optional(),
+    smokeTriggerTime: z.string().optional(),
   })
   .strict();
 
@@ -123,6 +158,7 @@ const MedicineLogSchema = z
   .object({
     id: z.string().min(1),
     medicineId: z.string().min(1),
+    medicineName: z.string().optional(),
     reminderTimeId: z.string().min(1),
     scheduledTime: z.string(),
     takenAt: z.string().optional(),
@@ -131,6 +167,7 @@ const MedicineLogSchema = z
     skipReason: z.string().optional(),
     skipReasonNote: z.string().max(500).optional(),
     notificationId: z.string().optional(),
+    createdAt: z.string().optional(),
   })
   .strict();
 
@@ -202,6 +239,21 @@ const SyncDataSchema = z
     settings: UserSettingsSchema,
   })
   .strict();
+
+/**
+ * Derleme-zamani kapsam kontrolu: `types/index.ts`'e eklenen her alan buradaki
+ * semaya da eklenmezse `tsc` basarisiz olur. (`.strict()` bilinmeyen alani
+ * reddettigi icin eksik alan = gercek veriyi dogrulamadan reddetmek.)
+ */
+type MissingKeys<TDomain, TSchema> = Exclude<keyof TDomain, keyof TSchema>;
+const _schemaCoversDomainTypes: [
+  MissingKeys<Medicine, z.infer<typeof MedicineSchema>>,
+  MissingKeys<ReminderTime, z.infer<typeof ReminderTimeSchema>>,
+  MissingKeys<MedicineLog, z.infer<typeof MedicineLogSchema>>,
+] extends [never, never, never]
+  ? true
+  : never = true;
+void _schemaCoversDomainTypes;
 
 /**
  * Type inferred from Zod schema

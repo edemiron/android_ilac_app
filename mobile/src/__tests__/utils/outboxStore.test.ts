@@ -124,6 +124,36 @@ describe('outboxStore — kuyruğa alma', () => {
   });
 });
 
+describe('outboxStore — clearOutbox yarislari (hesap siniri)', () => {
+  it('⚠️ DISKTEN okuma SURERKEN clearOutbox: eski kullanicinin kuyrugu geri DOGMAZ', async () => {
+    await enqueueOutbox('medicineLog', 'log-A', { userId: 'A' });
+    __resetOutboxCacheForTests();
+
+    // load() AsyncStorage.getItem'da bekliyor; ayni anda hesap degisiyor.
+    const okuma = getOutboxSize();
+    await clearOutbox();
+    await okuma;
+
+    expect(await getOutboxSize()).toBe(0);
+    __resetOutboxCacheForTests();
+    expect(await getOutboxSize()).toBe(0);
+  });
+
+  it('⚠️ flush SURERKEN clearOutbox: kalan eski girisler yeni hesapla TESLIM EDILMEZ', async () => {
+    await enqueueOutbox('medicineLog', 'log-1', { userId: 'A' });
+    await enqueueOutbox('medicineLog', 'log-2', { userId: 'A' });
+
+    const deliver = jest.fn(async () => {
+      // Ilk teslimde hesap degisti: yerel temizlik calisiyor.
+      await clearOutbox();
+    });
+    await flushOutbox(deliver);
+
+    expect(deliver).toHaveBeenCalledTimes(1);
+    expect(await getOutboxSize()).toBe(0);
+  });
+});
+
 describe('outboxStore — flush', () => {
   it('başarılı teslimde girişi kuyruktan çıkarıyor', async () => {
     await enqueueOutbox('medicineLog', 'log-1', { userId: 'u1' });
