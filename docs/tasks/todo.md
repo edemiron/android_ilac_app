@@ -1,6 +1,15 @@
 # Proje TODO ve Sprint Durumu
 
-**Son güncelleme:** 2026-12-19
+**Son güncelleme:** 2026-12-20
+
+## ✅ 2026-12-20 Açık işlerin kapatılması (ürün kararları + uygulama)
+
+Ayrıntı: [docs/archive/v2.5.1_2026-12-20_01-40_acik-isler-karar-ve-uygulama.md](../archive/v2.5.1_2026-12-20_01-40_acik-isler-karar-ve-uygulama.md)
+
+- ✅ **Karar verildi + uygulandı:** SOS bayraktan bağımsız (S1), bakıcı hesabı silinince `remoteReminders` silinir (S2), AI kotası 60/gün + sıkı model/token (S3a), `seedMedicines.js` silindi + `importTITCK.js` Firebase kolu kaldırıldı (M1), widget Toast (W1), tansiyon metni nedensellik iddiasız (W2), Türkçe eşanlamlılar (K1), NxM doz incelemesi (K2), `endDate` geriye uyumlu okuma (K3), Kolay Mod MVP (M2), %200 ölçek/48dp/ikon glifi/Switch/Premium radyo/hareketi azalt (A1–A7).
+- ⏳ **Açık (kullanıcı/hesap erişimi gerekir):** App Check istemci kurulumu (S3b, native) ve zorunlu kılma (S3c: ≥30 gün izleme, doğrulanmış oran ≥%98); anahtar rotasyonu; cihaz doğrulaması; Play Console/KVKK; gizlilik/KVKK taslak cümlelerinin hukuk incelemesi.
+- 🎨 **Ayrı tasarım sprinti:** palet kontrastı (5/6 vurgu paleti AA başarısız), tipografi birleştirme (415 küçük font noktası), tablet/yatay yerleşim, Kolay Mod'un tüm uygulamaya yayılması (MVP ötesi).
+- 🚀 **Deploy sırası:** `firestore:indexes` → `functions` → `firestore:rules` → uygulama (SOS için `functions` uygulamadan önce).
 
 ## 🔄 2026-12-19 Yayın takip düzeltmeleri (`fix2/yayin-takip`)
 
@@ -8,7 +17,7 @@
 - ✅ `ci.yml` `build-android`: her koşuda `gradlew -m assembleRelease` kapı doğrulaması (bayraksız → başarısız, bayraklı → başarılı). Debug imzalı APK/AAB artifact'ları `verification-apk-debug-signed` / `verification-aab-debug-signed` olarak yeniden adlandırıldı (Play'e yüklenmemeli).
 - ✅ `seedMedicines.js`: `FIREBASE_API_KEY` kontrolü yalnız Firestore'a erişen komutlara (`seed/list/clear`) taşındı; yardım çıktısı env istemez.
 - ✅ `.env.example`: "react-native-config BuildConfig'e gömer" iddiası doğrulandı: `android/app/build.gradle` `dotenv.gradle`'i uygulamıyor, yani bugün gömülmüyor; yorum gerçek davranışa göre düzeltildi.
-- ⚠️ **Karar bekliyor:** `seedMedicines.js` ve `importTITCK.js --upload-firebase` güncel `firestore.rules` ile çalışmaz (`globalMedicines`: `allow write: if false`, okuma için de oturum gerekir; betikler oturum açmaz). Betiklere uyarı yorumu eklendi. Seçenekler: (a) sil, (b) Admin SDK'ya taşı (servis hesabı gerekir), (c) olduğu gibi bırak (yalnız emülatör). Karar proje sahibinin.
+- ✅ **Karar verildi (2026-12-20, M1):** `seedMedicines.js`/`addTestMedicine.js` silindi, `importTITCK.js` Firebase kolu kaldırıldı. Eski not: `seedMedicines.js` ve `importTITCK.js --upload-firebase` güncel `firestore.rules` ile çalışmaz (`globalMedicines`: `allow write: if false`, okuma için de oturum gerekir; betikler oturum açmaz). Betiklere uyarı yorumu eklendi. Seçenekler: (a) sil, (b) Admin SDK'ya taşı (servis hesabı gerekir), (c) olduğu gibi bırak (yalnız emülatör). Karar proje sahibinin.
 - 📝 Yerel `mobile/.env` (git dışı, dokunulmadı) hâlâ `ANTHROPIC_API_KEY` ve `GEMINI_API_KEY` satırlarını taşıyor; istemciye ihtiyaç yok, silinmeleri önerilir (sunucu tarafı sırlar Secret Manager'da).
 
 ## 🔄 2026-12-19 Yayın / CI / Repo hijyeni (`fix/yayin-ci-ve-hijyen`)

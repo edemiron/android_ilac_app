@@ -7,6 +7,17 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Changed (2026-12-20 açık işlerin kapatılması, yayınlanmadı)
+- **SOS** artık `canReceiveAlerts`'tan bağımsız: tüm AKTİF bakıcılara gider; bayrak yalnız doz uyarılarını kapsar (izin ekranı metni "Doz Uyarıları"). **`functions` uygulamadan ÖNCE deploy edilmeli.**
+- Günlük AI kotası 100 → 60; izinli Gemini modelleri `2.0-flash`/`-lite`; çıktı üst sınırı 4096.
+- Widget [Alındı]: saati gelmemiş satıra dokunuşta ilaç adsız Toast.
+- Tansiyon kartı: nedensellik iddiası kaldırıldı; Evre 2'de hekim uyarısı.
+- İlaç eşleştirme: Türkçe harf katlama + yazım eşanlamlıları (Coumadin/Kumadin/Varfarin…).
+- E-reçete/sesli giriş: kapsam dışı `NxM` doz sessizce varsayılana düşmez, incelemeye işaretlenir; toplu ekleme işaretlileri kaydetmez.
+- Kolay Mod MVP: `useSeniorMode`, gövde/etiket yazısı ölçeği, CustomAlert büyük yazı; kapalıyken davranış aynı.
+- Erişilebilirlik: %200 yazı ölçeğinde alt sekme/Takvim şeridi, 48dp dokunma hedefleri, ikon glifleri TalkBack'ten gizli, Switch adları, Premium radyo grubu, hareketi azalt desteği.
+- Kaldırıldı: `seedMedicines.js`, `addTestMedicine.js`; `importTITCK.js --upload-firebase`.
+
 ### Fixed (2026-12-19 konsolidasyon, yayınlanmadı)
 - **Widget [Alındı]:** kalıcı aksiyon kuyruğuna bağlandı; yalnız saati gelmiş dozlar, bayat gün ve boş planlanan zaman kuralları, yarışsız kuyruk temizleme.
 - **Hasta güvenliği:** SOS'ta hasta adı sunucudan (Auth profili); hasta kendi kendine bakıcı atayamaz (ilişki/davet kuralları + taşıma kanıtı); bakıcı SOS'u yalnız kendi `patientId`'siyle yazabilir.
