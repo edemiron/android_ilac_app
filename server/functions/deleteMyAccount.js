@@ -94,6 +94,15 @@ const COLLECTION_GROUP_SWEEPS = [
 ];
 
 /**
+ * Doküman kimliği = uid olan KÖK koleksiyonlar (sunucunun tuttuğu kullanıcı
+ * başına sayaçlar). `where(field == uid)` ile bulunamazlar, bu yüzden ayrı
+ * listede; hesap silinince geride kalırsa KVKK m.7 kapsamında artık veri olur.
+ *   - `aiUsage/{uid}`               — AI kullanım/kota sayacı (aiGuard.js)
+ *   - `inviteRedeemAttempts/{uid}`  — davet kodu deneme sayacı (inviteService.js)
+ */
+const UID_KEYED_ROOT_COLLECTIONS = ['aiUsage', 'inviteRedeemAttempts'];
+
+/**
  * Bir sorgunun sonuçlarını parça parça siler.
  *
  * Firestore batch sınırı 500; `recursiveDelete` kök koleksiyon sorgularında
@@ -116,6 +125,7 @@ async function deleteQueryResults(db, query, label, summary) {
 }
 
 exports.COLLECTION_GROUP_SWEEPS = COLLECTION_GROUP_SWEEPS;
+exports.UID_KEYED_ROOT_COLLECTIONS = UID_KEYED_ROOT_COLLECTIONS;
 exports.deleteQueryResults = deleteQueryResults;
 exports.deleteMyAccount = onCall({ region: 'europe-west1' }, async request => {
   if (!request.auth) {
@@ -171,6 +181,17 @@ exports.deleteMyAccount = onCall({ region: 'europe-west1' }, async request => {
       );
     } catch (error) {
       console.error(`[deleteMyAccount] ${group}.${field} silinemedi`, error);
+      throw new HttpsError('internal', 'Iliskili kayitlar silinemedi, lutfen tekrar deneyin.');
+    }
+  }
+
+  // ── 2c. Kimligi uid olan sayac dokumanlari (aiUsage, inviteRedeemAttempts) ──
+  for (const collection of UID_KEYED_ROOT_COLLECTIONS) {
+    try {
+      await db.recursiveDelete(db.collection(collection).doc(uid));
+      summary[collection] = 1;
+    } catch (error) {
+      console.error(`[deleteMyAccount] ${collection}/{uid} silinemedi`, error);
       throw new HttpsError('internal', 'Iliskili kayitlar silinemedi, lutfen tekrar deneyin.');
     }
   }

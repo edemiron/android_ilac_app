@@ -122,3 +122,50 @@ test('koleksiyon grubu sorgusu hata verirse Auth SILINMEDEN tekrar denenebilir h
   );
   assert.equal(authDeleted, false);
 });
+
+test('hesap silinince aiUsage/{uid} ve inviteRedeemAttempts/{uid} sayaclari da silinir; baskalarininkine dokunulmaz', async () => {
+  const db = createFakeDb({
+    'users/patient/medicines/m1': { name: 'x' },
+    'aiUsage/patient': { count: 7 },
+    'inviteRedeemAttempts/patient': { attempts: 3 },
+    // Baska kullanicinin sayaclari: KALMALI.
+    'aiUsage/other': { count: 1 },
+    'inviteRedeemAttempts/other': { attempts: 1 },
+  });
+
+  const result = await withFakeAdmin(db, () =>
+    deleteMyAccount.run({ auth: { uid: 'patient' }, data: {} })
+  );
+
+  assert.equal(result.success, true);
+  assert.equal(db.store.has('aiUsage/patient'), false);
+  assert.equal(db.store.has('inviteRedeemAttempts/patient'), false);
+  assert.equal(db.store.has('aiUsage/other'), true);
+  assert.equal(db.store.has('inviteRedeemAttempts/other'), true);
+  assert.equal(result.summary.aiUsage, 1);
+  assert.equal(result.summary.inviteRedeemAttempts, 1);
+});
+
+test('uid anahtarli sayac silinemezse Auth SILINMEDEN tekrar denenebilir hata doner', async () => {
+  const db = createFakeDb({ 'aiUsage/patient': { count: 1 } });
+  const original = db.recursiveDelete;
+  db.recursiveDelete = async r => {
+    if (r.path === 'aiUsage/patient') throw new Error('unavailable');
+    return original(r);
+  };
+  let authDeleted = false;
+
+  await withFakeAdmin(
+    db,
+    () =>
+      assert.rejects(deleteMyAccount.run({ auth: { uid: 'patient' }, data: {} }), {
+        code: 'internal',
+      }),
+    {
+      deleteUser: async () => {
+        authDeleted = true;
+      },
+    }
+  );
+  assert.equal(authDeleted, false);
+});
