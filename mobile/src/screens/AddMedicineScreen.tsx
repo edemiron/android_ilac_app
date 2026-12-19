@@ -258,7 +258,9 @@ export default function AddMedicineScreen() {
         visible={showEReceteModal}
         onClose={() => setShowEReceteModal(false)}
         onSelectMedicine={handleSelectEReceteMedicine}
-        onBatchSuccess={() => {
+        onBatchSuccess={(_count, remainingCount) => {
+          // Doz kontrolü gereken ilaçlar modalda kaldıysa modal ve ekran açık kalmalı.
+          if (remainingCount && remainingCount > 0) return;
           setShowEReceteModal(false);
           navigation.goBack();
         }}

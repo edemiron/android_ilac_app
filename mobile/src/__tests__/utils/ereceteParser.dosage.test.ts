@@ -123,3 +123,42 @@ describe('parseDosageInstruction — aksansiz (ASCII) metin ve buyuk harf', () =
     expect(parseDosageInstruction('2x2').frequency).toBe(2);
   });
 });
+
+describe('parseDosageInstruction — kapsam dışı NxM sessizce varsayılana düşmez', () => {
+  it('M kapsam dışı: "1x12" → miktar tanımsız, units_out_of_range ile işaretlenir', () => {
+    const r = parseDosageInstruction('1x12');
+    expect(r.frequency).toBe(1);
+    expect(r.dosageAmount).toBeUndefined();
+    expect(r.rawUnitsPerDose).toBe(12);
+    expect(r.doseReviewReason).toBe('units_out_of_range');
+    expect(r.nxmText).toBe('1x12');
+  });
+
+  it('N kapsam dışı: "12x1" → sıklık 1 kalır, frequency_out_of_range ile işaretlenir', () => {
+    const r = parseDosageInstruction('12x1');
+    expect(r.frequency).toBe(1);
+    expect(r.doseReviewReason).toBe('frequency_out_of_range');
+    expect(r.nxmText).toBe('12x1');
+  });
+
+  it('geçerli "2x1" işaret almaz', () => {
+    const r = parseDosageInstruction('2x1');
+    expect(r.doseReviewReason).toBeUndefined();
+    expect(r.dosageAmount).toBe('1');
+    expect(r.rawUnitsPerDose).toBe(1);
+  });
+
+  it('"1x0" (M = 0) units_out_of_range', () => {
+    const r = parseDosageInstruction('1x0');
+    expect(r.doseReviewReason).toBe('units_out_of_range');
+    expect(r.dosageAmount).toBeUndefined();
+    expect(r.rawUnitsPerDose).toBe(0);
+  });
+
+  it('NxM yoksa hiçbir işaret alanı dolmaz', () => {
+    const r = parseDosageInstruction('sabah akşam tok');
+    expect(r.nxmText).toBeUndefined();
+    expect(r.rawUnitsPerDose).toBeUndefined();
+    expect(r.doseReviewReason).toBeUndefined();
+  });
+});

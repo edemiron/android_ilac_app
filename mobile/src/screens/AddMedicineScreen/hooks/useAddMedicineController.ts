@@ -7,6 +7,7 @@
  */
 
 import { useState, useMemo, useCallback } from 'react';
+import { Alert } from 'react-native';
 import { useAddMedicine } from '../../../hooks/useAddMedicine';
 import { useMedicineStore } from '../../../stores/medicineStore';
 import type { MedicineInstruction, EReceteItem } from '../../../types';
@@ -81,6 +82,10 @@ export function useAddMedicineController() {
       }
       const autoTimes = getInitialAutoTimes(item.frequency || 1);
       addMedicineData.handleAutoTimes(autoTimes);
+      // NxM kapsam dışı/belirsizse doz sessizce varsayılana düşmüş olabilir: kullanıcıya doğrulat.
+      if (item.needsDoseReview && item.doseReviewNote) {
+        Alert.alert('Dozu kontrol edin', item.doseReviewNote);
+      }
     },
     [addMedicineData]
   );

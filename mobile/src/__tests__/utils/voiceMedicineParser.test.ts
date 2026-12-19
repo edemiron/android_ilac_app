@@ -85,4 +85,42 @@ describe('voiceMedicineParser', () => {
       expect(r.durationDays).toBe(10);
     });
   });
+
+  // NxM ("3x1"): N günlük sıklık, M tek seferdeki adet — M asla güç (mg) olmamalı
+  describe('NxM ifadesi', () => {
+    it('"Parol 3x1": sıklık 3, doz yok, ad temiz', () => {
+      const r = parseVoiceMedicinePrescription('Parol 3x1');
+      expect(r.frequency).toBe(3);
+      expect(r.dosage).toBeUndefined();
+      expect(r.dosageAmount).toBeUndefined();
+      expect(r.name).toBe('Parol');
+    });
+
+    it.each(['Parol 3 x 1', 'Parol 3 çarpı 1', 'Parol 3×1', 'Parol 3*1', 'Parol 3 carpi 1'])(
+      '"%s": sıklık 3, M güç olarak okunmaz',
+      text => {
+        const r = parseVoiceMedicinePrescription(text);
+        expect(r.frequency).toBe(3);
+        expect(r.dosage).toBeUndefined();
+        expect(r.name).toBe('Parol');
+      }
+    );
+
+    it('güçle birlikte: "Parol 500 mg 2x1" → 500 MG, sıklık 2', () => {
+      const r = parseVoiceMedicinePrescription('Parol 500 mg 2x1');
+      expect(r.dosage).toBe('500 MG');
+      expect(r.frequency).toBe(2);
+      expect(r.name).toBe('Parol');
+    });
+
+    it('açık sıklık ifadesi NxM üzerinde önceliklidir', () => {
+      expect(parseVoiceMedicinePrescription('Parol 3x1 günde 2 kez').frequency).toBe(2);
+    });
+
+    it('kapsam dışı N sıklık olarak alınmaz ama M yine güç olmaz', () => {
+      const r = parseVoiceMedicinePrescription('Parol 12x1');
+      expect(r.frequency).toBeUndefined();
+      expect(r.dosage).toBeUndefined();
+    });
+  });
 });

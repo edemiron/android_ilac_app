@@ -90,4 +90,51 @@ Gecmis olsun.`;
       expect(result?.medicines[0].frequency).toBe(1);
     });
   });
+
+  describe('parseEReceteInput — doz doğrulama işareti (needsDoseReview)', () => {
+    const sms = (item: string) =>
+      `NUMARANIZ: 2QJQRFP - ILACLARINIZ: 1 ADET ${item} - ACIL SIFALAR DILERIZ B002`;
+    const first = (item: string) => parseEReceteInput(sms(item))?.medicines[0];
+
+    it('tablet "(1x12)": işaretlenir, not "adet" içerir, dosageAmount klinik varsayılan', () => {
+      const med = first('PAROL 500 MG TABLET (1x12)');
+      expect(med?.form).toBe('tablet');
+      expect(med?.needsDoseReview).toBe(true);
+      expect(med?.doseReviewNote).toContain('adet');
+      expect(med?.doseReviewNote).toContain('1x12');
+      expect(med?.dosageAmount).toBe('1');
+    });
+
+    it('tablet "(12x1)": günlük doz sayısı okunamadı notu', () => {
+      const med = first('PAROL 500 MG TABLET (12x1)');
+      expect(med?.needsDoseReview).toBe(true);
+      expect(med?.doseReviewNote).toContain('günlük doz sayısı');
+      expect(med?.frequency).toBe(1);
+    });
+
+    it('tablet "(2x1)" ve "(1x1.0)" işaretlenmez', () => {
+      expect(first('PAROL 500 MG TABLET (2x1)')?.needsDoseReview).toBeUndefined();
+      expect(first('PAROL 500 MG TABLET (Gunde 1x1.0)')?.needsDoseReview).toBeUndefined();
+    });
+
+    it('şurup "(2x2)": işaretlenir, dosageAmount değişmez ("5")', () => {
+      const med = first('AUGMENTIN BID 400 MG SURUP (2x2)');
+      expect(med?.form).toBe('syrup');
+      expect(med?.needsDoseReview).toBe(true);
+      expect(med?.doseReviewNote).toContain('ml/ölçek');
+      expect(med?.dosageAmount).toBe('5');
+    });
+
+    it('şurup "(2x1)" işaretlenmez', () => {
+      expect(first('AUGMENTIN BID 400 MG SURUP (2x1)')?.needsDoseReview).toBeUndefined();
+    });
+
+    it('damla "(3x15)" işaretlenir, "(3x2)" (klinik varsayılan 2) işaretlenmez', () => {
+      const flagged = first('VIGAMOX GOZ DAMLASI (3x15)');
+      expect(flagged?.form).toBe('drops');
+      expect(flagged?.needsDoseReview).toBe(true);
+      expect(flagged?.doseReviewNote).toContain('damla');
+      expect(first('VIGAMOX GOZ DAMLASI (3x2)')?.needsDoseReview).toBeUndefined();
+    });
+  });
 });

@@ -50,6 +50,16 @@ export function parseDosageInstruction(text: string): {
   dosageText: string;
   /** NxM'deki M (tek seferde alınacak adet). Metinde geçerli bir NxM yoksa tanımsız. */
   dosageAmount?: string;
+  /** Reçetedeki ham "NxM" ifadesi (nxmMatch[0]); kullanıcıya not gösterirken kullanılır. */
+  nxmText?: string;
+  /** NxM'deki M'nin (N geçerliyse) ham değeri; aralık dışı olsa da korunur. */
+  rawUnitsPerDose?: number;
+  /**
+   * NxM sessizce varsayılana düşmüş demektir; kullanıcı dozu doğrulamalıdır:
+   *  - frequency_out_of_range: N 1..6 dışında, sıklık varsayılan 1 kaldı
+   *  - units_out_of_range: M 0 ya da MAX_UNITS_PER_DOSE üstünde, miktar çıkarılamadı
+   */
+  doseReviewReason?: 'frequency_out_of_range' | 'units_out_of_range';
 } {
   const normalized = foldTurkish(text);
 
@@ -67,19 +77,29 @@ export function parseDosageInstruction(text: string): {
   // "SABAH OGLE AKSAM" gibi aksansızdır ve aksanlı aramalar bunu 1'e düşürüyordu.
   let frequency = 1;
   let dosageAmount: string | undefined;
+  let nxmText: string | undefined;
+  let rawUnitsPerDose: number | undefined;
+  let doseReviewReason: 'frequency_out_of_range' | 'units_out_of_range' | undefined;
   const nxmMatch = normalized.match(/(\d+)\s*[x*×]\s*(\d+(?:\.\d+)?)/);
   const hasMorning = /\bsabah/.test(normalized);
   const hasNoon = /\bogle/.test(normalized);
   const hasEvening = /\baksam/.test(normalized);
   if (nxmMatch) {
+    nxmText = nxmMatch[0];
     const timesPerDay = parseInt(nxmMatch[1], 10);
     if (!isNaN(timesPerDay) && timesPerDay >= 1 && timesPerDay <= 6) {
       frequency = timesPerDay;
       // M yalnız N geçerliyse güvenilir (aksi hâlde metin OCR gürültüsüdür).
       const unitsPerDose = Math.round(parseFloat(nxmMatch[2]) * 100) / 100;
+      rawUnitsPerDose = unitsPerDose;
       if (unitsPerDose > 0 && unitsPerDose <= MAX_UNITS_PER_DOSE) {
         dosageAmount = String(unitsPerDose);
+      } else {
+        // Sessizce klinik varsayılana düşme: çağıran taraf kullanıcıya doğrulatır.
+        doseReviewReason = 'units_out_of_range';
       }
+    } else {
+      doseReviewReason = 'frequency_out_of_range';
     }
   } else if (hasMorning && hasNoon && hasEvening) {
     frequency = 3;
@@ -127,6 +147,9 @@ export function parseDosageInstruction(text: string): {
     frequency,
     instructions,
     dosageAmount,
+    nxmText,
+    rawUnitsPerDose,
+    doseReviewReason,
     dosageText: `${frequency}x${dosageAmount ?? '1'} ${
       instructions === 'empty_stomach'
         ? 'Aç'
@@ -324,6 +347,25 @@ export function parseEReceteInput(input: string): EReceteData | null {
           ? clinical.dosage.replace(/^1/, explicitAmount)
           : clinical.dosage || parsed.dosageText;
 
+      // NxM değeri kapsam dışı ya da (sıvı formlarda) M tahmini belirsizse kullanıcıya doğrulat.
+      const isLiquid = form === 'syrup' || form === 'drops';
+      let doseReviewNote: string | undefined;
+      if (parsed.doseReviewReason === 'frequency_out_of_range') {
+        doseReviewNote = `Reçetedeki "${parsed.nxmText}" ifadesinden günlük doz sayısı okunamadı; günde kaç kez alınacağını kontrol edin.`;
+      } else if (
+        isLiquid &&
+        parsed.rawUnitsPerDose !== undefined &&
+        (form === 'syrup'
+          ? parsed.rawUnitsPerDose !== 1
+          : String(parsed.rawUnitsPerDose) !== clinical.dosageAmount)
+      ) {
+        doseReviewNote = `Reçetede "${parsed.nxmText}" yazıyor; tek seferde alınacak miktarı (${
+          form === 'syrup' ? 'ml/ölçek' : 'damla'
+        }) kontrol edin.`;
+      } else if (!isLiquid && parsed.doseReviewReason === 'units_out_of_range') {
+        doseReviewNote = `Reçetede "${parsed.nxmText}" yazıyor; tek seferde kaç adet alınacağını kontrol edin.`;
+      }
+
       medicines.push({
         name: medName,
         dosage,
@@ -332,6 +374,7 @@ export function parseEReceteInput(input: string): EReceteData | null {
         form,
         dosageAmount,
         activeIngredients: detectFoodInteractions(medName).length > 0 ? [medName] : [],
+        ...(doseReviewNote ? { needsDoseReview: true, doseReviewNote } : {}),
       });
     }
   }
