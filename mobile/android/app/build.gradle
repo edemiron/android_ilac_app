@@ -51,10 +51,10 @@ def releaseKeyPassword = resolveReleaseConfigValue('keyPassword', 'RELEASE_KEY_P
 def homeDebugKeystore = new File(System.properties['user.home'], '.android/debug.keystore')
 def localDebugKeystore = file('debug.keystore')
 def resolvedDebugKeystore = homeDebugKeystore.exists() ? homeDebugKeystore : localDebugKeystore
-def isReleaseTaskRequested = gradle.startParameter.taskNames.any { taskName ->
-    def normalizedTaskName = taskName.toLowerCase()
-    normalizedTaskName.contains('release') || normalizedTaskName.contains('bundle')
-}
+// Release imzasi YOKSA release derlemesi basarisiz olur (asagidaki taskGraph
+// kontrolu). Debug keystore ile imzali "release" APK'si yalnizca acik opt-in ile
+// uretilir: `-PallowDebugSigning=true` (e2e/CI gibi store'a gitmeyen derlemeler).
+def allowDebugSigning = (findProperty('allowDebugSigning') ?: 'false').toString().toBoolean()
 // v1.8.1: AAB uretimi cok-APK ile birlikte calismiyor; ABI bolmeyi bu bayrakla
 // bastiriyoruz (asagidaki `splits` blogu).
 def isBundleTaskRequested = gradle.startParameter.taskNames.any { taskName ->
@@ -65,6 +65,32 @@ def hasReleaseSigningConfig = [
     releaseKeyAlias,
     releaseKeyPassword
 ].every { value -> value } && releaseStoreFile?.exists()
+
+// Release imza kontrolu: gorev grafiginde bu modulun release imzalama/paketleme
+// gorevlerinden biri varsa ve release imzasi tanimli degilse DERLEMEYI DURDUR.
+// Debug varyantlari etkilenmez. (Eskiden sessizce debug keystore'a dusuyordu;
+// Play'e yanlislikla debug imzali paket gitmesin.)
+gradle.taskGraph.whenReady { graph ->
+    def releaseSigningTasks = ['validateSigningRelease', 'packageRelease', 'signReleaseBundle', 'packageReleaseBundle']
+    def releaseRequested = graph.allTasks.any { task ->
+        task.project == project && releaseSigningTasks.contains(task.name)
+    }
+    if (!releaseRequested || hasReleaseSigningConfig) {
+        return
+    }
+    if (allowDebugSigning) {
+        logger.warn('UYARI: -PallowDebugSigning=true: release DEBUG keystore ile imzalaniyor. Bu cikti store/dagitim icin KULLANILAMAZ.')
+        return
+    }
+    def reason = (releaseStoreFilePath && !releaseStoreFile?.exists())
+        ? "Release keystore dosyasi bulunamadi: ${releaseStoreFilePath}"
+        : 'Release imza bilgisi eksik (storeFile/storePassword/keyAlias/keyPassword).'
+    throw new GradleException(
+        "${reason}\n" +
+        "release-keystore.properties (bkz. release-keystore.properties.example) veya RELEASE_STORE_FILE / RELEASE_STORE_PASSWORD / RELEASE_KEY_ALIAS / RELEASE_KEY_PASSWORD ortam degiskenlerini tanimlayin.\n" +
+        "Yalnizca e2e/CI gibi dagitilmayan derlemeler icin: -PallowDebugSigning=true"
+    )
+}
 
 // React Native Vector Icons - Font configuration
 project.ext.vectoricons = [
@@ -223,18 +249,10 @@ android {
             signingConfig = signingConfigs.debug
         }
         release {
-            // Production builds should use a dedicated release keystore.
-            if (hasReleaseSigningConfig) {
-                signingConfig = signingConfigs.release
-            } else {
-                if (isReleaseTaskRequested) {
-                    if (releaseStoreFilePath && !releaseStoreFile?.exists()) {
-                        logger.warn("Release keystore file not found: ${releaseStoreFilePath}")
-                    }
-                    logger.warn('Release signing config missing; falling back to debug keystore for local builds only.')
-                }
-                signingConfig = signingConfigs.debug
-            }
+            // Production builds MUST use a dedicated release keystore. Imza yoksa
+            // derleme yukaridaki taskGraph kontrolunde durdurulur; debug keystore'a
+            // dusme yalnizca -PallowDebugSigning=true ile mumkun (e2e/CI).
+            signingConfig = hasReleaseSigningConfig ? signingConfigs.release : signingConfigs.debug
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources = enableShrinkResources.toBoolean()
             minifyEnabled = enableMinifyInReleaseBuilds
