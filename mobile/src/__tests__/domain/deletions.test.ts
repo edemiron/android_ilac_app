@@ -46,6 +46,43 @@ describe('recordDeletion', () => {
     const r = recordDeletions({}, ['rt-1', 'rt-2'], '2026-09-03T10:00:00.000Z');
     expect(Object.keys(r).sort()).toEqual(['rt-1', 'rt-2']);
   });
+
+  describe('recordUpdatedAt — ayni milisaniye / ileri saat uc durumu', () => {
+    const T = '2026-09-03T10:00:00.000Z';
+
+    it("kaydin updatedAt'i deletedAt ile AYNI milisaniyedeyse tombstone 1ms sonra olur", () => {
+      const r = recordDeletion({}, 'med-1', T, T);
+      expect(r['med-1']).toBe('2026-09-03T10:00:00.001Z');
+      expect(isDeleted(r, 'med-1', T)).toBe(true);
+    });
+
+    it("updatedAt deletedAt'ten SONRAysa (saat farki) silme yine kazanir", () => {
+      const updatedAt = '2026-09-03T10:00:05.000Z';
+      const r = recordDeletion({}, 'med-1', T, updatedAt);
+      expect(isDeleted(r, 'med-1', updatedAt)).toBe(true);
+      expect(r['med-1']).toBe('2026-09-03T10:00:05.001Z');
+    });
+
+    it("ASIL REGRESYON: diriltilmis (tombstone+1ms) kaydin yeni silinmesi mevcut tombstone'a yenilmez", () => {
+      const eskiTombstone = '2026-09-03T10:00:10.000Z';
+      const diriltilmis = resurrectionStamp(eskiTombstone, Date.parse(T)); // tombstone+1ms
+      // Saat geride: yeni silme zamani eski tombstone'dan kucuk.
+      const r = recordDeletion({ 'med-1': eskiTombstone }, 'med-1', T, diriltilmis);
+      expect(isDeleted(r, 'med-1', diriltilmis)).toBe(true);
+    });
+
+    it('updatedAt eskiyse veya gecersizse deletedAt DEGISMEZ', () => {
+      expect(recordDeletion({}, 'm', T, '2026-09-01T00:00:00.000Z')['m']).toBe(T);
+      expect(recordDeletion({}, 'm', T, 'bozuk')['m']).toBe(T);
+      expect(recordDeletion({}, 'm', T, undefined)['m']).toBe(T);
+    });
+
+    it('recordDeletions id basina updatedAt haritasini uygular', () => {
+      const r = recordDeletions({}, ['a', 'b'], T, { a: T });
+      expect(r['a']).toBe('2026-09-03T10:00:00.001Z');
+      expect(r['b']).toBe(T);
+    });
+  });
 });
 
 describe('isDeleted — SON YAZAN KAZANIR', () => {
@@ -178,5 +215,7 @@ describe('resurrectionStamp', () => {
   it('gecersiz tombstone icin simdiyi kullanir', () => {
     const now = Date.parse('2026-09-04T10:00:00.000Z');
     expect(resurrectionStamp('bozuk', now)).toBe('2026-09-04T10:00:00.000Z');
+    // Tombstone yoksa (geri yukleme: tombstone'suz kayit) damga "simdi"dir.
+    expect(resurrectionStamp(undefined, now)).toBe('2026-09-04T10:00:00.000Z');
   });
 });

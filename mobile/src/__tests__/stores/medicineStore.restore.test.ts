@@ -62,6 +62,7 @@ jest.mock('../../stores/helpers/reschedule', () => ({
 }));
 
 import { useMedicineStore } from '../../stores/medicineStore';
+import { uploadAllDataToCloud } from '../../services/firestoreSync';
 import { COALESCE_WINDOW_MS } from '../../utils/notifications/rescheduleCoalescer';
 import { __resetRescheduleCoalescerForTests } from '../../utils/notifications/rescheduleCoalescer';
 import type { Medicine, MedicineLog, ReminderTime, UserSettings } from '../../types';
@@ -232,6 +233,89 @@ describe('yedekten geri yukleme', () => {
     expect(med.updatedAt > deletions.medicines['yedek-1']).toBe(true);
     const doz = reminderTimes.find(r => r.id === 'yedek-1_0')!;
     expect((doz.updatedAt ?? '') > deletions.reminderTimes['yedek-1_0']).toBe(true);
+  });
+
+  it('ASIL REGRESYON: bakici ("Hasta aldi") logu iceren yedek GERI YUKLENEBILIR', async () => {
+    eskiVeriyiYukle();
+    // caregiverService.logMedicineTakenByCaregiver'in yazdigi, hasta cihazina
+    // inip yedege giren sekil: reminderTimeId yok, medicineId bos, Timestamp.
+    const bakiciLogu = {
+      id: 'log-bakici',
+      medicineId: '',
+      medicineName: 'Aspirin',
+      scheduledTime: gunOnce(1),
+      status: 'taken',
+      takenAt: gunOnce(1),
+      source: 'caregiver_action',
+      actorUid: 'bakici-uid',
+      createdAtServer: { seconds: 1766131501, nanoseconds: 0 },
+    } as unknown as MedicineLog;
+
+    const ok = await useMedicineStore
+      .getState()
+      .restoreFromBackup(
+        yedek({ medicineLogs: [gercekLog('log-1', 'yedek-1', 'yedek-1_0'), bakiciLogu] })
+      );
+
+    expect(ok).toBe(true);
+    const { medicineLogs } = useMedicineStore.getState();
+    expect(medicineLogs.map(l => l.id)).toEqual(['log-1', 'log-bakici']);
+    expect(medicineLogs[1].source).toBe('caregiver_action');
+    expect(medicineLogs[1].actorUid).toBe('bakici-uid');
+  });
+
+  it('geri yuklenen TUM ilac/doz kayitlari "simdi" damgasi alir (bulutta daha yeni surum ezmesin)', async () => {
+    const onceki = Date.now();
+
+    await useMedicineStore.getState().restoreFromBackup(yedek());
+
+    const { medicines, reminderTimes } = useMedicineStore.getState();
+    // Yedekteki eski updatedAt (1 gun once) KORUNMAZ.
+    expect(medicines).toHaveLength(1);
+    expect(reminderTimes).toHaveLength(2);
+    for (const kayit of [...medicines, ...reminderTimes]) {
+      expect(Date.parse(kayit.updatedAt ?? '')).toBeGreaterThanOrEqual(onceki);
+    }
+  });
+
+  it('tombstone gelecekte kalsa bile damga tombstone+1ms olur (silme kazanmaz)', async () => {
+    const gelecek = new Date(Date.now() + 60_000).toISOString();
+    useMedicineStore.setState({
+      deletions: { medicines: { 'yedek-1': gelecek }, reminderTimes: {} },
+    });
+
+    await useMedicineStore.getState().restoreFromBackup(yedek());
+
+    const med = useMedicineStore.getState().medicines[0];
+    expect(med.updatedAt > gelecek).toBe(true);
+  });
+
+  it('giris yapilmis kullanicida geri yukleme sonrasi buluta senkron tetiklenir', async () => {
+    useMedicineStore.setState({ userId: 'kullanici-1' });
+    (uploadAllDataToCloud as jest.Mock).mockClear();
+
+    await useMedicineStore.getState().restoreFromBackup(yedek());
+    await jest.advanceTimersByTimeAsync(0);
+
+    expect(uploadAllDataToCloud).toHaveBeenCalledTimes(1);
+    const [uid, yuklenen] = (uploadAllDataToCloud as jest.Mock).mock.calls[0];
+    expect(uid).toBe('kullanici-1');
+    expect(yuklenen.medicines.map((m: Medicine) => m.id)).toEqual(['yedek-1']);
+  });
+
+  it('userId yoksa (misafir/cikis) senkron tetiklenmez; gecersiz yedekte de tetiklenmez', async () => {
+    (uploadAllDataToCloud as jest.Mock).mockClear();
+    useMedicineStore.setState({ userId: null });
+    await useMedicineStore.getState().restoreFromBackup(yedek());
+    await jest.advanceTimersByTimeAsync(0);
+    expect(uploadAllDataToCloud).not.toHaveBeenCalled();
+
+    useMedicineStore.setState({ userId: 'kullanici-1' });
+    await useMedicineStore
+      .getState()
+      .restoreFromBackup(yedek({ medicines: [{ id: 'x' } as unknown as Medicine] }));
+    await jest.advanceTimersByTimeAsync(0);
+    expect(uploadAllDataToCloud).not.toHaveBeenCalled();
   });
 
   it('yedegin ayarlari mevcut ayarlarin UZERINE birlesir (yerel-ozel alanlar kalir)', async () => {

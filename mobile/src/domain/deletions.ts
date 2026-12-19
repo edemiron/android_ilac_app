@@ -80,26 +80,49 @@ export function normalizeDeletions(input: unknown): DeletionRegistries {
   };
 }
 
-/** Silme kaydi ekle (varsa daha YENI olani korunur). */
+/**
+ * Tombstone damgasi: `deletedAt`, ama silinen kaydin `updatedAt`inden
+ * KESINLIKLE sonra.
+ *
+ * Kayit, bilincli diriltmeyle `tombstone + 1ms` damgasi almis olabilir
+ * (bkz. `resurrectionStamp`); saat farki / ayni milisaniye yuzunden `deletedAt`
+ * bu damgadan kucuk ya da esit kalirsa yeni silme, kaydin KENDI damgasina
+ * yenilir ve bir sonraki senkron kaydi geri getirirdi.
+ */
+function tombstoneStamp(deletedAt: string, recordUpdatedAt?: string): string {
+  if (!isValidIso(recordUpdatedAt)) return deletedAt;
+  const floorMs = Date.parse(recordUpdatedAt) + 1;
+  return floorMs > Date.parse(deletedAt) ? new Date(floorMs).toISOString() : deletedAt;
+}
+
+/**
+ * Silme kaydi ekle (varsa daha YENI olani korunur).
+ *
+ * @param recordUpdatedAt Silinen kaydin `updatedAt`i; verilirse yeni tombstone
+ *   en az bunun 1ms sonrasidir.
+ */
 export function recordDeletion(
   registry: DeletionRegistry,
   id: string,
-  deletedAt: string
+  deletedAt: string,
+  recordUpdatedAt?: string
 ): DeletionRegistry {
   if (!id || !isValidIso(deletedAt)) return registry;
+  const stamp = tombstoneStamp(deletedAt, recordUpdatedAt);
   const existing = registry[id];
-  if (existing && existing >= deletedAt) return registry;
-  return { ...registry, [id]: deletedAt };
+  if (existing && existing >= stamp) return registry;
+  return { ...registry, [id]: stamp };
 }
 
-/** Birden fazla id icin silme kaydi ekle. */
+/** Birden fazla id icin silme kaydi ekle (`updatedAtById`: bkz. `recordDeletion`). */
 export function recordDeletions(
   registry: DeletionRegistry,
   ids: ReadonlyArray<string>,
-  deletedAt: string
+  deletedAt: string,
+  updatedAtById?: Readonly<Record<string, string | undefined>>
 ): DeletionRegistry {
   let next = registry;
-  for (const id of ids) next = recordDeletion(next, id, deletedAt);
+  for (const id of ids) next = recordDeletion(next, id, deletedAt, updatedAtById?.[id]);
   return next;
 }
 
@@ -117,14 +140,20 @@ export function isDeleted(registry: DeletionRegistry, id: string, updatedAt?: st
 }
 
 /**
- * Silinmis bir kaydin YENIDEN olusturulmasi icin `updatedAt` damgasi.
+ * Bilincli yeniden olusturma / geri yukleme icin `updatedAt` damgasi:
+ * `max(simdi, tombstone + 1ms)`; tombstone yoksa `simdi`.
  *
  * `isDeleted` esitlikte silmeyi kazandirir (`deletedAt >= updatedAt`); silme
  * ile yeniden olusturma ayni milisaniyeye dusse kayit dirilmezdi. Bu yuzden
- * damga HER ZAMAN tombstone'dan kesinlikle sonradir.
+ * tombstone varsa damga ondan KESINLIKLE sonradir. Tombstone'suz kayitta da
+ * `simdi` damgasi, buluttaki daha yeni bir surumun geri yuklenen kaydi
+ * ezmesini engeller (geri yukleme = tam degistirme).
  */
-export function resurrectionStamp(deletedAt: string, nowMs: number = Date.now()): string {
-  const deletedMs = Date.parse(deletedAt);
+export function resurrectionStamp(
+  deletedAt: string | undefined,
+  nowMs: number = Date.now()
+): string {
+  const deletedMs = deletedAt === undefined ? Number.NaN : Date.parse(deletedAt);
   const base = Number.isNaN(deletedMs) ? nowMs : Math.max(nowMs, deletedMs + 1);
   return new Date(base).toISOString();
 }

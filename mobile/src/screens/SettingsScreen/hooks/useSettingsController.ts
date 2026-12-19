@@ -180,7 +180,8 @@ export function useSettingsController() {
             onPress: async () => {
               try {
                 // Ham setState DEGIL: dogrulama + eski alarmlarin iptali +
-                // yeni verinin yeniden planlanmasi store'da (restoreFromBackup).
+                // yeni verinin yeniden planlanmasi + buluta yazilmasi (giris
+                // yapilmissa) store'da (restoreFromBackup).
                 const restored = await useMedicineStore
                   .getState()
                   .restoreFromBackup(

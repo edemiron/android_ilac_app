@@ -111,10 +111,17 @@ describe('clearAllData — hesap sinirinda TUM kullaniciya ozel veri temizlenir'
     // persist yazimlari asenkron; kuyrugun bosalmasini bekle.
     await new Promise(resolve => setTimeout(resolve, 0));
 
+    // Diskteki kopyada A'nin kimligi KALMAMALI. (`clearAllData` anahtari
+    // siler, yani `raw` null olur; eski test `if (raw)` icinde oldugu icin bu
+    // durumda HICBIR SEYI dogrulamadan geciyordu.)
     const raw = await AsyncStorage.getItem('ilac_medical_id_v1');
-    if (raw) {
-      expect(JSON.parse(raw).state.data.fullName).toBe('');
-    }
+    expect(raw ?? '').not.toContain('A Kullanicisi');
+
+    // Uygulama yeniden acilirsa (diskten hidrasyon) store bos gelmeli.
+    await useMedicalIdStore.persist.rehydrate();
+    const { data } = useMedicalIdStore.getState();
+    expect(data.fullName).toBe('');
+    expect(data.emergencyContacts).toEqual([]);
   });
 });
 

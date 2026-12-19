@@ -248,6 +248,10 @@ export interface MedicineLog {
   skipReason?: string; // 'side_effect' | 'felt_better' | 'out_of_stock' | 'doctor_advised' | 'forgot' | 'other'
   skipReasonNote?: string;
   createdAt?: string;
+  /** Bakıcı kaydı ayırt edici (`caregiver_action`); hastanın kendi kayıtlarında yoktur. */
+  source?: string;
+  /** Kaydı yazan bakıcının uid'si (atfedilebilirlik). */
+  actorUid?: string;
 }
 
 // Snooze (erteleme) kaydı - persistence için

@@ -43,4 +43,14 @@ describe('shouldClearForUserChange', () => {
       })
     ).toBe(false);
   });
+
+  it('AYNI OTURUMDA misafirden hesaba gecis: temizle (mevcut davranis, sessionBoundary.ts yorumu)', () => {
+    expect(
+      shouldClearForUserChange({
+        previousUserId: 'guest_local_user',
+        persistedUserId: 'guest_local_user',
+        newUserId: 'A',
+      })
+    ).toBe(true);
+  });
 });

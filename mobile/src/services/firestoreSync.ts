@@ -404,15 +404,81 @@ export async function saveMedicineLogToCloud(userId: string, log: MedicineLog): 
   await setDoc(docRef, sanitizeForFirestore(log as unknown as Record<string, unknown>));
 }
 
+const MEDICINE_LOG_STATUSES: ReadonlyArray<MedicineLog['status']> = [
+  'pending',
+  'taken',
+  'skipped',
+  'missed',
+];
+const MEDICINE_LOG_NOTE_MAX = 500;
+
+/**
+ * Buluttaki log dokumanini yerel `MedicineLog` bicimine getirir; gecersizse `null`.
+ *
+ * ⚠️ Bakicinin "Hasta aldi" kaydi (`caregiverService.logMedicineTakenByCaregiver`)
+ * `source`, `actorUid` ve `createdAtServer` (Firestore Timestamp) tasir,
+ * `reminderTimeId` tasimaz. Eskiden dokuman `...doc.data()` ile OLDUGU GIBI
+ * yerel state'e ve yedege giriyordu; geri yuklemede strict sema bilinmeyen/
+ * yabanci anahtari reddedip TUM yedegi dusuruyordu. Bakici yalnizca
+ * `source == 'caregiver_action'` kuralina bagli oldugu icin dokumanda baska
+ * anahtar da olabilir.
+ *
+ * - Yalnizca bilinen alanlar alinir (yabancı anahtarlar atilir).
+ * - `createdAtServer` ISO string'e cevrilir (Timestamp sinifi state'e girmez;
+ *   `decideCloudWrite` zaman damgalarini ISO'ya cevirip karsilastirdigi icin
+ *   icerik "ayni" kalir ve bakici kaydinin sunucu zamani bulutta KORUNUR).
+ * - `reminderTimeId` UYDURULMAZ: bos string yazmak icerigi degistirir ve
+ *   hastanin cihazi bakici dokumanini yeniden yazardi.
+ */
+export function normalizeCloudMedicineLog(id: string, data: unknown): MedicineLog | null {
+  if (!id || !data || typeof data !== 'object') return null;
+  const raw = data as Record<string, unknown>;
+
+  const status = raw.status as MedicineLog['status'];
+  if (!MEDICINE_LOG_STATUSES.includes(status)) return null;
+  if (typeof raw.scheduledTime !== 'string') return null;
+
+  const str = (value: unknown): string | undefined =>
+    typeof value === 'string' ? value : undefined;
+  const note = (value: unknown): string | undefined =>
+    typeof value === 'string' ? value.slice(0, MEDICINE_LOG_NOTE_MAX) : undefined;
+
+  const fields: Record<string, unknown> = {
+    id,
+    medicineId: str(raw.medicineId) ?? '',
+    scheduledTime: raw.scheduledTime,
+    status,
+    medicineName: str(raw.medicineName),
+    reminderTimeId: str(raw.reminderTimeId),
+    takenAt: str(raw.takenAt),
+    note: note(raw.note),
+    skipReason: str(raw.skipReason),
+    skipReasonNote: note(raw.skipReasonNote),
+    notificationId: str(raw.notificationId),
+    createdAt: str(raw.createdAt),
+    source: str(raw.source),
+    actorUid: str(raw.actorUid),
+    createdAtServer: toIsoString(raw.createdAtServer),
+  };
+  // `undefined` alanlar hic yazilmaz (icerik karsilastirmasi ve persist temiz kalir).
+  // Tipte zorunlu gorunen `reminderTimeId` bakici kayitlarinda yoktur (onceden de boyleydi).
+  return Object.fromEntries(
+    Object.entries(fields).filter(([, value]) => value !== undefined)
+  ) as unknown as MedicineLog;
+}
+
 // Tüm logları getir
 export async function getMedicineLogsFromCloud(userId: string): Promise<MedicineLog[]> {
   const logsRef = buildMedicineLogsCollectionRef(firestoreDb, userId);
   const snapshot = await getDocs(logsRef);
 
-  return snapshot.docs.map(doc => ({
-    ...doc.data(),
-    id: doc.id,
-  })) as MedicineLog[];
+  const logs: MedicineLog[] = [];
+  for (const logDoc of snapshot.docs) {
+    const normalized = normalizeCloudMedicineLog(logDoc.id, logDoc.data());
+    if (normalized) logs.push(normalized);
+    else log.warn('Gecersiz bulut doz logu atlandi', { logId: logDoc.id });
+  }
+  return logs;
 }
 
 // ============ AYARLAR ============

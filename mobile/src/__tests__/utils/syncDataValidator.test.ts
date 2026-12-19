@@ -75,6 +75,83 @@ describe('syncDataValidator utils', () => {
     });
   });
 
+  describe('bakici ("Hasta aldi") doz logu', () => {
+    // caregiverService.logMedicineTakenByCaregiver'in yazdigi dokumanin hasta
+    // cihazina inmis hali: reminderTimeId yok, medicineId bos olabilir.
+    const bakiciLogu = (overrides: Record<string, unknown> = {}) => ({
+      id: 'log-bakici-1',
+      medicineId: '',
+      medicineName: 'Aspirin',
+      scheduledTime: '2026-12-19T08:00:00.000Z',
+      status: 'taken',
+      takenAt: '2026-12-19T08:05:00.000Z',
+      source: 'caregiver_action',
+      actorUid: 'bakici-uid',
+      createdAtServer: '2026-12-19T08:05:01.000Z',
+      ...overrides,
+    });
+    const yedekle = (logs: unknown[]) => ({
+      medicines: [],
+      reminderTimes: [],
+      medicineLogs: logs,
+      settings: FULL_SETTINGS,
+    });
+
+    it('source/actorUid/createdAtServer + eksik reminderTimeId + bos medicineId KABUL edilir', () => {
+      const result = validateSyncData(yedekle([bakiciLogu()]));
+      expect(result.success).toBe(true);
+      if (!result.success) return;
+      const [log] = result.data.medicineLogs;
+      expect(log.source).toBe('caregiver_action');
+      expect(log.actorUid).toBe('bakici-uid');
+      expect(log.reminderTimeId).toBe('');
+      expect(log.medicineId).toBe('');
+    });
+
+    it('createdAtServer yerel anlam tasimaz: ISO ve JSON-Timestamp bicimi kabul edilir, ATILIR', () => {
+      const eskiYedek = bakiciLogu({
+        createdAtServer: {
+          seconds: 1766131501,
+          nanoseconds: 0,
+          type: 'firestore/timestamp/1.0',
+        },
+      });
+      const result = validateSyncData(yedekle([bakiciLogu(), eskiYedek]));
+      expect(result.success).toBe(true);
+      if (!result.success) return;
+      for (const log of result.data.medicineLogs) {
+        expect(log.createdAtServer).toBeUndefined();
+      }
+    });
+
+    it('hastanin kendi logu (reminderTimeId dolu) degismeden gecer', () => {
+      const result = validateSyncData(
+        yedekle([
+          {
+            id: 'l1',
+            medicineId: 'm1',
+            reminderTimeId: 'm1_0',
+            scheduledTime: '2026-12-19T08:00:00.000Z',
+            status: 'taken',
+          },
+        ])
+      );
+      expect(result.success).toBe(true);
+      if (result.success) expect(result.data.medicineLogs[0].reminderTimeId).toBe('m1_0');
+    });
+
+    it('GUVENLIK GEVSEMEDI: bilinmeyen anahtar, hatali tip ve gecersiz status hala reddedilir', () => {
+      expect(validateSyncData(yedekle([bakiciLogu({ __proto_x: 'enjekte' })])).success).toBe(false);
+      expect(validateSyncData(yedekle([bakiciLogu({ actorUid: { a: 1 } })])).success).toBe(false);
+      expect(validateSyncData(yedekle([bakiciLogu({ createdAtServer: 42 })])).success).toBe(false);
+      expect(validateSyncData(yedekle([bakiciLogu({ status: 'hacked' })])).success).toBe(false);
+      expect(validateSyncData(yedekle([bakiciLogu({ id: '' })])).success).toBe(false);
+      expect(validateSyncData(yedekle([bakiciLogu({ note: 'x'.repeat(501) })])).success).toBe(
+        false
+      );
+    });
+  });
+
   describe('validateSyncDataOrThrow', () => {
     it('returns parsed data on valid input', () => {
       const valid = {

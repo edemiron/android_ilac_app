@@ -52,7 +52,6 @@ import {
   recordDeletion,
   recordDeletions,
   resurrectionStamp,
-  isDeleted,
   mergeDeletionRegistries,
   pruneDeletions,
   partitionByDeletions,
@@ -918,9 +917,12 @@ export const useMedicineStore = create<MedicineState>()(
         // BU cihaza alarmlariyla geri geliyordu. Ilacin hatirlatma saatleri de
         // ayni sekilde diriliyordu, o yuzden onlar da isaretlenir.
         const deletedAt = new Date().toISOString();
-        const deletedReminderTimeIds = get()
-          .reminderTimes.filter(rt => rt.medicineId === id)
-          .map(rt => rt.id);
+        const deletedMedicineUpdatedAt = get().medicines.find(m => m.id === id)?.updatedAt;
+        const deletedReminderTimes = get().reminderTimes.filter(rt => rt.medicineId === id);
+        const deletedReminderTimeIds = deletedReminderTimes.map(rt => rt.id);
+        const deletedReminderUpdatedAt = Object.fromEntries(
+          deletedReminderTimes.map(rt => [rt.id, rt.updatedAt])
+        );
 
         // Sprint 26.3 + 37.1: pure helper'a delege edildi
         set(state => ({
@@ -929,11 +931,17 @@ export const useMedicineStore = create<MedicineState>()(
           medicineLogs: filterMedicineLogsByMedicineId(state.medicineLogs, id, true),
           snoozes: filterSnoozesByMedicineId(state.snoozes, id, true),
           deletions: {
-            medicines: recordDeletion(state.deletions.medicines, id, deletedAt),
+            medicines: recordDeletion(
+              state.deletions.medicines,
+              id,
+              deletedAt,
+              deletedMedicineUpdatedAt
+            ),
             reminderTimes: recordDeletions(
               state.deletions.reminderTimes,
               deletedReminderTimeIds,
-              deletedAt
+              deletedAt,
+              deletedReminderUpdatedAt
             ),
           },
         }));
@@ -1084,9 +1092,11 @@ export const useMedicineStore = create<MedicineState>()(
          * Ayrintili zincir: src/domain/deletions.ts dosya basi.
          */
         const applyReminderTimes = (otherTimes: ReminderTime[], newTimes: ReminderTime[]): void => {
-          const previousIds = reminderTimes
-            .filter(rt => rt.medicineId === medicineId)
-            .map(rt => rt.id);
+          const previousTimes = reminderTimes.filter(rt => rt.medicineId === medicineId);
+          const previousIds = previousTimes.map(rt => rt.id);
+          const previousUpdatedAt = Object.fromEntries(
+            previousTimes.map(rt => [rt.id, rt.updatedAt])
+          );
           const nextIds = new Set(newTimes.map(rt => rt.id));
           const removedIds = previousIds.filter(id => !nextIds.has(id));
           const deletedAt = new Date().toISOString();
@@ -1121,7 +1131,8 @@ export const useMedicineStore = create<MedicineState>()(
                     reminderTimes: recordDeletions(
                       state.deletions.reminderTimes,
                       removedIds,
-                      deletedAt
+                      deletedAt,
+                      previousUpdatedAt
                     ),
                   }
                 : state.deletions,
@@ -2250,12 +2261,16 @@ export const useMedicineStore = create<MedicineState>()(
 
         const validatedData = validationResult.data;
         const previous = get();
-        const now = new Date().toISOString();
+        const nowMs = Date.now();
+        const now = new Date(nowMs).toISOString();
         const incoming = normalizeDeletions(importedDeletions);
 
-        // v1.7.8: import edilen veri silme kaydi tasiyorsa uygulanir; aksi
-        // halde disari aktarilmis eski bir yedegi geri yuklemek silinmis
-        // ilaclari diriltir.
+        // GERI YUKLEME = TAM DEGISTIRME (v2.5.1). Yedekteki kayitlar, hangi
+        // tombstone'a (yerel ya da yedegin tasidigi) sahip olurlarsa olsunlar
+        // ASILIR; yani yedegin silme kaydi, yedegin KENDI kayitlarini silemez.
+        // Silme kayitlari yalnizca yedekte OLMAYAN kayitlari etkiler.
+        // (Eski v1.7.8 yorumu "import edilen silme kaydi uygulanir" diyordu;
+        // tombstone'lar hala birlestirilir, ama yedekteki kayit onlari asar.)
         let medicineDeletions = mergeDeletionRegistries(
           previous.deletions.medicines,
           incoming.medicines
@@ -2271,30 +2286,35 @@ export const useMedicineStore = create<MedicineState>()(
         // donerdi.
         const importedMedicineIds = new Set(validatedData.medicines.map(m => m.id));
         const importedReminderIds = new Set(validatedData.reminderTimes.map(rt => rt.id));
+        const removedMedicines = previous.medicines.filter(m => !importedMedicineIds.has(m.id));
+        const removedReminderTimes = previous.reminderTimes.filter(
+          rt => !importedReminderIds.has(rt.id)
+        );
         medicineDeletions = recordDeletions(
           medicineDeletions,
-          previous.medicines.filter(m => !importedMedicineIds.has(m.id)).map(m => m.id),
-          now
+          removedMedicines.map(m => m.id),
+          now,
+          Object.fromEntries(removedMedicines.map(m => [m.id, m.updatedAt]))
         );
         reminderDeletions = recordDeletions(
           reminderDeletions,
-          previous.reminderTimes.filter(rt => !importedReminderIds.has(rt.id)).map(rt => rt.id),
-          now
+          removedReminderTimes.map(rt => rt.id),
+          now,
+          Object.fromEntries(removedReminderTimes.map(rt => [rt.id, rt.updatedAt]))
         );
 
-        // Tersi: iceri alinan kayit eski bir tombstone'dan ESKI ise (yedek
-        // silmeden once alinmis) bilincli geri yukleme tombstone'u asmali;
-        // yoksa bir sonraki senkron geri yuklenen kaydi siler.
-        const medicines = validatedData.medicines.map(m =>
-          isDeleted(medicineDeletions, m.id, m.updatedAt)
-            ? { ...m, updatedAt: resurrectionStamp(medicineDeletions[m.id]) }
-            : m
-        );
-        const reminderTimes = validatedData.reminderTimes.map(rt =>
-          isDeleted(reminderDeletions, rt.id, rt.updatedAt)
-            ? { ...rt, updatedAt: resurrectionStamp(reminderDeletions[rt.id]) }
-            : rt
-        );
+        // Geri yuklenen TUM kayitlar max(simdi, tombstone+1ms) damgasi alir.
+        // Yedegin eski `updatedAt`i korunsaydi: (a) bulutta daha yeni bir surum
+        // varsa sonraki `syncFromCloud` geri yuklenen surumu ezer, (b) eski
+        // bir tombstone'dan eski kayit senkronda yeniden silinirdi.
+        const medicines = validatedData.medicines.map(m => ({
+          ...m,
+          updatedAt: resurrectionStamp(medicineDeletions[m.id], nowMs),
+        }));
+        const reminderTimes = validatedData.reminderTimes.map(rt => ({
+          ...rt,
+          updatedAt: resurrectionStamp(reminderDeletions[rt.id], nowMs),
+        }));
 
         // Sprint 26.2: pure helper'a delege edildi
         set({
@@ -2320,6 +2340,12 @@ export const useMedicineStore = create<MedicineState>()(
             }));
           });
         }, 'import-data');
+
+        // Geri yuklenen veri buluta da yazilmali: aksi halde bulut eski
+        // surumde kalir ve sonraki senkron yedegi geri alir.
+        if (get().userId) {
+          scheduleBackgroundSync(() => get().syncToCloud());
+        }
 
         return true;
       },

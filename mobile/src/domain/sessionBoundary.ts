@@ -17,8 +17,15 @@
  * Diskte kalici `userId` bu bosluğu kapatir: oturum baska bir hesaba aitse
  * temizlenir.
  *
- * Misafir (`guest_local_user`) bilincli olarak sinir sayilmaz: misafirken
- * girilen veri ilk hesaba tasinir (onceki davranis korunur).
+ * Misafir (`guest_local_user`) iki yolda FARKLI davranir (mevcut davranis,
+ * degistirilmedi — urun karari bekliyor):
+ *   - DISKTE kalici `userId` misafirse (soguk acilis) sinir SAYILMAZ: veri
+ *     temizlenmez, giris yapan hesaba tasinir.
+ *   - Ayni oturumda misafirken hesaba giris yapilirsa `previousUserId`
+ *     (bellekteki ref `guest_local_user`) yeni uid'den farkli oldugu icin
+ *     veri TEMIZLENIR; misafir verisi hesaba tasinmaz.
+ * Yani "misafirken girilen veri ilk hesaba tasinir" YALNIZCA soguk acilista
+ * dogrudur.
  */
 
 export const GUEST_USER_ID = 'guest_local_user';

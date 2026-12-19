@@ -7,6 +7,8 @@ import {
   syncMedicinesToCloud,
   syncReminderTimesToCloud,
   syncMedicineLogsToCloud,
+  getMedicineLogsFromCloud,
+  normalizeCloudMedicineLog,
   uploadAllDataToCloud,
   downloadAllDataFromCloud,
   deleteAllUserData,
@@ -15,6 +17,8 @@ import {
 } from '../../services/firestoreSync';
 import { Medicine, ReminderTime, MedicineLog, UserSettings } from '../../types';
 import { DEVICE_LOCAL_SETTING_KEYS } from '../../domain/settingsScope';
+import { validateSyncData } from '../../utils/syncDataValidator';
+import { decideCloudWrite } from '../../services/cloudWriteDecision';
 
 // Mock Firebase
 const mockBatch = {
@@ -348,6 +352,97 @@ describe('Firestore Sync Service', () => {
       await expect(uploadAllDataToCloud(userId, mockData)).rejects.toThrow(
         'İnternet bağlantısı yok'
       );
+    });
+  });
+
+  /**
+   * Bakicinin "Hasta aldi" dokumani (source/actorUid/createdAtServer Timestamp,
+   * reminderTimeId yok) `...doc.data()` ile OLDUGU GIBI yerel state'e + yedege
+   * giriyordu; geri yuklemede strict sema tum yedegi reddediyordu.
+   */
+  describe('getMedicineLogsFromCloud — bakici logu normalizasyonu', () => {
+    const timestamp = {
+      seconds: 1766131501,
+      nanoseconds: 0,
+      toDate: () => new Date(1766131501 * 1000),
+    };
+    const bakiciDoku = () => ({
+      medicineId: '',
+      medicineName: 'Aspirin',
+      scheduledTime: '2026-12-19T08:00:00.000Z',
+      status: 'taken',
+      takenAt: '2026-12-19T08:05:00.000Z',
+      source: 'caregiver_action',
+      actorUid: 'bakici-uid',
+      createdAtServer: timestamp,
+    });
+
+    it('createdAtServer ISO string olur; bilinmeyen/yabanci anahtarlar atilir; gecersiz log elenir', async () => {
+      mockGetDocs.mockResolvedValue({
+        docs: [
+          { id: 'b1', data: () => ({ ...bakiciDoku(), enjekte: { x: 1 } }) },
+          { id: 'b2', data: () => ({ ...bakiciDoku(), status: 'hacked' }) },
+          { id: 'b3', data: () => ({ ...bakiciDoku(), note: 'n'.repeat(900) }) },
+        ],
+      });
+
+      const logs = await getMedicineLogsFromCloud(userId);
+
+      expect(logs.map(l => l.id)).toEqual(['b1', 'b3']);
+      expect(logs[0]).toEqual({
+        id: 'b1',
+        medicineId: '',
+        medicineName: 'Aspirin',
+        scheduledTime: '2026-12-19T08:00:00.000Z',
+        status: 'taken',
+        takenAt: '2026-12-19T08:05:00.000Z',
+        source: 'caregiver_action',
+        actorUid: 'bakici-uid',
+        createdAtServer: new Date(1766131501 * 1000).toISOString(),
+      });
+      expect(logs[1].note).toHaveLength(500);
+    });
+
+    it('ASIL REGRESYON: bakici logu iceren yedek dogrulamadan GECER', async () => {
+      mockGetDocs.mockResolvedValue({
+        docs: [{ id: 'b1', data: () => ({ ...bakiciDoku(), enjekte: 'x' }) }],
+      });
+      const logs = await getMedicineLogsFromCloud(userId);
+
+      // JSON'a gidip gelen yedek (Timestamp sinifi degil, duz veri).
+      const yedek = JSON.parse(
+        JSON.stringify({ medicines: [], reminderTimes: [], medicineLogs: logs })
+      );
+      const ham = validateSyncData({
+        ...yedek,
+        settings: {
+          wakeUpTime: '08:00',
+          sleepTime: '23:00',
+          notificationSound: 'default',
+          vibrationEnabled: true,
+          fullScreenAlarmEnabled: true,
+          language: 'tr',
+          snoozeDuration: 5,
+          quietHoursEnabled: false,
+          quietHoursStart: '22:00',
+          quietHoursEnd: '07:00',
+          alarmModeEnabled: true,
+        },
+      });
+      expect(ham.success).toBe(true);
+    });
+
+    it('bulut dokumani ile ICERIK ayni kalir: hasta cihazi bakici kaydini yeniden yazmaz', () => {
+      const normalized = normalizeCloudMedicineLog('b1', bakiciDoku());
+      // reminderTimeId UYDURULMAZ (bos string icerigi degistirir).
+      expect(normalized).not.toHaveProperty('reminderTimeId');
+      expect(decideCloudWrite({ ...bakiciDoku(), id: 'b1' }, normalized)).toBe('skip-same');
+    });
+
+    it('gecersiz girdiler null doner', () => {
+      expect(normalizeCloudMedicineLog('', bakiciDoku())).toBeNull();
+      expect(normalizeCloudMedicineLog('x', null)).toBeNull();
+      expect(normalizeCloudMedicineLog('x', { status: 'taken' })).toBeNull();
     });
   });
 
