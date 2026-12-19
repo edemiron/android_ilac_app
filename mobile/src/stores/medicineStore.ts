@@ -51,6 +51,7 @@ import {
   normalizeDeletions,
   recordDeletion,
   recordDeletions,
+  resurrectionStamp,
   mergeDeletionRegistries,
   pruneDeletions,
   partitionByDeletions,
@@ -1085,7 +1086,19 @@ export const useMedicineStore = create<MedicineState>()(
           }
 
           set(state => ({
-            reminderTimes: [...otherTimes, ...newTimes],
+            // Daha once silinmis (tombstone'lu) bir id'nin yeniden olusmasi
+            // = bilincli diriltme: `updatedAt` damgasi tombstone'u asar
+            // (bkz. isDeleted — son yazan kazanir). Damga olmazsa kayit
+            // `updatedAt`siz oldugu icin acilis senkronunda tekrar silinir
+            // ve 3. doz alarmi kaybolurdu (3 -> 2 -> 3).
+            reminderTimes: [
+              ...otherTimes,
+              ...newTimes.map(rt =>
+                state.deletions.reminderTimes[rt.id]
+                  ? { ...rt, updatedAt: resurrectionStamp(state.deletions.reminderTimes[rt.id]) }
+                  : rt
+              ),
+            ],
             deletions:
               removedIds.length > 0
                 ? {

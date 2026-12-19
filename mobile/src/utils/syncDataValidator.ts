@@ -108,6 +108,7 @@ const ReminderTimeSchema = z
     time: z.string().regex(TIME_REGEX, 'Invalid time format (expected HH:MM)'),
     notificationId: z.string().optional(),
     isEnabled: z.boolean(),
+    updatedAt: z.string().optional(),
   })
   .strict();
 
