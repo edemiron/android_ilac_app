@@ -28,6 +28,8 @@ import { PharmacySearchBar } from './DutyPharmacyScreen/components/PharmacySearc
 import { PrescriptionCard } from './DutyPharmacyScreen/components/PrescriptionCard';
 import { AddPrescriptionModal } from './DutyPharmacyScreen/components/AddPrescriptionModal';
 
+import { touchTargetHitSlop, TARGET_TOUCH_TARGET } from '../theme/a11y';
+
 // Presenter Hook
 import { useDutyPharmacyController } from './DutyPharmacyScreen/hooks/useDutyPharmacyController';
 
@@ -76,6 +78,7 @@ export default function DutyPharmacyScreen() {
         <TouchableOpacity
           onPress={() => navigation.goBack()}
           style={styles.backBtn}
+          hitSlop={touchTargetHitSlop(40, TARGET_TOUCH_TARGET)}
           activeOpacity={0.7}
           accessibilityRole="button"
           accessibilityLabel="Geri"
