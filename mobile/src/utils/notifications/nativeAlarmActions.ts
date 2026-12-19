@@ -21,7 +21,12 @@
  * AYNI kuyruga yazar (`source: 'widget'`). Widget gun icinde herhangi bir
  * saatte basilabildigi icin ogeye widget onbellegindeki planlanan zaman
  * (`scheduledTime`) da eklenir; "basma anindan cozumle" kurali yalnizca
- * dozun zamaninda basilan bildirim dugmesi icin guvenlidir.
+ * dozun zamaninda basilan bildirim dugmesi icin guvenlidir (bkz.
+ * `resolveItemScheduledTime`: bayat widget onbellegi dunku satira basilmasina yol acar).
+ *
+ * KUYRUK YARISI: temizleme yalnizca ISLENEN ogeleri siler
+ * (`clearProcessedAlarmActions`); okuma ile silme arasinda yazilan oge kaybolmaz
+ * ve isleme surerken gelen olay icin ikinci bir tur calisir.
  */
 
 import { createScopedLogger } from '../logger';
@@ -43,7 +48,13 @@ interface NativeAlarmAction {
 
 interface AlarmActionModule {
   getPendingAlarmActions?: () => Promise<string | null>;
+  /** ESKI: kuyrugun TAMAMINI siler (okuma ile silme arasinda yazilan ogeyi de). */
   clearPendingAlarmActions?: () => Promise<boolean>;
+  /**
+   * YENI: yalnizca verilen ogeleri siler. Parametre, `[{timestamp, reminderTimeId}]`
+   * JSON metnidir; kuyruga o arada yazilan ogelere dokunulmaz.
+   */
+  clearProcessedAlarmActions?: (processedJson: string) => Promise<boolean>;
 }
 
 function getAlarmModule(): AlarmActionModule | undefined {
@@ -73,15 +84,10 @@ export function resolveActionScheduledTime(
   if (scheduled.getTime() - pressedAt.getTime() > LATE_PRESS_WINDOW_MS) {
     scheduled.setDate(scheduled.getDate() - 1);
   }
-  const y = scheduled.getFullYear();
-  const m = String(scheduled.getMonth() + 1).padStart(2, '0');
-  const d = String(scheduled.getDate()).padStart(2, '0');
-  const h = String(scheduled.getHours()).padStart(2, '0');
-  const min = String(scheduled.getMinutes()).padStart(2, '0');
-  return `${y}-${m}-${d}T${h}:${min}:00`;
+  return toLocalScheduledTime(scheduled);
 }
 
-const LOCAL_SCHEDULED_TIME_RE = /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}:\d{2}$/;
+const LOCAL_SCHEDULED_TIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):\d{2}$/;
 
 function localDateKey(date: Date): string {
   const y = date.getFullYear();
@@ -90,26 +96,65 @@ function localDateKey(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+/** Yerel, saat dilimsiz `YYYY-MM-DDTHH:mm:00` metni. */
+function toLocalScheduledTime(date: Date): string {
+  return `${localDateKey(date)}T${String(date.getHours()).padStart(2, '0')}:${String(
+    date.getMinutes()
+  ).padStart(2, '0')}:00`;
+}
+
 /**
- * Kuyruk ogesinin dozunun planlanan zamani. Ogenin kendi `scheduledTime`'i
- * yalnizca basma gunu veya bir onceki gunle uyumluysa kullanilir (bayat/bozuk
- * widget onbellegi baska bir gunun dozunu isaretlemesin); aksi halde basma
- * anindan cozumlenir.
+ * Kuyruk ogesinin dozunun planlanan zamani.
+ *
+ * WIDGET ogesi (`source === 'widget'`): widget onbellegini yalnizca JS yeniler;
+ * uygulama acilmadan ertesi gun dunku satira basilabilir. Bu yuzden ogenin kendi
+ * `scheduledTime`'i yalnizca su kosullarla kabul edilir:
+ *  - HH:mm kismi hatirlatmanin SU ANKI saatiyle ayni (saat degistiyse eski slota yazma),
+ *  - basma gunu ise (erken alim dahil), YA DA bir onceki gun ve basis anindan en fazla
+ *    `LATE_PRESS_WINDOW_MS` once (gece yarisini asan dozun gec basisi).
+ * Kosullar tutmazsa "bugun HH:mm" kullanilir. 12 saatlik bildirim kurali widget icin
+ * UYGULANMAZ: 10:00'da basilan 23:58 satiri dune degil bugune aittir.
+ *
+ * Bildirim dugmesi (kaynaksiz oge) basma anindan cozumlenir.
  */
 function resolveItemScheduledTime(
   item: NativeAlarmAction,
   reminderTime: Pick<ReminderTime, 'time'>
 ): string {
   const pressedAt = new Date(item.timestamp);
-  if (typeof item.scheduledTime === 'string' && LOCAL_SCHEDULED_TIME_RE.test(item.scheduledTime)) {
-    const previousDay = new Date(pressedAt);
-    previousDay.setDate(previousDay.getDate() - 1);
-    const day = item.scheduledTime.slice(0, 10);
-    if (day === localDateKey(pressedAt) || day === localDateKey(previousDay)) {
-      return item.scheduledTime;
+  if (item.source !== 'widget') {
+    return resolveActionScheduledTime(reminderTime, pressedAt);
+  }
+
+  const match =
+    typeof item.scheduledTime === 'string'
+      ? LOCAL_SCHEDULED_TIME_RE.exec(item.scheduledTime)
+      : null;
+  if (match) {
+    const [, y, mo, d, hh, mm] = match;
+    const scheduledAt = new Date(
+      Number(y),
+      Number(mo) - 1,
+      Number(d),
+      Number(hh),
+      Number(mm),
+      0,
+      0
+    );
+    const [slotH, slotM] = reminderTime.time.split(':').map(Number);
+    const sameSlot = Number(hh) === slotH && Number(mm) === slotM;
+    const isPressDay = `${y}-${mo}-${d}` === localDateKey(pressedAt);
+    const pressedAfterMs = pressedAt.getTime() - scheduledAt.getTime();
+    const isRecentPreviousDay = pressedAfterMs >= 0 && pressedAfterMs <= LATE_PRESS_WINDOW_MS;
+    if (sameSlot && (isPressDay || isRecentPreviousDay)) {
+      return item.scheduledTime as string;
     }
   }
-  return resolveActionScheduledTime(reminderTime, pressedAt);
+
+  const [hh, mm] = reminderTime.time.split(':').map(Number);
+  const today = new Date(pressedAt);
+  today.setHours(hh, mm, 0, 0);
+  return toLocalScheduledTime(today);
 }
 
 export function parseNativeAlarmActions(raw: string | null | undefined): NativeAlarmAction[] {
@@ -131,18 +176,58 @@ export function parseNativeAlarmActions(raw: string | null | undefined): NativeA
 }
 
 let inFlight: Promise<number> | null = null;
+/** Isleme surerken yeni bir olay/cagri geldi: mevcut tur bitince kuyruk BIR KEZ DAHA okunur. */
+let rerunRequested = false;
+/** Surekli olay yagmuruna karsi emniyet: bir cagri en fazla bu kadar tur doner. */
+const MAX_DRAIN_PASSES = 5;
 
 /**
  * Native kuyruktaki aksiyonlari store'a uygular. Uygulanan doz sayisini dondurur.
- * Ayni anda birden fazla cagri tek bir calismaya birlesir.
+ * Ayni anda birden fazla cagri tek bir calismaya birlesir; isleme surerken gelen
+ * cagri "yeniden calis" bayragi birakir, boylece o arada kuyruga yazilan oge
+ * (clear'dan korunmus olsa da) bir sonraki uygulama acilisini beklemez.
  */
 export function applyPendingNativeAlarmActions(reason: string): Promise<number> {
-  if (!inFlight) {
-    inFlight = run(reason).finally(() => {
-      inFlight = null;
-    });
+  if (inFlight) {
+    rerunRequested = true;
+    return inFlight;
   }
+  inFlight = drain(reason);
   return inFlight;
+}
+
+async function drain(reason: string): Promise<number> {
+  let total = 0;
+  try {
+    for (let pass = 0; pass < MAX_DRAIN_PASSES; pass++) {
+      rerunRequested = false;
+      total += await run(reason);
+      if (!rerunRequested) break;
+    }
+  } finally {
+    // Bayrak kontrolu ile ayni senkron adimda birakilir: araya yeni cagri giremez.
+    inFlight = null;
+  }
+  return total;
+}
+
+/**
+ * Yalnizca ISLENEN ogeleri native kuyruktan siler. Okuma ile silme arasinda
+ * yazilan oge kuyrukta kalir. Yeni metot yoksa (eski native) eski tam-temizlemeye duser.
+ */
+async function clearProcessed(
+  alarmModule: AlarmActionModule,
+  actions: NativeAlarmAction[]
+): Promise<void> {
+  if (alarmModule.clearProcessedAlarmActions) {
+    await alarmModule.clearProcessedAlarmActions(
+      JSON.stringify(
+        actions.map(a => ({ timestamp: a.timestamp, reminderTimeId: a.reminderTimeId }))
+      )
+    );
+    return;
+  }
+  await alarmModule.clearPendingAlarmActions?.();
 }
 
 async function run(reason: string): Promise<number> {
@@ -192,7 +277,7 @@ async function run(reason: string): Promise<number> {
 
   // Isleme BITTIKTEN sonra temizle (bkz. dosya basi).
   try {
-    await alarmModule.clearPendingAlarmActions?.();
+    await clearProcessed(alarmModule, actions);
   } catch (error) {
     log.warn('Native aksiyon kuyrugu temizlenemedi', { reason, error: String(error) });
   }

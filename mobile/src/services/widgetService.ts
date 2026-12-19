@@ -149,10 +149,27 @@ export async function updateWidgetFromStore(): Promise<void> {
 }
 
 /**
- * Widget'ı yenile (force update)
+ * Widget'ı yenile (ön plana dönüş / açılış).
+ *
+ * Native önbellek BUGÜNE damgalıdır ve gün değiştiğinde widget satırları gizler
+ * (bkz. `MedicineWidgetProvider.KEY_CACHE_DATE`). Yalnızca yeniden çizmek bayat
+ * önbelleği "Uygulamayı açın" durumunda bırakırdı; bu yüzden önce bellekteki
+ * store'dan bugünün verisi yazılır (o da widget'ı yeniler). Store okunamazsa
+ * native yeniden çizim yedeği çalışır.
  */
 export async function refreshWidget(): Promise<void> {
   if (Platform.OS !== 'android') return;
+
+  try {
+    // LAZY REQUIRE: store bu servisi import ediyor (dairesel bağımlılık).
+    const { useMedicineStore } =
+      require('../stores/medicineStore') as typeof import('../stores/medicineStore');
+    const { medicines, reminderTimes, medicineLogs } = useMedicineStore.getState();
+    await updateWidgetData(medicines, reminderTimes, medicineLogs);
+    return;
+  } catch (error) {
+    log.warn('Widget verisi store dan yenilenemedi, native yeniden cizim deneniyor', error);
+  }
 
   try {
     await WidgetDataModule?.refreshWidget();
