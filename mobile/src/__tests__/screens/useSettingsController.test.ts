@@ -55,19 +55,21 @@ jest.mock('../../hooks/useSettingsScreen', () => ({
   }),
 }));
 
+const mockRestoreFromBackup = jest.fn();
+
 jest.mock('../../stores/medicineStore', () => {
-  let state = {
+  const state = {
     medicines: [],
     reminderTimes: [],
     medicineLogs: [],
-    settings: {},
+    settings: { ttsEnabled: true },
+    // Geri yukleme ham setState ile DEGIL, dogrulanmis store eylemiyle yapilir.
+    restoreFromBackup: (...args: unknown[]) => mockRestoreFromBackup(...args),
   };
   return {
     useMedicineStore: {
       getState: () => state,
-      setState: jest.fn((updates: any) => {
-        state = { ...state, ...updates };
-      }),
+      setState: jest.fn(),
     },
   };
 });
@@ -75,6 +77,7 @@ jest.mock('../../stores/medicineStore', () => {
 describe('useSettingsController', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockRestoreFromBackup.mockResolvedValue(true);
   });
 
   it('handleImportBackup guides user when clipboard is empty or does not start with {', async () => {
@@ -157,19 +160,54 @@ describe('useSettingsController', () => {
       await confirmButton.onPress();
     });
 
-    // Verify atomic state update
-    expect(useMedicineStore.setState).toHaveBeenCalledWith(
+    // Ham setState YOK; dogrulama + alarm yeniden planlamasi store eyleminde.
+    expect(useMedicineStore.setState).not.toHaveBeenCalled();
+    expect(mockRestoreFromBackup).toHaveBeenCalledTimes(1);
+    expect(mockRestoreFromBackup).toHaveBeenCalledWith(
       expect.objectContaining({
         medicines: validData.medicines,
         reminderTimes: validData.reminderTimes,
         medicineLogs: validData.medicineLogs,
+        // Mevcut ayarlarin uzerine birlesir, settingsUpdatedAt damgalanir.
+        settings: expect.objectContaining({
+          ttsEnabled: true,
+          snoozeDuration: 10,
+          settingsUpdatedAt: expect.any(String),
+        }),
       })
     );
 
     // Verify success dialog shown
-    expect(mockShowInfo).toHaveBeenCalledWith(
-      'Başarılı',
-      'Yedek başarıyla geri yüklendi.'
+    expect(mockShowInfo).toHaveBeenCalledWith('Başarılı', 'Yedek başarıyla geri yüklendi.');
+  });
+
+  it('geri yukleme dogrulanamazsa basari DEGIL hata gosterilir', async () => {
+    const validData: any = {
+      medicines: [{ id: 'm1', name: 'Aspirin' }],
+      reminderTimes: [],
+      medicineLogs: [],
+      settings: {},
+    };
+    (Clipboard.getStringAsync as jest.Mock).mockResolvedValueOnce(JSON.stringify(validData));
+    jest.spyOn(backupRestoreService, 'parseAndValidateBackupJson').mockReturnValueOnce({
+      isValid: true,
+      payload: validData,
+      summary: { medicineCount: 1, reminderCount: 0, logCount: 0 },
+    });
+    mockRestoreFromBackup.mockResolvedValueOnce(false);
+
+    const { result } = renderHook(() => useSettingsController());
+    await act(async () => {
+      await result.current.handleImportBackup();
+    });
+    const confirmButton = mockShowAlert.mock.calls[0][0].buttons.find(
+      (b: any) => b.style === 'destructive'
     );
+    await act(async () => {
+      await confirmButton.onPress();
+    });
+
+    expect(mockShowInfo).not.toHaveBeenCalled();
+    expect(mockShowError).toHaveBeenCalledWith('Geri Yükleme Hatası', expect.any(String));
   });
 });
