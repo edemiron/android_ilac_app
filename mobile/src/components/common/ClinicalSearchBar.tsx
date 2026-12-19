@@ -10,6 +10,7 @@ import {
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { radius, spacing } from '../../theme/tokens';
+import { touchTargetHitSlop, TARGET_TOUCH_TARGET } from '../../theme/a11y';
 
 export interface ClinicalSearchBarProps {
   value: string;
@@ -64,6 +65,7 @@ export function ClinicalSearchBar({
             color: colors.text,
           },
         ]}
+        accessibilityLabel={placeholder}
         returnKeyType="search"
         autoCapitalize="none"
         autoCorrect={false}
@@ -71,7 +73,7 @@ export function ClinicalSearchBar({
       {value.length > 0 && (
         <TouchableOpacity
           onPress={handleClear}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          hitSlop={touchTargetHitSlop(18, TARGET_TOUCH_TARGET)}
           style={styles.clearButton}
           activeOpacity={0.7}
           accessibilityRole="button"
@@ -91,16 +93,19 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill, // 999 pill shape as in design
     borderWidth: 1,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm + 2,
-    minHeight: 46,
+    paddingVertical: 0,
+    minHeight: 48,
   },
   searchIcon: {
     marginRight: spacing.sm,
   },
   input: {
     flex: 1,
+    alignSelf: 'stretch',
+    minHeight: 48,
     fontSize: 15,
     paddingVertical: 0,
+    textAlignVertical: 'center',
   },
   clearButton: {
     marginLeft: spacing.xs,

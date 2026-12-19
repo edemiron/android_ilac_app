@@ -73,7 +73,7 @@ export function FilterChipRow({
   ];
 
   return (
-    <View style={styles.wrapper}>
+    <View style={styles.wrapper} accessibilityRole="radiogroup">
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -86,83 +86,88 @@ export function FilterChipRow({
           return (
             <TouchableOpacity
               key={item.key}
-              style={[
-                styles.filterChip,
-                {
-                  backgroundColor: isSelected
-                    ? colors.primary
-                    : isDark
-                      ? 'rgba(30, 41, 59, 0.7)'
-                      : colors.surfaceContainerLow || '#F1F5F9',
-                  borderColor: isSelected ? colors.primary : `${colors.border}60`,
-                  shadowColor: isSelected ? colors.primary : '#000',
-                  shadowOpacity: isSelected ? 0.25 : 0.03,
-                  elevation: isSelected ? 3 : 0,
-                },
-              ]}
+              style={styles.filterChipTouch}
               onPress={() => onSelectFilter(item.key)}
               activeOpacity={0.75}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isSelected }}
-              accessibilityLabel={item.label}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: isSelected }}
+              accessibilityLabel={`${item.label}${showCount ? `, ${item.count}` : ''}`}
             >
-              <MaterialCommunityIcons
-                name={item.icon}
-                size={15}
-                color={
-                  isSelected
-                    ? colors.textOnPrimary || '#FFFFFF'
-                    : item.key === 'lowStock' && (item.count ?? 0) > 0
-                      ? colors.error || '#EF4444'
-                      : colors.textMuted
-                }
-              />
-              <Text
+              {/* Gorsel kapsul ic View'de; dokunma kabi (48dp) seffaf dis kapta */}
+              <View
                 style={[
-                  styles.filterChipText,
+                  styles.filterChip,
                   {
-                    color: isSelected ? colors.textOnPrimary || '#FFFFFF' : colors.text,
-                    fontWeight: isSelected ? '700' : '600',
+                    backgroundColor: isSelected
+                      ? colors.primary
+                      : isDark
+                        ? 'rgba(30, 41, 59, 0.7)'
+                        : colors.surfaceContainerLow || '#F1F5F9',
+                    borderColor: isSelected ? colors.primary : `${colors.border}60`,
+                    shadowColor: isSelected ? colors.primary : '#000',
+                    shadowOpacity: isSelected ? 0.25 : 0.03,
+                    elevation: isSelected ? 3 : 0,
                   },
                 ]}
               >
-                {item.label}
-              </Text>
-
-              {showCount && (
-                <View
+                <MaterialCommunityIcons
+                  name={item.icon}
+                  size={15}
+                  color={
+                    isSelected
+                      ? colors.textOnPrimary || '#FFFFFF'
+                      : item.key === 'lowStock' && (item.count ?? 0) > 0
+                        ? colors.error || '#EF4444'
+                        : colors.textMuted
+                  }
+                />
+                <Text
                   style={[
-                    styles.countBadge,
+                    styles.filterChipText,
                     {
-                      backgroundColor: isSelected
-                        ? 'rgba(255, 255, 255, 0.25)'
-                        : isDark
-                          ? 'rgba(255, 255, 255, 0.08)'
-                          : 'rgba(0, 0, 0, 0.06)',
+                      color: isSelected ? colors.textOnPrimary || '#FFFFFF' : colors.text,
+                      fontWeight: isSelected ? '700' : '600',
                     },
-                    item.key === 'lowStock' &&
-                      (item.count ?? 0) > 0 &&
-                      !isSelected && {
-                        backgroundColor: `${colors.error}20`,
-                      },
                   ]}
                 >
-                  <Text
+                  {item.label}
+                </Text>
+
+                {showCount && (
+                  <View
                     style={[
-                      styles.countBadgeText,
+                      styles.countBadge,
                       {
-                        color: isSelected
-                          ? colors.textOnPrimary || '#FFFFFF'
-                          : item.key === 'lowStock' && (item.count ?? 0) > 0
-                            ? colors.error || '#EF4444'
-                            : colors.textMuted,
+                        backgroundColor: isSelected
+                          ? 'rgba(255, 255, 255, 0.25)'
+                          : isDark
+                            ? 'rgba(255, 255, 255, 0.08)'
+                            : 'rgba(0, 0, 0, 0.06)',
                       },
+                      item.key === 'lowStock' &&
+                        (item.count ?? 0) > 0 &&
+                        !isSelected && {
+                          backgroundColor: `${colors.error}20`,
+                        },
                     ]}
                   >
-                    {item.count}
-                  </Text>
-                </View>
-              )}
+                    <Text
+                      style={[
+                        styles.countBadgeText,
+                        {
+                          color: isSelected
+                            ? colors.textOnPrimary || '#FFFFFF'
+                            : item.key === 'lowStock' && (item.count ?? 0) > 0
+                              ? colors.error || '#EF4444'
+                              : colors.textMuted,
+                        },
+                      ]}
+                    >
+                      {item.count}
+                    </Text>
+                  </View>
+                )}
+              </View>
             </TouchableOpacity>
           );
         })}
@@ -173,13 +178,17 @@ export function FilterChipRow({
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginBottom: 8,
+    marginBottom: 0,
   },
   filterChipRow: {
     flexDirection: 'row',
     paddingHorizontal: 10,
     gap: 5,
     alignItems: 'center',
+  },
+  filterChipTouch: {
+    minHeight: 48,
+    justifyContent: 'center',
   },
   filterChip: {
     flexDirection: 'row',

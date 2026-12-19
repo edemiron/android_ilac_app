@@ -19,7 +19,7 @@ interface PeriodSelectorProps {
 
 export function PeriodSelector({ selectedPeriod, onSelectPeriod, colors, t }: PeriodSelectorProps) {
   return (
-    <View style={styles.periodSelector}>
+    <View style={styles.periodSelector} accessibilityRole="radiogroup">
       <TouchableOpacity
         style={[
           styles.periodButton,
@@ -30,8 +30,8 @@ export function PeriodSelector({ selectedPeriod, onSelectPeriod, colors, t }: Pe
           selectedPeriod === 'weekly' && { borderColor: colors.primary, borderWidth: 1 },
         ]}
         onPress={() => onSelectPeriod('weekly')}
-        accessibilityRole="button"
-        accessibilityState={{ selected: selectedPeriod === 'weekly' }}
+        accessibilityRole="radio"
+        accessibilityState={{ checked: selectedPeriod === 'weekly' }}
         accessibilityLabel={t('stats_weekly')}
       >
         <Ionicons
@@ -44,6 +44,8 @@ export function PeriodSelector({ selectedPeriod, onSelectPeriod, colors, t }: Pe
             styles.periodButtonText,
             { color: selectedPeriod === 'weekly' ? colors.primary : colors.textSecondary },
           ]}
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.6}
         >
           {t('stats_weekly')}
         </Text>
@@ -59,8 +61,8 @@ export function PeriodSelector({ selectedPeriod, onSelectPeriod, colors, t }: Pe
           selectedPeriod === 'monthly' && { borderColor: colors.primary, borderWidth: 1 },
         ]}
         onPress={() => onSelectPeriod('monthly')}
-        accessibilityRole="button"
-        accessibilityState={{ selected: selectedPeriod === 'monthly' }}
+        accessibilityRole="radio"
+        accessibilityState={{ checked: selectedPeriod === 'monthly' }}
         accessibilityLabel={t('stats_monthly')}
       >
         <Ionicons
@@ -73,6 +75,8 @@ export function PeriodSelector({ selectedPeriod, onSelectPeriod, colors, t }: Pe
             styles.periodButtonText,
             { color: selectedPeriod === 'monthly' ? colors.primary : colors.textSecondary },
           ]}
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.6}
         >
           {t('stats_monthly')}
         </Text>
@@ -93,6 +97,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: 48,
     paddingVertical: 12,
     borderRadius: 12,
     gap: 8,
@@ -100,5 +105,6 @@ const styles = StyleSheet.create({
   periodButtonText: {
     fontSize: 14,
     fontWeight: '600',
+    flexShrink: 1,
   },
 });

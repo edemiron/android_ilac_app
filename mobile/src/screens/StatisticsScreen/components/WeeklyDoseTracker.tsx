@@ -8,12 +8,18 @@
  */
 
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { format } from 'date-fns';
 import { tr, enUS } from 'date-fns/locale';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { DailyStatItem } from '../hooks/useStatisticsController';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+
+// 7 sutunlu satirda 320dp'de bile sigmasi icin gun metinlerinin yazi olcegi tavani
+const DAY_TEXT_MAX_FONT_SCALE = 1.3;
+
+// Seritte gosterilen gun sayisi (Haftalik/Aylik donemden bagimsiz)
+const VISIBLE_DAY_COUNT = 7;
 
 interface WeeklyDoseTrackerProps {
   dailyStats: DailyStatItem[];
@@ -31,12 +37,16 @@ export function WeeklyDoseTracker({
   const isTr = language === 'tr';
   const locale = isTr ? tr : enUS;
 
-  const [selectedDayIndex, setSelectedDayIndex] = useState<number | null>(
-    dailyStats.length > 0 ? dailyStats.length - 1 : null
-  );
+  // Bileşen her zaman son 7 günü gösterir: Aylık dönemde dailyStats 30 eleman gelir, 30 sütun
+  // tek satıra sığmaz. Seçim tarih anahtarıyla tutulur; dönem değişse de doğru güne işaret eder
+  // ve hiç seçim yoksa son gün (bugün) seçili sayılır.
+  const visibleDays = dailyStats.slice(-VISIBLE_DAY_COUNT);
+  const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
 
   const selectedDay =
-    selectedDayIndex !== null && dailyStats[selectedDayIndex] ? dailyStats[selectedDayIndex] : null;
+    visibleDays.find(d => d.date.toISOString() === selectedDayKey) ??
+    visibleDays[visibleDays.length - 1] ??
+    null;
 
   return (
     <View style={styles.container}>
@@ -65,13 +75,10 @@ export function WeeklyDoseTracker({
         </View>
 
         {/* 7 Günlük Doz Kapsülleri */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.daysScroll}
-        >
-          {dailyStats.map((item, index) => {
-            const isSelected = selectedDayIndex === index;
+        {/* 7 esit sutun: yatay kaydirma yok, bugunun sutunu hicbir yazi olceginde kirpilmaz */}
+        <View style={styles.daysRow}>
+          {visibleDays.map(item => {
+            const isSelected = selectedDay === item;
             const hasMeds = item.total > 0;
             const isFull = hasMeds && item.taken === item.total;
             const isPartial = hasMeds && item.taken > 0 && item.taken < item.total;
@@ -107,6 +114,15 @@ export function WeeklyDoseTracker({
 
             const dayName = format(item.date, 'EEE', { locale });
             const dayNumber = format(item.date, 'd', { locale });
+            const dayA11yLabel = `${format(item.date, 'd MMMM EEEE', { locale })}, ${
+              hasMeds
+                ? isTr
+                  ? `${item.total} dozdan ${item.taken} alındı`
+                  : `${item.taken} of ${item.total} doses taken`
+                : isTr
+                  ? 'planlanmış doz yok'
+                  : 'no doses scheduled'
+            }`;
 
             return (
               <TouchableOpacity
@@ -123,18 +139,29 @@ export function WeeklyDoseTracker({
                     borderWidth: isSelected ? 1.5 : 0,
                   },
                 ]}
-                onPress={() => setSelectedDayIndex(index)}
+                onPress={() => setSelectedDayKey(item.date.toISOString())}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={dayA11yLabel}
               >
                 <Text
                   style={[
                     styles.dayNameText,
                     { color: isSelected ? colors.primary : colors.textMuted },
                   ]}
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={DAY_TEXT_MAX_FONT_SCALE}
                 >
                   {dayName}
                 </Text>
-                <Text style={[styles.dayNumberText, { color: colors.text }]}>{dayNumber}</Text>
+                <Text
+                  style={[styles.dayNumberText, { color: colors.text }]}
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={DAY_TEXT_MAX_FONT_SCALE}
+                >
+                  {dayNumber}
+                </Text>
 
                 {/* Doz Kapsülü */}
                 <View
@@ -146,13 +173,26 @@ export function WeeklyDoseTracker({
                     },
                   ]}
                 >
-                  <Ionicons name={iconName} size={15} color={iconColor} />
-                  <Text style={[styles.statusPillText, { color: iconColor }]}>{statusText}</Text>
+                  <Ionicons
+                    name={iconName}
+                    size={15}
+                    color={iconColor}
+                    importantForAccessibility="no-hide-descendants"
+                  />
+                  <Text
+                    style={[styles.statusPillText, { color: iconColor }]}
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={DAY_TEXT_MAX_FONT_SCALE}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.7}
+                  >
+                    {statusText}
+                  </Text>
                 </View>
               </TouchableOpacity>
             );
           })}
-        </ScrollView>
+        </View>
 
         {/* Seçilen Günün Detay Çubuğu */}
         {selectedDay && (
@@ -237,11 +277,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    rowGap: 4,
+    columnGap: 8,
     marginBottom: 14,
   },
   titleGroup: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
     gap: 8,
   },
   headerIconBg: {
@@ -255,23 +299,26 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: '700',
     letterSpacing: 0.3,
+    flexShrink: 1,
   },
   subtitle: {
     fontSize: 11.5,
     fontWeight: '600',
   },
-  daysScroll: {
+  daysRow: {
     flexDirection: 'row',
-    gap: 6,
     justifyContent: 'space-between',
+    gap: 4,
     paddingBottom: 4,
   },
   dayColumn: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 48,
     alignItems: 'center',
     paddingVertical: 8,
-    paddingHorizontal: 6,
+    paddingHorizontal: 2,
     borderRadius: 14,
-    minWidth: 42,
   },
   dayNameText: {
     fontSize: 11,
@@ -285,14 +332,15 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   statusPill: {
+    alignSelf: 'stretch',
+    minWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 6,
-    paddingHorizontal: 5,
+    paddingHorizontal: 2,
     borderRadius: 12,
     borderWidth: 1,
     gap: 3,
-    minWidth: 36,
   },
   statusPillText: {
     fontSize: 10,

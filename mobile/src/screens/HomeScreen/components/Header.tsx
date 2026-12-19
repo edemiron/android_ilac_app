@@ -105,55 +105,61 @@ export function Header({
         <View style={styles.topRightActions}>
           {onSosPress && (
             <TouchableOpacity
-              style={[
-                styles.actionButton,
-                { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2' },
-              ]}
+              style={styles.actionTouch}
               onPress={onSosPress}
               activeOpacity={0.7}
-              hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
               accessibilityRole="button"
               accessibilityLabel={language === 'tr' ? 'Acil Durum SOS' : 'Emergency SOS'}
             >
-              <Ionicons name="alert-circle" size={21} color="#DC2626" />
+              <View
+                style={[
+                  styles.actionButton,
+                  { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2' },
+                ]}
+              >
+                <Ionicons name="alert-circle" size={21} color="#DC2626" />
+              </View>
             </TouchableOpacity>
           )}
 
           <TouchableOpacity
-            style={styles.actionButton}
+            style={styles.actionTouch}
             onPress={onCaregiverPress}
             activeOpacity={0.7}
-            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
             accessibilityRole="button"
             accessibilityLabel={language === 'tr' ? 'Bakıcı Takibi' : 'Caregiver'}
           >
-            <Ionicons name="people-outline" size={21} color={colors.primary} />
+            <View style={styles.actionButton}>
+              <Ionicons name="people-outline" size={21} color={colors.primary} />
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.actionButton}
+            style={styles.actionTouch}
             onPress={onNotificationPress}
             activeOpacity={0.7}
-            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
             accessibilityRole="button"
             accessibilityLabel={language === 'tr' ? 'Bildirimler' : 'Notifications'}
           >
-            <Ionicons
-              name="notifications-outline"
-              size={22}
-              color={isDark ? '#F8FAFC' : '#1E293B'}
-            />
+            <View style={styles.actionButton}>
+              <Ionicons
+                name="notifications-outline"
+                size={22}
+                color={isDark ? '#F8FAFC' : '#1E293B'}
+              />
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.actionButton}
+            style={styles.actionTouch}
             onPress={onSettingsPress || onAvatarPress}
             activeOpacity={0.7}
-            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
             accessibilityRole="button"
             accessibilityLabel={language === 'tr' ? 'Ayarlar' : 'Settings'}
           >
-            <Ionicons name="settings-outline" size={22} color={isDark ? '#F8FAFC' : '#1E293B'} />
+            <View style={styles.actionButton}>
+              <Ionicons name="settings-outline" size={22} color={isDark ? '#F8FAFC' : '#1E293B'} />
+            </View>
           </TouchableOpacity>
         </View>
       </View>
@@ -224,9 +230,16 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     topRightActions: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
+      // Her dugme 48dp dokunma kabi tasir (36dp gorsel + 6dp pay); gorsel aralik 12dp
+      gap: 0,
       zIndex: 10,
       elevation: 5,
+    },
+    actionTouch: {
+      width: 48,
+      height: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     actionButton: {
       width: 36,
