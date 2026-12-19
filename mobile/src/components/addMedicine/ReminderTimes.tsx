@@ -4,7 +4,11 @@ import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { formatTimeDisplay } from '../../utils/timeCalculator';
 import { TimePickerState } from '../../types/addMedicine.types';
 import { ThemeColors } from '../../contexts/ThemeContext';
+import { touchTargetHitSlop, TARGET_TOUCH_TARGET } from '../../theme/a11y';
 import { WheelTimePickerModal } from '../common/WheelTimePickerModal';
+
+/** Silme düğmesinin görünür çapı; dokunma alanı hitSlop ile 48dp'ye tamamlanır. */
+const TIME_CHIP_DELETE_SIZE = 30;
 
 interface PreviewTime {
   time: string;
@@ -73,25 +77,44 @@ export function ReminderTimes({
 
         <View style={styles.timesPreview}>
           {displayTimes.map((time, index) => (
-            <TouchableOpacity
-              key={index}
-              style={[styles.timeChip, { backgroundColor: selectedColor + '20' }]}
-              onPress={() => useCustomTimes && onEditTime(index, time)}
-              onLongPress={() => useCustomTimes && onDeleteTime(index)}
-            >
-              <Text style={[styles.timeChipText, { color: selectedColor }]}>
-                {formatTimeDisplay(time)}
-              </Text>
+            // Çip artık View: düzenle ve sil AYRI kardeş dokunmatikler. Eskiden silme
+            // düğmesi düzenleme düğmesinin İÇİNDEYDİ (iç içe odak hedefi, 18dp, etiketsiz).
+            <View key={index} style={[styles.timeChip, { backgroundColor: selectedColor + '20' }]}>
+              <TouchableOpacity
+                style={styles.timeChipMain}
+                onPress={() => useCustomTimes && onEditTime(index, time)}
+                onLongPress={() => useCustomTimes && onDeleteTime(index)}
+                // Otomatik saatlerde çip düzenlenemez: "düğme" diye okunmasın.
+                disabled={!useCustomTimes}
+                accessibilityRole={useCustomTimes ? 'button' : undefined}
+                accessibilityLabel={
+                  useCustomTimes
+                    ? `${language === 'tr' ? 'Saati düzenle' : 'Edit time'} ${formatTimeDisplay(time)}`
+                    : formatTimeDisplay(time)
+                }
+              >
+                <Text style={[styles.timeChipText, { color: selectedColor }]}>
+                  {formatTimeDisplay(time)}
+                </Text>
+              </TouchableOpacity>
               {useCustomTimes && (
                 <TouchableOpacity
                   style={[styles.timeChipDelete, { backgroundColor: selectedColor + '30' }]}
                   onPress={() => onDeleteTime(index)}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  hitSlop={touchTargetHitSlop(TIME_CHIP_DELETE_SIZE, TARGET_TOUCH_TARGET)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${language === 'tr' ? 'Saati sil' : 'Delete time'} ${formatTimeDisplay(time)}`}
                 >
-                  <Text style={[styles.timeChipDeleteText, { color: selectedColor }]}>x</Text>
+                  <Text
+                    style={[styles.timeChipDeleteText, { color: selectedColor }]}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no"
+                  >
+                    ✕
+                  </Text>
                 </TouchableOpacity>
               )}
-            </TouchableOpacity>
+            </View>
           ))}
 
           {useCustomTimes && (
@@ -180,8 +203,13 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       paddingLeft: 14,
       paddingRight: 8,
-      paddingVertical: 8,
+      paddingVertical: 4,
       borderRadius: 20,
+      minHeight: 44,
+    },
+    timeChipMain: {
+      justifyContent: 'center',
+      minHeight: 36,
     },
     timeChipText: {
       fontSize: 14,
@@ -189,9 +217,9 @@ const createStyles = (colors: ThemeColors) =>
     },
     timeChipDelete: {
       marginLeft: 6,
-      width: 18,
-      height: 18,
-      borderRadius: 9,
+      width: TIME_CHIP_DELETE_SIZE,
+      height: TIME_CHIP_DELETE_SIZE,
+      borderRadius: TIME_CHIP_DELETE_SIZE / 2,
       backgroundColor: 'rgba(255,255,255,0.3)',
       alignItems: 'center',
       justifyContent: 'center',

@@ -310,7 +310,7 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
             </View>
 
             {/* Doz & Sıklık Açıklaması */}
-            <Text style={[styles.dosageText, { color: colors.textMuted }]}>
+            <Text style={[styles.dosageText, { color: colors.textSecondary }]}>
               {decodeDosage(medicine.dosage)}
               {medicine.dosage ? ' • ' : ''}
               {t('medicines_times_per_day', { count: medicine.frequency })}
@@ -509,7 +509,7 @@ const styles = StyleSheet.create({
     lineHeight: 21,
   },
   dosageText: {
-    fontSize: 12.5,
+    fontSize: 14,
     fontWeight: '500',
     marginBottom: 6,
   },

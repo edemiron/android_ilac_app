@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SkipReasonModal } from '../components/common/SkipReasonModal';
 import { MissedDoseTriageModal } from '../components/common/MissedDoseTriageModal';
 
@@ -12,6 +12,52 @@ import { AlarmActionButtons } from './AlarmScreen/components/AlarmActionButtons'
 import { useAlarmController } from './AlarmScreen/hooks/useAlarmController';
 import { useLockScreenConcealment } from './AlarmScreen/hooks/useLockScreenConcealment';
 import { HIDDEN_MEDICINE_NAME } from '../utils/notifications/content';
+
+/** Ekran okuyucunun mesajı okuyup "Ana Ekrana Dön" düğmesine ulaşması için tanınan süre. */
+export const ALARM_NOT_FOUND_RETURN_DELAY_MS = 4000;
+
+function AlarmMedicineNotFound({
+  language,
+  autoReturn,
+  onReturn,
+}: {
+  language: string;
+  autoReturn: boolean;
+  onReturn: () => void;
+}) {
+  useEffect(() => {
+    if (!autoReturn) return undefined;
+    const timer = setTimeout(onReturn, ALARM_NOT_FOUND_RETURN_DELAY_MS);
+    return () => clearTimeout(timer);
+    // onReturn her render'da yeni kimlik alır; zamanlayıcıyı yalnız autoReturn belirler.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoReturn]);
+
+  return (
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: '#333', justifyContent: 'center', alignItems: 'center' },
+      ]}
+    >
+      <Text style={styles.errorText} accessibilityLiveRegion="polite">
+        {language === 'tr'
+          ? 'İlaç bulunamadı, ana ekrana dönülüyor...'
+          : 'Medicine not found, returning to home...'}
+      </Text>
+      <TouchableOpacity
+        style={styles.fallbackHomeBtn}
+        onPress={onReturn}
+        accessibilityRole="button"
+        accessibilityLabel={language === 'tr' ? 'Ana Ekrana Dön' : 'Go to Home'}
+      >
+        <Text style={styles.fallbackHomeBtnText}>
+          {language === 'tr' ? 'Ana Ekrana Dön' : 'Go to Home'}
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
 
 export default function AlarmScreen() {
   const {
@@ -40,62 +86,52 @@ export default function AlarmScreen() {
   } = useAlarmController();
   const concealed = useLockScreenConcealment();
 
-  // İlaç bulunamadığında fallback ekranı
+  // İlaç bulunamadığında fallback ekranı. Yönlendirme render sırasında DEĞİL
+  // (her render yeni zamanlayıcı kuruyordu), AlarmMedicineNotFound içindeki
+  // effect'te ve ekran okuyucunun mesajı okuyup düğmeye ulaşabileceği kadar
+  // geç yapılır.
   if (!medicine) {
-    if (!isTestMode) {
-      setTimeout(() => {
-        navigation.reset({
-          index: 0,
-          routes: [{ name: 'Main' }],
-        });
-      }, 500);
-    }
-
     return (
-      <View
-        style={[
-          styles.container,
-          { backgroundColor: '#333', justifyContent: 'center', alignItems: 'center' },
-        ]}
-      >
-        <Text style={styles.errorText}>
-          {language === 'tr'
-            ? 'İlaç bulunamadı, ana ekrana dönülüyor...'
-            : 'Medicine not found, returning to home...'}
-        </Text>
-        <TouchableOpacity
-          style={styles.fallbackHomeBtn}
-          onPress={() => {
-            navigation.reset({
-              index: 0,
-              routes: [{ name: 'Main' }],
-            });
-          }}
-        >
-          <Text style={styles.fallbackHomeBtnText}>
-            {language === 'tr' ? 'Ana Ekrana Dön' : 'Go to Home'}
-          </Text>
-        </TouchableOpacity>
-      </View>
+      <AlarmMedicineNotFound
+        language={language}
+        autoReturn={!isTestMode}
+        onReturn={() => {
+          navigation.reset({
+            index: 0,
+            routes: [{ name: 'Main' }],
+          });
+        }}
+      />
     );
   }
 
   return (
     <View style={[styles.container, { backgroundColor: medicine.color }]}>
-      {/* 1. Üst Kısım: Dijital Saat & Tarih */}
-      <AlarmTimeHeader currentTime={currentTime} currentDate={currentDate} />
+      {/*
+        Üst + orta bölüm kaydırılabilir; eylem düğmeleri (Aldım/Ertele) altta
+        SABİT. Kısa ekranda ya da büyük yazı ölçeğinde içerik uzayınca düğmeler
+        ekranın dışına itilmiyor (cihazda 2026-12-19 incelemesi, P1-4).
+      */}
+      <ScrollView
+        style={styles.scrollArea}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* 1. Üst Kısım: Dijital Saat & Tarih */}
+        <AlarmTimeHeader currentTime={currentTime} currentDate={currentDate} />
 
-      {/* 2. Orta Kısım: Animasyonlu İlaç Bilgi Kartı & Gıda Rozetleri */}
-      <AlarmMedicineCard
-        medicine={medicine}
-        pulseAnim={pulseAnim}
-        instructionDisplayText={instructionDisplayText}
-        instructionIconName={instructionIconName}
-        t={t}
-        onOpenMissedDoseGuide={() => setMissedDoseModalVisible(true)}
-        concealed={concealed}
-        language={language}
-      />
+        {/* 2. Orta Kısım: Animasyonlu İlaç Bilgi Kartı & Gıda Rozetleri */}
+        <AlarmMedicineCard
+          medicine={medicine}
+          pulseAnim={pulseAnim}
+          instructionDisplayText={instructionDisplayText}
+          instructionIconName={instructionIconName}
+          t={t}
+          onOpenMissedDoseGuide={() => setMissedDoseModalVisible(true)}
+          concealed={concealed}
+          language={language}
+        />
+      </ScrollView>
 
       {/* 3. Alt Kısım: Eylem Butonları */}
       <AlarmActionButtons
@@ -134,6 +170,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingTop: 60,
     paddingBottom: 50,
+  },
+  scrollArea: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
   },
   errorText: {
     color: '#FFFFFF',

@@ -286,6 +286,8 @@ export default function HomeScreen() {
                         : 'all-reminders-completed'
                     }
                     reminder={currentReminder}
+                    scheduledCount={totalCount}
+                    takenCount={completedCount}
                     colors={colors}
                     isDark={isDark}
                     language={language}
@@ -430,6 +432,8 @@ export default function HomeScreen() {
                     : 'all-reminders-completed'
                 }
                 reminder={currentReminder}
+                scheduledCount={totalCount}
+                takenCount={completedCount}
                 colors={colors}
                 isDark={isDark}
                 language={language}

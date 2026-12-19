@@ -5,6 +5,9 @@ jest.mock('react-native', () => ({
   __esModule: true,
   View: 'View',
   Text: 'Text',
+  ScrollView: 'ScrollView',
+  AccessibilityInfo: { setAccessibilityFocus: jest.fn() },
+  findNodeHandle: () => 1,
   StyleSheet: {
     create: <T,>(s: T): T => s,
     flatten: <T,>(s: T): T => s,
@@ -209,5 +212,77 @@ describe('EmergencySosModal', () => {
     expect(stopAlarmSound).toHaveBeenCalled();
     expect(Vibration.cancel).toHaveBeenCalled();
     expect(mockOnClose).toHaveBeenCalled();
+  });
+
+  describe('erişilebilirlik ve hata yolları (cihaz incelemesi P1-6)', () => {
+    const renderModal = () =>
+      render(
+        <EmergencySosModal
+          visible={true}
+          onClose={mockOnClose}
+          userId="patient_123"
+          userName="Enes"
+          caregiverPhone="05551234567"
+          onNavigateToPharmacy={mockOnNavigateToPharmacy}
+          colors={mockColors}
+          language="tr"
+        />
+      );
+
+    it('başlık header rolü taşır, ana eylemler button rolü ve Türkçe ad taşır', () => {
+      const { getByRole, getByLabelText } = renderModal();
+      expect(getByRole('header')).toBeTruthy();
+      expect(getByLabelText('112 Acil Çağrı Merkezini ara').props.accessibilityRole).toBe('button');
+      expect(getByLabelText('Bakıcılara acil alarm gönder').props.accessibilityRole).toBe('button');
+      expect(getByLabelText('Sesli siren çal').props.accessibilityRole).toBe('button');
+    });
+
+    it('112: canOpenURL false ise kullanıcıya numarayı elle çevirmesi söylenir', async () => {
+      (Linking.canOpenURL as jest.Mock).mockResolvedValueOnce(false);
+      const { getByLabelText } = renderModal();
+      fireEvent.press(getByLabelText('112 Acil Çağrı Merkezini ara'));
+      await waitFor(() =>
+        expect(Alert.alert).toHaveBeenCalledWith(
+          'Arama Başlatılamadı',
+          expect.stringContaining('112')
+        )
+      );
+    });
+
+    it('112: ilk deneme istisna verir ve yeniden deneme de başarısızsa hata SESSİZ KALMAZ', async () => {
+      (Linking.canOpenURL as jest.Mock).mockRejectedValueOnce(new Error('boom'));
+      (Linking.openURL as jest.Mock).mockRejectedValueOnce(new Error('no dialer'));
+      const { getByLabelText } = renderModal();
+      fireEvent.press(getByLabelText('112 Acil Çağrı Merkezini ara'));
+      await waitFor(() =>
+        expect(Alert.alert).toHaveBeenCalledWith('Arama Başlatılamadı', expect.any(String))
+      );
+    });
+
+    it('112: ilk deneme istisna verir ama yeniden deneme çalışırsa uyarı gösterilmez', async () => {
+      (Linking.canOpenURL as jest.Mock).mockRejectedValueOnce(new Error('boom'));
+      (Linking.openURL as jest.Mock).mockResolvedValueOnce(true);
+      const { getByLabelText } = renderModal();
+      fireEvent.press(getByLabelText('112 Acil Çağrı Merkezini ara'));
+      await waitFor(() => expect(Linking.openURL).toHaveBeenCalledWith('tel:112'));
+      expect(Alert.alert).not.toHaveBeenCalled();
+    });
+
+    it('SOS gönderilirken düğme busy+disabled bildirir', async () => {
+      let resolveSend: (v: unknown) => void = () => {};
+      (sendEmergencySosToCaregivers as jest.Mock).mockImplementationOnce(
+        () =>
+          new Promise(r => {
+            resolveSend = r;
+          })
+      );
+      const { getByLabelText } = renderModal();
+      fireEvent.press(getByLabelText('Bakıcılara acil alarm gönder'));
+      await waitFor(() => {
+        const btn = getByLabelText('Bakıcılara acil alarm gönderiliyor');
+        expect(btn.props.accessibilityState).toEqual({ busy: true, disabled: true });
+      });
+      resolveSend({ success: true, sentCount: 1 });
+    });
   });
 });

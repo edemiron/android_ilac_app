@@ -89,6 +89,8 @@ export function AlarmActionButtons({
         // v1.7.7: "disabled" GORUNEN ama basilabilen buton kaldirildi.
         // Eskiden bu butona dokunmak dozu atlandi olarak kaydediyordu.
         disabled={!canSnooze}
+        accessibilityRole="button"
+        accessibilityLabel={snoozeButtonLabel}
         accessibilityState={{ disabled: !canSnooze }}
         activeOpacity={0.8}
       >

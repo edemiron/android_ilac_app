@@ -55,6 +55,12 @@ export function SeniorHomeView({
     r => !r.log || r.log.status === 'pending' || r.log.status === 'missed'
   );
   const activeReminder = pendingReminders[0] || null;
+  // "Planlı ilaç yok" ile "hepsi alındı" ayrı durumlar (P1-7).
+  const noneScheduledToday = todayReminders.length === 0;
+  const takenToday = todayReminders.filter(r => r.log?.status === 'taken').length;
+  // Kutlama yalnız TÜM dozlar alındıysa; kısmen/hiç alınmadıysa tarafsız metin.
+  const notAllTakenToday = !noneScheduledToday && takenToday < todayReminders.length;
+  const noneTakenToday = notAllTakenToday && takenToday === 0;
   const otherReminders = todayReminders.filter(r =>
     activeReminder ? r.reminderTime.id !== activeReminder.reminderTime.id : true
   );
@@ -123,12 +129,20 @@ export function SeniorHomeView({
               onPress={onSosPress}
               style={[
                 styles.modeTogglePill,
+                styles.sosPill,
                 {
                   backgroundColor: '#DC2626',
                   borderColor: '#B91C1C',
                 },
               ]}
               activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'tr' ? 'Acil yardım, SOS' : 'Emergency help, SOS'}
+              accessibilityHint={
+                language === 'tr'
+                  ? '112, yakınlara bildirim ve siren seçeneklerini açar'
+                  : 'Opens 112, caregiver alert and siren options'
+              }
             >
               <Ionicons name="alert-circle" size={18} color="#FFFFFF" />
               <Text style={[styles.modeToggleText, { color: '#FFFFFF', fontWeight: '800' }]}>
@@ -227,13 +241,19 @@ export function SeniorHomeView({
               disabled={processingId === activeReminder.reminderTime.id}
               style={[styles.giantTakeButton, { backgroundColor: colors.primary }]}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'tr' ? 'İlacı aldım' : 'I took it'}
+              accessibilityState={{
+                busy: processingId === activeReminder.reminderTime.id,
+                disabled: processingId === activeReminder.reminderTime.id,
+              }}
             >
               {processingId === activeReminder.reminderTime.id ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
+                <ActivityIndicator color={colors.textOnPrimary} size="small" />
               ) : (
                 <>
-                  <Ionicons name="checkmark-circle" size={28} color="#FFFFFF" />
-                  <Text style={styles.giantTakeButtonText}>
+                  <Ionicons name="checkmark-circle" size={28} color={colors.textOnPrimary} />
+                  <Text style={[styles.giantTakeButtonText, { color: colors.textOnPrimary }]}>
                     {language === 'tr' ? 'İLACI ALDIM' : 'I TOOK IT'}
                   </Text>
                 </>
@@ -294,14 +314,40 @@ export function SeniorHomeView({
             },
           ]}
         >
-          <Ionicons name="checkmark-done-circle" size={56} color="#10B981" />
+          <Ionicons
+            name={noneScheduledToday ? 'calendar-outline' : 'checkmark-done-circle'}
+            size={56}
+            color="#10B981"
+          />
           <Text style={[styles.allDoneTitle, { color: isDark ? '#A7F3D0' : '#065F46' }]}>
-            {language === 'tr' ? 'Tebrikler! Bekleyen İlacınız Yok' : 'All Done for Now!'}
+            {noneScheduledToday
+              ? language === 'tr'
+                ? 'Bugün planlı ilacınız yok'
+                : 'No medicines scheduled today'
+              : notAllTakenToday
+                ? language === 'tr'
+                  ? 'Bekleyen ilaç kalmadı'
+                  : 'No pending medicines left'
+                : language === 'tr'
+                  ? 'Tebrikler! Bekleyen İlacınız Yok'
+                  : 'All Done for Now!'}
           </Text>
           <Text style={[styles.allDoneSubtitle, { color: isDark ? '#D1FAE5' : '#047857' }]}>
-            {language === 'tr'
-              ? 'Bugünün tüm planlı ilaçlarını başarıyla aldınız.'
-              : "You've taken all your scheduled medications."}
+            {noneScheduledToday
+              ? language === 'tr'
+                ? 'İlaç eklediğinizde hatırlatmalarınız burada görünür.'
+                : 'Your reminders will appear here once you add a medicine.'
+              : notAllTakenToday
+                ? noneTakenToday
+                  ? language === 'tr'
+                    ? 'Bugünkü ilaçlardan hiçbiri alınmış olarak işaretlenmedi.'
+                    : 'None of today’s medicines were marked as taken.'
+                  : language === 'tr'
+                    ? `${todayReminders.length} ilaçtan ${takenToday} tanesi alındı; kalanlar atlandı.`
+                    : `${takenToday} of ${todayReminders.length} medicines taken; the rest were skipped.`
+                : language === 'tr'
+                  ? 'Bugünün tüm planlı ilaçlarını başarıyla aldınız.'
+                  : "You've taken all your scheduled medications."}
           </Text>
         </View>
       )}
@@ -335,8 +381,10 @@ export function SeniorHomeView({
               onPress={onNavigateToPharmacy}
               style={[styles.pharmacyButton, { backgroundColor: '#F59E0B' }]}
               activeOpacity={0.8}
+              accessibilityRole="button"
             >
-              <Ionicons name="medkit" size={20} color="#FFFFFF" />
+              {/* Amber (#F59E0B) üstünde beyaz 2,15:1 idi; koyu lacivert 8,3:1. */}
+              <Ionicons name="medkit" size={20} color="#0F172A" />
               <Text style={styles.pharmacyButtonText}>
                 {language === 'tr' ? 'Nöbetçi Eczaneleri Bul' : 'Find On-Duty Pharmacies'}
               </Text>
@@ -407,6 +455,10 @@ export function SeniorHomeView({
 }
 
 const styles = StyleSheet.create({
+  sosPill: {
+    minHeight: 48,
+    justifyContent: 'center',
+  },
   container: {
     flex: 1,
   },
@@ -630,7 +682,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   pharmacyButtonText: {
-    color: '#FFFFFF',
+    color: '#0F172A',
     fontSize: 16,
     fontWeight: '700',
   },
