@@ -122,22 +122,9 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 
-function getTriggerDisplayName(trigger: string): string {
-  const triggerNames: Record<string, string> = {
-    'android.intent.action.BOOT_COMPLETED': 'Cihaz yeniden başlatma',
-    'android.intent.action.LOCKED_BOOT_COMPLETED': 'Cihaz başlatma',
-    'android.intent.action.TIME_SET': 'Saat değişikliği',
-    'android.intent.action.TIMEZONE_CHANGED': 'Saat dilimi değişikliği',
-    'android.intent.action.MY_PACKAGE_REPLACED': 'Uygulama güncelleme',
-    manual: 'Manuel senkronizasyon',
-  };
-  return triggerNames[trigger] || 'Sistem olayı';
-}
-
 // Auth Navigator - Giriş yapmamış kullanıcılar için
 function AuthNavigator() {
   const { colors } = useTheme();
-  const { t, language } = useLanguage();
 
   return (
     <AuthStack.Navigator
@@ -164,14 +151,6 @@ function AuthNavigator() {
     </AuthStack.Navigator>
   );
 }
-
-// Tab ikonları için renkler (isDark parametresiyle kullanılacak)
-const getTabColors = (isDark: boolean) => ({
-  home: { active: isDark ? '#8B9CFF' : '#0D9488', inactive: isDark ? '#6B8AAA' : '#94A3B8' }, // Primary - Teal
-  medicines: { active: isDark ? '#5EE6FF' : '#2563EB', inactive: isDark ? '#6B8AAA' : '#94A3B8' }, // Secondary - Royal Blue
-  statistics: { active: isDark ? '#D0A6FF' : '#7C3AED', inactive: isDark ? '#6B8AAA' : '#94A3B8' }, // Accent - Purple
-  settings: { active: isDark ? '#F59E0B' : '#D97706', inactive: isDark ? '#6B8AAA' : '#94A3B8' }, // Warning - Amber
-});
 
 // Custom Tab Bar with Center Raised Squircle FAB (+ Ekle)
 interface CustomTabBarProps {
@@ -599,16 +578,8 @@ function AppContent() {
   const { colors, isDark } = useTheme();
   const { t, language } = useLanguage();
   const { user, isLoading: authLoading, isAuthenticated } = useAuth();
-  const {
-    setAlarmActive,
-    getMedicineById,
-    getReminderTimesForMedicine,
-    settings,
-    setUserId,
-    syncFromCloud,
-    logMedicineTaken,
-    logMedicineSkipped,
-  } = useMedicineStore();
+  const { settings, setUserId, syncFromCloud, logMedicineTaken, logMedicineSkipped } =
+    useMedicineStore();
 
   const navTheme = React.useMemo(
     () => ({
@@ -631,7 +602,7 @@ function AppContent() {
   // pure fonksiyonuna delege edilir. Hook kendisi useMedicineStore.getState()
   // ile store action'larına erişir, dolayısıyla App.tsx options yüzeyi
   // 8 callback'ten 4'e indi.
-  const { pendingAlarm, setPendingAlarm, handleIncomingAlarm } = useAlarmNavigation({
+  const { pendingAlarm, handleIncomingAlarm } = useAlarmNavigation({
     isNavigationReady: () => navigationRef.current?.isReady() ?? false,
     // v1.7.4 — KESİN yinelenme kontrolü. Aynı çalma 5 ayrı yoldan geliyor;
     // ekran zaten bu doz için açıksa ikinci yol yeni bir ekran AÇMAMALI.
