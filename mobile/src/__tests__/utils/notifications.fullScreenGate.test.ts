@@ -63,6 +63,7 @@ import {
   scheduleTestAlarmNotification,
 } from '../../utils/notifications/schedule';
 import { resolveNotificationBehavior } from '../../utils/notifications/behavior';
+import { BACKUP_ALARM_COUNT } from '../../utils/notifications/backupAlarms';
 import { ALARM_FSI_CHANNEL_ID } from '../../utils/notifications/channels';
 import { createDefaultUserSettings } from '../../utils/defaultSettings';
 import type { Medicine, ReminderTime } from '../../types';
@@ -147,7 +148,7 @@ describe('tam ekran alarm toggle kapısı', () => {
         true
       );
 
-      expect(mockScheduleNativeAlarm).toHaveBeenCalledTimes(1);
+      expect(mockScheduleNativeAlarm).toHaveBeenCalledTimes(1 + BACKUP_ALARM_COUNT);
       const config = lastNotificationConfig();
       expect(config.android.fullScreenAction).toBeDefined();
       expect(config.data.fullScreenAlarm).toBe('true');
@@ -166,8 +167,9 @@ describe('tam ekran alarm toggle kapısı', () => {
       );
 
       expect(mockScheduleNativeAlarm).not.toHaveBeenCalled();
-      // Hatırlatma normal bildirim olarak gönderilmeye DEVAM eder.
-      expect(notifee.createTriggerNotification).toHaveBeenCalledTimes(1);
+      // Hatırlatma normal bildirim olarak gönderilmeye DEVAM eder
+      // (ana alarm + yedekleri, bkz. backupAlarms.ts).
+      expect(notifee.createTriggerNotification).toHaveBeenCalledTimes(1 + BACKUP_ALARM_COUNT);
 
       const config = lastNotificationConfig();
       expect(config.android.fullScreenAction).toBeUndefined();

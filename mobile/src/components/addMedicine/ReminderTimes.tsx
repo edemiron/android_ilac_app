@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { formatTimeDisplay } from '../../utils/timeCalculator';
 import { TimePickerState } from '../../types/addMedicine.types';
@@ -124,7 +124,14 @@ export function ReminderTimes({
             } as unknown as DateTimePickerEvent,
             date
           );
-          onConfirmTime();
+          // Android'de `onTimeChange` secilen saati ZATEN kaydedip pencereyi
+          // kapatir. Ardindan `onConfirmTime` cagirmak, henuz guncellenmemis
+          // (bayat) `tempTime` ile ikinci kez kaydediyordu: duzenlemede ESKI
+          // saat geri yaziliyor, eklemede listeye fazladan "su anki saat"
+          // giriyordu. (Cihazda dogrulandi, 2026-11-12.)
+          if (Platform.OS !== 'android') {
+            onConfirmTime();
+          }
         }}
         onCancel={onCloseTimePicker}
       />

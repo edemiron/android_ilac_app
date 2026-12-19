@@ -185,3 +185,92 @@ describe('reRegisterAllAlarms — gosterilen alarm korunur', () => {
     expect(scheduleMedicineNotification).toHaveBeenCalledTimes(1);
   });
 });
+
+/**
+ * Yeniden kayit KULLANICININ AYARLARINI kullanmali.
+ *
+ * Eskiden `scheduleMedicineNotification(..., true, ...)` cagriliyordu: cihaz
+ * yeniden baslatildiginda ve HER soguk acilista alarmlar varsayilan ayarlarla
+ * kuruluyor; sessiz saatler ve "tam ekran alarm kapali" tercihi dusuyordu.
+ */
+describe('reRegisterAllAlarms — kullanici ayarlari korunur', () => {
+  const userSettings = {
+    fullScreenAlarmEnabled: false,
+    quietHoursEnabled: true,
+    quietHoursStart: '22:00',
+    quietHoursEnd: '07:00',
+    alarmSound: 'alarm',
+    alarmModeEnabled: true,
+    vibrationEnabled: false,
+  };
+  const futureSnooze = () => ({
+    id: 'sn-1',
+    medicineId: 'med-1',
+    reminderTimeId: 'rt-1',
+    originalScheduledTime: new Date().toISOString(),
+    triggerTime: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+    notificationId: 'snooze-bg-123',
+    snoozeCount: 1,
+    isActive: true,
+  });
+  const seed = async (state: Record<string, unknown>) => {
+    await AsyncStorage.setItem(STORAGE_KEYS.MEDICINE_STORAGE, JSON.stringify({ state }));
+  };
+  const base = {
+    medicines: [{ id: 'med-1', name: 'A', dosage: '1', isActive: true }],
+    reminderTimes: [{ id: 'rt-1', medicineId: 'med-1', time: '08:00', isEnabled: true }],
+  };
+
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+    jest.clearAllMocks();
+    (notifee.getDisplayedNotifications as jest.Mock).mockResolvedValue([]);
+  });
+
+  it('kayitli ayarlari scheduleMedicineNotification a gecirir', async () => {
+    await seed({ ...base, snoozes: [], settings: userSettings });
+
+    await reRegisterAllAlarms('android.intent.action.BOOT_COMPLETED');
+
+    expect((scheduleMedicineNotification as jest.Mock).mock.calls[0][2]).toEqual(userSettings);
+  });
+
+  it('kayitta ayar yoksa varsayilan davranisa (true) duser', async () => {
+    await seed({ ...base, snoozes: [] });
+
+    await reRegisterAllAlarms('test');
+
+    expect((scheduleMedicineNotification as jest.Mock).mock.calls[0][2]).toBe(true);
+  });
+
+  it('tam ekran KAPALI iken geri yuklenen erteleme tam ekran acmaz', async () => {
+    await seed({ ...base, snoozes: [futureSnooze()], settings: userSettings });
+
+    const result = await reRegisterAllAlarms('test');
+
+    expect(result.snoozes).toBe(1);
+    const [notification] = (notifee.createTriggerNotification as jest.Mock).mock.calls[0];
+    expect(notification.id).toBe('snooze-bg-123');
+    expect(notification.android.fullScreenAction).toBeUndefined();
+    expect(notification.android.ongoing).toBe(false);
+    expect(notification.data.fullScreenAlarm).toBe('false');
+    expect(notification.android.vibrationPattern).toBeUndefined();
+    // Kapali modda bypass'li alarm kanali kullanilmaz.
+    expect(notification.android.channelId).toContain('medicine-reminders-');
+  });
+
+  it('tam ekran ACIK iken geri yuklenen erteleme tam ekran alarmdir', async () => {
+    await seed({
+      ...base,
+      snoozes: [futureSnooze()],
+      settings: { ...userSettings, fullScreenAlarmEnabled: true, quietHoursEnabled: false },
+    });
+
+    await reRegisterAllAlarms('test');
+
+    const [notification] = (notifee.createTriggerNotification as jest.Mock).mock.calls[0];
+    expect(notification.android.fullScreenAction).toBeDefined();
+    expect(notification.data.fullScreenAlarm).toBe('true');
+    expect(notification.android.channelId).toContain('medicine-alarms-');
+  });
+});

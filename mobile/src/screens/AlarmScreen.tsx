@@ -10,6 +10,8 @@ import { AlarmActionButtons } from './AlarmScreen/components/AlarmActionButtons'
 
 // Presenter Hook
 import { useAlarmController } from './AlarmScreen/hooks/useAlarmController';
+import { useLockScreenConcealment } from './AlarmScreen/hooks/useLockScreenConcealment';
+import { HIDDEN_MEDICINE_NAME } from '../utils/notifications/content';
 
 export default function AlarmScreen() {
   const {
@@ -27,7 +29,7 @@ export default function AlarmScreen() {
     remainingSnoozes,
     snoozeDuration,
     skipModalVisible,
-    setSkipModalVisible,
+    handleCancelSkip,
     missedDoseModalVisible,
     setMissedDoseModalVisible,
     missedDoseEvaluation,
@@ -36,6 +38,7 @@ export default function AlarmScreen() {
     handleConfirmSkip,
     handleSnooze,
   } = useAlarmController();
+  const concealed = useLockScreenConcealment();
 
   // İlaç bulunamadığında fallback ekranı
   if (!medicine) {
@@ -90,6 +93,8 @@ export default function AlarmScreen() {
         instructionIconName={instructionIconName}
         t={t}
         onOpenMissedDoseGuide={() => setMissedDoseModalVisible(true)}
+        concealed={concealed}
+        language={language}
       />
 
       {/* 3. Alt Kısım: Eylem Butonları */}
@@ -107,9 +112,9 @@ export default function AlarmScreen() {
       {/* İlaç Atlama Nedeni Modalı */}
       <SkipReasonModal
         visible={skipModalVisible}
-        medicineName={medicine.name}
+        medicineName={concealed ? HIDDEN_MEDICINE_NAME : medicine.name}
         onConfirm={handleConfirmSkip}
-        onCancel={() => setSkipModalVisible(false)}
+        onCancel={handleCancelSkip}
       />
 
       {/* Kaçırılan Doz Klinik Rehberlik Modalı */}

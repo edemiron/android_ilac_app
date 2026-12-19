@@ -3,6 +3,9 @@
   "version": "2.5.1",
   "main": "index.ts",
   "scripts": {
+    "test:settings": "jest --testPathPatterns \"[Ss]ettings\"",
+    "test:caregiver": "jest --testPathPatterns \"[Cc]aregiver\"",
+    "test:critical": "jest --testPathPatterns \"notifications|bootHandler|alarmDedup|rescheduleCoalescer|AlarmScreen|medicineStore|doseLog|missedReminders|[Ss]ecurity|firestoreSync|cloudWriteDecision|outbox\"",
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",

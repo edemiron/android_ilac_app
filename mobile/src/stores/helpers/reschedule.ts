@@ -35,7 +35,16 @@ export function didReminderSchedulingSettingsChange(
     prev.alarmModeEnabled !== next.alarmModeEnabled ||
     prev.quietHoursEnabled !== next.quietHoursEnabled ||
     prev.quietHoursStart !== next.quietHoursStart ||
-    prev.quietHoursEnd !== next.quietHoursEnd
+    prev.quietHoursEnd !== next.quietHoursEnd ||
+    // Melodi native alarmin intent'ine GOMULUDUR; yeniden kurulmazsa kurulu
+    // alarmlar eski melodiyle calmaya devam eder.
+    prev.alarmSound !== next.alarmSound ||
+    // Kurulu bildirimin METNI de planlama aninda yazilir.
+    prev.hideMedicineNameInReminders !== next.hideMedicineNameInReminders ||
+    // Gece yinelemeleri erteleme suresi/sayisi kadar ONCEDEN kurulur
+    // (bkz. utils/notifications/nightRepeats.ts).
+    prev.snoozeDuration !== next.snoozeDuration ||
+    prev.maxSnoozeCount !== next.maxSnoozeCount
   );
 }
 

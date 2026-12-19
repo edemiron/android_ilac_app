@@ -139,6 +139,10 @@ const tr = {
   interaction_title: 'İlaç Etkileşimleri',
   interaction_checking: 'Kontrol ediliyor...',
   interaction_none: 'Etkileşim bulunamadı',
+  interaction_none_limited:
+    'Sınırlı listemizde bilinen bir etkileşim bulunamadı. Bu, etkileşim olmadığı anlamına gelmez; doktorunuza veya eczacınıza danışın.',
+  interaction_check_failed:
+    'Etkileşim kontrolü tamamlanamadı. Bu, etkileşim olmadığı anlamına gelmez; doktorunuza veya eczacınıza danışın.',
   interaction_found: '{count} etkileşim bulundu',
   interaction_severity_low: 'Düşük',
   interaction_severity_moderate: 'Orta',
@@ -326,6 +330,10 @@ const en: typeof tr = {
   interaction_title: 'Drug Interactions',
   interaction_checking: 'Checking...',
   interaction_none: 'No interactions found',
+  interaction_none_limited:
+    'No known interaction was found in our limited list. This does not mean there is none; ask your doctor or pharmacist.',
+  interaction_check_failed:
+    'The interaction check could not be completed. This does not mean there is no interaction; ask your doctor or pharmacist.',
   interaction_found: '{count} interactions found',
   interaction_severity_low: 'Low',
   interaction_severity_moderate: 'Moderate',

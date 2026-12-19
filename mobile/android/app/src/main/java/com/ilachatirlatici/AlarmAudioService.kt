@@ -227,6 +227,30 @@ class AlarmAudioService : Service() {
         }
     }
 
+    /**
+     * Kullanicinin sectigi alarm sesinin res/raw kimligi (yoksa 0).
+     *
+     * JS ayari ses KIMLIGINI gonderir ("crystal_bell"); dosyalar ise
+     * `sound_crystal_bell.wav` adiyla durur. Eskiden kimlik dogrudan dosya adi
+     * sanildigi icin secim HIC bulunamiyor, native servis her zaman `alarm.mp3`
+     * caliyordu; JS sesi devralinca kullanici art arda IKI FARKLI alarm sesi
+     * duyuyordu. Eslestirme `src/utils/alarmSoundManager.ts` ile aynidir.
+     */
+    private fun resolveRawSoundId(soundName: String?): Int {
+        if (soundName.isNullOrBlank()) return 0
+        val clean = soundName.lowercase().replace(".wav", "").replace(".mp3", "")
+        val alias = when (clean) {
+            "gentle", "default" -> "sound_soft_chime"
+            "urgent" -> "sound_urgent_alert"
+            else -> clean
+        }
+        for (candidate in listOf(alias, "sound_$alias")) {
+            val id = resources.getIdentifier(candidate, "raw", packageName)
+            if (id != 0) return id
+        }
+        return 0
+    }
+
     private fun startAudioPlayback(soundName: String?) {
         try {
             mediaPlayer?.release()
@@ -235,13 +259,16 @@ class AlarmAudioService : Service() {
             var uri: Uri? = null
 
             // 1. Res/raw içindeki özel sesleri ara
-            if (!soundName.isNullOrBlank()) {
-                val cleanName = soundName.lowercase().replace(".wav", "").replace(".mp3", "")
-                val resId = resources.getIdentifier(cleanName, "raw", packageName)
-                if (resId != 0) {
-                    uri = Uri.parse("android.resource://$packageName/$resId")
-                    Log.d(TAG, "Found custom sound in raw: $cleanName ($resId)")
-                }
+            // Intent ses adi tasimiyorsa kullanicinin kayitli secimi calinir.
+            val effectiveSoundName = if (soundName.isNullOrBlank()) {
+                DirectBootAlarmHelper.getSelectedSound(this)
+            } else {
+                soundName
+            }
+            val resId = resolveRawSoundId(effectiveSoundName)
+            if (resId != 0) {
+                uri = Uri.parse("android.resource://$packageName/$resId")
+                Log.d(TAG, "Found custom sound in raw: $effectiveSoundName ($resId)")
             }
 
             // 2. Bulunamadıysa res/raw/alarm.mp3 veya sistem alarmı

@@ -36,6 +36,8 @@ export interface ResolvedNotificationBehavior {
   vibrationEnabled: boolean;
   useAlarmChannel: boolean;
   quietHoursActive: boolean;
+  /** Ilac adi ve dozu bildirim metnine YAZILMAZ (bkz. content.ts). */
+  hideMedicineName: boolean;
   sound: string;
   vibrationPattern?: number[];
 }
@@ -95,6 +97,7 @@ export function resolveNotificationBehavior(
     vibrationEnabled,
     useAlarmChannel,
     quietHoursActive,
+    hideMedicineName: settings.hideMedicineNameInReminders === true,
     sound: useAlarmChannel ? soundRes : 'sound_crystal_bell',
     vibrationPattern: vibrationEnabled ? getVibrationPattern(medicine.vibrationPattern) : undefined,
   };

@@ -355,7 +355,14 @@ export function useSettingsScreen() {
         const medicine = useMedicineStore.getState().getMedicineById(medicineId);
 
         if (reminderTime && medicine) {
-          await scheduleMedicineNotification(medicine, reminderTime, true, true);
+          // Kullanicinin ayarlari gecirilir (sessiz saatler, melodi, tam ekran
+          // tercihi). Eskiden `true` geciliyordu ve bu tercihler dusuyordu.
+          await scheduleMedicineNotification(
+            medicine,
+            reminderTime,
+            useMedicineStore.getState().settings,
+            true
+          );
         }
       }
 
@@ -389,7 +396,14 @@ export function useSettingsScreen() {
         const medicine = useMedicineStore.getState().getMedicineById(medicineId);
 
         if (reminderTime && medicine) {
-          await scheduleMedicineNotification(medicine, reminderTime, true, true);
+          // Kullanicinin ayarlari gecirilir (sessiz saatler, melodi, tam ekran
+          // tercihi). Eskiden `true` geciliyordu ve bu tercihler dusuyordu.
+          await scheduleMedicineNotification(
+            medicine,
+            reminderTime,
+            useMedicineStore.getState().settings,
+            true
+          );
         }
       }
 

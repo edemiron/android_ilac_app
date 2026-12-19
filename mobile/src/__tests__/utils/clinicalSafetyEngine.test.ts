@@ -118,29 +118,56 @@ describe('clinicalSafetyEngine', () => {
   });
 
   describe('evaluateMissedDoseAction', () => {
-    it('recommends TAKE_NOW if delay is small (e.g. 1 hour on a 12h interval)', () => {
+    // Uygulama tibbi karar / doz onerisi VERMEZ. Eskiden bu fonksiyon genel
+    // bir kuralla "hemen al" ya da "bu dozu atla" diyordu.
+    const cases = [
+      { label: 'kucuk gecikme', scheduled: 540, current: 600, frequency: 2 },
+      { label: 'buyuk gecikme', scheduled: 540, current: 1140, frequency: 2 },
+      { label: 'gece yarisi gecisi', scheduled: 1380, current: 30, frequency: 1 },
+    ];
+
+    it.each(cases)('$label: al/atla KARARI vermez, danismaya yonlendirir', c => {
       const evaluation = evaluateMissedDoseAction({
-        scheduledMinutesOfDay: 540, // 09:00
-        currentMinutesOfDay: 600, // 10:00 (1 hour later)
-        frequencyPerDay: 2, // 12h interval
+        scheduledMinutesOfDay: c.scheduled,
+        currentMinutesOfDay: c.current,
+        frequencyPerDay: c.frequency,
+        medicineName: 'Test',
+      });
+
+      expect(evaluation.action).toBe('CONSULT_DOCTOR');
+      const text = [
+        evaluation.titleTr,
+        evaluation.descriptionTr,
+        evaluation.safetyTipTr,
+        evaluation.titleEn,
+        evaluation.descriptionEn,
+        evaluation.safetyTipEn,
+      ].join(' ');
+      expect(text).not.toMatch(
+        /Hemen Şimdi Al|alabilirsiniz|Atlayınız|ATLAYIN|Take It Now|SKIP this dose/
+      );
+      expect(evaluation.safetyTipTr).toMatch(/doktorunuza ya da eczacınıza danışın/);
+      expect(evaluation.safetyTipEn).toMatch(/doctor or pharmacist/);
+    });
+
+    it('gecikme suresini olgu olarak bildirir', () => {
+      const evaluation = evaluateMissedDoseAction({
+        scheduledMinutesOfDay: 540,
+        currentMinutesOfDay: 690,
         medicineName: 'Parol',
       });
 
-      expect(evaluation.action).toBe('TAKE_NOW');
-      expect(evaluation.titleTr).toContain('Şimdi Alabilirsiniz');
+      expect(evaluation.descriptionTr).toContain('Parol');
+      expect(evaluation.descriptionTr).toContain('2 sa 30 dk');
     });
 
-    it('recommends SKIP_DOSE if delay is large and close to next dose', () => {
+    it('gece yarisini gecen gecikmeyi dogru hesaplar', () => {
       const evaluation = evaluateMissedDoseAction({
-        scheduledMinutesOfDay: 540, // 09:00
-        currentMinutesOfDay: 1200, // 20:00 (11 hours later on 12h interval)
-        frequencyPerDay: 2,
-        medicineName: 'Ator',
+        scheduledMinutesOfDay: 1380,
+        currentMinutesOfDay: 30,
       });
 
-      expect(evaluation.action).toBe('SKIP_DOSE');
-      expect(evaluation.titleTr).toContain('Atlayınız');
-      expect(evaluation.safetyTipTr).toContain('ÇİFT DOZ');
+      expect(evaluation.descriptionTr).toContain('1 sa 30 dk');
     });
   });
 

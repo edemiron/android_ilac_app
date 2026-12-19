@@ -67,12 +67,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
         if (previousUserId !== null && previousUserId !== newUserId) {
           // Farklı bir kullanıcı giriş yaptı - önce store'u temizle (async)
           log.debug('Farklı kullanıcı, store temizleniyor');
-          useMedicineStore
-            .getState()
-            .clearAllData()
-            .catch((error: Error) => {
-              log.error('Store temizleme hatasi', error);
-            });
+          // Temizlik BEKLENIR. Eskiden fire-and-forget idi ve hemen ardindan
+          // `setUserId` + `syncFromCloud` calisiyordu. `clearAllData` once
+          // native bildirim iptallerini bekleyip SONRA state'i sifirladigi
+          // icin iki yaris vardi: sifirlama senkronun birlestirmesinden sonra
+          // gelirse yeni hesabin verisini siliyor; once gelmezse onceki
+          // kullanicinin ilaclari yeni hesaba karisip buluta yukleniyordu.
+          try {
+            await useMedicineStore.getState().clearAllData();
+          } catch (clearError) {
+            log.error('Store temizleme hatasi', clearError);
+          }
         }
 
         // userId'yi set et

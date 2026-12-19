@@ -13,6 +13,7 @@ import { useLanguage } from '../../../contexts/LanguageContext';
 import { useMedicineStore } from '../../../stores/medicineStore';
 import {
   getDutyPharmacies,
+  openDutyPharmacySearch,
   callPharmacy,
   openPharmacyMap,
   getUserCurrentLocation,
@@ -176,6 +177,7 @@ export function useDutyPharmacyController() {
     handleLocationRefresh,
     handleCallPharmacy: callPharmacy,
     handleOpenMap: openPharmacyMap,
+    handleOpenDutySearch: () => openDutyPharmacySearch(userLocation, selectedCity),
     popularCities: POPULAR_CITIES,
     // Reçete Değerleri
     prescriptions,

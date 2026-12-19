@@ -71,7 +71,9 @@ import {
   cancelAllNotifications,
   createNotificationChannels,
 } from './src/utils/notifications';
-import { useMedicineStore } from './src/stores/medicineStore';
+import { useMedicineStore, whenNotificationWorkSettled } from './src/stores/medicineStore';
+import { ensureUpcomingAlarms } from './src/utils/notifications/continuity';
+import { applyPendingNativeAlarmActions } from './src/utils/notifications/nativeAlarmActions';
 import { generateId } from './src/utils/idGenerator';
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
 import { UserProfileProvider } from './src/hooks/useUserProfile';
@@ -268,6 +270,11 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
               style={tabBarStyles.tab}
               onPress={tab.onPress}
               activeOpacity={0.7}
+              // Ana gezinme: TalkBack sekme oldugunu ve hangisinin secili
+              // oldugunu okuyabilmeli (eskiden rol/etiket/durum yoktu).
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected: isFocused }}
             >
               <Ionicons
                 name={(isFocused ? tab.iconActive : tab.iconInactive) as any}
@@ -294,6 +301,8 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
           style={tabBarStyles.centerFabContainer}
           onPress={handleAddPress}
           activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel={language === 'tr' ? 'İlaç ekle' : 'Add medicine'}
         >
           <View
             style={[
@@ -327,6 +336,11 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
               style={tabBarStyles.tab}
               onPress={tab.onPress}
               activeOpacity={0.7}
+              // Ana gezinme: TalkBack sekme oldugunu ve hangisinin secili
+              // oldugunu okuyabilmeli (eskiden rol/etiket/durum yoktu).
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected: isFocused }}
             >
               <Ionicons
                 name={(isFocused ? tab.iconActive : tab.iconInactive) as any}
@@ -743,6 +757,8 @@ function AppContent() {
   const handleAction = useCallback(
     async (actionId: string, data: any) => {
       console.log('Aksiyon:', actionId, data);
+      // Production'da da gorunur iz (kimlik/isim YOK).
+      console.warn(`[FG] bildirim aksiyonu: ${actionId}`);
 
       if (!data?.medicineId || !data?.reminderTimeId) return;
 
@@ -774,6 +790,17 @@ function AppContent() {
         }
       };
 
+      // Bildirim dugmesiyle cozumlenen doz da zinciri surdurmeli: store
+      // sonraki calmayi kurar, burada isin bittigi beklenip dogrulanir.
+      const rearmAfterNotificationAction = async () => {
+        try {
+          await whenNotificationWorkSettled();
+          await ensureUpcomingAlarms(useMedicineStore.getState(), 'notification-action');
+        } catch (error) {
+          appLog.warn('Bildirim aksiyonu sonrasi alarm onarimi basarisiz', { error });
+        }
+      };
+
       if (actionId === 'take' || actionId === 'taken') {
         // İlaç alındı olarak işaretle (medicineId fallback ile)
         logMedicineTaken(
@@ -788,6 +815,7 @@ function AppContent() {
             () => undefined
           );
         }
+        await rearmAfterNotificationAction();
         console.log('İlaç alındı işaretlendi:', data.medicineId);
       } else if (actionId === 'skip') {
         // İlaç atlandı olarak işaretle (medicineId fallback ile)
@@ -797,6 +825,7 @@ function AppContent() {
           data.medicineId
         );
         await clearAllRelatedNotifications();
+        await rearmAfterNotificationAction();
         console.log('İlaç atlandı işaretlendi:', data.medicineId);
       } else if (actionId === 'snooze') {
         if (processedSnoozesRef.current.has(notificationId)) {
@@ -883,7 +912,8 @@ function AppContent() {
           if (!id) continue;
 
           // Non-alarm bildirimleri temizle
-          if (!id.startsWith('alarm-') && !id.startsWith('snooze-')) {
+          // `backup-`: yedek alarm da bir doz alarmidir (bkz. backupAlarms.ts).
+          if (!id.startsWith('alarm-') && !id.startsWith('snooze-') && !id.startsWith('backup-')) {
             await notifee.cancelDisplayedNotification(id);
             continue;
           }
@@ -983,9 +1013,30 @@ function AppContent() {
       }
     };
 
+    // ⚠️ ALARM ZINCIRI — on plana her geliste eksik alarmlari tamamla.
+    //
+    // Ana alarm tek atimlik; ertesi gunun alarmi doz cozumlendiginde
+    // kuruluyor. Hasta bildirimi kaydirip kapattiysa ya da hic yanitlamadiysa
+    // cozumleme olmaz ve zincir kopar. Soguk acilis bunu
+    // `reRegisterAllAlarms('app_startup')` ile onariyordu ama uygulama
+    // ARKA PLANDA ACIK kaldiysa hicbir sey onarmiyordu. `ensureUpcomingAlarms`
+    // yikici degildir (kurulu ve calan alarma dokunmaz), bu yuzden her on
+    // plana geliste guvenle calisir. Gerekce: utils/notifications/continuity.ts
+    const repairAlarmChain = () => {
+      // Once native bildirim dugmesiyle verilen kararlar (doz kaydi), sonra
+      // eksik alarmlar.
+      void applyPendingNativeAlarmActions('foreground')
+        .then(() => whenNotificationWorkSettled())
+        .then(() => ensureUpcomingAlarms(useMedicineStore.getState(), 'foreground'))
+        .catch(error => appLog.warn('Alarm zinciri onarimi basarisiz', { error }));
+    };
+
     markMissed();
     const sub = AppState.addEventListener('change', next => {
-      if (next === 'active') markMissed();
+      if (next === 'active') {
+        markMissed();
+        repairAlarmChain();
+      }
     });
     return () => sub.remove();
   }, []);
@@ -1335,8 +1386,20 @@ function AppContent() {
                 : 'Enter PIN to continue'}
           </Text>
 
-          <View style={styles.pinInputContainer}>
-            <Text style={styles.pinDots}>{Array(pinInput.length).fill('●').join('')}</Text>
+          <View
+            style={styles.pinInputContainer}
+            accessible
+            accessibilityLiveRegion="polite"
+            accessibilityLabel={
+              language === 'tr'
+                ? `${pinInput.length} hane girildi`
+                : `${pinInput.length} digits entered`
+            }
+          >
+            {/* Noktalar gorsel; TalkBack "siyah daire" yerine hane sayisini okur. */}
+            <Text style={styles.pinDots} importantForAccessibility="no">
+              {Array(pinInput.length).fill('●').join('')}
+            </Text>
           </View>
 
           <View style={styles.pinPad}>
@@ -1345,6 +1408,8 @@ function AppContent() {
                 key={num}
                 style={[styles.pinButton, { backgroundColor: colors.card }]}
                 onPress={() => pinInput.length < 6 && setPinInput(pinInput + num)}
+                accessibilityRole="button"
+                accessibilityLabel={String(num)}
               >
                 <Text style={[styles.pinButtonText, { color: colors.text }]}>{num}</Text>
               </TouchableOpacity>
@@ -1352,12 +1417,16 @@ function AppContent() {
             <TouchableOpacity
               style={[styles.pinButton, { backgroundColor: colors.card }]}
               onPress={() => setPinInput('')}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'tr' ? 'Temizle' : 'Clear'}
             >
               <Text style={[styles.pinButtonText, { color: colors.text }]}>C</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.pinButton, { backgroundColor: colors.card }]}
               onPress={() => pinInput.length < 6 && setPinInput(pinInput + '0')}
+              accessibilityRole="button"
+              accessibilityLabel="0"
             >
               <Text style={[styles.pinButtonText, { color: colors.text }]}>0</Text>
             </TouchableOpacity>
@@ -1368,6 +1437,8 @@ function AppContent() {
                 { backgroundColor: colors.primary },
               ]}
               onPress={handlePinVerify}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'tr' ? 'PIN onayla' : 'Confirm PIN'}
             >
               <Text style={styles.pinConfirmText}>✓</Text>
             </TouchableOpacity>

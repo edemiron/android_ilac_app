@@ -14,6 +14,8 @@ import {
   ALARM_TAKE_ACTION_LABELS,
   DEFAULT_SNOOZE_DURATION,
   DEFAULT_MAX_SNOOZE_COUNT,
+  CRITICAL_ALARM_VOLUME_FLOOR,
+  resolveAlarmVolumeFloor,
 } from '../../screens/AlarmScreen/helpers';
 import type { MedicineInstruction } from '../../types';
 import { hasEmoji } from '../helpers/emoji';
@@ -227,5 +229,97 @@ describe('resolveSnoozeRights (N hak = N erteleme)', () => {
     expect(resolveSnoozeRights(NaN, 3).remainingSnoozes).toBe(3);
     expect(resolveSnoozeRights(-5, 3).remainingSnoozes).toBe(3);
     expect(resolveSnoozeRights(1, NaN).canSnooze).toBe(false);
+  });
+});
+
+describe('resolveDoseLogTime — log gunu alarmin PLANLANDIGI gundur', () => {
+  const { resolveDoseLogTime } = require('../../screens/AlarmScreen/helpers');
+
+  it('ayni gun yanitlanan alarm: bugun + hatirlatma saati', () => {
+    const now = new Date(2026, 10, 12, 8, 3, 0);
+    expect(
+      resolveDoseLogTime({
+        scheduledTime: new Date(2026, 10, 12, 8, 0, 0).toISOString(),
+        reminderTime: '08:00',
+        now,
+      })
+    ).toBe('2026-11-12T08:00:00');
+  });
+
+  it('gece yarisindan SONRA yanitlanan alarm DUNKU doza yazilir', () => {
+    const now = new Date(2026, 10, 13, 0, 10, 0);
+    expect(
+      resolveDoseLogTime({
+        scheduledTime: new Date(2026, 10, 12, 23, 55, 0).toISOString(),
+        reminderTime: '23:55',
+        now,
+      })
+    ).toBe('2026-11-12T23:55:00');
+  });
+
+  it('ertelemede ASIL dozun gunu kullanilir (erteleme zamani degil)', () => {
+    const now = new Date(2026, 10, 13, 0, 6, 0);
+    expect(
+      resolveDoseLogTime({
+        originalScheduledTime: new Date(2026, 10, 12, 23, 50, 0).toISOString(),
+        scheduledTime: new Date(2026, 10, 13, 0, 5, 0).toISOString(),
+        reminderTime: '23:50',
+        now,
+      })
+    ).toBe('2026-11-12T23:50:00');
+  });
+
+  it('native kopruden gelen epoch-ms string bicimini anlar', () => {
+    const planned = new Date(2026, 10, 12, 21, 0, 0);
+    expect(
+      resolveDoseLogTime({
+        scheduledTime: String(planned.getTime()),
+        reminderTime: '21:00',
+        now: new Date(2026, 10, 12, 21, 1, 0),
+      })
+    ).toBe('2026-11-12T21:00:00');
+  });
+
+  it('plan zamani yoksa ya da bozuksa bugune duser', () => {
+    const now = new Date(2026, 10, 12, 9, 30, 0);
+    expect(resolveDoseLogTime({ reminderTime: '09:00', now })).toBe('2026-11-12T09:00:00');
+    expect(resolveDoseLogTime({ scheduledTime: 'bozuk', reminderTime: '09:00', now })).toBe(
+      '2026-11-12T09:00:00'
+    );
+  });
+
+  it('gelecege ait plan zamani gun icin kullanilmaz', () => {
+    const now = new Date(2026, 10, 12, 9, 30, 0);
+    expect(
+      resolveDoseLogTime({
+        scheduledTime: new Date(2026, 10, 14, 9, 0, 0).toISOString(),
+        reminderTime: '09:00',
+        now,
+      })
+    ).toBe('2026-11-12T09:00:00');
+  });
+
+  it('hatirlatma saati yoksa planlanan zamanin saatini kullanir', () => {
+    const now = new Date(2026, 10, 12, 14, 5, 0);
+    expect(
+      resolveDoseLogTime({
+        scheduledTime: new Date(2026, 10, 12, 14, 0, 0).toISOString(),
+        now,
+      })
+    ).toBe('2026-11-12T14:00:00');
+  });
+});
+
+describe('resolveAlarmVolumeFloor (ses kalkani)', () => {
+  it('hayati ilacta telefonun alarm sesini en az %80 seviyesine cikarir', () => {
+    expect(resolveAlarmVolumeFloor({ isCritical: true })).toBe(CRITICAL_ALARM_VOLUME_FLOOR);
+    expect(CRITICAL_ALARM_VOLUME_FLOOR).toBe(0.8);
+  });
+
+  it('diger ilaclarda telefonun sesine DOKUNMAZ: kullanicinin sectigi seviye gecerlidir', () => {
+    expect(resolveAlarmVolumeFloor({ isCritical: false })).toBeNull();
+    expect(resolveAlarmVolumeFloor({})).toBeNull();
+    expect(resolveAlarmVolumeFloor(null)).toBeNull();
+    expect(resolveAlarmVolumeFloor(undefined)).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { AppRegistry } from 'react-native';
+import { AppRegistry, DeviceEventEmitter } from 'react-native';
 import notifee, {
   EventType,
   Event,
@@ -13,7 +13,13 @@ import messaging from '@react-native-firebase/messaging';
 
 import App from './App';
 import { registerBootTask } from './src/utils/bootHandler';
-import { useMedicineStore } from './src/stores/medicineStore';
+import { useMedicineStore, whenNotificationWorkSettled } from './src/stores/medicineStore';
+// Alarm zinciri: arka planda cozumlenen/kapatilan doz da bir SONRAKI calmayi
+// kurdurmali (bkz. src/utils/notifications/continuity.ts).
+import {
+  ensureUpcomingAlarms,
+  ensureUpcomingAlarmsFromStorage,
+} from './src/utils/notifications/continuity';
 import { stopAlarmSound } from './src/utils/alarmSoundManager';
 import { stopSpeaking } from './src/utils/speech';
 import { STORAGE_KEYS } from './src/constants';
@@ -33,7 +39,8 @@ import {
 // kendi kopyasi vardi ve `reminderTimeId || medicineId` OR'u yuzunden ilacin
 // herhangi bir dozu kaydedilince o gunun DIGER dozlarinin alarmi da
 // susturuluyordu (bkz. src/domain/doseLog.ts dosya basi).
-import { isDoseLogged, getLocalDateKey } from './src/domain/doseLog';
+import { isDoseLogged, getLocalDateKey, isLogOnLocalDate } from './src/domain/doseLog';
+import { applyPendingNativeAlarmActions } from './src/utils/notifications/nativeAlarmActions';
 
 const appName = 'main';
 
@@ -327,6 +334,82 @@ async function cancelAlarmCompletely(notification: any): Promise<void> {
 }
 
 // ============================================================
+// HELPER: Store'un hydrate oldugundan emin ol
+//
+// Arka plan (headless) isleyicisi uygulama OLUYKEN de calisir; o anda Zustand
+// store'u AsyncStorage'dan henuz yuklenmemis olabilir. Bos store uzerinde
+// `logMedicineTaken` cagirmak ilaci bulamaz, ustune persist bos durumu diske
+// yazabilir. Bu yuzden store'a dokunmadan ONCE hydrate beklenir.
+// ============================================================
+async function ensureStoreHydrated(): Promise<void> {
+  try {
+    const persistApi = (
+      useMedicineStore as unknown as {
+        persist?: { hasHydrated?: () => boolean; rehydrate?: () => Promise<void> | void };
+      }
+    ).persist;
+    if (!persistApi?.hasHydrated || persistApi.hasHydrated()) return;
+    await persistApi.rehydrate?.();
+  } catch (_e) {
+    /* ignore — asagidaki yollar AsyncStorage'a geri duser */
+  }
+}
+
+// ============================================================
+// HELPER: Doz kaydi GERCEKTEN yazildi mi?
+//
+// Bildirim dugmesi alarmi susturup bildirimi kapatiyor; kayit yazilamazsa
+// kullanici "aldim" dedigini saniyor, uygulama dozu bekliyor gosteriyor.
+// Bu durum sessiz kalmamali.
+// ============================================================
+function reportIfDoseNotRecorded(status: 'taken' | 'skipped', reminderTimeId: string): void {
+  try {
+    const state = useMedicineStore.getState();
+    const today = getLocalDateKey(new Date());
+    const recorded = (state.medicineLogs || []).some(
+      entry =>
+        entry.reminderTimeId === reminderTimeId &&
+        entry.status === status &&
+        isLogOnLocalDate(entry, today)
+    );
+    if (!recorded) {
+      console.error(
+        `[BG] DOZ KAYDI YAZILMADI (${status}): ilac=${state.medicines?.length ?? 0} ` +
+          `hatirlatma=${state.reminderTimes?.length ?? 0} log=${state.medicineLogs?.length ?? 0} ` +
+          `hatirlatmaBulundu=${(state.reminderTimes || []).some(rt => rt.id === reminderTimeId)}`
+      );
+    }
+  } catch (e) {
+    console.error('[BG] doz kaydi dogrulanamadi:', e);
+  }
+}
+
+// ============================================================
+// HELPER: Alarm zincirini surdur
+//
+// Ana alarm TEK ATIMLIK. Arka planda bir doz cozumlendiginde ya da bildirimi
+// kapatildiginda bir SONRAKI calmanin kurulu oldugu burada garanti edilir.
+// Eskiden bu yollar yeniden kurmuyordu: dozlarini hep bildirimden yanitlayan
+// hasta ertesi gun alarm almiyordu.
+//
+// Once store'un kendi iptal/kurulum zinciri beklenir (gec gelen bir iptal
+// yeni alarmi dusurmesin), sonra eksik kalan tamamlanir.
+// ============================================================
+async function continueAlarmChain(reason: string): Promise<void> {
+  try {
+    await whenNotificationWorkSettled();
+    const state = useMedicineStore.getState();
+    if (state?.medicines?.length) {
+      await ensureUpcomingAlarms(state, reason);
+    } else {
+      await ensureUpcomingAlarmsFromStorage(reason);
+    }
+  } catch (e) {
+    console.error('[BG] Alarm zinciri surdurulemedi:', e);
+  }
+}
+
+// ============================================================
 // BACKGROUND EVENT HANDLER
 // Uygulama kapalıyken/arka plandayken çalışır.
 // ============================================================
@@ -433,6 +516,11 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
     const key = getAlarmKey(notification.data);
     await markAlarmHandled(key);
     await cancelAlarmCompletely(notification);
+    // Kaydirilarak kapatilan alarm zinciri KOPARMAMALI. (`cancelAlarmCompletely`
+    // ayrica `alarm-<ilac>-<hatirlatma>` kimligini de iptal ediyor; erteleme
+    // bildirimi kaydirildiginda bu, ana alarmin YARINKI tetikleyicisini de
+    // dusuruyordu.)
+    await continueAlarmChain('bg-dismissed');
     return;
   }
 
@@ -445,6 +533,9 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
     const key = getAlarmKey(data);
 
     console.log('[BG] ACTION:', actionId, 'med:', medicineId, 'rem:', reminderTimeId, 'key:', key);
+    // Production'da da gorunur iz (kimlik/isim YOK): hangi yolun calistigi
+    // sahada ayirt edilebilsin.
+    console.warn(`[BG] bildirim aksiyonu: ${actionId}`);
 
     // 1. Flag set et — foreground'da tekrar tetiklenmesin
     await markAlarmHandled(key);
@@ -464,6 +555,8 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
       /* */
     }
 
+    await ensureStoreHydrated();
+
     if (actionId === 'take' || actionId === 'taken') {
       console.log('[BG] İlaç alındı:', medicineId);
       try {
@@ -474,9 +567,12 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
             (data?.scheduledTime as string) || new Date().toISOString(),
             medicineId
           );
-      } catch (_e) {
-        /* ignore */
+      } catch (e) {
+        // Sessizce yutulmaz: bildirimden "Aldim" denen doz kaydedilemediyse
+        // bunun logcat'te gorunmesi gerekir.
+        console.error('[BG] logMedicineTaken hata verdi:', e);
       }
+      reportIfDoseNotRecorded('taken', reminderTimeId);
     } else if (actionId === 'skip') {
       console.log('[BG] İlaç atlandı:', medicineId);
       try {
@@ -618,8 +714,23 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
       }
     }
     // 'stop' veya diğer aksiyonlar — zaten cancelAlarmCompletely ile iptal edildi
+
+    // Hangi aksiyon olursa olsun: yukaridaki `cancelAlarmCompletely` ana
+    // alarmin tetikleyicisini de iptal etti. Sonraki calmayi kur / dogrula.
+    await continueAlarmChain(`bg-action:${actionId}`);
   }
 });
+
+// ============================================================
+// NATIVE BILDIRIM DUGMELERI ([İlacı Aldım])
+// Dozu native taraf degil JS kaydeder; gerekce:
+// src/utils/notifications/nativeAlarmActions.ts
+// ============================================================
+DeviceEventEmitter.addListener('OnAlarmAction', () => {
+  void applyPendingNativeAlarmActions('event');
+});
+// JS oluyken basilan dugmeler: surec ayaga kalkar kalkmaz islenir.
+void applyPendingNativeAlarmActions('startup');
 
 // ============================================================
 AppRegistry.registerComponent(appName, () => App);

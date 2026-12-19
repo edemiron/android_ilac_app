@@ -105,9 +105,6 @@ jobs:
       - name: Run typecheck
         run: npm run typecheck
 
-      - name: Run tests
-        run: npm test
-
   validate-mobile:
     name: Validate mobile
     needs: changes

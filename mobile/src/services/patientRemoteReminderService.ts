@@ -40,6 +40,20 @@ export async function ensurePatientRemoteReminderChannel(): Promise<void> {
   }
 }
 
+/** "Doz hatırlatmalarında ilaç adını gizle" ayarı (lazy require: dairesel bağımlılık). */
+function isMedicineNameHidden(): boolean {
+  try {
+    const storeModule = require('../stores/medicineStore') as {
+      useMedicineStore: {
+        getState: () => { settings?: { hideMedicineNameInReminders?: boolean } };
+      };
+    };
+    return storeModule.useMedicineStore.getState().settings?.hideMedicineNameInReminders === true;
+  } catch (_error) {
+    return false;
+  }
+}
+
 /**
  * Gelen uzaktan hatırlatmayı tetikle (Sistem bildirimi + Tam ekran modal)
  */
@@ -52,9 +66,13 @@ export async function triggerPatientRemoteReminder(data: RemoteReminderData): Pr
     await ensurePatientRemoteReminderChannel();
 
     const title = `🔔 ${data.caregiverName} İlaç Hatırlatması Gönderdi!`;
+    // Gizlilik ayari acikken ilac adi bildirime yazilmaz (bkz. content.ts).
+    // Bakicinin kendi yazdigi mesaja dokunulmaz.
     const message = data.customMessage
       ? `"${data.customMessage}"`
-      : `${data.medicineName} (${data.scheduledTime}) ilacınızı almayı unutmayın.`;
+      : isMedicineNameHidden()
+        ? `${data.scheduledTime} dozunuzu almayı unutmayın.`
+        : `${data.medicineName} (${data.scheduledTime}) ilacınızı almayı unutmayın.`;
 
     await notifee.displayNotification({
       title,

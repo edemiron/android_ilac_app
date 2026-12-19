@@ -105,6 +105,8 @@ import {
 } from '../utils/notifications';
 // Bildirim kimliklerinin tek kaynagi — 'alarm-' literal'i burada uretilmez.
 import { getAlarmNotificationId } from '../utils/notifications/ids';
+// Alarm zinciri: doz cozumlendiginde bir SONRAKI calmanin kurulmasi.
+import { shouldForceNextDay } from '../utils/notifications/continuity';
 // Hangi ayarin buluta gidip gitmedigi TEK KAYNAK: domain/settingsScope.ts
 import { stripDeviceLocalSettings } from '../domain/settingsScope';
 import { createScopedLogger } from '../utils/logger';
@@ -179,6 +181,26 @@ export const MEDICINE_CATEGORIES: MedicineCategoryInfo[] = [
 ];
 
 const log = createScopedLogger('MedicineStore');
+
+/**
+ * Doz cozumlemesinin tetikledigi bildirim islerinin (iptal + sonraki calmanin
+ * kurulmasi) zinciri.
+ *
+ * `logMedicineTaken` / `logMedicineSkipped` / `logMedicineMissed` SENKRON
+ * kalmak zorunda (UI ve arka plan isleyicisi oyle cagiriyor), ama bildirim
+ * isleri asenkron. Bu zincir iki sey saglar:
+ *   1. Ardisik cozumlemelerin iptal/kurulum adimlari birbirinin ICINE GIRMEZ
+ *      (gec gelen bir iptal, yeni kurulan alarmi dusuremez).
+ *   2. Cagiranlar `whenNotificationWorkSettled()` ile isin bitmesini
+ *      bekleyebilir — arka plan (headless) isleyicisi icin kritik: gorev
+ *      bitince surec olebilir.
+ */
+let notificationWorkChain: Promise<void> = Promise.resolve();
+
+/** Bekleyen iptal + yeniden kurulum isleri bittiginde cozulur. Asla reddetmez. */
+export function whenNotificationWorkSettled(): Promise<void> {
+  return notificationWorkChain;
+}
 const DEFAULT_ALARM_STATE: AlarmState = {
   isActive: false,
 };
@@ -271,7 +293,12 @@ interface MedicineState {
   ) => MedicineLog | null;
   _cleanupNotifications: (
     medicineId: string,
-    reminderTimeId: string
+    reminderTimeId: string,
+    /**
+     * Cozumlenen dozun planlanan zamani. VERILIRSE iptalden sonra bu
+     * hatirlatmanin bir SONRAKI calmasi kurulur (alarm zinciri).
+     */
+    resolvedScheduledTime?: string
   ) => { notificationId: string; activeSnoozes: Snooze[] };
 
   logMedicineTaken: (
@@ -1140,7 +1167,11 @@ export const useMedicineStore = create<MedicineState>()(
       },
 
       // Ortak bildirim temizleme fonksiyonu
-      _cleanupNotifications: (medicineId: string, reminderTimeId: string) => {
+      _cleanupNotifications: (
+        medicineId: string,
+        reminderTimeId: string,
+        resolvedScheduledTime?: string
+      ) => {
         const { snoozes } = get();
 
         // Sprint 22.2: pure helper'a delege edildi
@@ -1148,18 +1179,50 @@ export const useMedicineStore = create<MedicineState>()(
 
         // Sprint 28.1: pure helper'a delege edildi
         const notificationId = buildAlarmNotificationId(medicineId, reminderTimeId);
-        // Kimlikleri açıkça geçir: ilaç silinmişse store'dan çözümlenemez.
-        cancelNotification(notificationId, { medicineId, reminderTimeId }).catch(err =>
-          log.error('Failed to cancel notification', err)
-        );
 
-        for (const snooze of activeSnoozes) {
-          // Kimlikler ACIKCA: erteleme native alarmi da dusurulmeli.
-          cancelNotification(snooze.notificationId, {
-            medicineId: snooze.medicineId,
-            reminderTimeId: snooze.reminderTimeId,
-          }).catch(err => log.error('Failed to cancel snooze notification', err));
-        }
+        const runCleanupAndRearm = async () => {
+          // Kimlikleri açıkça geçir: ilaç silinmişse store'dan çözümlenemez.
+          await Promise.allSettled([
+            cancelNotification(notificationId, { medicineId, reminderTimeId }).catch(err =>
+              log.error('Failed to cancel notification', err)
+            ),
+            // Kimlikler ACIKCA: erteleme native alarmi da dusurulmeli.
+            ...activeSnoozes.map(snooze =>
+              cancelNotification(snooze.notificationId, {
+                medicineId: snooze.medicineId,
+                reminderTimeId: snooze.reminderTimeId,
+              }).catch(err => log.error('Failed to cancel snooze notification', err))
+            ),
+          ]);
+
+          if (!resolvedScheduledTime) return;
+
+          // ⚠️ ALARM ZINCIRI — ana alarm TEK ATIMLIK. Doz cozumlendiginde
+          // (alindi / atlandi / kacirildi) bir SONRAKI calmayi BURASI kurar.
+          // Eskiden yalnizca AlarmScreen kuruyordu; bildirimdeki "Aldim"
+          // dugmesi ve yanitsiz kalan alarm bu yoldan gectigi halde yeniden
+          // kurmuyor, hasta ertesi gun hatirlatma almiyordu.
+          // Gerekce ve tam liste: utils/notifications/continuity.ts.
+          //
+          // Kurulum IPTALDEN SONRA zincirlenir: `cancelNotification` await
+          // edilmeden kurulursa gec gelen iptal yeni alarmi dusurur.
+          const current = get();
+          const medicine = current.medicines.find(item => item.id === medicineId);
+          const reminderTime = current.reminderTimes.find(item => item.id === reminderTimeId);
+          if (!medicine?.isActive || !reminderTime?.isEnabled) return;
+
+          await scheduleMedicineNotification(
+            medicine,
+            reminderTime,
+            current.settings,
+            false,
+            shouldForceNextDay(resolvedScheduledTime)
+          );
+        };
+
+        notificationWorkChain = notificationWorkChain
+          .then(runCleanupAndRearm)
+          .catch(err => log.error('Bildirim temizligi / yeniden kurulum basarisiz', err));
 
         return { notificationId, activeSnoozes };
       },
@@ -1252,7 +1315,8 @@ export const useMedicineStore = create<MedicineState>()(
         // 5. _cleanupNotifications (helper)
         const { notificationId, activeSnoozes } = get()._cleanupNotifications(
           medicineLog.medicineId,
-          reminderTimeId
+          reminderTimeId,
+          scheduledTime
         );
 
         // 6. medicineLogs normalize edilir ve TEK store'a yazilir.
@@ -1377,7 +1441,8 @@ export const useMedicineStore = create<MedicineState>()(
 
         const { notificationId, activeSnoozes } = get()._cleanupNotifications(
           medicineLog.medicineId,
-          reminderTimeId
+          reminderTimeId,
+          scheduledTime
         );
 
         const normalizedLogs = normalizeMedicineLogsBySlot([...medicineLogs, medicineLog]);
@@ -1491,7 +1556,8 @@ export const useMedicineStore = create<MedicineState>()(
 
         const { notificationId, activeSnoozes } = get()._cleanupNotifications(
           medicineLog.medicineId,
-          reminderTimeId
+          reminderTimeId,
+          scheduledTime
         );
 
         set(state => ({

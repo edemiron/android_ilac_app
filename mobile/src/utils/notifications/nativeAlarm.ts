@@ -35,7 +35,17 @@ const log = createScopedLogger('NativeAlarm');
 export const ALARM_KIND_MAIN = 'main';
 export const ALARM_KIND_SNOOZE = 'snooze';
 
-export type NativeAlarmKind = typeof ALARM_KIND_MAIN | typeof ALARM_KIND_SNOOZE;
+/**
+ * Yedek alarm yuvalari — ana alarmdan SONRAKI calmalar (bkz. backupAlarms.ts).
+ * Kotlin karsiligi: `AlarmReceiver.BACKUP_KINDS`. Ikisi AYNI olmali; Kotlin
+ * tanimadigi turu ANA alarm sayar ve ana alarmin ustune yazar.
+ */
+export const ALARM_KIND_BACKUPS = ['backup1', 'backup2', 'backup3'] as const;
+
+export type NativeAlarmKind =
+  | typeof ALARM_KIND_MAIN
+  | typeof ALARM_KIND_SNOOZE
+  | (typeof ALARM_KIND_BACKUPS)[number];
 
 export interface MedicineAlarmDetails {
   medicineName?: string;
@@ -52,6 +62,7 @@ export interface AlarmPermissionsStatus {
 }
 
 interface AlarmModuleShape {
+  isDeviceLocked?: () => Promise<boolean>;
   scheduleNativeAlarm?: (
     triggerAtMs: number,
     medicineId: string,
@@ -119,6 +130,18 @@ function getAlarmModule(): AlarmModuleShape | undefined {
   }
 }
 
+/** Kullanicinin ayarlardan sectigi alarm melodisi (lazy require: dairesel bagimlilik). */
+function readSelectedAlarmSound(): string | null {
+  try {
+    const storeModule = require('../../stores/medicineStore') as {
+      useMedicineStore: { getState: () => { settings?: { alarmSound?: string } } };
+    };
+    return storeModule.useMedicineStore.getState().settings?.alarmSound ?? null;
+  } catch (_error) {
+    return null;
+  }
+}
+
 /** AlarmManager üzerinden kilit ekranını uyandıran native alarm kur. */
 export async function scheduleNativeAlarm(
   triggerAtMs: number,
@@ -138,7 +161,9 @@ export async function scheduleNativeAlarm(
         kind,
         details.medicineName ?? null,
         details.dosage ?? null,
-        details.soundName ?? null
+        // Cagiran ses adini gecmediyse kullanicinin SECTIGI melodi kullanilir;
+        // `null` gitmesi native servisin varsayilan sesi calmasi demekti.
+        details.soundName ?? readSelectedAlarmSound()
       );
     } else if (alarmModule.scheduleNativeAlarm) {
       await alarmModule.scheduleNativeAlarm(
@@ -229,6 +254,21 @@ export async function getAlarmStreamVolume(): Promise<StreamVolumeInfo | null> {
   } catch (error) {
     log.debug('STREAM_ALARM seviyesi okunamadı', { error: String(error) });
     return null;
+  }
+}
+
+/**
+ * Telefon su an kilitli mi? Native modul yoksa (eski surum, test) `false`
+ * doner: kilit durumu bilinemiyorsa ekran eskisi gibi davranir.
+ */
+export async function isDeviceLocked(): Promise<boolean> {
+  const alarmModule = getAlarmModule();
+  if (!alarmModule?.isDeviceLocked) return false;
+  try {
+    return (await alarmModule.isDeviceLocked()) === true;
+  } catch (error) {
+    log.debug('isDeviceLocked başarısız', { error: String(error) });
+    return false;
   }
 }
 

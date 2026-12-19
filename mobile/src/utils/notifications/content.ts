@@ -40,6 +40,32 @@ export interface AlarmContentInput {
   timeLabel: string;
 }
 
+/**
+ * GİZLİLİK — "Doz hatırlatmalarında ilaç adını gizle" ayarı.
+ *
+ * İlaç adı sağlık verisidir ve kilitli telefonda, masadaki ekranda herkese
+ * görünür. Android'in `VISIBILITY_PRIVATE` ayarı tek başına YETMEZ: telefonda
+ * "hassas içeriği kilit ekranında göster" açıksa (çoğu cihazda varsayılan)
+ * hiçbir şey gizlemez; notifee de kilitliyken farklı metin (`publicVersion`)
+ * desteklemez. Bu yüzden ayar açıkken ad ve doz bildirim metnine HİÇ yazılmaz.
+ *
+ * Kapsam: doz alarmı, yedek, gece yinelemesi, erteleme, native taşıyıcı
+ * bildirim, bakıcının gönderdiği uzaktan hatırlatma ve kilit ekranındaki tam
+ * ekran alarm. Kapsam DIŞI: stok / son kullanma bildirimleri ve bakıcıya
+ * giden bildirimler.
+ */
+export const HIDDEN_MEDICINE_NAME = 'İlaç zamanı';
+
+/** Bildirime YAZILACAK ad ve doz (gizlilik ayarı uygulanmış). */
+export function resolveShownMedicine(
+  medicine: { name: string; dosage?: string | null },
+  hideMedicineName: boolean
+): { name: string; dosage: string | undefined } {
+  return hideMedicineName
+    ? { name: HIDDEN_MEDICINE_NAME, dosage: undefined }
+    : { name: medicine.name, dosage: medicine.dosage || undefined };
+}
+
 /** Ana alarm başlığı: `Parol (500mg)` */
 export function buildAlarmTitle(medicineName: string, dosage?: string | null): string {
   const name = (medicineName || '').trim() || 'İlaç';
@@ -78,7 +104,10 @@ export function buildAlarmBody(input: AlarmContentInput): string {
   const stock =
     typeof input.stockCount === 'number' ? `\nKalan stok: ${input.stockCount} adet` : '';
 
-  return `${instruction}${dosage}dozunun saati: ${input.timeLabel}${stock}`;
+  // Talimat da doz da yoksa (dozu girilmemis ilac, ya da ad gizleme ayari)
+  // cumle buyuk harfle baslar: "Dozunun saati: 08:30".
+  const lead = `${instruction}${dosage}`;
+  return `${lead}${lead ? 'dozunun' : 'Dozunun'} saati: ${input.timeLabel}${stock}`;
 }
 
 /**

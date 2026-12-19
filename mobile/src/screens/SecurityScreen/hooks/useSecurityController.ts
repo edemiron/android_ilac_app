@@ -187,9 +187,19 @@ export function useSecurityController() {
       setPinMode('none');
       setPin('');
       setConfirmPin('');
+      const nextSecurityType = settings.biometricsEnabled ? 'both' : 'pin';
       updateSettings({
-        securityType: settings.biometricsEnabled ? 'both' : 'pin',
+        securityType: nextSecurityType,
         securityEnabled: true,
+      });
+      // KRITIK: kilit kapisi (`useSecurityGate`) store'u degil bu kalici kaydi
+      // okur. Eskiden burada yazilmiyordu; PIN olusturan kullanici "Guvenlik:
+      // acik" goruyor ama uygulama PIN sormadan aciliyordu.
+      await saveSecuritySettings({
+        securityEnabled: true,
+        securityType: nextSecurityType,
+        biometricsEnabled: settings.biometricsEnabled,
+        lockTimeout: settings.lockTimeout,
       });
       triggerHaptic('success');
     } else {
@@ -257,9 +267,18 @@ export function useSecurityController() {
           onPress: async () => {
             if (await clearPin()) {
               setHasPin(false);
+              const nextSecurityType = settings.biometricsEnabled ? 'biometric' : 'none';
               updateSettings({
-                securityType: settings.biometricsEnabled ? 'biometric' : 'none',
+                securityType: nextSecurityType,
                 securityEnabled: settings.biometricsEnabled,
+              });
+              // Kalici kayit da guncellenir: aksi halde kapi olmayan bir PIN
+              // istemeye devam eder ve kullanici uygulamaya giremez.
+              await saveSecuritySettings({
+                securityEnabled: settings.biometricsEnabled,
+                securityType: nextSecurityType,
+                biometricsEnabled: settings.biometricsEnabled,
+                lockTimeout: settings.lockTimeout,
               });
               triggerHaptic('success');
             }

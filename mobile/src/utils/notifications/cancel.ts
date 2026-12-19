@@ -10,12 +10,16 @@ import { createScopedLogger } from '../logger';
 import {
   belongsToMedicine,
   isAlarmNotificationId,
+  isBackupAlarmNotificationId,
+  isNightRepeatNotificationId,
   isSnoozeNotificationId,
   extractDisplayedMedicineId,
   parseAlarmNotificationId,
   type AlarmNotificationTarget,
 } from './ids';
 import { cancelNativeAlarmResources, ALARM_KIND_MAIN, ALARM_KIND_SNOOZE } from './nativeAlarm';
+import { cancelBackupAlarms } from './backupAlarms';
+import { cancelNightRepeats } from './nightRepeats';
 
 const log = createScopedLogger('NotificationCancel');
 
@@ -43,6 +47,23 @@ function readKnownIdsFromStore(): { medicineIds: string[]; reminderTimeIds: stri
   } catch (error) {
     log.debug('store kimlikleri okunamadi', { error });
     return { medicineIds: [], reminderTimeIds: [] };
+  }
+}
+
+/** Store'da hala duruyorsa bu ilacin hatirlatma kimlikleri (lazy require: dairesel bagimlilik). */
+function readReminderTimeIdsForMedicine(medicineId: string): string[] {
+  try {
+    const storeModule = require('../../stores/medicineStore') as {
+      useMedicineStore: {
+        getState: () => { reminderTimes?: Array<{ id: string; medicineId: string }> };
+      };
+    };
+    return (storeModule.useMedicineStore.getState().reminderTimes || [])
+      .filter(item => item.medicineId === medicineId)
+      .map(item => item.id)
+      .filter(Boolean);
+  } catch (_error) {
+    return [];
   }
 }
 
@@ -87,6 +108,14 @@ export async function cancelNotification(
       return;
     }
 
+    // Yedek alarmlar ana alarmin golgesidir: ana alarm iptal edilince onlar da
+    // gider (bkz. backupAlarms.ts). Yeniden kurulum onlari yeniden uretir.
+    // Gece yinelemeleri de ayni kurala uyar (bkz. nightRepeats.ts).
+    if (isAlarm) {
+      await cancelBackupAlarms(resolved.medicineId, resolved.reminderTimeId);
+      await cancelNightRepeats(resolved.medicineId, resolved.reminderTimeId);
+    }
+
     await cancelNativeAlarmResources(resolved, isSnooze ? ALARM_KIND_SNOOZE : ALARM_KIND_MAIN);
   } catch (error) {
     log.error('Bildirim iptal edilirken hata', error);
@@ -97,14 +126,59 @@ export async function cancelNotification(
  * Belirli bir ilaca ait TUM bildirimleri iptal et.
  * Ilac silindiginde cagrilmali — phantom notification'lar engellenir.
  */
+/**
+ * Bir ilacin bildirim kimliklerinden hatirlatma kimliklerini cikarir.
+ *
+ * Ilac kimligi BILINDIGI icin `alarm-<ilac>-<hatirlatma>` guvenle cozulur
+ * (genel durumda tire ile bolunemez, bkz. `parseAlarmNotificationId`). Yedek
+ * kimliklerinde kuyruktaki `-YYYYMMDD` atilir.
+ */
+export function collectReminderTimeIds(notificationIds: string[], medicineId: string): string[] {
+  const alarmPrefix = `alarm-${medicineId}-`;
+  const backupPrefix = `backup-${medicineId}-`;
+  const found = new Set<string>();
+  for (const id of notificationIds) {
+    if (id.startsWith(alarmPrefix)) {
+      const rest = id.slice(alarmPrefix.length);
+      if (rest) found.add(rest);
+    } else if (id.startsWith(backupPrefix)) {
+      const rest = id.slice(backupPrefix.length).replace(/-\d{8}$/, '');
+      if (rest) found.add(rest);
+    }
+  }
+  return [...found];
+}
+
 export async function cancelMedicineNotifications(medicineId: string): Promise<void> {
   try {
     const triggerIds = await notifee.getTriggerNotificationIds();
     const medicineNotificationIds = triggerIds.filter(id => belongsToMedicine(id, medicineId));
 
+    // ⚠️ Native alarmlar ACIKCA iptal edilir. Bu fonksiyon cogu zaman ilac
+    // store'dan SILINDIKTEN sonra cagrilir; eskiden `cancelNotification`
+    // kimlikleri store'dan cozmeye calisiyor, bulamayinca native iptali
+    // atliyordu. Sonuc: silinen ilacin AlarmManager alarmlari (ana + yedekler)
+    // kurulu kaliyor ve ertesi gun caliyordu (cihazda dogrulandi, 2026-11-12).
+    const reminderTimeIds = new Set(collectReminderTimeIds(medicineNotificationIds, medicineId));
+    const knownReminderTimeIds = readReminderTimeIdsForMedicine(medicineId);
+    knownReminderTimeIds.forEach(id => reminderTimeIds.add(id));
+
+    for (const reminderTimeId of reminderTimeIds) {
+      // Ana alarm + yedekler + ikisinin native yuvalari.
+      await cancelNotification(`alarm-${medicineId}-${reminderTimeId}`, {
+        medicineId,
+        reminderTimeId,
+      });
+    }
+
     for (const notifId of medicineNotificationIds) {
-      await cancelNotification(notifId);
-      log.debug('Ilac bildirimi ve native alarm iptal edildi', { notifId, medicineId });
+      if (!isSnoozeNotificationId(notifId)) continue;
+      const rest = notifId.slice(`snooze-${medicineId}-`.length);
+      const reminderTimeId = [...reminderTimeIds]
+        .sort((x, y) => y.length - x.length)
+        .find(candidate => rest === candidate || rest.startsWith(`${candidate}-`));
+      await cancelNotification(notifId, reminderTimeId ? { medicineId, reminderTimeId } : undefined);
+      log.debug('Erteleme bildirimi ve native alarm iptal edildi', { notifId, medicineId });
     }
 
     const displayedNotifications = await notifee.getDisplayedNotifications();
@@ -148,7 +222,12 @@ export async function cleanupOrphanNotifications(validMedicineIds: string[]): Pr
       );
 
       // Legacy snooze ID'leri medicineId icermeyebilir; yanlis pozitif silmeyi onlemek icin atla.
-      if (isAlarmNotificationId(triggerId) && !isKnownMedicine) {
+      if (
+        (isAlarmNotificationId(triggerId) ||
+          isBackupAlarmNotificationId(triggerId) ||
+          isNightRepeatNotificationId(triggerId)) &&
+        !isKnownMedicine
+      ) {
         await notifee.cancelNotification(triggerId);
         cancelledCount++;
         log.debug('Yetim alarm bildirimi iptal edildi', { triggerId });
@@ -168,7 +247,10 @@ export async function cleanupOrphanNotifications(validMedicineIds: string[]): Pr
         validMedicineIdList.some(validMedicineId => belongsToMedicine(notif.id, validMedicineId));
 
       if (
-        (isAlarmNotificationId(notif.id) || isSnoozeNotificationId(notif.id)) &&
+        (isAlarmNotificationId(notif.id) ||
+          isSnoozeNotificationId(notif.id) ||
+          isBackupAlarmNotificationId(notif.id) ||
+          isNightRepeatNotificationId(notif.id)) &&
         !isKnownMedicine
       ) {
         await notifee.cancelDisplayedNotification(notif.id);

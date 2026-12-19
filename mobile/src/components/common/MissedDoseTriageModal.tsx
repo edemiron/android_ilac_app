@@ -20,19 +20,25 @@ export function MissedDoseTriageModal({
   evaluation,
   language,
 }: MissedDoseTriageModalProps) {
-  const isTakeNow = evaluation.action === 'TAKE_NOW';
+  // Uygulama geciken doz icin "al / atla" KARARI VERMEZ (bkz.
+  // clinicalSafetyEngine.evaluateMissedDoseAction). Bu yuzden pencere bir
+  // onay (yesil tik) ya da yasak (kirmizi unlem) gibi degil, notr bir
+  // bilgilendirme olarak cizilir.
+  const tone = {
+    iconBg: '#EFF6FF',
+    icon: '#1D4ED8',
+    tipBg: '#EFF6FF',
+    tipBorder: '#BFDBFE',
+    tipText: '#1E3A8A',
+  };
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View style={styles.card}>
           <View style={styles.header}>
-            <View style={[styles.iconBox, { backgroundColor: isTakeNow ? '#ECFDF5' : '#FEF2F2' }]}>
-              <Ionicons
-                name={isTakeNow ? 'checkmark-circle' : 'alert-circle'}
-                size={32}
-                color={isTakeNow ? '#059669' : '#DC2626'}
-              />
+            <View style={[styles.iconBox, { backgroundColor: tone.iconBg }]}>
+              <Ionicons name="information-circle" size={32} color={tone.icon} />
             </View>
             <Text style={styles.title}>
               {language === 'tr' ? evaluation.titleTr : evaluation.titleEn}
@@ -47,12 +53,12 @@ export function MissedDoseTriageModal({
             style={[
               styles.tipBox,
               {
-                backgroundColor: isTakeNow ? '#F0FDF4' : '#FFF1F2',
-                borderColor: isTakeNow ? '#BBF7D0' : '#FECDD3',
+                backgroundColor: tone.tipBg,
+                borderColor: tone.tipBorder,
               },
             ]}
           >
-            <Text style={[styles.tipText, { color: isTakeNow ? '#166534' : '#9F1239' }]}>
+            <Text style={[styles.tipText, { color: tone.tipText }]}>
               {language === 'tr' ? evaluation.safetyTipTr : evaluation.safetyTipEn}
             </Text>
           </View>

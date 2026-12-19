@@ -95,3 +95,132 @@
 1. **PR #1 review + merge** — https://github.com/edemiron/android_ilac_app/pull/1
 2. **API key rotation** (Anthropic, Gemini, Firebase) — güvenlik için zorunlu
 3. **Geçmiş commit temizliği** — `git filter-repo` ile `.env` geçmişini sil
+---
+
+## 🗺️ Cihaz testinde çıkan üç gözlem (2026-11-13) — uygulandı, cihazda doğrulandı (iki istisna)
+
+> Üçü de hata değil, bilerek yazılmış davranıştı. Kullanıcı üçünde de (a) seçeneğini onayladı. Kod yazıldı, testler geçiyor, APK (`a4357b7`) telefona kuruldu (01:01). **Cihazda doğrulandı (01:20–01:45)**; denenemeyen iki şey: kilitli telefonda tam ekran alarmın adı gizlemesi (telefonu ben kilitleyip açamam) ve hayati ilaçta sesin %80'e çıkıp geri dönmesi. Deneme ilaçları silindi, ayarlar eski hâlinde. Telefondaki APK `a4357b7`; sonradan yapılan iki metin düzeltmesi (Gece Modu açıklaması, "Dozunun saati" büyük harf) o APK'da YOK. Ayrıntı: `docs/archive/v2.5.0_2026-11-13_01-05_gece-yinelemesi-ilac-adi-gizleme-ses-kalkani.md`.
+
+### G1. Gece Modu içindeki doz kolay kaçıyordu → `3aee0f2`
+
+- [x] Karar: (a) tam ekran kapalı kalır; yanıtlanmayan doz bildirimi erteleme ayarı kadar (5 dk × 3) yinelenir.
+- [x] `nightRepeats.ts` + `schedule.ts` / `cancel.ts` / `continuity.ts`. Plandan sapma: yineleme "erteleme yuvası" üzerinden değil, ÖNCEDEN kurulan `repeat-<ilaç>-<hatırlatma>-<sıra>` bildirimleriyle yapıldı (erteleme yolu JS gerektiriyordu).
+- [x] Test: `notifications.nightRepeats.test.ts`.
+- [x] **Cihaz (kısmen, 2026-11-13 01:04–01:12):** 01:07 dozu için bildirim alarmları 01:07 + 01:12 / 01:17 / 01:22 kuruldu, native alarm yok; 01:07'de `sound_urgent_alert` çaldı. 01:08:46'da bildirim panelinde "tümünü temizle"ye basıldı → bugünkü yinelemeler iptal edildi, ertesi günün dozu 3 yinelemesi ve 3 yedeğiyle yeniden kuruldu (tasarlanan davranış).
+- [x] **Cihaz (01:22–01:32):** 01:26 dozu → ana + 01:31 / 01:36 / 01:41 yineleme kuruldu. 01:26 ve 01:31'de `sound_urgent_alert` çaldı; 01:31'de ekranda ana bildirim + yineleme birlikte duruyordu. Uygulamadan "Şimdi Al" → 01:36 / 01:41 silindi, bildirimler kalktı, doz 2/2 kaydedildi, ertesi gün yinelemeleriyle kuruldu.
+- [ ] **Cihaz (kalan):** yinelemenin ÜSTÜNDEKİ "Aldım" düğmesi dozu kaydediyor mu; yineleme 5 dk sonra kendiliğinden kalkıyor mu (`timeoutAfter`).
+- Bilinen sınır: yedek günlerde (JS hiç çalışmadıysa) yineleme yok.
+
+### G3. Kilit ekranında ilaç adı görünüyordu → `76aaafa`
+
+- [x] Karar: (a) ayar anahtarı, varsayılan kapalı. Adı: "Hatırlatmalarda ilaç adını gizle" (Ayarlar > Bildirimler).
+- [x] Plandan sapma: `PRIVATE` + `publicVersion` yapılamadı (notifee desteklemiyor; `PRIVATE` tek başına telefonda "hassas içeriği göster" açıksa hiçbir şey gizlemiyor). Bunun yerine ayar açıkken ad ve doz bildirim metnine HİÇ yazılmıyor; kilit ekranındaki tam ekran alarm da kilit açılana kadar adı göstermiyor.
+- [x] CLAUDE.md #8 gerçek durumla eşitlendi.
+- [x] Test: `notifications.privacy.test.ts`, `useLockScreenConcealment.test.ts`.
+- [x] **Cihaz (01:20–01:43):** anahtar açıldı; bildirim başlığı "İlaç zamanı", hiçbir alanda ilaç adı yok, `vis=0` (PRIVATE) — gece bildirimi, yineleme ve tam ekran alarmın üstündeki bildirimde. Telefon kilitli DEĞİLKEN alarm ekranı adı gösteriyor (beklenen). Anahtar sonra kapatıldı.
+- [ ] **Cihaz (kalan, kullanıcı gerekir):** telefon KİLİTLİYKEN tam ekran alarmda "kilidi açın" yazısı çıkıyor, kilit açılınca 1–2 sn içinde ad görünüyor. Native taşıyıcı bildirimin metni doğrudan görülmedi (JS 100 ms içinde kaldırıyor); logda ad geçmedi.
+- Kapsam dışı (ad hâlâ görünür): stok / son kullanma bildirimleri, bakıcıya giden bildirimler, sesli okuma.
+
+### G2. Alarm, kullanıcının kıstığı sesi yükseltiyordu → `a4357b7`
+
+- [x] Karar: (a) ses kalkanı yalnız hayati ilaçlarda (%80).
+- [x] `AlarmScreen/helpers.ts` → `resolveAlarmVolumeFloor`; Ayarlar'daki ses satırına açıklama.
+- [x] **Cihaz (01:42):** alarm sesi 2/15 iken normal ilacın tam ekran alarmı çaldı; telefonun sesi 2/15'te KALDI, logda `ensureSafeAlarmVolume` yok.
+- [ ] **Cihaz (kalan):** hayati işaretli ilaç → %80'e çıkıyor ve alarm kapanınca eski seviyeye dönüyor (bu yol değişmedi).
+- 🧪 Test notu: ilaç ekleme formunda klavye açıkken alttaki "Kaydet" yerine klavyenin kelime önerisine basılıyor; adb ile sürerken önce klavyeyi kapat (`dumpsys input_method | grep mInputShown`). Alarm ekranı animasyonlu olduğu için `uiautomator dump` orada ESKİ dosyayı döndürüyor — o ekranda ekran görüntüsü kullan.
+
+---
+
+## 📱 Cihaz Testi — `overnight/2026-11-12` (2026-11-12 akşamı)
+
+Dal: `overnight/2026-11-12` (13 commit, push edilmedi). Hiçbiri cihazda denenmedi; aşağıdakiler yalnız birim testiyle doğrulandı.
+
+> **Durum (2026-11-12 23:20):** Cihaza kurulu sürüm `31fd4a9` (2.5.0 / 94). Ana klasör yeniden `fix/critical-issues-and-improvements` dalında (`9c19b34`); gece dalı ona birleştirilmedi. Deneme ilaçları silindi, telefonun ses seviyeleri eski haline getirildi.
+>
+> **Cihazda doğrulananlar**
+> - ✅ A1: ana alarm + 3 yedek, hem notifee hem native olarak `dumpsys alarm`'da.
+> - ✅ A2: bildirimden "Aldım" → ses ve bildirim kapandı, alarm yarına kuruldu, yedekler kaydı.
+> - ✅ A9: saat değişince eski saatin alarmları temizlendi, yenileri kuruldu.
+> - ✅ A12: aynı güne çift alarm yok.
+> - ✅ Uygulama güncellemesinden sonra alarmlar yerinde.
+> - ✅ E2: "Geç mi kaldım?" penceresi al/atla demiyor, danışmaya yönlendiriyor.
+>
+> **Cihazda bulunup düzeltilenler**
+> - 🐞 Saat tekerleğinde seçilen saat eski değere dönüyordu → `606116d` (cihazda doğrulandı).
+> - 🐞 Native bildirimdeki [İlacı Aldım] dozu kaydetmiyor, uygulama açılınca aynı doz için alarm yeniden çalıyordu → `1d7b98e` (cihazda doğrulandı: 2/2 doz alındı, alarm yeniden açılmadı).
+> - 🐞 Silinen ilacın native alarmları kurulu kalıyordu → `802225f` (✅ cihazda doğrulandı 2026-11-13 00:33: iki ilaç silindi, uygulama alarmı 16 → 8 → 0).
+> - 🔧 Yayın sürümünde uyarı/hata mesajları artık logcat'e düşüyor (`2460264`).
+>
+> **Açık kalanlar**
+> - 🐞 Yanlış alarm sesi (kullanıcı bildirdi: "Kritik & Acil" seçiliyken bazen "Klasik Dijital Alarm" çalıyor) → `2460264` + `31fd4a9`. Neden: ilaç ekle/düzenle yolu ayarların tamamı yerine boolean geçiriyordu; melodi değişince alarmlar yeniden kurulmuyordu; yeniden başlatma ve bildirimden erteleme intent'leri ses adı taşımıyordu; native servis ses kimliğini dosya adına eşleyemiyordu. ✅ **Cihazda doğrulandı (2026-11-13 00:25–00:33)**, üç ses yolunda da `urgent_alert`: (1) Gece Modu içinde bildirim kanalı `medicine-alarms-sound_urgent_alert-novib-r1`, sistem `raw/sound_urgent_alert` çaldı; (2) Gece Modu kapalıyken native servis `Found custom sound in raw: urgent_alert (2131820558)`; (3) JS alarm ekranı aynı 2,3 sn'lik mono dosyayı döngüde çaldı. Kulakla dinlenmedi; kanıt log ve çalan dosya adıdır.
+> - 👀 Gözlem (aynı test; üçü de yukarıdaki G1–G3 ile ele alındı): Gece Modu (23:00–07:00) içindeki dozda native alarm ve tam ekran YOK, melodi yalnız BİR kez (2,3 sn) çalıyor — tasarım gereği ama gece dozu kolay kaçar. `ensureSafeAlarmVolume` alarm sesini 2 → 10'a çıkardı (kullanıcının kıstığı sesi eziyor). Xiaomi logunda bildirim `vis=PUBLIC` görünüyor; CLAUDE.md #8 `PRIVATE` diyor — kontrol edilmeli.
+> - ❓ JS ayaktayken notifee bildirimindeki "Aldım"ın dozu kaydetmediği iki kez görüldü (22:18, 22:28); o sırada log yoktu. Yeni sürümde `[BG]/[FG] bildirim aksiyonu` izleriyle yeniden denenmeli.
+> - ❓ 23:04 ilacı için yarına native alarm kurulmadı, yalnız notifee bildirimi kuruldu. Sessiz saat ayarından olabilir; ama aynı gün 23:04'te native alarm çalmıştı (düzenleme yolu sessiz saati yok sayıyor olabilir).
+> - ⚠️ `useCaregiverRealtimeWatcher` her açılışta "Hasta ilaç kataloğu okunamadı / log dinleme hatası" uyarısı veriyor (Firestore izinleri?).
+> - ⚠️ Ana ekranda günün dozu `missed` iken "Harika! Bugünkü tüm dozlarınızı tamamladınız" yazıyor (0/1 alındı).
+> - ⚠️ Native [10 Dk Ertele] JS'te erteleme kaydı oluşturmuyor.
+> - Denenmeyenler: A3–A8, A10 (yeniden), A11, B, C, D, E1, E3, F, G.
+> - Derleme komutu (bellek yetersizliği yüzünden): `./gradlew assembleRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease "-Dorg.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8"`
+
+**Hazırlık**
+
+- [ ] `cd mobile/android && ./gradlew clean` sonra `./gradlew assembleRelease` (%99'da takılırsa APK hazır olabilir; doğrudan kur)
+- [ ] `adb -s 43cebdf1 install -r` ile kur; mevcut veriyi silme (yükseltme senaryosu da test edilmiş olur)
+- [ ] Test için 2–3 dakika sonrasına saatli bir ilaç ekle; her senaryoda `adb logcat` açık kalsın
+
+**A. Alarm zinciri (en kritik) — `06cc8de`, `c7dfe24`**
+
+- [x] A1. İlaç ekle → Ayarlar › planlanmış bildirimler (debug) listesinde `alarm-…` ile birlikte 3 adet `backup-…-YYYYMMDD` görünüyor mu
+- [x] A2. Alarm çalınca bildirimdeki **"Aldım"** → listede `alarm-…` yarına kuruldu mu, yedekler bir gün kaydı mı
+- [ ] A3. Alarm çalınca bildirimi **kaydırarak kapat** → yarının alarmı kuruldu mu
+- [ ] A4. Alarmı **hiç yanıtlama** (3 dk + ertelemeler) → doz `missed` yazıldı mı, yarının alarmı kuruldu mu
+- [ ] A5. Uygulamayı arka plandan öne getir (soğuk açılış değil) → eksik alarm varsa tamamlanıyor mu
+- [ ] A6. **JS'siz senaryo:** uygulamayı son uygulamalardan at, alarm çalsın, HİÇ dokunma; cihaz saatini ertesi güne al (ya da ertesi gün bekle) → yedek alarm sesli ve düğmeli çalıyor mu
+- [ ] A7. Yedek alarm çalarken native ses servisi çalıyor ve kilit ekranında tam ekran açılıyor mu (her yedeğin kendi native yuvası var: `backup1..3`)
+- [ ] A7b. Uygulama ölüyken native bildirimdeki **[İlacı Aldım]** → ertesi gün yedek alarm çalıyor mu (JS çalışmadığı için doz kaydı yazılmayabilir; not al)
+- [ ] A8. Yedek alarmdan "Aldım" → doz **doğru güne** yazıldı mı, çift alarm çalmadı mı
+- [x] A9. İlacın saatini değiştir → eski saatin `backup-…` kayıtları kalmadı mı
+- [ ] A10. İlacı sil / hatırlatmayı kapat → hiç `alarm-…` / `backup-…` kalmadı mı
+- [ ] A11. Cihazı yeniden başlat → alarmlar ve yedekler yeniden kuruldu mu
+- [x] A12. Aynı dakikada iki alarm çalmıyor (ana + yedek aynı güne denk gelmiyor)
+
+**B. Ayarların korunması — `ff21223`**
+
+- [ ] B1. "Kilit ekranında tam ekran alarm"ı KAPAT, cihazı yeniden başlat → alarm tam ekran AÇMIYOR, normal bildirim geliyor
+- [ ] B2. Sessiz saatler açıkken yeniden başlat → sessiz saat davranışı korunuyor
+- [ ] B3. Erteleme kurulu iken yeniden başlat → erteleme kullanıcının melodi/titreşim ayarıyla çalıyor
+
+**C. Atla-iptal ve doz günü — `e215287`**
+
+- [ ] C1. Alarm ekranında "Atla" → onay penceresinde **İptal** → alarm ekranı ve ses geri geliyor (birim testi yok)
+- [ ] C2. Gece yarısına yakın çalan alarmı 00:00'dan sonra "Aldım" → kayıt alarmın planlandığı güne düşüyor
+
+**D. PIN ve otomatik kilit — `a779fe3`**
+
+- [ ] D1. PIN oluştur, uygulamayı tamamen kapat/aç → PIN soruyor
+- [ ] D2. Uygulamayı 3 sn'den uzun arka plana al, geri dön → kilitleniyor; kısa geçişte (izin penceresi, kamera) kilitlenmiyor
+- [ ] D3. PIN'i kaldır → bir daha sormuyor
+- [ ] D4. Biyometri açıkken parmak izi penceresi kilit döngüsüne sokmuyor
+- [ ] D5. (Bilinen açık) Yalnız biyometri + PIN yok + biyometri başarısız → ekran ne gösteriyor, not al
+
+**E. Hasta güvenliği ekranları — `ca12cb2`, `6ddd7f9`, `a6adc75`**
+
+- [ ] E1. Nöbetçi eczane ekranı uydurma liste göstermiyor; "Haritada nöbetçi eczane ara" harita uygulamasını açıyor
+- [x] E2. Kaçırılan doz penceresi "al/atla" demiyor, danışmaya yönlendiriyor
+- [ ] E3. Etkileşim ekranı: internet KAPALI iken yeşil "etkileşim yok" çıkmıyor, "kontrol edilemedi/sınırlı" uyarısı çıkıyor
+
+**F. Senkron ve hesap — `cd9e8a9`, `4cef47b`**
+
+- [ ] F1. İki cihaz/oturum: A'da dozu değiştir; uzun süredir açılmamış B'de bir ayar değiştir → A'nın değişikliği ezilmiyor
+- [ ] F2. Hesap değiştir (çıkış → başka hesap) → önceki hesabın ilaçları görünmüyor, alarmları çalmıyor (birim testi yok)
+- [ ] F3. (Bilinen davranış) Misafirken ilaç ekle, hesap aç → ilaçlar siliniyor; karar için not al
+
+**G. Erişilebilirlik — `6e737fa`**
+
+- [ ] G1. TalkBack açık: alt sekmeler "sekme, seçili" okunuyor; ortadaki düğme "İlaç ekle"
+- [ ] G2. PIN tuş takımı rakamları ve "Temizle / PIN onayla" okunuyor; hane sayısı duyuruluyor
+- [ ] G3. Kolay mod ana ekranında talimat `before_meal` değil "Aç karnına" gibi çevrilmiş görünüyor
+
+**Sonuç**
+
+- [ ] Başarısız olan her madde için logcat çıktısını ve adımı buraya not düş

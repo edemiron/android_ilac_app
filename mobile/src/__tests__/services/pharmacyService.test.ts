@@ -5,6 +5,8 @@ import {
   calculateDistance,
   formatDistance,
   POPULAR_CITIES,
+  buildDutyPharmacySearchUrl,
+  openDutyPharmacySearch,
 } from '../../services/pharmacyService';
 import { Linking } from 'react-native';
 
@@ -24,21 +26,48 @@ jest.mock('expo-location', () => ({
 }));
 
 describe('pharmacyService', () => {
-  it('returns all sample pharmacies when Tümü is selected', async () => {
-    const list = await getDutyPharmacies('Tümü');
-    expect(list.length).toBeGreaterThan(0);
+  /**
+   * UYDURMA VERI YOK. Eskiden servis elle yazilmis "ornek" eczaneler ve GPS
+   * konumuna ofset ekleyerek urettigi sahte eczaneleri "nobetci" diye
+   * donduruyordu. Dogrulanmis bir kaynak baglanana kadar liste BOS olmali.
+   */
+  it('dogrulanmis kaynak yokken hicbir eczane dondurmez', async () => {
+    expect(await getDutyPharmacies('Tümü')).toEqual([]);
+    expect(await getDutyPharmacies('İstanbul', 'şifa')).toEqual([]);
   });
 
-  it('filters pharmacies by city (İstanbul)', async () => {
-    const list = await getDutyPharmacies('İstanbul');
-    expect(list.every(p => p.city === 'İstanbul')).toBe(true);
-    expect(list.length).toBeGreaterThanOrEqual(1);
+  it('konum verilse bile konumdan eczane URETMEZ', async () => {
+    const list = await getDutyPharmacies('En Yakınlar', undefined, {
+      latitude: 40.9872,
+      longitude: 29.0284,
+      city: 'İstanbul',
+      district: 'Kadıköy',
+    });
+
+    expect(list).toEqual([]);
   });
 
-  it('filters pharmacies by search query', async () => {
-    const list = await getDutyPharmacies('Tümü', 'Kadıköy');
-    expect(list.length).toBeGreaterThanOrEqual(1);
-    expect(list[0].name).toContain('Kadıköy');
+  it('harita aramasi adresi konumu / sehri icerir', () => {
+    expect(
+      decodeURIComponent(
+        buildDutyPharmacySearchUrl({ latitude: 1, longitude: 1, city: 'İzmir', district: 'Konak' })
+      )
+    ).toContain('nöbetçi eczane Konak İzmir');
+    expect(decodeURIComponent(buildDutyPharmacySearchUrl(null, 'Ankara'))).toContain(
+      'nöbetçi eczane Ankara'
+    );
+    expect(decodeURIComponent(buildDutyPharmacySearchUrl(null, 'En Yakınlar'))).toMatch(
+      /query=nöbetçi eczane$/
+    );
+  });
+
+  it('openDutyPharmacySearch harita aramasini acar', async () => {
+    (Linking.openURL as jest.Mock).mockClear();
+
+    expect(await openDutyPharmacySearch(null, 'Ankara')).toBe(true);
+    expect(Linking.openURL).toHaveBeenCalledWith(
+      expect.stringContaining('https://www.google.com/maps/search/?api=1&query=')
+    );
   });
 
   it('calculates distance correctly using calculateDistance', () => {
@@ -51,16 +80,6 @@ describe('pharmacyService', () => {
   it('formats distance in meters when < 1km and in km when >= 1km', () => {
     expect(formatDistance(0.4)).toBe('400 m');
     expect(formatDistance(2.5)).toBe('2.5 km');
-  });
-
-  it('sorts pharmacies by distance when userLocation is provided', async () => {
-    // User in Kadıköy
-    const userLocation = { latitude: 40.9872, longitude: 29.0284 };
-    const list = await getDutyPharmacies('Tümü', undefined, userLocation);
-
-    expect(list[0].name).toBe('Kadıköy Şifa Eczanesi');
-    expect(list[0].distanceKm).toBeDefined();
-    expect(list[0].distanceKm).toBeLessThan(1);
   });
 
   it('calls Linking.openURL with tel scheme on callPharmacy', async () => {

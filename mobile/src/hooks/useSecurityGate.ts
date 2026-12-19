@@ -1,14 +1,14 @@
-import { useState, useEffect, useCallback } from 'react';
-import { AppState, type AppStateStatus } from 'react-native';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { AppState } from 'react-native';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useAlert } from '../contexts/AlertContext';
 import {
   authenticateWithBiometrics,
-  getSecuritySettings,
-  updateLastActiveTime,
   getLastActiveTime,
+  resolveEffectiveSecuritySettings,
   shouldLockApp,
+  updateLastActiveTime,
   verifyPin,
 } from '../utils/security';
 import type { SecuritySettings } from '../utils/security';
@@ -26,21 +26,33 @@ export interface UseSecurityGateResult {
 export interface UseSecurityGateOptions {
   /**
    * Alarm abort edildiğinde deferred security'yi resume etmek için çağrılır.
+   * App.tsx'teki `resumeDeferredSecurityAfterAlarmAbort` ile birebir aynı mantık.
    */
   onPinSuccess?: () => void;
 }
 
 /**
- * Ox Alpha Flux v4.0 (V-02 Hardened): Güvenlik kapısı (PIN/biometric) hook'u.
+ * App.tsx'ten birebir çıkartılmış güvenlik kapısı (PIN/biometric) hook'u.
  *
- * Davranış sözleşmesi:
+ * Davranış sözleşmesi (değişmedi):
  * - `isAuthenticated` true olduğunda ve security açıksa, önce biometric dene
  * - Biometric başarısızsa veya PIN modundaysa, PIN giriş modalını göster
  * - PIN doğruysa securityCheckComplete=true yap, modalı kapat, last active güncelle
  * - PIN yanlışsa input temizlenir ve hata alert gösterilir
- * - AppState dinlenir: uygulama arka plana (background/inactive) geçtiğinde an damgalanır
- * - Uygulama ön plana (active) döndüğünde `lockTimeout` aşılmışsa otomatik yeniden kilitlenir
+ *
+ * Sonradan eklenenler:
+ * - Ayarlar `resolveEffectiveSecuritySettings` ile okunur (kayıt yok ama PIN
+ *   varsa kapı KAPALI; PIN yokken PIN isteyen kayıt geçersiz).
+ * - Otomatik kilit: uygulama arka plandan döndüğünde `lockTimeout` dolmuşsa
+ *   kapı yeniden kapanır. Eskiden ayar ekranda vardı ama hiç uygulanmıyordu.
  */
+
+/**
+ * Bundan kısa süren arka plan geçişleri kilitlemez. Sistem diyalogları
+ * (izin penceresi, biyometrik istem) Android'de kısa bir background→active
+ * geçişi üretir; bunların her biri kilit tetiklerse kullanıcı döngüye girer.
+ */
+export const AUTO_LOCK_MIN_BACKGROUND_MS = 3000;
 export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecurityGateResult {
   const { isAuthenticated } = useAuth();
   const { language } = useLanguage();
@@ -51,78 +63,94 @@ export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecuri
   const [pinInput, setPinInput] = useState('');
   const [securitySettings, setSecuritySettings] = useState<SecuritySettings | null>(null);
 
-  // Güvenlik kontrolü mantığı (Cold start ve AppState active dönüşleri için)
-  const performGateCheck = useCallback(async (isResume: boolean = false) => {
-    if (!isAuthenticated) {
-      setSecurityCheckComplete(true);
-      setShowPinEntry(false);
-      return;
-    }
+  // Biyometrik istem açıkken gelen AppState geçişleri kilit SAYILMAZ.
+  const authInProgressRef = useRef(false);
+  const backgroundedAtRef = useRef<number | null>(null);
+  const securityCheckCompleteRef = useRef(securityCheckComplete);
+  securityCheckCompleteRef.current = securityCheckComplete;
 
-    const secSettings = await getSecuritySettings();
+  const checkSecurity = useCallback(async () => {
+    const secSettings = await resolveEffectiveSecuritySettings();
     if (!secSettings || !secSettings.securityEnabled || secSettings.securityType === 'none') {
-      setSecuritySettings(secSettings);
       setSecurityCheckComplete(true);
-      setShowPinEntry(false);
       return;
     }
 
     setSecuritySettings(secSettings);
 
-    // Arka plandan dönüşte (resume) zaman aşımını kontrol et
-    if (isResume) {
-      const lastActiveTime = await getLastActiveTime();
-      const shouldLock = await shouldLockApp(secSettings.lockTimeout, lastActiveTime ?? undefined);
-      if (!shouldLock) {
-        // Süre dolmamış, kilit açmaya gerek yok
-        setSecurityCheckComplete(true);
-        return;
-      }
-    }
-
-    // Uygulama kilitlenmeli (Fail-Closed)
-    setSecurityCheckComplete(false);
-
     // Biyometrik kontrol
     if (secSettings.securityType === 'biometric' || secSettings.securityType === 'both') {
-      const bioResult = await authenticateWithBiometrics();
+      authInProgressRef.current = true;
+      let bioResult: Awaited<ReturnType<typeof authenticateWithBiometrics>>;
+      try {
+        bioResult = await authenticateWithBiometrics();
+      } finally {
+        authInProgressRef.current = false;
+      }
       if (bioResult.success) {
         await updateLastActiveTime();
         setSecurityCheckComplete(true);
-        setShowPinEntry(false);
         return;
       }
-      // Biyometrik başarısız veya iptal edildiyse, PIN gerekli
-      setShowPinEntry(true);
-      return;
+      // Biyometrik başarısız ve "biometric" modundaysa, PIN gerekli
+      if (secSettings.securityType === 'biometric') {
+        setShowPinEntry(true);
+        return;
+      }
     }
 
     // PIN gerekli
-    if (secSettings.securityType === 'pin') {
+    if (secSettings.securityType === 'pin' || secSettings.securityType === 'both') {
       setShowPinEntry(true);
     }
-  }, [isAuthenticated]);
+  }, []);
 
-  // 1. Cold start / Initial Mount kontrolü
+  // Güvenlik kontrolü - app açılışında
   useEffect(() => {
-    performGateCheck(false);
-  }, [performGateCheck]);
+    if (!isAuthenticated) return;
+    void checkSecurity();
+  }, [isAuthenticated, checkSecurity]);
 
-  // 2. AppState Listener — Arka plana atılma ve geri dönüşlerde re-lock
+  // Otomatik kilit — arka plandan dönüşte `lockTimeout` dolduysa kapıyı kapat.
   useEffect(() => {
-    const handleAppStateChange = async (nextAppState: AppStateStatus) => {
-      if (nextAppState === 'background' || nextAppState === 'inactive') {
-        await updateLastActiveTime();
-      } else if (nextAppState === 'active') {
-        await performGateCheck(true);
+    if (!isAuthenticated) return undefined;
+
+    const subscription = AppState.addEventListener('change', nextState => {
+      if (nextState === 'background') {
+        if (authInProgressRef.current) return;
+        backgroundedAtRef.current = Date.now();
+        // Yalnızca kilit AÇIKKEN damgala: kilitli ekranda arka plana gitmek
+        // "son aktif" zamanını tazeleyip kilidi atlatmamalı.
+        if (securityCheckCompleteRef.current) void updateLastActiveTime();
+        return;
       }
-    };
+      if (nextState !== 'active') return;
 
-    const subscription = AppState.addEventListener('change', handleAppStateChange);
-    return () => {
-      subscription.remove();
-    };
-  }, [performGateCheck]);
+      const backgroundedAt = backgroundedAtRef.current;
+      backgroundedAtRef.current = null;
+      if (backgroundedAt === null || authInProgressRef.current) return;
+      if (!securityCheckCompleteRef.current) return; // zaten kilitli / kontrol sürüyor
+      if (Date.now() - backgroundedAt < AUTO_LOCK_MIN_BACKGROUND_MS) return;
+
+      void (async () => {
+        const secSettings = await resolveEffectiveSecuritySettings();
+        if (!secSettings || !secSettings.securityEnabled || secSettings.securityType === 'none') {
+          return;
+        }
+        const lastActiveTime = await getLastActiveTime();
+        const shouldLock = await shouldLockApp(
+          secSettings.lockTimeout,
+          lastActiveTime ?? undefined
+        );
+        if (!shouldLock) return;
+
+        setSecurityCheckComplete(false);
+        await checkSecurity();
+      })();
+    });
+
+    return () => subscription.remove();
+  }, [isAuthenticated, checkSecurity]);
 
   const handlePinVerify = useCallback(async () => {
     if (!pinInput || pinInput.length < 4) {

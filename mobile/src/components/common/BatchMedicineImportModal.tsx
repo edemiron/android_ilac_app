@@ -400,7 +400,8 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
         if (med && times && times.length > 0) {
           for (const time of times) {
             try {
-              // Full settings nesnesi ile alarmı planla
+              // Tek bir bayrak yerine kullanicinin TUM ayarlari (sessiz saatler,
+              // melodi, titresim) gecirilir.
               await scheduleMedicineNotification(med, time, freshState.settings, true);
             } catch (alarmErr) {
               log.warn('Toplu ilaç alarmı planlanırken hata (atlandı):', alarmErr);

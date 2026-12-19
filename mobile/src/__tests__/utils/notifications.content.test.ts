@@ -111,6 +111,20 @@ describe('buildAlarmBody', () => {
   });
 });
 
+describe('buildAlarmBody — doz ve talimat yokken', () => {
+  it('cumle buyuk harfle baslar', () => {
+    expect(buildAlarmBody({ medicineName: 'İlaç zamanı', timeLabel: '01:26' })).toBe(
+      'Dozunun saati: 01:26'
+    );
+  });
+
+  it('doz varsa eskisi gibi kucuk harfle devam eder', () => {
+    expect(buildAlarmBody({ medicineName: 'Parol', dosage: '500mg', timeLabel: '08:30' })).toBe(
+      '500mg dozunun saati: 08:30'
+    );
+  });
+});
+
 describe('buildSnoozeBody', () => {
   it('orijinal govdenin ILK satirini korur ve yeni saati ekler', () => {
     const body = buildSnoozeBody('500mg dozunun saati: 08:30\nKalan stok: 12 adet', '09:00');

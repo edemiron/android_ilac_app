@@ -8,7 +8,7 @@ Claude Code için proje yönergeleri — her oturum başında yüklenir, kısa t
 
 ## Proje Kimliği
 
-**İlaç Hatırlatıcı** — Türkçe React Native (Expo SDK 54) Android uygulaması; ilaç alarmı + doz takibi + bakıcı yönetimi + premium abonelik + AI yardımcıları. v2.5.1 / Android versionCode 95.
+**İlaç Hatırlatıcı** — Türkçe React Native (Expo SDK 54) Android uygulaması; ilaç alarmı + doz takibi + bakıcı yönetimi + premium abonelik + AI yardımcıları. v2.5.1 / Android versionCode 95. Premium ekranı var ama satın alma henüz bağlı değil (IAP kütüphanesi yok).
 
 Depo: `mobile/` (RN/Android), `server/` (Express + Firebase Functions). Aktif `web/` paketi yok. Hedef: Android 7+, paket `com.ilachatirlatici`.
 
@@ -37,6 +37,7 @@ Server/functions kurulumu, ABI yapılandırması, API key rotation runbook → [
 - [mobile/index.ts](mobile/index.ts) — alarm background handler giriş noktası
 - [mobile/.env.example](mobile/.env.example) — env şablonu + 90 günlük API key rotation runbook'u
 - [mobile/app.json](mobile/app.json) — Expo plugin zinciri, permissions, intent filter'lar
+- [mobile/src/utils/notifications/continuity.ts](mobile/src/utils/notifications/continuity.ts) — alarm zinciri: ana alarm TEK ATIMLIK, sonraki çalmayı kimin kurduğu burada yazıyor
 - [mobile/scripts/](mobile/scripts/) — geliştirme helper scriptleri
 - [docs/tasks/lessons.md](docs/tasks/lessons.md) — operasyonel dersler (büyük refactor öncesi mutlaka oku)
 - [docs/tasks/todo.md](docs/tasks/todo.md) — sprint durumu + bekleyen P1/P2/P3 işler
@@ -53,10 +54,12 @@ Server/functions kurulumu, ABI yapılandırması, API key rotation runbook → [
 5. **Babel-jest parsing** — `react-native-svg`, `react-native-vision-camera` whitelist'te olmalı.
 6. **Hooks after early return** — ESLint yakalar; runtime'da kırar (lessons #4).
 7. **Stash drop yıkıcıdır** — `git stash pop` kullan veya `drop` öncesi SHA not al (lessons #1).
-8. **Lock screen bildirim görünürlüğü** — `AndroidVisibility.PRIVATE` kasıtlı; `PUBLIC`'e çevirme.
+8. **Lock screen bildirim görünürlüğü** — Varsayılan `PUBLIC` (ilaç adı kilit ekranında görünür). "Hatırlatmalarda ilaç adını gizle" ayarı (`hideMedicineNameInReminders`) açıkken ad ve doz bildirim metnine HİÇ yazılmaz + `PRIVATE`. Yeni bir doz bildirimi eklerken adı `resolveShownMedicine` (`content.ts`) üzerinden al.
 9. **API key rotation** — `.env` ASLA commit edilmez, `app.json` canonical config. 90 günde bir rotation (`.env.example` runbook).
 10. **`subscription/*` yazma** — Client o koleksiyona yazamaz, backend'den geçmeli.
 11. **CI regression scriptleri** — `test:settings`, `test:caregiver`, `test:critical` mobile package.json içinde tanımlı ve CI tarafından çalıştırılıyor.
+12. **Alarm tek atımlık** — `scheduleMedicineNotification` yalnız bir SONRAKİ çalmayı kurar. Bir dozu çözümleyen ya da bildirimi iptal eden her yeni yol, sonraki çalmanın kurulduğundan emin olmalı (`ensureUpcomingAlarms`). Yeniden planlarken `true` değil kullanıcının `settings`'ini geçir. Ana alarmla birlikte sonraki 3 çalma `backup-…` kimliğiyle önceden kurulur (`backupAlarms.ts`); bunlar ana alarm iptal edilince silinir, yeniden kurulunca yeniden üretilir. Gece Modu içindeki doz için ayrıca `repeat-…` kimlikli yineleme bildirimleri kurulur (`nightRepeats.ts`); aynı "gölge" kuralına uyar.
+13. **`expo prebuild` ÇALIŞTIRMA** — `mobile/android` elle yazılmış native kod içerir; prebuild onu ezer.
 
 ---
 

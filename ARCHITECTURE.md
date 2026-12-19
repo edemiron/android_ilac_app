@@ -44,7 +44,7 @@ mobile/
 │   │   ├── settings/                     # ProfileHeaderCard, BackupRestoreSection, AppearanceSection...
 │   │   └── home/                         # SeniorHomeView, StatsGrid, TimeSlotGrid...
 │   ├── contexts/                         # React Context Katmanı (Auth, Theme, Language, Alert)
-│   ├── screens/                          # 19 Temel Ekran (Tamamı Presenter Mimarisine Sahip)
+│   ├── screens/                          # 20 Ekran (çoğu Presenter deseninde; HomeScreen/MedicinesScreen hâlâ ağır)
 │   │   ├── HomeScreen/                   # useHomeController.ts + Modüler Zaman Çizelgesi
 │   │   ├── StatisticsScreen/             # useStatisticsController.ts + AdherenceLineChart, MonthCalendarView
 │   │   ├── MedicinesScreen/              # useMedicinesController.ts + FilterChipRow, MedicineRow
@@ -72,10 +72,10 @@ mobile/
 │   │   ├── drugInteraction.ts            # Çapraz İlaç Etkileşim ve Uyarı Motoru
 │   │   ├── backupRestoreService.ts       # JSON Veri Yedekleme ve Geri Yükleme
 │   │   ├── pdfReportService.ts           # Doktor PDF Raporu Oluşturma
-│   │   └── purchaseService.ts            # In-App Purchase (IAP) ve Abonelik Servisi
+│   │   └── subscriptionService.ts        # Abonelik durumu (satın alma STUB — IAP kütüphanesi yok)
 │   ├── stores/                           # Zustand Global Durum Yönetimi
 │   │   ├── medicineStore.ts              # Ana Store Kompozisyonu
-│   │   └── slices/                       # Modular Slices (medicines, logs, snoozes, settings)
+│   │   └── helpers/                      # builders, crud, dateTime, medicineLogs, reschedule, sanitize, snoozes, sync
 │   ├── utils/                            # Yardımcı Araçlar ve Primitifler
 │   │   ├── alarmSoundManager.ts          # Native Audio Instance & Memory Leak İzolasyonu
 │   │   ├── advancedSpeech.ts             # TTS Motoru ve Tekrar Yöneticisi
@@ -83,14 +83,16 @@ mobile/
 │   │   ├── notifications/                # Notifee Bildirim Kanalları ve Alarm Motoru
 │   │   ├── timeCalculator.ts             # Doz Saatleri ve Zaman Dilimi Hesaplayıcı
 │   │   └── logger.ts                     # Kapsamlı Scoped Loglama
-│   └── __tests__/                        # 152 Test Paketi (1.623 Test + 10k Kaos Stres Testi)
+│   └── __tests__/                        # 233 test paketi (bkz. üstteki ölçüm)
 └── .github/workflows/
     └── ci.yml                            # GitHub Actions CI/CD (Test, Typecheck, Android Build)
 ```
 
 ---
 
-## 🔄 3. 19 Ekranın Presenter / Controller Dönüşümü
+## 🔄 3. Ekranların Presenter / Controller Dönüşümü
+
+> Not: Aşağıdaki tablo 19 ekranı listeler; 20. ekran `NotificationCenterScreen` tabloda yok. `PremiumScreen` satırındaki "IAP satın alma" henüz gerçek değil.
 
 | Ekran | Controller Hook | Modüler Alt Bileşenler | Sorumluluk |
 | :--- | :--- | :--- | :--- |

@@ -1,5 +1,5 @@
 /**
- * useSecurityGate tests — Sprint 7 & Ox Alpha Flux v4.0 Hardening
+ * useSecurityGate tests — Sprint 7
  */
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -15,7 +15,7 @@ jest.mock('../../contexts/LanguageContext', () => ({
 }));
 
 jest.mock('../../utils/security', () => ({
-  getSecuritySettings: jest.fn().mockResolvedValue(null),
+  resolveEffectiveSecuritySettings: jest.fn().mockResolvedValue(null),
   authenticateWithBiometrics: jest.fn().mockResolvedValue({ success: false }),
   verifyPin: jest.fn().mockResolvedValue({ success: false, error: 'Yanlış PIN' }),
   updateLastActiveTime: jest.fn().mockResolvedValue(undefined),
@@ -32,36 +32,52 @@ jest.mock('../../contexts/AlertContext', () => ({
   }),
 }));
 
-let appStateCallback: ((state: string) => void) | null = null;
+const mockAppStateListeners: Array<(state: string) => void> = [];
 jest.mock('react-native', () => ({
   Alert: { alert: jest.fn() },
   AppState: {
-    addEventListener: jest.fn((event: string, cb: (state: string) => void) => {
-      appStateCallback = cb;
+    addEventListener: jest.fn((_event: string, listener: (state: string) => void) => {
+      mockAppStateListeners.push(listener);
       return {
-        remove: jest.fn(() => {
-          appStateCallback = null;
-        }),
+        remove: () => {
+          const index = mockAppStateListeners.indexOf(listener);
+          if (index >= 0) mockAppStateListeners.splice(index, 1);
+        },
       };
     }),
   },
 }));
 
 import { renderHook, act } from '@testing-library/react-native';
-import { useSecurityGate } from '../../hooks/useSecurityGate';
-import {
-  getSecuritySettings,
-  updateLastActiveTime,
-  shouldLockApp,
-  verifyPin,
-} from '../../utils/security';
+import { useSecurityGate, AUTO_LOCK_MIN_BACKGROUND_MS } from '../../hooks/useSecurityGate';
+import * as security from '../../utils/security';
+
+const mockedSecurity = security as jest.Mocked<typeof security>;
+const flush = async () => {
+  await act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 10));
+  });
+};
+const emitAppState = async (state: string) => {
+  await act(async () => {
+    mockAppStateListeners.forEach(listener => listener(state));
+    await new Promise(resolve => setTimeout(resolve, 10));
+  });
+};
+const PIN_SETTINGS = {
+  securityEnabled: true,
+  securityType: 'pin' as const,
+  biometricsEnabled: false,
+  lockTimeout: 0,
+};
 
 describe('useSecurityGate', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    appStateCallback = null;
-    (getSecuritySettings as jest.Mock).mockResolvedValue(null);
-    (shouldLockApp as jest.Mock).mockResolvedValue(true);
+    mockAppStateListeners.length = 0;
+    mockedSecurity.resolveEffectiveSecuritySettings.mockResolvedValue(null);
+    mockedSecurity.shouldLockApp.mockResolvedValue(true);
+    mockedSecurity.authenticateWithBiometrics.mockResolvedValue({ success: false });
   });
 
   it('sets securityCheckComplete=true when no security enabled', async () => {
@@ -101,75 +117,129 @@ describe('useSecurityGate', () => {
     expect(result.current.showPinEntry).toBe(false);
   });
 
-  it('prompts for PIN when security is enabled with PIN type', async () => {
-    (getSecuritySettings as jest.Mock).mockResolvedValue({
-      securityEnabled: true,
-      securityType: 'pin',
-      lockTimeout: 0,
+  describe('PIN kapisi', () => {
+    it('PIN modunda acilista PIN ister ve kapiyi KAPALI tutar', async () => {
+      mockedSecurity.resolveEffectiveSecuritySettings.mockResolvedValue(PIN_SETTINGS);
+
+      const { result } = renderHook(() => useSecurityGate());
+      await flush();
+
+      expect(result.current.showPinEntry).toBe(true);
+      expect(result.current.securityCheckComplete).toBe(false);
     });
 
-    const { result } = renderHook(() => useSecurityGate());
-    await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 10));
-    });
+    it('dogru PIN kapiyi acar', async () => {
+      mockedSecurity.resolveEffectiveSecuritySettings.mockResolvedValue(PIN_SETTINGS);
+      mockedSecurity.verifyPin.mockResolvedValueOnce({ success: true });
 
-    expect(result.current.securityCheckComplete).toBe(false);
-    expect(result.current.showPinEntry).toBe(true);
+      const { result } = renderHook(() => useSecurityGate());
+      await flush();
+      act(() => result.current.setPinInput('2580'));
+      await act(async () => {
+        await result.current.handlePinVerify();
+      });
+
+      expect(result.current.securityCheckComplete).toBe(true);
+      expect(result.current.showPinEntry).toBe(false);
+    });
   });
 
-  it('re-locks when AppState changes to active and timeout is reached', async () => {
-    (getSecuritySettings as jest.Mock).mockResolvedValue({
-      securityEnabled: true,
-      securityType: 'pin',
-      lockTimeout: 1,
+  describe('otomatik kilit', () => {
+    const unlock = async () => {
+      mockedSecurity.resolveEffectiveSecuritySettings.mockResolvedValue(PIN_SETTINGS);
+      mockedSecurity.verifyPin.mockResolvedValueOnce({ success: true });
+      const hook = renderHook(() => useSecurityGate());
+      await flush();
+      act(() => hook.result.current.setPinInput('2580'));
+      await act(async () => {
+        await hook.result.current.handlePinVerify();
+      });
+      expect(hook.result.current.securityCheckComplete).toBe(true);
+      return hook;
+    };
+
+    let nowSpy: jest.SpyInstance;
+    let fakeNow: number;
+    beforeEach(() => {
+      fakeNow = 1_800_000_000_000;
+      nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => fakeNow);
     });
-    (shouldLockApp as jest.Mock).mockResolvedValue(true);
-
-    const { result } = renderHook(() => useSecurityGate());
-    await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 10));
-    });
-
-    expect(result.current.showPinEntry).toBe(true);
-
-    // Simulate backgrounding
-    await act(async () => {
-      appStateCallback?.('background');
-    });
-    expect(updateLastActiveTime).toHaveBeenCalled();
-
-    // Simulate foregrounding with lock required
-    await act(async () => {
-      appStateCallback?.('active');
-    });
-    expect(shouldLockApp).toHaveBeenCalled();
-    expect(result.current.showPinEntry).toBe(true);
-  });
-
-  it('successfully unlocks on valid PIN verification', async () => {
-    (getSecuritySettings as jest.Mock).mockResolvedValue({
-      securityEnabled: true,
-      securityType: 'pin',
-      lockTimeout: 0,
-    });
-    (verifyPin as jest.Mock).mockResolvedValue({ success: true });
-
-    const onPinSuccess = jest.fn();
-    const { result } = renderHook(() => useSecurityGate({ onPinSuccess }));
-    await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 10));
+    afterEach(() => {
+      nowSpy.mockRestore();
     });
 
-    act(() => {
-      result.current.setPinInput('1234');
+    it('arka plandan donuste sure dolduysa yeniden kilitler', async () => {
+      const { result } = await unlock();
+
+      await emitAppState('background');
+      fakeNow += AUTO_LOCK_MIN_BACKGROUND_MS + 1;
+      await emitAppState('active');
+
+      expect(result.current.securityCheckComplete).toBe(false);
+      expect(result.current.showPinEntry).toBe(true);
     });
 
-    await act(async () => {
-      await result.current.handlePinVerify();
+    it('arka plana giderken son aktif zamani damgalar', async () => {
+      await unlock();
+      mockedSecurity.updateLastActiveTime.mockClear();
+
+      await emitAppState('background');
+
+      expect(mockedSecurity.updateLastActiveTime).toHaveBeenCalledTimes(1);
     });
 
-    expect(result.current.securityCheckComplete).toBe(true);
-    expect(result.current.showPinEntry).toBe(false);
-    expect(onPinSuccess).toHaveBeenCalled();
+    it('cok kisa arka plan gecisi (sistem diyalogu) kilitlemez', async () => {
+      const { result } = await unlock();
+
+      await emitAppState('background');
+      fakeNow += 500;
+      await emitAppState('active');
+
+      expect(result.current.securityCheckComplete).toBe(true);
+    });
+
+    it('kilit suresi dolmadiysa kilitlemez', async () => {
+      const { result } = await unlock();
+      mockedSecurity.shouldLockApp.mockResolvedValue(false);
+
+      await emitAppState('background');
+      fakeNow += 60_000;
+      await emitAppState('active');
+
+      expect(result.current.securityCheckComplete).toBe(true);
+    });
+
+    it('guvenlik kapaliyken hic kilitlemez', async () => {
+      const { result } = renderHook(() => useSecurityGate());
+      await flush();
+
+      await emitAppState('background');
+      fakeNow += 60_000;
+      await emitAppState('active');
+
+      expect(result.current.securityCheckComplete).toBe(true);
+      expect(result.current.showPinEntry).toBe(false);
+    });
+
+    it('biyometrik istem sirasindaki gecisler kilit dongusu uretmez', async () => {
+      mockedSecurity.resolveEffectiveSecuritySettings.mockResolvedValue({
+        ...PIN_SETTINGS,
+        securityType: 'both',
+        biometricsEnabled: true,
+      });
+      // Biyometrik istem acikken Android background -> active uretir.
+      mockedSecurity.authenticateWithBiometrics.mockImplementation(async () => {
+        mockAppStateListeners.forEach(listener => listener('background'));
+        fakeNow += 10_000;
+        mockAppStateListeners.forEach(listener => listener('active'));
+        return { success: true };
+      });
+
+      const { result } = renderHook(() => useSecurityGate());
+      await flush();
+
+      expect(result.current.securityCheckComplete).toBe(true);
+      expect(mockedSecurity.authenticateWithBiometrics).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -7,6 +7,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { InteractionCheckResult } from '../../../services/drugInteraction';
 import type { TranslationKey } from '../../../contexts/LanguageContext';
+import { resolveInteractionSummary } from '../interactionSummary';
 
 interface InteractionSummaryCardProps {
   result: InteractionCheckResult;
@@ -15,26 +16,34 @@ interface InteractionSummaryCardProps {
 }
 
 export function InteractionSummaryCard({ result, colors, t }: InteractionSummaryCardProps) {
+  const summary = resolveInteractionSummary(result);
+  const toneColor =
+    summary.tone === 'danger'
+      ? colors.error
+      : summary.tone === 'safe'
+        ? colors.success
+        : colors.warning;
+
   return (
     <View
       style={[
         styles.summaryCard,
         {
-          backgroundColor: result.hasInteractions ? colors.error + '15' : colors.success + '15',
-          borderColor: result.hasInteractions ? colors.error + '30' : colors.success + '30',
+          backgroundColor: toneColor + '15',
+          borderColor: toneColor + '30',
         },
       ]}
     >
-      <Text style={styles.summaryIcon}>{result.hasInteractions ? '⚠️' : '✅'}</Text>
+      <Text style={styles.summaryIcon}>{summary.icon}</Text>
       <Text
         style={[
           styles.summaryText,
-          { color: result.hasInteractions ? colors.error : colors.success },
+          { color: summary.tone === 'caution' ? colors.text : toneColor },
         ]}
       >
-        {result.hasInteractions
+        {summary.messageKey === 'interaction_found'
           ? t('interaction_found', { count: result.interactions?.length || 0 })
-          : t('interaction_none')}
+          : t(summary.messageKey)}
       </Text>
     </View>
   );

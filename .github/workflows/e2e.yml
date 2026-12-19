@@ -67,6 +67,11 @@ jobs:
 
       - name: Build Android Release
         working-directory: mobile/android
+        # `expo prebuild --clean` BILEREK YOK: `mobile/android` depoda
+        # izleniyor ve elle yazilmis native kod iceriyor (AlarmReceiver,
+        # BootReceiver, DirectBootAlarmHelper...). `--clean` klasoru silip
+        # config plugin'lerden yeniden uretir; `withBootReceiver` plugin'i
+        # LOCKED_BOOT destegi olmayan ESKI bir BootReceiver yazar.
         run: |
           ./gradlew assembleRelease --no-daemon
 

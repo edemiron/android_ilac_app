@@ -53,6 +53,33 @@ describe('didReminderSchedulingSettingsChange', () => {
     ).toBe(true);
   });
 
+  it('alarm melodisi degisince yeniden planlama ister (melodi native alarma gomulu)', () => {
+    expect(
+      didReminderSchedulingSettingsChange(
+        { ...baseSettings, alarmSound: 'alarm' },
+        { ...baseSettings, alarmSound: 'urgent_alert' }
+      )
+    ).toBe(true);
+  });
+
+  it('ilac adini gizleme ayari degisince yeniden planlama ister (metin planlama aninda yazilir)', () => {
+    expect(
+      didReminderSchedulingSettingsChange(baseSettings, {
+        ...baseSettings,
+        hideMedicineNameInReminders: true,
+      })
+    ).toBe(true);
+  });
+
+  it('erteleme suresi ya da sayisi degisince yeniden planlama ister (gece yinelemeleri)', () => {
+    expect(
+      didReminderSchedulingSettingsChange(baseSettings, { ...baseSettings, snoozeDuration: 10 })
+    ).toBe(true);
+    expect(
+      didReminderSchedulingSettingsChange(baseSettings, { ...baseSettings, maxSnoozeCount: 1 })
+    ).toBe(true);
+  });
+
   it('detects vibrationEnabled change', () => {
     expect(
       didReminderSchedulingSettingsChange(baseSettings, {
