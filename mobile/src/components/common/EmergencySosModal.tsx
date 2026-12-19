@@ -286,14 +286,14 @@ export function EmergencySosModal({
             accessibilityLabel={
               sendingSos
                 ? isTr
-                  ? 'Bakıcılara acil alarm gönderiliyor'
+                  ? 'Yakınlarıma acil bildirim gönderiliyor'
                   : 'Sending SOS to caregivers'
                 : sosSent
                   ? isTr
-                    ? 'Bakıcılara SOS iletildi'
+                    ? 'Yakınlarınıza acil bildirim iletildi'
                     : 'SOS sent to caregivers'
                   : isTr
-                    ? 'Bakıcılara acil alarm gönder'
+                    ? 'Yakınlarıma acil bildirim gönder'
                     : 'Broadcast SOS to caregivers'
             }
           >
@@ -314,10 +314,10 @@ export function EmergencySosModal({
               <Text style={[styles.actionTitle, { color: colors.text }]}>
                 {sosSent
                   ? isTr
-                    ? '✅ Bakıcılara SOS İletildi'
+                    ? '✅ Yakınlarınıza Acil Bildirim İletildi'
                     : '✅ SOS Sent to Caregivers'
                   : isTr
-                    ? 'Bakıcılara Acil Alarm Gönder'
+                    ? 'Yakınlarıma Acil Bildirim Gönder'
                     : 'Broadcast SOS to Caregivers'}
               </Text>
               <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>

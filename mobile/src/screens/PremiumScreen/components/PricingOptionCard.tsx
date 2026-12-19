@@ -30,6 +30,25 @@ export function PricingOptionCard({
 }: PricingOptionCardProps) {
   const isYearly = period === 'yearly';
   const isLifetime = period === 'lifetime';
+  const isTr = language === 'tr';
+
+  const planLabel = isLifetime
+    ? isTr
+      ? 'Ömür Boyu'
+      : 'Lifetime Access'
+    : isYearly
+      ? isTr
+        ? 'Yıllık'
+        : 'Yearly'
+      : isTr
+        ? 'Aylık'
+        : 'Monthly';
+  const periodSuffix = isLifetime
+    ? isTr
+      ? ' / tek sefer'
+      : ' / one-time'
+    : `/${isYearly ? (isTr ? 'yıl' : 'year') : isTr ? 'ay' : 'month'}`;
+  const accessibilityLabel = `${planLabel}, ${price}${periodSuffix}${pricePerMonth ? `, ${pricePerMonth}` : ''}`;
 
   return (
     <TouchableOpacity
@@ -43,6 +62,9 @@ export function PricingOptionCard({
       ]}
       onPress={onSelect}
       activeOpacity={0.8}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: isSelected }}
+      accessibilityLabel={accessibilityLabel}
     >
       {isLifetime && (
         <View style={[styles.savingsBadge, { backgroundColor: '#10B981' }]}>
@@ -61,28 +83,10 @@ export function PricingOptionCard({
       )}
 
       <View style={styles.pricingContent}>
-        <Text style={[styles.pricingLabel, { color: colors.text }]}>
-          {isLifetime
-            ? language === 'tr'
-              ? 'Ömür Boyu (Lifetime)'
-              : 'Lifetime Access'
-            : isYearly
-              ? language === 'tr'
-                ? 'Yıllık'
-                : 'Yearly'
-              : language === 'tr'
-                ? 'Aylık'
-                : 'Monthly'}
-        </Text>
+        <Text style={[styles.pricingLabel, { color: colors.text }]}>{planLabel}</Text>
         <View style={styles.priceRow}>
           <Text style={[styles.price, { color: colors.primary }]}>{price}</Text>
-          <Text style={[styles.pricePeriod, { color: colors.textSecondary }]}>
-            {isLifetime
-              ? language === 'tr'
-                ? ' / tek sefer'
-                : ' / one-time'
-              : `/${isYearly ? (language === 'tr' ? 'yıl' : 'year') : language === 'tr' ? 'ay' : 'month'}`}
-          </Text>
+          <Text style={[styles.pricePeriod, { color: colors.textSecondary }]}>{periodSuffix}</Text>
         </View>
         {pricePerMonth && (
           <Text style={[styles.pricePerMonth, { color: colors.textMuted }]}>{pricePerMonth}</Text>
@@ -97,7 +101,10 @@ export function PricingOptionCard({
       </View>
 
       {isSelected && (
-        <View style={[styles.selectedIndicator, { backgroundColor: colors.primary }]}>
+        <View
+          style={[styles.selectedIndicator, { backgroundColor: colors.primary }]}
+          importantForAccessibility="no-hide-descendants"
+        >
           <Text style={styles.selectedIndicatorText}>✓</Text>
         </View>
       )}

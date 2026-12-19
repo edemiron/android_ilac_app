@@ -6,6 +6,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { touchTargetHitSlop, TARGET_TOUCH_TARGET } from '../../../theme/a11y';
 
 interface TtsHeaderProps {
   onBack: () => void;
@@ -27,7 +28,9 @@ export function TtsHeader({ onBack, colors, language }: TtsHeaderProps) {
           },
         ]}
         onPress={onBack}
+        hitSlop={touchTargetHitSlop(42, TARGET_TOUCH_TARGET)}
         activeOpacity={0.75}
+        accessibilityRole="button"
         accessibilityLabel={isTr ? 'Geri Dön' : 'Go Back'}
       >
         <Icon name="chevron-back" size={22} color={colors.text} />

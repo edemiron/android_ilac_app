@@ -7,17 +7,10 @@
  */
 
 import React, { useState, useMemo } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  LayoutAnimation,
-  Platform,
-  UIManager,
-} from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Platform, UIManager } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { configureLayoutAnimation } from '../../../utils/reduceMotion';
 import type { MedicineCategory, ScheduleType } from '../../../types';
 import type { AddMedicineFormState } from '../../../types/addMedicine.types';
 import {
@@ -139,9 +132,7 @@ export function AdvancedOptionsAccordion({
 
   const toggleAccordion = () => {
     try {
-      if (LayoutAnimation && typeof LayoutAnimation.configureNext === 'function') {
-        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-      }
+      configureLayoutAnimation();
     } catch {
       // Ignore animation errors in testing environments
     }

@@ -1,4 +1,6 @@
 import React from 'react';
+import { Animated } from 'react-native';
+import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import { render, fireEvent } from '@testing-library/react-native';
 
 jest.mock('react-native', () => ({
@@ -13,10 +15,16 @@ jest.mock('react-native', () => ({
     spring: jest.fn(() => ({ start: jest.fn((cb: any) => cb && cb()) })),
     parallel: jest.fn(() => ({ start: jest.fn((cb: any) => cb && cb()) })),
     sequence: jest.fn(() => ({ start: jest.fn((cb: any) => cb && cb()) })),
-    loop: jest.fn(() => ({ start: jest.fn() })),
+    loop: jest.fn(() => ({ start: jest.fn(), stop: mockLoopStop })),
   },
   Easing: { out: jest.fn(), ease: jest.fn() },
   StyleSheet: { create: <T,>(s: T): T => s, flatten: <T,>(s: T): T => s, hairlineWidth: 1 },
+}));
+
+const mockLoopStop = jest.fn();
+let mockReduceMotion = false;
+jest.mock('../../../hooks/useReduceMotion', () => ({
+  useReduceMotion: () => mockReduceMotion,
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
@@ -38,6 +46,11 @@ const mockColors = {
 } as unknown as ThemeColors;
 
 describe('MedicineAddedCelebrationModal', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockReduceMotion = false;
+  });
+
   it('renders correctly when visible for added medicine', () => {
     const onDismiss = jest.fn();
     const { getByText } = render(
@@ -146,5 +159,40 @@ describe('MedicineAddedCelebrationModal', () => {
     expect(getByText('Medicine Added!')).toBeTruthy();
     expect(getByText('Share with Family / Caregiver')).toBeTruthy();
     expect(getByText('Great!')).toBeTruthy();
+  });
+
+  describe('hareketi azalt', () => {
+    const visibleData = { visible: true, medicineName: 'Parol' };
+
+    it('acikken nabiz dongusu baslatilir ve unmount ta durdurulur (sizinti yok)', () => {
+      const { unmount } = render(
+        <MedicineAddedCelebrationModal
+          data={visibleData}
+          onDismiss={jest.fn()}
+          colors={mockColors}
+          language="tr"
+        />
+      );
+      expect(Animated.loop).toHaveBeenCalledTimes(1);
+      expect(mockLoopStop).not.toHaveBeenCalled();
+      unmount();
+      expect(mockLoopStop).toHaveBeenCalledTimes(1);
+    });
+
+    it('reduceMotion true iken animasyon ve dongu baslatilmaz, haptik kalir', () => {
+      mockReduceMotion = true;
+      render(
+        <MedicineAddedCelebrationModal
+          data={visibleData}
+          onDismiss={jest.fn()}
+          colors={mockColors}
+          language="tr"
+        />
+      );
+      expect(Animated.loop).not.toHaveBeenCalled();
+      expect(Animated.spring).not.toHaveBeenCalled();
+      expect(Animated.parallel).not.toHaveBeenCalled();
+      expect(ReactNativeHapticFeedback.trigger).toHaveBeenCalledWith('notificationSuccess');
+    });
   });
 });

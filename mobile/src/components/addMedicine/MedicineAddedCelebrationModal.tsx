@@ -21,6 +21,7 @@ import {
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import type { ThemeColors } from '../../contexts/ThemeContext';
+import { useReduceMotion } from '../../hooks/useReduceMotion';
 
 export interface CelebrationData {
   visible: boolean;
@@ -46,47 +47,67 @@ export function MedicineAddedCelebrationModal({ data, onDismiss, colors, languag
   const opacityAnim = useRef(new Animated.Value(0)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
+  const reduceMotion = useReduceMotion();
+
+  // Haptik titreşim: animasyon tercihinden bağımsız, yalnız açılışta bir kez.
   useEffect(() => {
     if (data.visible) {
-      // Haptik titreşim ver
       ReactNativeHapticFeedback.trigger('notificationSuccess');
+    }
+  }, [data.visible]);
 
-      // Giriş animasyonu
-      Animated.parallel([
-        Animated.spring(scaleAnim, {
-          toValue: 1,
-          friction: 6,
-          tension: 40,
-          useNativeDriver: true,
-        }),
-        Animated.timing(opacityAnim, {
-          toValue: 1,
-          duration: 250,
-          easing: Easing.out(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ]).start();
-
-      // Nabız (pulse) animasyonu
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulseAnim, {
-            toValue: 1.12,
-            duration: 900,
-            useNativeDriver: true,
-          }),
-          Animated.timing(pulseAnim, {
-            toValue: 1,
-            duration: 900,
-            useNativeDriver: true,
-          }),
-        ])
-      ).start();
-    } else {
+  useEffect(() => {
+    if (!data.visible) {
       scaleAnim.setValue(0.3);
       opacityAnim.setValue(0);
+      return;
     }
-  }, [data.visible, scaleAnim, opacityAnim, pulseAnim]);
+
+    // Sistemde "hareketi azalt" açıksa dekoratif hareket yok; rozet doğrudan görünür.
+    if (reduceMotion) {
+      scaleAnim.setValue(1);
+      opacityAnim.setValue(1);
+      return;
+    }
+
+    // Giriş animasyonu
+    Animated.parallel([
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        friction: 6,
+        tension: 40,
+        useNativeDriver: true,
+      }),
+      Animated.timing(opacityAnim, {
+        toValue: 1,
+        duration: 250,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    // Nabız (pulse) animasyonu — sonsuz döngü, cleanup'ta durdurulur.
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 1.12,
+          duration: 900,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 900,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    loop.start();
+
+    return () => {
+      loop.stop();
+      pulseAnim.setValue(1);
+    };
+  }, [data.visible, reduceMotion, scaleAnim, opacityAnim, pulseAnim]);
 
   const handleShareWithFamily = async () => {
     try {

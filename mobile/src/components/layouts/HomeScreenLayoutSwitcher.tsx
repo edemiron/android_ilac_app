@@ -13,6 +13,7 @@ import { HomeScreenLayoutA } from './HomeScreenLayoutA';
 import { HomeScreenLayoutB } from './HomeScreenLayoutB';
 import { SkeletonListItem } from '../common/SkeletonListItem';
 import { spacing } from '../../theme/tokens';
+import { configureLayoutAnimation } from '../../utils/reduceMotion';
 import type { TodayReminder } from '../../screens/HomeScreen/types';
 import type { Medicine } from '../../types';
 import type { MiniChartDatum } from '../common/MiniChart';
@@ -96,7 +97,7 @@ export function HomeScreenLayoutSwitcher({
   // Sprint 62: Layout değişiminde animasyon (ilk mount hariç)
   useEffect(() => {
     if (previousLayoutRef.current !== null && previousLayoutRef.current !== profile.layout) {
-      LayoutAnimation.configureNext(LAYOUT_ANIMATION_CONFIG);
+      configureLayoutAnimation(LAYOUT_ANIMATION_CONFIG);
     }
     previousLayoutRef.current = profile.layout;
   }, [profile.layout]);

@@ -19,7 +19,12 @@ import { tr, enUS } from 'date-fns/locale';
 import { useMedicineStore, whenNotificationWorkSettled } from '../../../stores/medicineStore';
 import { STORAGE_KEYS } from '../../../constants';
 import { useLanguage } from '../../../contexts/LanguageContext';
-import { playAlarmSound, stopAlarmSound, duckAlarmSound, unduckAlarmSound } from '../../../utils/alarmSoundManager';
+import {
+  playAlarmSound,
+  stopAlarmSound,
+  duckAlarmSound,
+  unduckAlarmSound,
+} from '../../../utils/alarmSoundManager';
 import { stopAdvancedSpeaking, speakAlarmNotification } from '../../../utils/advancedSpeech';
 import {
   scheduleSnoozeNotification,
@@ -56,6 +61,7 @@ import { releaseAlarmDedupFor } from '../../../utils/notifications/alarmDedup';
 import { ensureUpcomingAlarms } from '../../../utils/notifications/continuity';
 import { generateId } from '../../../utils/idGenerator';
 import { createScopedLogger } from '../../../utils/logger';
+import { useReduceMotion } from '../../../hooks/useReduceMotion';
 import {
   getInstructionDisplay,
   getInstructionIcon,
@@ -249,6 +255,8 @@ export function useAlarmController() {
   const { canSnooze, remainingSnoozes } = resolveSnoozeRights(currentSnoozeCount, maxSnoozeCount);
 
   const pulseAnim = useRef(new Animated.Value(1)).current;
+  // Yalniz dekoratif nabiz icin; ses/titresim/TTS bu tercihten etkilenmez.
+  const reduceMotion = useReduceMotion();
   const vibrationIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const ttsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isStoppedRef = useRef<boolean>(false);
@@ -261,8 +269,12 @@ export function useAlarmController() {
   const [alarmRestartNonce, setAlarmRestartNonce] = useState(0);
   const [voiceModalVisible, setVoiceModalVisible] = useState(false);
 
-  // Pulse animasyonu
+  // Pulse animasyonu (sistemde "hareketi azalt" aciksa durgun)
   useEffect(() => {
+    if (reduceMotion) {
+      pulseAnim.setValue(1);
+      return;
+    }
     const pulse = Animated.loop(
       Animated.sequence([
         Animated.timing(pulseAnim, {
@@ -280,7 +292,7 @@ export function useAlarmController() {
     pulse.start();
 
     return () => pulse.stop();
-  }, [pulseAnim]);
+  }, [pulseAnim, reduceMotion]);
 
   // Güvenli Alarm Kapatma ve Ana Ekrana Dönüş
   const closeAlarmScreen = useCallback(() => {

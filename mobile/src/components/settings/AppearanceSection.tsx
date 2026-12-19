@@ -1,10 +1,11 @@
 import React from 'react';
-import { LayoutAnimation, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SettingsSection } from './SettingsSection';
 import { SettingRow } from './SettingRow';
 import { useTheme, ThemeMode } from '../../contexts/ThemeContext';
 import { useLanguage, Language } from '../../contexts/LanguageContext';
+import { configureLayoutAnimation } from '../../utils/reduceMotion';
 
 interface AppearanceSectionProps {
   showThemePicker: boolean;
@@ -52,12 +53,12 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
   const isTr = language === 'tr';
 
   const handleLanguagePress = () => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    configureLayoutAnimation();
     onLanguagePress();
   };
 
   const handleThemeSelect = (themeValue: ThemeMode) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    configureLayoutAnimation();
     setTheme(themeValue);
     if (onThemeSelect) {
       onThemeSelect(themeValue);
@@ -65,7 +66,7 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
   };
 
   const handleLanguageSelect = (lang: Language) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    configureLayoutAnimation();
     onLanguageSelect(lang);
   };
 

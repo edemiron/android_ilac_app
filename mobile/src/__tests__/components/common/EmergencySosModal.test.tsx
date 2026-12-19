@@ -86,7 +86,7 @@ describe('EmergencySosModal', () => {
 
     expect(getByText('Acil Durum & SOS Merkezi')).toBeTruthy();
     expect(getByText('112 Acil Çağrı Merkezi')).toBeTruthy();
-    expect(getByText('Bakıcılara Acil Alarm Gönder')).toBeTruthy();
+    expect(getByText('Yakınlarıma Acil Bildirim Gönder')).toBeTruthy();
     expect(getByText('Kayıtlı Yakınını / Bakıcıyı Ara')).toBeTruthy();
     expect(getByText('Nöbetçi Eczane')).toBeTruthy();
     expect(getByText('Sesli Siren Çal')).toBeTruthy();
@@ -147,7 +147,7 @@ describe('EmergencySosModal', () => {
       />
     );
 
-    const sendSosBtn = getByText('Bakıcılara Acil Alarm Gönder');
+    const sendSosBtn = getByText('Yakınlarıma Acil Bildirim Gönder');
     fireEvent.press(sendSosBtn);
 
     await waitFor(() => {
@@ -161,6 +161,7 @@ describe('EmergencySosModal', () => {
         expect.stringContaining('SOS Bildirimi İletildi'),
         expect.stringContaining('2 bağlı bakıcınıza')
       );
+      expect(getByText('✅ Yakınlarınıza Acil Bildirim İletildi')).toBeTruthy();
     });
   });
 
@@ -233,7 +234,9 @@ describe('EmergencySosModal', () => {
       const { getByRole, getByLabelText } = renderModal();
       expect(getByRole('header')).toBeTruthy();
       expect(getByLabelText('112 Acil Çağrı Merkezini ara').props.accessibilityRole).toBe('button');
-      expect(getByLabelText('Bakıcılara acil alarm gönder').props.accessibilityRole).toBe('button');
+      expect(getByLabelText('Yakınlarıma acil bildirim gönder').props.accessibilityRole).toBe(
+        'button'
+      );
       expect(getByLabelText('Sesli siren çal').props.accessibilityRole).toBe('button');
     });
 
@@ -277,9 +280,9 @@ describe('EmergencySosModal', () => {
           })
       );
       const { getByLabelText } = renderModal();
-      fireEvent.press(getByLabelText('Bakıcılara acil alarm gönder'));
+      fireEvent.press(getByLabelText('Yakınlarıma acil bildirim gönder'));
       await waitFor(() => {
-        const btn = getByLabelText('Bakıcılara acil alarm gönderiliyor');
+        const btn = getByLabelText('Yakınlarıma acil bildirim gönderiliyor');
         expect(btn.props.accessibilityState).toEqual({ busy: true, disabled: true });
       });
       resolveSend({ success: true, sentCount: 1 });
