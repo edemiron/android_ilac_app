@@ -30,18 +30,25 @@ export function makeFakeFirestore(initial: Record<string, Record<string, unknown
   const db = {
     store,
     collection(name: string) {
+      // Zincirlenebilir sorgu: where('==') birden çok kez + limit().
+      const makeQuery = (filters: Array<[string, unknown]>, max?: number) => ({
+        where: (field: string, _op: string, value: unknown) =>
+          makeQuery([...filters, [field, value]], max),
+        limit: (n: number) => makeQuery(filters, n),
+        async get() {
+          let docs = [...store.entries()]
+            .filter(
+              ([key, data]) =>
+                key.startsWith(`${name}/`) && filters.every(([f, v]) => data[f] === v)
+            )
+            .map(([key, data]) => makeSnap(name, key.slice(name.length + 1), data));
+          if (max !== undefined) docs = docs.slice(0, max);
+          return { empty: docs.length === 0, docs };
+        },
+      });
       return {
         doc: (id: string) => makeRef(name, id),
-        where(field: string, _op: string, value: unknown) {
-          return {
-            async get() {
-              const docs = [...store.entries()]
-                .filter(([key, data]) => key.startsWith(`${name}/`) && data[field] === value)
-                .map(([key, data]) => makeSnap(name, key.slice(name.length + 1), data));
-              return { empty: docs.length === 0, docs };
-            },
-          };
-        },
+        where: (field: string, _op: string, value: unknown) => makeQuery([[field, value]]),
       };
     },
     async runTransaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {

@@ -172,7 +172,7 @@ describe('migrateRelationshipsForPatient', () => {
     });
     afterEach(() => warn.mockRestore());
 
-    it('⚠️ inviteCode taşımayan doküman taşınmaz ve silinmez (açığın ürettiği sahte ilişki)', async () => {
+    it('⚠️ ne inviteCode ne kabul edilmiş davet: taşınmaz ve silinmez (açığın ürettiği sahte ilişki)', async () => {
       const db = makeFakeFirestore({
         [`${COL}/forged`]: { patientId: 'p1', caregiverId: 'victim', status: 'active' },
       });
@@ -223,9 +223,58 @@ describe('migrateRelationshipsForPatient', () => {
       expect(db.store.has(`${COL}/forged`)).toBe(true);
     });
 
+    it.each([
+      [
+        'bekleyen (kabul edilmemiş) davet',
+        { patientId: 'p1', caregiverId: 'victim', status: 'pending' },
+      ],
+      ['başka bakıcının kabul ettiği davet', acceptedInvite('p1', 'someoneElse')],
+      ['başka hastanın kabul edilmiş daveti', acceptedInvite('p2', 'victim')],
+    ])("⚠️ inviteCode'suz doküman: yedek sorguda %s kanıt sayılmaz", async (_label, invite) => {
+      const db = makeFakeFirestore({
+        [`${COL}/forged`]: { patientId: 'p1', caregiverId: 'victim', status: 'active' },
+        [`${INV}/ANY`]: invite as Record<string, unknown>,
+      });
+
+      const result = await migrateRelationshipsForPatient(db, 'p1');
+
+      expect(result).toEqual({ migrated: 0, failed: 0, skipped: 1 });
+      expect(db.store.has(`${COL}/p1__victim`)).toBe(false);
+      expect(db.store.has(`${COL}/forged`)).toBe(true);
+    });
+
+    it('inviteCode başka bir (kanıtlamayan) davete işaret etse bile çift için kabul edilmiş davet kanıt sayılır', async () => {
+      const db = makeFakeFirestore({
+        [`${COL}/legacy`]: {
+          patientId: 'p1',
+          caregiverId: 'c1',
+          inviteCode: 'STALE',
+          status: 'active',
+        },
+        [`${INV}/STALE`]: { patientId: 'p1', status: 'pending' },
+        [`${INV}/REAL`]: acceptedInvite('p1', 'c1'),
+      });
+
+      const result = await migrateRelationshipsForPatient(db, 'p1');
+
+      expect(result).toEqual({ migrated: 1, failed: 0, skipped: 0 });
+      expect(db.store.has(`${COL}/p1__c1`)).toBe(true);
+    });
+
+    it('⚠️ kanıtsız atlanan ilişki sessiz değil: operatör özeti loglanır', async () => {
+      const db = makeFakeFirestore({
+        [`${COL}/forged`]: { patientId: 'p1', caregiverId: 'victim', status: 'active' },
+      });
+
+      await migrateRelationshipsForPatient(db, 'p1');
+
+      const lines = warn.mock.calls.map(call => String(call[0]));
+      expect(lines.some(l => l.includes('OPERATOR') && l.includes('patientId=p1'))).toBe(true);
+    });
+
     it('kanıtlı ve kanıtsız dokümanlar birlikte: yalnız kanıtlı olan taşınır', async () => {
       const db = makeFakeFirestore({
-        [`${COL}/good`]: { patientId: 'p1', caregiverId: 'c1', inviteCode: 'OK', status: 'active' },
+        [`${COL}/good`]: { patientId: 'p1', caregiverId: 'c1', status: 'active' },
         [`${COL}/forged`]: { patientId: 'p1', caregiverId: 'victim', status: 'active' },
         [`${INV}/OK`]: acceptedInvite('p1', 'c1'),
       });

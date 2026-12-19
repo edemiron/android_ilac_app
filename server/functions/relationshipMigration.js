@@ -17,11 +17,20 @@
  * Eski kural açığı döneminde hasta, `patientId == kendi uid'i` ile istediği
  * kullanıcıyı `caregiverId` yazıp rastgele kimlikli sahte ilişki üretebiliyordu.
  * Taşıma bu dokümanı kurallı kimliğe KOPYALAYIP gerçek ilişkiye çevirmemeli.
- * Bu yüzden yalnızca köken kanıtı olan dokümanlar taşınır: `inviteCode`
- * taşıyan ve o davetin (caregiverInvites/{inviteCode}) aynı hasta için, aynı
- * bakıcı tarafından KABUL EDİLDİĞİ (`status == 'accepted'`, `caregiverId`
- * eşleşiyor) doğrulananlar. Diğerleri taşınmaz, silinmez; `skipped` olarak
- * sayılır ve loga düşer (operatör inceler).
+ * Bu yüzden yalnızca köken kanıtı olan dokümanlar taşınır. Kanıt, ilişki
+ * dokümanının değil ÇİFTİN (hasta, bakıcı) KABUL EDİLMİŞ bir davetidir:
+ *   1. `inviteCode` taşıyorsa caregiverInvites/{inviteCode} aynı hasta için,
+ *      aynı bakıcı tarafından kabul edilmiş (`status == 'accepted'`) olmalı.
+ *   2. YEDEK: gerçek ESKİ istemci (v1.7.4 ve öncesi, rastgele `generateId()`
+ *      kimlikli) ilişki dokümanına `inviteCode` YAZMIYORDU (alan v1.7.5'te,
+ *      a7d703d, kural gereği eklendi). Eski kabul akışı daveti best-effort
+ *      `status: 'accepted'` + `caregiverId` ile güncelliyordu; bu yüzden
+ *      inviteCode yoksa (veya o davet kanıtlamıyorsa) caregiverInvites'ta
+ *      `patientId == P && caregiverId == X && status == 'accepted'` sorgusu
+ *      kanıt sayılır.
+ * İKİSİ DE yoksa doküman taşınmaz, silinmez; `skipped` sayılır ve loga düşer
+ * (operatör inceler). Kurallı kimlikli doküman ZATEN varsa kanıt aranmaz:
+ * eski kopya yalnızca silinir (yetki üretmez, idempotent).
  *
  * Saf mantık, firebase-functions'a bağımlı değil: `db` parametre olarak
  * gelir (mobil jest paketinden sahte db ile test edilebilir).
@@ -58,37 +67,54 @@ async function migrateRelationshipsForPatient(db, patientId) {
 
     try {
       const outcome = await db.runTransaction(async tx => {
-        // Köken kanıtı: davet VAR, aynı hasta için ve bu bakıcı tarafından
-        // KABUL EDİLMİŞ olmalı. Yoksa doküman sahte ilişki olabilir.
-        const inviteSnap = inviteRef ? await tx.get(inviteRef) : null;
-        const invite = inviteSnap && inviteSnap.exists ? inviteSnap.data() || {} : null;
-        const proven =
-          invite !== null &&
-          invite.patientId === patientId &&
-          invite.caregiverId === caregiverId &&
-          invite.status === 'accepted';
-        if (!proven) return 'skipped';
-
         const existing = await tx.get(canonicalRef);
         // Aynı çift için kurallı kimlikli doküman zaten varsa (ör. davet
-        // kabulüyle kuruldu) o DAHA GÜNCEL kabul edilir; eski kopya üzerine
-        // YAZILMAZ, yalnızca silinir.
-        if (!existing.exists) {
-          tx.set(canonicalRef, {
-            ...data,
-            id: canonicalId,
-            updatedAt: new Date().toISOString(),
-          });
+        // kabulüyle kuruldu) o DAHA GÜNCEL kabul edilir: kanıt aranmaz, eski
+        // kopya üzerine YAZILMAZ, yalnızca silinir (yetki üretmiyor).
+        if (existing.exists) {
+          tx.delete(docSnap.ref);
+          return 'migrated';
         }
+
+        // Köken kanıtı (dosya başı): önce inviteCode'lu davet, yoksa çift için
+        // kabul edilmiş herhangi bir davet. Yoksa doküman sahte ilişki olabilir.
+        let proven = false;
+        if (inviteRef) {
+          const inviteSnap = await tx.get(inviteRef);
+          const invite = inviteSnap && inviteSnap.exists ? inviteSnap.data() || {} : null;
+          proven =
+            invite !== null &&
+            invite.patientId === patientId &&
+            invite.caregiverId === caregiverId &&
+            invite.status === 'accepted';
+        }
+        if (!proven) {
+          const accepted = await tx.get(
+            db
+              .collection(INVITES)
+              .where('patientId', '==', patientId)
+              .where('caregiverId', '==', caregiverId)
+              .where('status', '==', 'accepted')
+              .limit(1)
+          );
+          proven = !accepted.empty;
+        }
+        if (!proven) return 'skipped';
+
         // Yeni doküman AYNI transaction'da yazılır, eskisi sonra silinir:
         // kesintide erişim kaybı değil en fazla yinelenen kayıt kalır.
+        tx.set(canonicalRef, {
+          ...data,
+          id: canonicalId,
+          updatedAt: new Date().toISOString(),
+        });
         tx.delete(docSnap.ref);
         return 'migrated';
       });
       if (outcome === 'skipped') {
         result.skipped += 1;
         console.warn(
-          `[migrateRelationshipsForPatient] koken kaniti yok, tasinmadi oldId=${docSnap.id} canonicalId=${canonicalId}`
+          `[migrateRelationshipsForPatient] koken kaniti yok, tasinmadi oldId=${docSnap.id} canonicalId=${canonicalId} inviteCode=${inviteRef ? 'var' : 'yok'}`
         );
       } else {
         result.migrated += 1;
@@ -100,6 +126,14 @@ async function migrateRelationshipsForPatient(db, patientId) {
         error && error.message
       );
     }
+  }
+
+  // Operatör raporu: taşınamayan bir meşru bakıcı olabilir (kanıtı eksik eski
+  // davet) — sessiz kalmasın; hasta başına tek özet satırı.
+  if (result.skipped > 0) {
+    console.warn(
+      `[migrateRelationshipsForPatient] OPERATOR: patientId=${patientId} ${result.skipped} iliski koken kaniti olmadigi icin tasinmadi (migrated=${result.migrated} failed=${result.failed}); bakici erisimi icin elle incelenmeli`
+    );
   }
 
   return result;
