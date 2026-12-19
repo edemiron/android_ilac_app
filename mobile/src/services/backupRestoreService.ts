@@ -10,6 +10,7 @@ import Share from 'react-native-share';
 import * as Clipboard from 'expo-clipboard';
 import { Medicine, MedicineLog, ReminderTime, UserSettings } from '../types';
 import { createScopedLogger } from '../utils/logger';
+import type { SyncData } from './firestoreSync';
 
 const log = createScopedLogger('BackupRestoreService');
 
@@ -128,6 +129,32 @@ export function validateBackupPayload(data: unknown): ValidationResult {
       medicineCount: payload.medicines.length,
       reminderCount: payload.reminderTimes.length,
       logCount: payload.medicineLogs.length,
+    },
+  };
+}
+
+/**
+ * Dogrulanmis yedegi `medicineStore.restoreFromBackup`un bekledigi biçime cevirir.
+ *
+ * Yedegin ayarlari mevcut ayarlarin UZERINE birlesir (yedekte olmayan
+ * yerel-ozel alanlar kalir) ve `settingsUpdatedAt` damgalanir: damga olmazsa
+ * bulut birlestirmesi (son-yazan-kazanir) geri yuklenen ayarlari bayat
+ * buluttaki ayarlarla ezer. Yedek meta alanlari (version, exportDate,
+ * appName) tasinmaz — importData'nin strict semasi bunlari reddeder.
+ */
+export function buildRestoreSyncData(
+  payload: BackupPayload,
+  currentSettings: UserSettings,
+  now: Date = new Date()
+): SyncData {
+  return {
+    medicines: payload.medicines,
+    reminderTimes: payload.reminderTimes,
+    medicineLogs: payload.medicineLogs,
+    settings: {
+      ...currentSettings,
+      ...payload.settings,
+      settingsUpdatedAt: now.toISOString(),
     },
   };
 }

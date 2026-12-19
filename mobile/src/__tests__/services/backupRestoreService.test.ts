@@ -6,6 +6,7 @@ import {
   utf8ToBase64,
   base64ToUtf8,
   BACKUP_SCHEMA_VERSION,
+  buildRestoreSyncData,
 } from '../../services/backupRestoreService';
 import Share from 'react-native-share';
 import * as Clipboard from 'expo-clipboard';
@@ -188,5 +189,34 @@ describe('backupRestoreService', () => {
 
     const decoded = base64ToUtf8(encoded);
     expect(decoded).toBe(originalText);
+  });
+});
+
+describe('buildRestoreSyncData', () => {
+  const payload = createBackupPayload([], [], [], {
+    wakeUpTime: '07:00',
+    language: 'tr',
+  } as unknown as UserSettings);
+
+  it('meta alanlari tasimaz, yalniz 4 veri alanini verir (strict sema reddetmesin)', () => {
+    const data = buildRestoreSyncData(payload, {} as UserSettings);
+    expect(Object.keys(data).sort()).toEqual([
+      'medicineLogs',
+      'medicines',
+      'reminderTimes',
+      'settings',
+    ]);
+  });
+
+  it('yedek ayarlari mevcutlarin uzerine birlesir ve settingsUpdatedAt damgalanir', () => {
+    const now = new Date('2026-12-19T10:00:00.000Z');
+    const data = buildRestoreSyncData(
+      payload,
+      { wakeUpTime: '06:00', ttsEnabled: true } as unknown as UserSettings,
+      now
+    );
+    expect(data.settings.wakeUpTime).toBe('07:00');
+    expect((data.settings as unknown as Record<string, unknown>).ttsEnabled).toBe(true);
+    expect(data.settings.settingsUpdatedAt).toBe('2026-12-19T10:00:00.000Z');
   });
 });
