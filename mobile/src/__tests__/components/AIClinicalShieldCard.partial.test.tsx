@@ -72,4 +72,45 @@ describe('AIClinicalShieldCard — kısmi analiz', () => {
     expect(getByText('⚠️ Kısmi analiz')).toBeTruthy();
     expect(getByText(/Cipro, Aprovel/)).toBeTruthy();
   });
+
+  it.each([
+    [79, '⚠️ Dikkat Edilmeli'],
+    [60, '⚠️ Dikkat Edilmeli'],
+    [59, '🚨 Yüksek Klinik Risk'],
+    [10, '🚨 Yüksek Klinik Risk'],
+  ])(
+    '⚠️ partial + skor %i (<80): risk/dikkat hükmü "yalnızca analiz edilen ilaçlar" notuyla görünür',
+    (score, verdict) => {
+      const { getByText, getByTestId, queryByText } = renderCard({
+        ...baseReport,
+        overallSafetyScore: score,
+        partial: true,
+        omittedMedicines: ['Cipro'],
+      });
+      expect(getByText(verdict)).toBeTruthy();
+      expect(getByTestId('ai-clinical-partial-verdict')).toBeTruthy();
+      expect(getByText(/yalnızca analiz edilen ilaçlar için/)).toBeTruthy();
+      // Skor sayısı ve "Güvenli" hükmü yine gösterilmez.
+      expect(queryByText(String(score))).toBeNull();
+      expect(queryByText('✅ Güvenli Kombinasyon')).toBeNull();
+    }
+  );
+
+  it.each([80, 92, 100])('partial + skor %i (>=80): hiçbir hüküm gösterilmez', score => {
+    const { queryByTestId, queryByText } = renderCard({
+      ...baseReport,
+      overallSafetyScore: score,
+      partial: true,
+      omittedMedicines: ['Cipro'],
+    });
+    expect(queryByTestId('ai-clinical-partial-verdict')).toBeNull();
+    expect(queryByText('✅ Güvenli Kombinasyon')).toBeNull();
+    expect(queryByText(/yalnızca analiz edilen ilaçlar için/)).toBeNull();
+  });
+
+  it('tam analizde (partial değil) skor <80 hükmü eskisi gibi gösterilir', () => {
+    const { getByText, queryByTestId } = renderCard({ ...baseReport, overallSafetyScore: 45 });
+    expect(getByText('🚨 Yüksek Klinik Risk')).toBeTruthy();
+    expect(queryByTestId('ai-clinical-partial-verdict')).toBeNull();
+  });
 });
