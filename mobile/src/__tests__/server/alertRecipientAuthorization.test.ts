@@ -212,6 +212,124 @@ describe('getPatientIdentity — SOS ad/telefonu sunucudan (beyan edilen yok say
   });
 });
 
+describe('getPatientIdentity — ad kaynağı: Auth profili → users dokümanı → varsayılan', () => {
+  const authOf = (displayName?: string) => ({ getUser: async () => ({ displayName }) });
+  const authFails = {
+    getUser: async () => {
+      throw Object.assign(new Error('auth down'), { code: 'auth/internal-error' });
+    },
+  };
+  const dbFails = {
+    collection: () => ({
+      doc: () => ({
+        get: async () => {
+          throw Object.assign(new Error('firestore down'), { code: 'unavailable' });
+        },
+      }),
+    }),
+  };
+
+  it('⚠️ users dokümanında ad YOK ama Auth profilinde var (e-posta/Google kaydı) → Auth adı', async () => {
+    const db = makeFakeFirestore({ 'users/p1': { phoneNumber: '+905551112233' } });
+    expect(await notify.getPatientIdentity(db, 'p1', authOf(' Ayşe Yılmaz '))).toEqual({
+      patientName: 'Ayşe Yılmaz',
+      patientPhone: '+905551112233',
+    });
+  });
+
+  it('⚠️ users dokümanı HİÇ yok, Auth profilinde ad var → Auth adı', async () => {
+    const db = makeFakeFirestore({});
+    const identity = await notify.getPatientIdentity(db, 'p1', authOf('Ayşe'));
+    expect(identity.patientName).toBe('Ayşe');
+  });
+
+  it.each([
+    [
+      'Auth adı var, doküman adı farklı → Auth (sunucu kaynağı) kazanır',
+      'Auth Ad',
+      { displayName: 'Doc Ad' },
+      'Auth Ad',
+    ],
+    ['Auth adı boş → users.displayName', undefined, { displayName: 'Doc Ad' }, 'Doc Ad'],
+    ['Auth adı boşluk → users.name', '   ', { name: 'Eski Ad' }, 'Eski Ad'],
+    ['hiçbirinde ad yok → Hastanız', undefined, {}, 'Hastanız'],
+  ])('%s', async (_label, authName, userDoc, expected) => {
+    const db = makeFakeFirestore({ 'users/p1': userDoc as Record<string, unknown> });
+    const identity = await notify.getPatientIdentity(
+      db,
+      'p1',
+      authOf(authName as string | undefined)
+    );
+    expect(identity.patientName).toBe(expected);
+  });
+
+  it('⚠️ Auth okuması hata verir → push düşmez: users dokümanındaki ad kullanılır', async () => {
+    const db = makeFakeFirestore({ 'users/p1': { displayName: 'Doc Ad', phoneNumber: '+90555' } });
+    await expect(notify.getPatientIdentity(db, 'p1', authFails)).resolves.toEqual({
+      patientName: 'Doc Ad',
+      patientPhone: '+90555',
+    });
+  });
+
+  it('⚠️ users okuması hata verir → Auth adı + boş telefon ile yine döner (fırlatmaz)', async () => {
+    await expect(notify.getPatientIdentity(dbFails, 'p1', authOf('Ayşe'))).resolves.toEqual({
+      patientName: 'Ayşe',
+      patientPhone: '',
+    });
+  });
+
+  it('⚠️ iki okuma da hata verir → push yine gider: Hastanız + boş telefon', async () => {
+    await expect(notify.getPatientIdentity(dbFails, 'p1', authFails)).resolves.toEqual({
+      patientName: 'Hastanız',
+      patientPhone: '',
+    });
+  });
+});
+
+describe('sanitizeAlertNote — serbest metin push gövdesine girmeden önce temizlenir', () => {
+  it.each([
+    ['normal metin aynen', 'Düştüm, yardım edin', 'Düştüm, yardım edin'],
+    ['satır başları ve sekmeler tek boşluk', 'bir\r\niki\n\n\tüç', 'bir iki üç'],
+    ['kontrol/yön karakterleri temizlenir', 'a\u0000b\u0007c\u2028d', 'a b c d'],
+    [
+      '⚠️ URL kaldırılır (oltalama)',
+      'Buraya gel https://evil.example/x?a=1 hemen',
+      'Buraya gel hemen',
+    ],
+    ['⚠️ www ve ftp bağlantıları da', 'bak www.evil.example ve ftp://x.y/z tamam', 'bak ve tamam'],
+    ['yalnız URL → boş (varsayılan gövde kullanılır)', 'http://evil.example', ''],
+    ['dizge olmayan → boş', 42, ''],
+    ['undefined → boş', undefined, ''],
+    ['yalnız boşluk → boş', '   \n  ', ''],
+  ])('%s', (_label, input, expected) => {
+    expect(notify.sanitizeAlertNote(input)).toBe(expected);
+  });
+
+  it('⚠️ 200 karakterden uzun not kırpılır (…), sınırda olan aynen kalır', () => {
+    expect(notify.sanitizeAlertNote('a'.repeat(200))).toBe('a'.repeat(200));
+    const long = notify.sanitizeAlertNote('a'.repeat(5000));
+    expect(long).toHaveLength(200);
+    expect(long.endsWith('…')).toBe(true);
+  });
+});
+
+describe('index.js — SOS push gövdesi ham customNote kullanmıyor', () => {
+  const source = fs.readFileSync(path.join(SERVER_FUNCTIONS, 'index.js'), 'utf8');
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+
+  it.each(['exports.onCaregiverAlertCreated', 'exports.onEmergencyAlertCreated'])(
+    '%s: customNote sanitizeAlertNote üzerinden',
+    trigger => {
+      const start = code.indexOf(trigger);
+      expect(start).toBeGreaterThan(-1);
+      const next = code.indexOf('\nexports.', start + 1);
+      const body = code.slice(start, next === -1 ? undefined : next);
+      expect(body).toMatch(/sanitizeAlertNote\(alertData\.customNote\)/);
+      expect(body).not.toMatch(/alertData\.customNote\s*\|\|/);
+    }
+  );
+});
+
 describe('buildMapsUrl — beyan edilen mapsUrl dizgesine güvenilmez', () => {
   it('geçerli koordinattan bağlantıyı sunucuda kurar', () => {
     expect(notify.buildMapsUrl({ latitude: 41.01, longitude: 28.97 })).toBe(
