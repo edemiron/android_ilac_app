@@ -25,7 +25,7 @@ listelenmemişti.
 Bu madde eskiden "v1.7.4 öncesinde APK'ya gömülü Gemini anahtarı dağıtılmış
 **olabilir**" diyordu. Gerçek yol bu değil ve "olabilir" değil:
 
-1. `mobile/scripts/setupAIConfig.js` Gemini anahtarını **Firestore'a**
+1. `mobile/scripts/setupAIConfig.js` (silindi, 2026-12-19) Gemini anahtarını **Firestore'a**
    yazıyordu: `doc(db, 'config', 'ai')` → alan `geminiApiKey`.
 2. `aiMedicineService.ts` (v1.7.4 öncesi) onu oradan **okuyordu**.
 3. Ve `firestore.rules` o dokümanı şöyle açıyordu:

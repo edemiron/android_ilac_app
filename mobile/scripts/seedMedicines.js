@@ -1,9 +1,19 @@
 /**
  * Firebase'e test ilaç verisi ekleyen script
  * 
- * Kullanım: node scripts/seedMedicines.js
+ * Kullanım: node scripts/seedMedicines.js [seed|list|clear]
  * 
- * NOT: Firebase Security Rules anonymous write'a izin vermeli
+ * UYARI (2026-12-19) — BU BETİK GÜNCEL firestore.rules İLE ÇALIŞMAZ:
+ *   - `globalMedicines` için kural `allow write: if false` (yalnız Admin SDK yazar;
+ *     istemci SDK'sı `seed` ve `clear` komutlarında PERMISSION_DENIED alır).
+ *   - `allow read: if isAuthenticated()` — bu betik oturum açmaz, bu yüzden `list`
+ *     da reddedilir.
+ *   Betik, kurallar anonim yazmaya izin verirken yazılmıştı. Silme / Admin SDK'ya
+ *   taşıma kararı proje sahibine aittir (bkz. docs/tasks/todo.md); karar verilene
+ *   kadar yalnızca firestore.rules'ı geçici gevşetilmiş bir emülatörde kullanın.
+ *
+ * FIREBASE_API_KEY yalnızca Firestore'a erişen komutlarda (seed/list/clear) gerekir;
+ * kullanım yardımı çıktısı ortam değişkeni istemez.
  */
 
 const { initializeApp } = require('firebase/app');
@@ -20,14 +30,19 @@ const firebaseConfig = {
   appId: "1:708668760763:android:2fb620035e210d5ca3ff9e",
 };
 
-if (!firebaseConfig.apiKey) {
-  console.error('FIREBASE_API_KEY ortam degiskeni gerekli (bkz. mobile/.env.example).');
-  process.exit(1);
+// Firebase yalnızca Firestore'a erişen komutlarda (ve o an) başlatılır;
+// böylece yardım çıktısı FIREBASE_API_KEY istemez.
+let cachedDb = null;
+function getDb() {
+  if (!firebaseConfig.apiKey) {
+    console.error('FIREBASE_API_KEY ortam degiskeni gerekli (bkz. mobile/.env.example).');
+    process.exit(1);
+  }
+  if (!cachedDb) {
+    cachedDb = getFirestore(initializeApp(firebaseConfig));
+  }
+  return cachedDb;
 }
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
 
 // Test ilaç verileri - Türkiye'de yaygın ilaçlar
 const testMedicines = [
@@ -214,6 +229,7 @@ const testMedicines = [
 ];
 
 async function seedMedicines() {
+  const db = getDb();
   console.log('Firebase\'e ilaç verileri ekleniyor...\n');
   
   const collectionRef = collection(db, 'globalMedicines');
@@ -249,6 +265,7 @@ async function seedMedicines() {
 }
 
 async function listMedicines() {
+  const db = getDb();
   console.log('Mevcut ilaçlar listeleniyor...\n');
   
   const collectionRef = collection(db, 'globalMedicines');
@@ -268,6 +285,7 @@ async function listMedicines() {
 }
 
 async function clearMedicines() {
+  const db = getDb();
   console.log('Tüm ilaçlar siliniyor...\n');
   
   const collectionRef = collection(db, 'globalMedicines');

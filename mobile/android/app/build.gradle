@@ -67,15 +67,32 @@ def hasReleaseSigningConfig = [
 ].every { value -> value } && releaseStoreFile?.exists()
 
 // Release imza kontrolu: gorev grafiginde bu modulun release imzalama/paketleme
-// gorevlerinden biri varsa ve release imzasi tanimli degilse DERLEMEYI DURDUR.
+// gorevlerinden biri varsa ve release icin GERCEK bir imza yoksa DERLEMEYI DURDUR.
 // Debug varyantlari etkilenmez. (Eskiden sessizce debug keystore'a dusuyordu;
 // Play'e yanlislikla debug imzali paket gitmesin.)
+//
+// "Gercek imza" su yollardan biriyle gelir (hepsi tanimsizsa hata):
+//   1. release-keystore.properties / RELEASE_* (hasReleaseSigningConfig),
+//   2. Android Studio "Generate Signed Bundle/APK" sihirbazi ve bazi CI'lar:
+//      -Pandroid.injected.signing.store.file=... (AGP bunu varyanta dogrudan uygular),
+//   3. EAS Build: eas-build.gradle projectsEvaluated'da release buildType'ina kendi
+//      signingConfig'ini baglar; bu yuzden etkin signingConfig'e de bakiyoruz
+//      (adi 'debug' olan signingConfig imza SAYILMAZ).
+// Kontrol, whenReady'de (tum projectsEvaluated eklentilerinden SONRA) yapilir.
 gradle.taskGraph.whenReady { graph ->
     def releaseSigningTasks = ['validateSigningRelease', 'packageRelease', 'signReleaseBundle', 'packageReleaseBundle']
     def releaseRequested = graph.allTasks.any { task ->
         task.project == project && releaseSigningTasks.contains(task.name)
     }
-    if (!releaseRequested || hasReleaseSigningConfig) {
+    if (!releaseRequested) {
+        return
+    }
+    def injectedStoreFile = findProperty('android.injected.signing.store.file')
+    def effectiveSigningConfig = android.buildTypes.findByName('release')?.signingConfig
+    def hasEffectiveReleaseSigning = hasReleaseSigningConfig ||
+        (injectedStoreFile != null && injectedStoreFile.toString().trim()) ||
+        (effectiveSigningConfig != null && effectiveSigningConfig.name != 'debug')
+    if (hasEffectiveReleaseSigning) {
         return
     }
     if (allowDebugSigning) {
@@ -88,6 +105,7 @@ gradle.taskGraph.whenReady { graph ->
     throw new GradleException(
         "${reason}\n" +
         "release-keystore.properties (bkz. release-keystore.properties.example) veya RELEASE_STORE_FILE / RELEASE_STORE_PASSWORD / RELEASE_KEY_ALIAS / RELEASE_KEY_PASSWORD ortam degiskenlerini tanimlayin.\n" +
+        "Android Studio imzalama sihirbazi / EAS Build kullaniyorsaniz android.injected.signing.* veya release signingConfig tanimli olmalidir.\n" +
         "Yalnizca e2e/CI gibi dagitilmayan derlemeler icin: -PallowDebugSigning=true"
     )
 }

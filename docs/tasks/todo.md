@@ -2,13 +2,22 @@
 
 **Son güncelleme:** 2026-12-19
 
+## 🔄 2026-12-19 Yayın takip düzeltmeleri (`fix2/yayin-takip`)
+
+- ✅ İmza kapısı artık yalnız `release-keystore.properties`/`RELEASE_*`'a değil, Android Studio sihirbazının `android.injected.signing.store.file` özelliğine ve release buildType'ının etkin `signingConfig`'ine (EAS Build `eas-build.gradle`) de bakar; etkin imza `debug` ise hata. `-PallowDebugSigning=true` davranışı aynı.
+- ✅ `ci.yml` `build-android`: her koşuda `gradlew -m assembleRelease` kapı doğrulaması (bayraksız → başarısız, bayraklı → başarılı). Debug imzalı APK/AAB artifact'ları `verification-apk-debug-signed` / `verification-aab-debug-signed` olarak yeniden adlandırıldı (Play'e yüklenmemeli).
+- ✅ `seedMedicines.js`: `FIREBASE_API_KEY` kontrolü yalnız Firestore'a erişen komutlara (`seed/list/clear`) taşındı; yardım çıktısı env istemez.
+- ✅ `.env.example`: "react-native-config BuildConfig'e gömer" iddiası doğrulandı: `android/app/build.gradle` `dotenv.gradle`'i uygulamıyor, yani bugün gömülmüyor; yorum gerçek davranışa göre düzeltildi.
+- ⚠️ **Karar bekliyor:** `seedMedicines.js` ve `importTITCK.js --upload-firebase` güncel `firestore.rules` ile çalışmaz (`globalMedicines`: `allow write: if false`, okuma için de oturum gerekir; betikler oturum açmaz). Betiklere uyarı yorumu eklendi. Seçenekler: (a) sil, (b) Admin SDK'ya taşı (servis hesabı gerekir), (c) olduğu gibi bırak (yalnız emülatör). Karar proje sahibinin.
+- 📝 Yerel `mobile/.env` (git dışı, dokunulmadı) hâlâ `ANTHROPIC_API_KEY` ve `GEMINI_API_KEY` satırlarını taşıyor; istemciye ihtiyaç yok, silinmeleri önerilir (sunucu tarafı sırlar Secret Manager'da).
+
 ## 🔄 2026-12-19 Yayın / CI / Repo hijyeni (`fix/yayin-ci-ve-hijyen`)
 
-- ✅ Release imzası yoksa `assembleRelease`/`bundleRelease` açıkça başarısız olur; opt-in `-PallowDebugSigning=true` (ci.yml, e2e.yml). Gradle ile 5 senaryo doğrulandı.
+- ✅ Release imzası yoksa `assembleRelease`/`bundleRelease` açıkça başarısız olur; opt-in `-PallowDebugSigning=true` (ci.yml, e2e.yml). Gradle `-m` ile 6 senaryo doğrulandı (imzasız assembleRelease/bundleRelease → hata, assembleDebug → geçti, `-PallowDebugSigning=true` → geçti, `RELEASE_*` → geçti, olmayan keystore yolu → açık hata).
 - ✅ `mobile/android/gradlew` git modu 100755 (Linux runner).
 - ✅ package.json `test:settings/caregiver/critical` kopya anahtarları teke indi; `lint` artık `App.tsx` + `index.ts`'i de tarar (0 hata, 250 uyarı: `no-explicit-any` 199, kullanılmayan değişken 38, exhaustive-deps 13 — ayrı iş).
 - ✅ Coverage eşikleri ölçüme göre güncellendi (36/41/47/47).
-- ✅ `.env.example`'dan AI anahtarları çıkarıldı; `seedMedicines.js`/`importTITCK.js` env'e geçti; `setupAIConfig.js` silindi.
+- ✅ `.env.example`'dan AI anahtarları çıkarıldı; `seedMedicines.js`/`importTITCK.js` env'e geçti; `setupAIConfig.js` silindi (2026-12-19).
 - ✅ `build:release/aab/apk:split` `gradlew clean` ile başlar.
 - ⚠️ CI'daki `build-android` AAB'si debug imzalıdır (dağıtıma uygun değil); Play'e gidecek imzalı artifact için ayrı yayın işi + keystore secret'ları gerekir.
 
