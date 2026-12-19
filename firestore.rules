@@ -338,11 +338,32 @@ service cloud.firestore {
         resource.data.caregiverId == request.auth.uid
       );
 
-      // Daveti yalnızca hasta kendi adına oluşturur.
+      // Daveti yalnızca hasta kendi adına oluşturur — ve YALNIZCA `pending`,
+      // bakıcısız olarak. Kabul edilmiş (`accepted` + `caregiverId`) bir davet
+      // yalnızca (1) bakıcının kendi kabulüyle (aşağıdaki update dalı) ya da
+      // (2) sunucuyla (`redeemCaregiverInvite`, Admin SDK) oluşabilir.
+      //
+      // Eskiden hasta `{patientId: kendisi, caregiverId: X, status: 'accepted'}`
+      // yazabiliyordu. `relationshipMigration.js` bu belgeyi "X bu daveti kabul
+      // etti" KÖKEN KANITI sayıyor → hasta, istediği hesabı kendi "bakıcısı"
+      // yapabiliyordu (sahte SOS'un başka yolu). Meşru istemci davet yaratmayı
+      // zaten `createCaregiverInvite` callable'ıyla yapıyor.
       allow create: if isAuthenticated()
-        && request.resource.data.patientId == request.auth.uid;
+        && request.resource.data.patientId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && (
+          !('caregiverId' in request.resource.data)
+          || request.resource.data.caregiverId == null
+          || request.resource.data.caregiverId == ''
+        );
 
-      // K2 — Hasta her alanı güncelleyebilir. Bakıcı ise YALNIZCA
+      // K2 — Hasta kendi davetini güncelleyebilir (iptal dahil) AMA kabul
+      // kanıtını ve kimlik alanlarını yazamaz: `patientId`, `caregiverId`,
+      // `caregiverName`, `acceptedAt` değiştirilemez ve `status` hastanın
+      // elinden `accepted`a çekilemez. Aksi halde hasta (a) kendi davetine
+      // istediği `caregiverId` + `accepted` yazıp migrasyon köken kanıtı
+      // üretir, (b) `patientId`yi başka bir kullanıcıya çevirip onu davet
+      // sahibi yapabilirdi. Bakıcı ise YALNIZCA
       // `pending → accepted` geçişini, YALNIZCA kendi üzerine ve SABİT bir
       // alan kümesiyle yapabilir.
       //
@@ -353,7 +374,13 @@ service cloud.firestore {
       // İstemcinin kabul akışı tam olarak bu dört alanı yazıyor
       // (caregiverService.ts:298-303) → hasOnly alt küme olarak da geçer.
       allow update: if isAuthenticated() && (
-        resource.data.patientId == request.auth.uid ||
+        (
+          resource.data.patientId == request.auth.uid &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'patientId', 'caregiverId', 'caregiverName', 'acceptedAt'
+          ]) &&
+          !(request.resource.data.status == 'accepted' && resource.data.status != 'accepted')
+        ) ||
         (
           resource.data.status == 'pending' &&
           request.resource.data.status == 'accepted' &&
@@ -411,11 +438,21 @@ service cloud.firestore {
           )
         );
 
-      // Hasta her alanı güncelleyebilir (status, izinler).
+      // Hasta status/izinleri güncelleyebilir AMA ilişkinin KİMLİĞİNİ
+      // (`caregiverId`, `patientId`) değiştiremez: hasta eski rastgele
+      // kimlikli bir dokümanda `caregiverId`yi istediği X'e çevirip
+      // `relationshipMigration.js` ile `{P}__{X}` kurallı ilişkisini (Admin
+      // SDK) ürettirebiliyordu → X'in cihazına sahte SOS. `patientId`
+      // değişimi de ilişkiyi başka hastanın SOS alıcı listesine taşırdı.
       // Bakıcı YALNIZCA kendi iletişim/token alanlarını — böylece yetkisi
       // kaldırılan bakıcı kendini yeniden `active` yapamaz.
       allow update: if isAuthenticated() && (
-        resource.data.patientId == request.auth.uid ||
+        (
+          resource.data.patientId == request.auth.uid &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'caregiverId', 'patientId'
+          ])
+        ) ||
         (
           resource.data.caregiverId == request.auth.uid &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly([

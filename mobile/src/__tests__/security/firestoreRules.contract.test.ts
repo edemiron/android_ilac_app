@@ -235,6 +235,30 @@ describe('firestore.rules — yapısal değişmezler', () => {
     );
   });
 
+  it('migrasyon kanıtı: hasta daveti yalnız pending + bakıcısız oluşturur, kabul kanıtını/kimliği yazamaz', () => {
+    const invite = /match \/caregiverInvites\/\{inviteCode\}\s*\{([\s\S]*?)\n {4}\}/.exec(code);
+    const body = invite?.[1] ?? '';
+    const create = /allow create:[^;]*;/.exec(body)?.[0] ?? '';
+    expect(create).toMatch(/request\.resource\.data\.status == 'pending'/);
+    expect(create).toMatch(/caregiverId/);
+    // Hasta dalı kimlik/kabul alanlarını yazamaz ve status'u accepted'a çekemez.
+    expect(body).toMatch(
+      /!request\.resource\.data\.diff\(resource\.data\)\.affectedKeys\(\)\.hasAny\(\[\s*'patientId', 'caregiverId', 'caregiverName', 'acceptedAt'\s*\]\)/
+    );
+    expect(body).toMatch(
+      /!\(request\.resource\.data\.status == 'accepted' && resource\.data\.status != 'accepted'\)/
+    );
+  });
+
+  it('migrasyon kanıtı: hasta ilişki dokümanında caregiverId/patientId değiştiremez', () => {
+    const rel = /match \/caregiverRelationships\/\{relationshipId\}\s*\{([\s\S]*?)\n {4}\}/.exec(
+      code
+    );
+    expect(rel?.[1]).toMatch(
+      /!request\.resource\.data\.diff\(resource\.data\)\.affectedKeys\(\)\.hasAny\(\[\s*'caregiverId', 'patientId'\s*\]\)/
+    );
+  });
+
   it('K3: bakıcı doz kaydını APPEND-ONLY oluşturur, update EDEMEZ', () => {
     const logs = /match \/medicineLogs\/\{logId\}\s*\{([\s\S]*?)\n {6}\}/.exec(code);
     expect(logs).not.toBeNull();

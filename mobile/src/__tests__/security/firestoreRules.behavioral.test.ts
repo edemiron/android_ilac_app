@@ -603,6 +603,132 @@ describeFn('firestore.rules — davranışsal (emülatör)', () => {
     );
   });
 
+  // ────────────────────────────────────────────────────────────────────────
+  // Migrasyon köken kanıtı hastanın elinde ÜRETİLEMEZ
+  //
+  // `relationshipMigration.js` "(hasta, bakıcı) çiftinin KABUL EDİLMİŞ daveti"ni
+  // köken kanıtı sayar. Eskiden hasta (1) davet oluşturup `accepted` +
+  // `caregiverId` yazabiliyor, (2) kendi eski ilişki dokümanında
+  // `caregiverId`yi istediği hesaba çevirebiliyor, (3) `patientId`yi başka
+  // kullanıcıya çevirebiliyordu → migrasyon callable'ı Admin SDK ile kurallı
+  // `P__X` ilişkisini yazıyor, yani hasta istediği hesabı "bakıcı" yapıyordu.
+  // ────────────────────────────────────────────────────────────────────────
+
+  it.each([
+    ['accepted + caregiverId (sahte kabul kanıtı)', { status: 'accepted', caregiverId: 'victim4' }],
+    ["accepted, caregiverId'siz", { status: 'accepted' }],
+    ['pending ama caregiverId önceden yazılı', { status: 'pending', caregiverId: 'victim4' }],
+    ['status hiç yok', { caregiverId: 'victim4' }],
+  ])('⚠️ hasta daveti şu haliyle OLUŞTURAMAZ: %s', async (_label, extra) => {
+    const ctx = patientCtx();
+    await assertFails(
+      setDoc(doc(ctx.firestore(), 'caregiverInvites', 'FORGED_CODE'), {
+        patientId: PATIENT,
+        expiresAtMs: futureMs(),
+        ...extra,
+      })
+    );
+  });
+
+  it('hasta, boş caregiverId ile pending davet OLUŞTURABİLİR (meşru eski istemci biçimi)', async () => {
+    const ctx = patientCtx();
+    await assertSucceeds(
+      setDoc(doc(ctx.firestore(), 'caregiverInvites', 'LEGIT_CODE'), {
+        patientId: PATIENT,
+        caregiverId: '',
+        status: 'pending',
+        expiresAtMs: futureMs(),
+      })
+    );
+  });
+
+  it.each([
+    ['status → accepted', { status: 'accepted' }],
+    ['status → accepted + caregiverId', { status: 'accepted', caregiverId: 'victim5' }],
+    ['yalnız caregiverId yazımı', { caregiverId: 'victim5' }],
+    ['caregiverName yazımı', { caregiverName: 'Sahte' }],
+    ['acceptedAt yazımı', { acceptedAt: '2026-01-01T00:00:00.000Z' }],
+    ['patientId başka kullanıcıya çevrilemez', { patientId: 'victim5' }],
+  ])('⚠️ hasta kendi davetinde şunu YAPAMAZ: %s', async (_label, patch) => {
+    const ctx = patientCtx();
+    await assertFails(updateDoc(doc(ctx.firestore(), 'caregiverInvites', INVITE.valid), patch));
+  });
+
+  it('hasta kendi davetinin meşru alanlarını (izin, süre) ve iptalini yine güncelleyebilir', async () => {
+    const ctx = patientCtx();
+    const ref = doc(ctx.firestore(), 'caregiverInvites', INVITE.valid);
+    await assertSucceeds(updateDoc(ref, { permissions: { canViewSchedule: false } }));
+    await assertSucceeds(updateDoc(ref, { expiresAtMs: futureMs() + DAY_MS }));
+    await assertSucceeds(updateDoc(ref, { status: 'revoked' }));
+  });
+
+  it('hasta, kabul edilmiş davetin durumuna dokunmayan alanları güncelleyebilir (status değişmiyor)', async () => {
+    const ctx = patientCtx();
+    await assertSucceeds(
+      updateDoc(doc(ctx.firestore(), 'caregiverInvites', INVITE.accepted), {
+        permissions: { canViewSchedule: true },
+      })
+    );
+  });
+
+  describe('eski rastgele kimlikli ilişki dokümanı', () => {
+    const LEGACY_REL = 'legacy-random-id';
+
+    beforeEach(async () => {
+      await testEnv.withSecurityRulesDisabled(async ctx => {
+        await setDoc(doc(ctx.firestore(), 'caregiverRelationships', LEGACY_REL), {
+          patientId: PATIENT,
+          caregiverId: 'oldCaregiver',
+          status: 'active',
+        });
+      });
+    });
+
+    it.each([
+      ['caregiverId başka hesaba çevrilemez', { caregiverId: 'victim6' }],
+      ['patientId başka hastaya çevrilemez', { patientId: 'patientB' }],
+    ])('⚠️⚠️ hasta ilişki kimliğini değiştiremez: %s', async (_label, patch) => {
+      const ctx = patientCtx();
+      await assertFails(
+        updateDoc(doc(ctx.firestore(), 'caregiverRelationships', LEGACY_REL), patch)
+      );
+    });
+
+    it('hasta ilişkinin status ve izin alanlarını yine güncelleyebilir', async () => {
+      const ctx = patientCtx();
+      const ref = doc(ctx.firestore(), 'caregiverRelationships', LEGACY_REL);
+      await assertSucceeds(updateDoc(ref, { status: 'paused', updatedAt: 'x' }));
+      await assertSucceeds(updateDoc(ref, { canReceiveAlerts: false, canViewHistory: false }));
+    });
+
+    it('⚠️⚠️ ZİNCİR: hasta migrasyon kanıtını üretemez (3 adım da reddedilir)', async () => {
+      const ctx = patientCtx();
+      const db = ctx.firestore();
+      // 1) eski dokümanda caregiverId = kurban
+      await assertFails(
+        updateDoc(doc(db, 'caregiverRelationships', LEGACY_REL), { caregiverId: 'victim7' })
+      );
+      // 2) kendi "kabul edilmiş" davetini yaz
+      await assertFails(
+        setDoc(doc(db, 'caregiverInvites', 'CHAIN'), {
+          patientId: PATIENT,
+          caregiverId: 'victim7',
+          status: 'accepted',
+        })
+      );
+      // 2b) ya da pending oluşturup kendisi accepted'a çek
+      await assertSucceeds(
+        setDoc(doc(db, 'caregiverInvites', 'CHAIN2'), { patientId: PATIENT, status: 'pending' })
+      );
+      await assertFails(
+        updateDoc(doc(db, 'caregiverInvites', 'CHAIN2'), {
+          status: 'accepted',
+          caregiverId: 'victim7',
+        })
+      );
+    });
+  });
+
   it('hasta, gerçek (davetle kurulmuş) bakıcısının SOS kutusuna yazabilir', async () => {
     const ctx = patientCtx();
     const ref = doc(ctx.firestore(), 'users', CAREGIVER, 'caregiverAlerts', 'real-sos');

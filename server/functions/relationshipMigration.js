@@ -28,6 +28,16 @@
  *      inviteCode yoksa (veya o davet kanıtlamıyorsa) caregiverInvites'ta
  *      `patientId == P && caregiverId == X && status == 'accepted'` sorgusu
  *      kanıt sayılır.
+ * ⚠️ Bu kanıtın güvenilirliği `firestore.rules`'a BAĞLIDIR: davetin
+ * `accepted` + `caregiverId` hâli yalnızca bakıcının kendi kabulüyle (kural:
+ * `caregiverId == auth.uid`) ya da sunucuyla yazılabilmeli; hasta ne böyle bir
+ * davet oluşturabilmeli (`create` yalnız `pending`) ne de kendi davetini
+ * `accepted`a / başka `caregiverId`ye çevirebilmeli, ne de eski ilişki
+ * dokümanında `caregiverId`yi değiştirebilmeli. Bu kısıtlar kurallara
+ * eklendi (davranışsal emülatör testleriyle kanıtlı). KALAN SINIR: kısıtlardan
+ * ÖNCE hastanın yazmış olabileceği sahte davetler veride durur ve bu kontrol
+ * onları gerçek kabulden ayıramaz (davette "kabulü yazan" alanı yok) →
+ * operatör denetimi gerekir (docs/archive kaydına bakın).
  * İKİSİ DE yoksa doküman taşınmaz, silinmez; `skipped` sayılır ve loga düşer
  * (operatör inceler). Kurallı kimlikli doküman ZATEN varsa kanıt aranmaz:
  * eski kopya yalnızca silinir (yetki üretmez, idempotent).
