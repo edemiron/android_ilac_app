@@ -287,17 +287,30 @@ function normalizeDrugName(name: string): string {
     .replace(/[^a-z0-9]/g, '');
 }
 
+/**
+ * Alt dize eşleşmesi için kısa taraf en az bu kadar karakter olmalı. Daha kısa adlar
+ * ("al", "asa") neredeyse her ilaç adının içinde geçer ve sahte etkileşim uyarısı üretir.
+ * Tam eşleşme uzunluktan bağımsız her zaman geçerlidir.
+ */
+const MIN_SUBSTRING_MATCH_LENGTH = 4;
+
 // İlaç adının eşleşip eşleşmediğini kontrol et
 function drugMatches(drugName: string, interactionDrug: string): boolean {
   const normalizedName = normalizeDrugName(drugName);
   const normalizedInteraction = normalizeDrugName(interactionDrug);
 
-  // Tam eşleşme veya içerme kontrolü
-  return (
-    normalizedName.includes(normalizedInteraction) ||
-    normalizedInteraction.includes(normalizedName) ||
-    normalizedName === normalizedInteraction
-  );
+  // ⚠️ normalizeDrugName "...", "+" gibi girdileri '' yapar; `'aspirin'.includes('')` ise
+  // true olduğundan boş ad HER ilaçla eşleşip sahte uyarı üretirdi.
+  if (!normalizedName || !normalizedInteraction) return false;
+
+  if (normalizedName === normalizedInteraction) return true;
+
+  const [shorter, longer] =
+    normalizedName.length <= normalizedInteraction.length
+      ? [normalizedName, normalizedInteraction]
+      : [normalizedInteraction, normalizedName];
+  if (shorter.length < MIN_SUBSTRING_MATCH_LENGTH) return false;
+  return longer.includes(shorter);
 }
 
 // İki ilaç arasındaki yerel etkileşimi kontrol et (Fallback)
