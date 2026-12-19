@@ -556,12 +556,17 @@ const styles = StyleSheet.create({
   },
   quickActionsRow: {
     flexDirection: 'row',
+    // Büyük yazı ölçeğinde iki düğme alt alta insin (taşma/kesilme yok).
+    flexWrap: 'wrap',
     gap: 10,
     marginTop: 4,
     marginBottom: 14,
   },
   quickBtn: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '45%',
+    minHeight: 48,
+    paddingHorizontal: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -570,8 +575,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   quickBtnText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
+    flexShrink: 1,
+    textAlign: 'center',
   },
   closeBtn: {
     paddingVertical: 12,

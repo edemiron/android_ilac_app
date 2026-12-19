@@ -140,6 +140,9 @@ export function AlarmHealthBanner({ language = 'tr', isDark = false }: AlarmHeal
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
+    // Büyük yazı ölçeğinde (%200) eylem düğmeleri alt satıra insin; metin sütunu
+    // harf harf kırılmasın (emülatörde 2026-12-19 görüldü).
+    flexWrap: 'wrap',
     alignItems: 'center',
     marginHorizontal: 16,
     marginVertical: 6,
@@ -154,6 +157,7 @@ const styles = StyleSheet.create({
   },
   textContainer: {
     flex: 1,
+    minWidth: 160,
     marginRight: 8,
   },
   title: {
@@ -169,9 +173,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    marginLeft: 'auto',
   },
   actionButton: {
-    backgroundColor: '#D97706',
+    // Beyaz yazı: #D97706 üstünde 3,19:1 idi, #B45309 üstünde 5,02:1.
+    backgroundColor: '#B45309',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
