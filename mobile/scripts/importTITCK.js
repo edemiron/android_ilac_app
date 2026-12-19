@@ -6,6 +6,14 @@
  *
  * Kullanım:
  *   node scripts/importTITCK.js [--download] [--dry-run] [--limit=100] [--upload-firebase]
+ *
+ * UYARI (2026-12-19) — `--upload-firebase` GÜNCEL firestore.rules İLE ÇALIŞMAZ:
+ *   `globalMedicines` için kural `allow write: if false` (yalnız Admin SDK yazar) ve
+ *   bu betik istemci SDK'sıyla, oturum açmadan yazar; toplu yazım PERMISSION_DENIED
+ *   alır. İndirme / ayrıştırma / çevrimdışı JSON üretimi (src/assets/data/
+ *   titck_medicines.json) etkilenmez, yalnız Firestore yükleme adımı bozuktur.
+ *   Admin SDK'ya taşıma veya adımı kaldırma kararı proje sahibine aittir
+ *   (bkz. docs/tasks/todo.md).
  */
 
 const XLSX = require('xlsx');
