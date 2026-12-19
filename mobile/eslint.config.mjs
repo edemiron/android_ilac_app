@@ -36,6 +36,7 @@ export default [
         Headers: 'readonly',
         Request: 'readonly',
         AbortController: 'readonly',
+        AbortSignal: 'readonly',
         FormData: 'readonly',
         Blob: 'readonly',
         URL: 'readonly',
@@ -50,7 +51,7 @@ export default [
     },
     plugins: {
       '@typescript-eslint': tseslint,
-      'react': react,
+      react: react,
       'react-hooks': reactHooks,
       'unused-imports': unusedImports,
     },
@@ -174,7 +175,12 @@ export default [
   },
   // Jest test dosyaları için config
   {
-    files: ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', '**/tests/**/*.{ts,tsx}', '**/__tests__/**/*.{ts,tsx}'],
+    files: [
+      '**/*.test.{ts,tsx}',
+      '**/*.spec.{ts,tsx}',
+      '**/tests/**/*.{ts,tsx}',
+      '**/__tests__/**/*.{ts,tsx}',
+    ],
     languageOptions: {
       globals: {
         jest: 'readonly',
@@ -191,14 +197,6 @@ export default [
     },
   },
   {
-    ignores: [
-      'node_modules/',
-      'android/',
-      'ios/',
-      '.expo/',
-      'dist/',
-      'build/',
-      '*.config.js',
-    ],
+    ignores: ['node_modules/', 'android/', 'ios/', '.expo/', 'dist/', 'build/', '*.config.js'],
   },
 ];

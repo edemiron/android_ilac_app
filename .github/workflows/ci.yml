@@ -99,6 +99,9 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+      - name: Check formatting
+        run: npm run format:check
+
       - name: Run typecheck
         run: npm run typecheck
 
@@ -337,6 +340,12 @@ jobs:
       - name: Build Android Release APK
         run: ./gradlew assembleRelease --no-daemon
 
+      - name: Verify release AdMob metadata
+        shell: bash
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          aapt2 build-tools/36.0.0/aapt2 dump xmltree --file AndroidManifest.xml "$apk" | grep -A2 -F "com.google.android.gms.ads.APPLICATION_ID" | grep -F "ca-app-pub-"
+
       - name: Build Google Play App Bundle (AAB)
         run: ./gradlew bundleRelease --no-daemon
 
@@ -353,4 +362,3 @@ jobs:
           name: app-release-aab
           path: mobile/android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 14
-

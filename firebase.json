@@ -3,6 +3,10 @@
     "rules": "firestore.rules"
   },
   "emulators": {
+    "auth": {
+      "host": "127.0.0.1",
+      "port": 9099
+    },
     "firestore": {
       "host": "127.0.0.1",
       "port": 8080
@@ -18,6 +22,7 @@
       "codebase": "default",
       "ignore": [
         "node_modules",
+        "test",
         ".git",
         "firebase-debug.log",
         "firebase-debug.*.log",

@@ -90,7 +90,7 @@ async function deleteQueryResults(db, query, label, summary) {
   summary[label] = (summary[label] || 0) + docs.length;
 }
 
-exports.deleteMyAccount = onCall(async request => {
+exports.deleteMyAccount = onCall({ region: 'europe-west1' }, async request => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Bu islem icin giris yapmalisiniz.');
   }
@@ -99,7 +99,7 @@ exports.deleteMyAccount = onCall(async request => {
   const db = admin.firestore();
   const summary = {};
 
-  console.log(`[deleteMyAccount] baslatildi uid=${uid}`);
+  console.log('[deleteMyAccount] baslatildi');
 
   // ── 1. users/{uid} ve TUM alt koleksiyonlari ────────────────────────────
   // `recursiveDelete` alt koleksiyonlari da gezer; kurallarda
@@ -155,7 +155,7 @@ exports.deleteMyAccount = onCall(async request => {
     }
   }
 
-  console.log(`[deleteMyAccount] tamamlandi uid=${uid}`, summary);
+  console.log('[deleteMyAccount] tamamlandi', summary);
 
   return { success: true, summary };
 });
