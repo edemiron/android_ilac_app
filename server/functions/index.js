@@ -192,12 +192,12 @@ exports.geminiSearch = onCall({ secrets: [geminiApiKey] }, async (request) => {
  *  - `request.auth` zorunlu.
  *  - Model, izinli listeyle sınırlı: istemci keyfi model/endpoint enjekte edemez.
  *  - Görsel boyutu sınırlı (base64 ~8 MB) — bellek/maliyet koruması.
+ *  - ÜRÜN KARARI 2026-12-20: pahalı `gemini-1.5-*` modelleri listeden çıktı ve
+ *    `maxOutputTokens` üst sınırı 4096 (istemci en çok 4096 ister).
  */
 const ALLOWED_GEMINI_MODELS = new Set([
   'gemini-2.0-flash',
   'gemini-2.0-flash-lite',
-  'gemini-1.5-flash',
-  'gemini-1.5-pro',
 ]);
 const DEFAULT_GEMINI_MODEL = 'gemini-2.0-flash';
 const MAX_INLINE_IMAGE_CHARS = 8 * 1024 * 1024; // base64 karakter sayısı
@@ -252,7 +252,7 @@ exports.geminiGenerate = onCall({ secrets: [geminiApiKey] }, async (request) => 
         generationConfig: {
           temperature: typeof temperature === 'number' ? Math.min(Math.max(temperature, 0), 1) : 0.4,
           maxOutputTokens:
-            typeof maxOutputTokens === 'number' ? Math.min(Math.max(maxOutputTokens, 64), 8192) : 2048,
+            typeof maxOutputTokens === 'number' ? Math.min(Math.max(maxOutputTokens, 64), 4096) : 2048,
         },
       },
       geminiRequestConfig(GEMINI_API_KEY, { timeout: 60000 })
@@ -546,8 +546,13 @@ exports.onEmergencyAlertCreated = onDocumentCreated('users/{userId}/emergencyAle
      * FCM topic aboneliği kimlik doğrulaması gerektirmediği için, uid'i
      * bilen herhangi biri hastanın telefon numarasını ve konumunu
      * alabiliyordu. Ayrıntı: `notify.js` dosya başı.
+     *
+     * ÜRÜN KARARI 2026-12-20: SOS `canReceiveAlerts` bayrağından bağımsız,
+     * tüm AKTİF bakıcılara gider (bayrak yalnız doz uyarıları).
      */
-    const { tokens, relationshipRefs } = await getAuthorizedCaregiverTokens(db, userId);
+    const { tokens, relationshipRefs } = await getAuthorizedCaregiverTokens(db, userId, {
+      requireAlertsPermission: false,
+    });
 
     await sendToTokens(
       db,
@@ -585,10 +590,12 @@ exports.onCaregiverAlertCreated = onDocumentCreated('users/{caregiverId}/caregiv
      * İlişkisi olmayan biri (Firestore kuralı açığıyla ya da bakıcının kendi
      * kutusuna yazarak) bir kullanıcının cihazına sahte SOS yollayabilirdi.
      * Artık (patientId, caregiverId) ilişkisi Admin SDK ile okunur ve ancak
-     * VAR + AKTİF + bildirim izni AÇIK ise push gider (`getAuthorizedCaregiverTokens`
-     * ile aynı politika).
+     * VAR + AKTİF ise push gider (SOS izin bayrağından bağımsız; ÜRÜN KARARI
+     * 2026-12-20, `getAuthorizedCaregiverTokens` SOS çağrısıyla aynı politika).
      */
-    const authorized = await isActiveAlertRecipient(db, alertData.patientId, caregiverId);
+    const authorized = await isActiveAlertRecipient(db, alertData.patientId, caregiverId, {
+      requireAlertsPermission: false,
+    });
     if (!authorized) {
       console.warn(
         `[onCaregiverAlertCreated] Yetkili aktif iliski YOK, push atlandi: caregiverId=${caregiverId} alertId=${event.params.alertId}`

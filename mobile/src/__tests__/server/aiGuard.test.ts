@@ -49,12 +49,23 @@ describe('consumeAiQuota', () => {
     expect(nextDay).toEqual({ allowed: true, count: 1, limit: 1 });
   });
 
-  it('varsayılan limit 100 ve sayaç aiUsage/{uid} dokümanında tutulur', async () => {
-    expect(guard.AI_DAILY_LIMIT).toBe(100);
+  it('varsayılan limit 60 ve sayaç aiUsage/{uid} dokümanında tutulur', async () => {
+    expect(guard.AI_DAILY_LIMIT).toBe(60);
     const db = makeFakeFirestore();
     const r = await guard.consumeAiQuota(db, 'u1', { now: 7 * DAY });
-    expect(r.limit).toBe(100);
+    expect(r.limit).toBe(60);
     expect(db.store.get('aiUsage/u1')).toMatchObject({ uid: 'u1', count: 1, dayBucket: 7 });
+  });
+
+  it('varsayılan limitle 60. çağrı izinli, 61. reddedilir', async () => {
+    const db = makeFakeFirestore();
+    const now = 7 * DAY;
+    for (let i = 1; i <= 60; i++) {
+      const r = await guard.consumeAiQuota(db, 'u1', { now });
+      expect(r).toEqual({ allowed: true, count: i, limit: 60 });
+    }
+    const denied = await guard.consumeAiQuota(db, 'u1', { now });
+    expect(denied).toEqual({ allowed: false, count: 60, limit: 60 });
   });
 
   it('sayaç dokümanı okunamazsa HATA FIRLATIR (çağıran fail-closed davranır)', async () => {
@@ -119,6 +130,20 @@ describe('index.js — Gemini callable sertleştirmesi (kaynak kapısı)', () =>
 
   it('⚠️ enforceAppCheck AÇILMAMIŞ (App Check kurulu değil; açılırsa tüm AI çağrıları düşer)', () => {
     expect(code).not.toMatch(/enforceAppCheck:\s*true/);
+  });
+
+  it('⚠️ izinli model listesi pahalı gemini-1.5-* modellerini İÇERMEZ', () => {
+    const list = /const ALLOWED_GEMINI_MODELS = new Set\(\[([\s\S]*?)\]\)/.exec(code);
+    expect(list).not.toBeNull();
+    expect(list?.[1]).not.toMatch(/gemini-1\.5/);
+    expect(list?.[1]).toMatch(/'gemini-2\.0-flash'/);
+    expect(list?.[1]).toMatch(/'gemini-2\.0-flash-lite'/);
+  });
+
+  it('maxOutputTokens üst sınırı 4096 (8192 değil); tanımsızsa 2048', () => {
+    expect(code).toMatch(/Math\.min\(Math\.max\(maxOutputTokens, 64\), 4096\)/);
+    expect(code).not.toMatch(/Math\.max\(maxOutputTokens, 64\), 8192/);
+    expect(code).toMatch(/typeof maxOutputTokens === 'number'[\s\S]*?: 2048/);
   });
 
   it("mevcut istemci prompt'ları limitin altında kalıyor (meşru akışı kırmaz)", () => {

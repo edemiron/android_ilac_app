@@ -38,7 +38,7 @@ export function CaregiverPatientsList({
     const perms = [];
     if (patient.canReceiveAlerts) {
       perms.push({
-        label: isTr ? 'Acil Bildirim' : 'Alerts',
+        label: isTr ? 'Doz Uyarıları' : 'Dose Alerts',
         icon: 'notifications',
         bg: '#FEE2E2',
         color: '#DC2626',

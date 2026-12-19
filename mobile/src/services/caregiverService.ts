@@ -380,6 +380,10 @@ export async function getCaregivers(patientId: string): Promise<CaregiverRelatio
 
 /**
  * Bakıcı ilişkisini kaldır
+ *
+ * remoteReminders/caregiverAlerts kopyalarına dokunmaz; erişim kurallarla
+ * (isActiveCaregiverOf) kesilir. (Ürün kararı 2026-12-20: remoteReminders
+ * yalnızca bakıcı HESABINI silerse silinir; ilişki kaldırmada hastada kalır.)
  */
 export async function removeCaregiver(
   relationshipId: string

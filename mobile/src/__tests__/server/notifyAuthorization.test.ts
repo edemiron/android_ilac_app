@@ -200,15 +200,81 @@ describe('getAuthorizedCaregiverTokens', () => {
     expect(relationshipRefs.get('token-c1')).toEqual(['p1__c1', 'p1__c8']);
   });
 
-  it('SOS icin bile izin bayragi zorunlu', async () => {
-    // "Acil durum" gerekcesiyle izni yok saymak, kullanicinin kapattigi bir
-    // bildirimi sunucunun geri acmasi ve izni kapali bir bakiciya hastanin
-    // TELEFONU ile KONUMUNU gondermesi demek olurdu.
-    const db = makeFakeDb([{ ...BASE, canReceiveAlerts: false }]);
+  describe('SOS: canReceiveAlerts bayragindan bagimsiz (URUN KARARI 2026-12-20)', () => {
+    const NO_FLAG: Relationship = {
+      id: 'p1__c10',
+      patientId: 'p1',
+      status: 'active',
+      caregiverFcmToken: 'token-c10',
+    };
 
-    const { tokens } = await notify.getAuthorizedCaregiverTokens(db, 'p1');
+    it('varsayilan cagri (doz yolu) canReceiveAlerts:false ve alansiz iliskiyi ATLAR', async () => {
+      const db = makeFakeDb([
+        { ...BASE, id: 'p1__c4', canReceiveAlerts: false, caregiverFcmToken: 'token-c4' },
+        NO_FLAG,
+      ]);
 
-    expect(tokens).toEqual([]);
+      const { tokens } = await notify.getAuthorizedCaregiverTokens(db, 'p1');
+
+      expect(tokens).toEqual([]);
+    });
+
+    it('{ requireAlertsPermission: false } ile canReceiveAlerts:false ve alansiz iliskiye token doner', async () => {
+      const db = makeFakeDb([
+        { ...BASE, id: 'p1__c4', canReceiveAlerts: false, caregiverFcmToken: 'token-c4' },
+        NO_FLAG,
+        BASE,
+      ]);
+
+      const { tokens } = await notify.getAuthorizedCaregiverTokens(db, 'p1', {
+        requireAlertsPermission: false,
+      });
+
+      expect([...tokens].sort()).toEqual(['token-c1', 'token-c10', 'token-c4']);
+    });
+
+    it('{ requireAlertsPermission: false } iken removed/pending ve baska hasta YINE DISLANIR', async () => {
+      const db = makeFakeDb([
+        {
+          ...BASE,
+          id: 'p1__c2',
+          status: 'removed',
+          canReceiveAlerts: false,
+          caregiverFcmToken: 't-removed',
+        },
+        {
+          ...BASE,
+          id: 'p1__c3',
+          status: 'pending',
+          canReceiveAlerts: false,
+          caregiverFcmToken: 't-pending',
+        },
+        {
+          ...BASE,
+          id: 'p2__cx',
+          patientId: 'p2',
+          canReceiveAlerts: false,
+          caregiverFcmToken: 't-other',
+        },
+      ]);
+
+      const { tokens } = await notify.getAuthorizedCaregiverTokens(db, 'p1', {
+        requireAlertsPermission: false,
+      });
+
+      expect(tokens).toEqual([]);
+    });
+
+    it('{ requireAlertsPermission: false } sorguyu yine patientId + status=active ile daraltir', async () => {
+      const db = makeFakeDb([BASE]);
+
+      await notify.getAuthorizedCaregiverTokens(db, 'p1', { requireAlertsPermission: false });
+
+      expect(db.appliedFilters).toEqual([
+        ['patientId', '==', 'p1'],
+        ['status', '==', 'active'],
+      ]);
+    });
   });
 });
 
