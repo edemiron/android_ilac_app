@@ -33,8 +33,28 @@ const DOSAGE_UNIT_ALIASES: Record<string, string> = {
   iu: 'IU',
 };
 
-const DOSAGE_PATTERN =
-  /(\d+(?:[.,]\d+)?)\s*(mikrogram|miligram|mcg|µg|μg|mg|ml|gram|gr|g|iu)?(?![a-zçğıöşü])/;
+/**
+ * Birimden sonra gelebilen Türkçe ek ("12,5 mikrogramlık", "1000 iu'luk", "500 mglik").
+ * Ek kabul edilmezse `(?![a-zçğıöşü])` birimi geri aldırıp sayıyı birimsiz yakalıyor ve
+ * varsayılan MG yazılıyordu: "12,5 mikrogramlık" -> "12.5 MG" (1000 kat doz hatası).
+ */
+const TURKISH_UNIT_SUFFIX = "(?:['’]?(?:lık|lik|luk|lük))?";
+
+const DOSAGE_PATTERN = new RegExp(
+  `(\\d+(?:[.,]\\d+)?)\\s*(?:(mikrogram|miligram|mcg|µg|μg|mg|ml|gram|gr|g|iu)${TURKISH_UNIT_SUFFIX})?(?![a-zçğıöşü])`
+);
+
+const UNIT_WITH_SUFFIX_WORD_RE =
+  /^(?:mikrogram|miligram|mcg|µg|μg|mg|ml|gram|gr|g|iu)(?:lık|lik|luk|lük)$/;
+
+/**
+ * Süre: "10 gün", "2 hafta", "7 günlük", "3 aylık". Birimden sonra başka harf gelirse
+ * ("günde", "ayda", "haftada", "ayrı") bu bir süre değil sıklıktır: "levotiron 50 günde 1 kez"
+ * eskiden 50 günlük kür sayılıp endDate'e yazılıyor, kronik ilacın alarmı sessizce kesiliyordu.
+ */
+const DURATION_PATTERN = new RegExp(
+  `(\\d+)\\s*(gün|gun|hafta|ay|days|weeks|months)(?:lik|lık|luk|lük)?(?![a-zçğıöşü])`
+);
 
 /**
  * Verilen serbest konuşma cümlesini analiz eder ve yapılandırılmış ilaç verisi üretir.
@@ -53,7 +73,7 @@ export function parseVoiceMedicinePrescription(transcript: string): ParsedVoiceM
 
   // 1. Tedavi Süresi / Gün Sayısı (örn: 10 gün, 7 gün, 2 hafta)
   let cleanedForNumbers = lower;
-  const daysMatch = lower.match(/(\d+)\s*(gün|gun|hafta|ay|days|weeks|months)/);
+  const daysMatch = lower.match(DURATION_PATTERN);
   if (daysMatch) {
     const num = parseInt(daysMatch[1], 10);
     const unit = daysMatch[2];
@@ -281,6 +301,7 @@ export function parseVoiceMedicinePrescription(transcript: string): ParsedVoiceM
     if (/^\d+(?:[.,]\d+)?(?:mikrogram|miligram|mcg|µg|μg|mg|ml|gram|gr|g|iu)$/i.test(w))
       return false; // "500mg", "0,5mg"
     if (stopWords.includes(wLower)) return false;
+    if (UNIT_WITH_SUFFIX_WORD_RE.test(wLower)) return false; // "mikrogramlık", "iu'luk"
     return true;
   });
 

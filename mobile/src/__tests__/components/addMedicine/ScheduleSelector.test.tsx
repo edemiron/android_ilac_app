@@ -108,4 +108,52 @@ describe('ScheduleSelector', () => {
     fireEvent.press(getByText('Sal'));
     expect(onSpecificDaysChange).toHaveBeenCalledWith([1, 3, 5, 2]);
   });
+  describe('tedavi bitiş tarihi hazır süreleri (bitiş günü kapsayıcı)', () => {
+    const renderWith = (onEndDateChange: jest.Mock, endDate: string | null = null) =>
+      render(
+        <ScheduleSelector
+          scheduleType="daily"
+          specificDays={[1, 3, 5]}
+          intervalDays={2}
+          cycleDaysOn={21}
+          cycleDaysOff={7}
+          endDate={endDate}
+          onScheduleTypeChange={jest.fn()}
+          onSpecificDaysChange={jest.fn()}
+          onIntervalDaysChange={jest.fn()}
+          onCycleChange={jest.fn()}
+          onEndDateChange={onEndDateChange}
+          colors={mockColors}
+        />
+      );
+
+    beforeEach(() => {
+      jest.useFakeTimers().setSystemTime(new Date(2026, 0, 10, 23, 30, 0));
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it.each([
+      ['5 Gün', '2026-01-14'],
+      ['7 Gün (Antibiyotik)', '2026-01-16'],
+      ['14 Gün', '2026-01-23'],
+      ['1 Ay', '2026-02-08'],
+    ])(
+      '"%s" -> bugün dahil tam süre kadar doz günü: endDate %s (yerel gün anahtarı)',
+      (label, key) => {
+        const onEndDateChange = jest.fn();
+        const { getByText } = renderWith(onEndDateChange);
+        fireEvent.press(getByText(label));
+        expect(onEndDateChange).toHaveBeenCalledWith(key);
+      }
+    );
+
+    it("seçili süre chip'i yalnızca tam eşleşen bitiş gününde vurgulanır", () => {
+      const { getByText } = renderWith(jest.fn(), '2026-01-16');
+      const style = (label: string) => JSON.stringify(getByText(label).parent?.props.style);
+      expect(style('7 Gün (Antibiyotik)')).toContain(mockColors.primary);
+      expect(style('5 Gün')).not.toContain('"backgroundColor":"#4ecdc4"');
+    });
+  });
 });

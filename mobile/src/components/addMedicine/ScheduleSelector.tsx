@@ -4,6 +4,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ScheduleType } from '../../types';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { getCourseEndDateKey } from '../../utils/timeCalculator';
 
 interface ScheduleSelectorProps {
   scheduleType: ScheduleType;
@@ -227,15 +228,7 @@ export function ScheduleSelector({
             const isSelected =
               opt.days === null
                 ? endDate === null
-                : (() => {
-                    if (!endDate) return false;
-                    const end = new Date(endDate);
-                    const now = new Date();
-                    const diffDays = Math.round(
-                      (end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
-                    );
-                    return Math.abs(diffDays - opt.days) <= 1;
-                  })();
+                : !!endDate && endDate.slice(0, 10) === getCourseEndDateKey(opt.days);
 
             return (
               <TouchableOpacity
@@ -245,9 +238,8 @@ export function ScheduleSelector({
                   if (opt.days === null) {
                     onEndDateChange(null);
                   } else {
-                    const target = new Date();
-                    target.setDate(target.getDate() + opt.days);
-                    onEndDateChange(target.toISOString());
+                    // Bitiş günü kapsayıcı: "7 Gün" bugün dahil 7 doz günü (yerel gün anahtarı).
+                    onEndDateChange(getCourseEndDateKey(opt.days));
                   }
                 }}
                 style={[

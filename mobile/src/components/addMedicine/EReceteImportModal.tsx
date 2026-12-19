@@ -155,7 +155,12 @@ export function EReceteImportModal({
 
     // 1. İlaç-İlaç Etkileşimi Denetimi
     const names = medicinesToSave.map(m => m.name);
-    const foundInteractions: { drug1: string; drug2: string; description: string; severity: string }[] = [];
+    const foundInteractions: {
+      drug1: string;
+      drug2: string;
+      description: string;
+      severity: string;
+    }[] = [];
 
     for (let i = 0; i < names.length; i++) {
       for (let j = i + 1; j < names.length; j++) {
@@ -186,13 +191,13 @@ export function EReceteImportModal({
 
         for (const item of medicinesToSave) {
           const allocatedColor =
-            availableColors[colorIndex] ||
-            MEDICINE_COLORS[colorIndex % MEDICINE_COLORS.length];
+            availableColors[colorIndex] || MEDICINE_COLORS[colorIndex % MEDICINE_COLORS.length];
           colorIndex++;
 
           const medId = store.addMedicine({
             name: item.name.trim(),
             dosage: item.dosage ? item.dosage.trim() : '1 tablet',
+            dosageAmount: item.dosageAmount,
             form: item.form || 'tablet',
             frequency: item.frequency || 1,
             instructions: item.instructions || 'after_meal',
@@ -203,9 +208,7 @@ export function EReceteImportModal({
           });
 
           const freshState =
-            typeof useMedicineStore.getState === 'function'
-              ? useMedicineStore.getState()
-              : store;
+            typeof useMedicineStore.getState === 'function' ? useMedicineStore.getState() : store;
           const times = freshState?.getReminderTimesForMedicine
             ? freshState.getReminderTimesForMedicine(medId)
             : [];
@@ -244,7 +247,9 @@ export function EReceteImportModal({
         setIsSaving(false);
         Alert.alert(
           isTr ? 'Hata' : 'Error',
-          isTr ? 'İlaçlar kaydedilirken bir hata oluştu.' : 'An error occurred while saving medicines.'
+          isTr
+            ? 'İlaçlar kaydedilirken bir hata oluştu.'
+            : 'An error occurred while saving medicines.'
         );
       }
     };
@@ -432,7 +437,8 @@ export function EReceteImportModal({
                                 </Text>
                               </View>
                               <Text style={[styles.medDosage, { color: colors.textSecondary }]}>
-                                {med.dosage ? `${med.dosage} • ` : ''}Günde {med.frequency} kez ({getInstructionLabel(med.instructions, language)})
+                                {med.dosage ? `${med.dosage} • ` : ''}Günde {med.frequency} kez (
+                                {getInstructionLabel(med.instructions, language)})
                               </Text>
                             </View>
                           </View>
