@@ -12,6 +12,7 @@ import {
   FORM_LABELS_TR,
   pickFirstDefined,
   extractRoutePrefills,
+  applyParsedVoiceMedicine,
 } from '../../hooks/useAddMedicineHelpers';
 
 describe('parseDosageAmount', () => {
@@ -185,5 +186,67 @@ describe('extractRoutePrefills', () => {
         prefillDosage: 'X',
       })
     ).toEqual({ name: 'A', dosage: 'X' });
+  });
+});
+
+describe('applyParsedVoiceMedicine', () => {
+  const baseForm: any = {
+    name: '',
+    dosage: '',
+    dosageAmount: '',
+    medicineForm: 'tablet',
+    frequency: 3,
+    instruction: 'any_time',
+    customTimes: [],
+    useCustomTimes: true,
+    scheduleType: 'daily',
+    specificDays: [1, 2, 3, 4, 5],
+    intervalDays: 2,
+    cycleDaysOn: 21,
+    cycleDaysOff: 7,
+    endDate: null,
+  };
+  // Yerel öğlen: UTC kayması gün sınırını etkilemesin
+  const now = new Date(2026, 0, 10, 12, 0, 0);
+
+  it.each([7, 10, 21, 25, 28, 30])(
+    'süre %i gün -> yalnızca endDate yazılır, scheduleType cycle olmaz',
+    days => {
+      const out = applyParsedVoiceMedicine(baseForm, { rawText: 'x', durationDays: days }, now);
+      expect(out.scheduleType).toBe('daily');
+      expect(out.cycleDaysOn).toBe(21);
+      expect(out.cycleDaysOff).toBe(7);
+      const expected = new Date(2026, 0, 10 + days, 12, 0, 0);
+      const key = `${expected.getFullYear()}-${String(expected.getMonth() + 1).padStart(2, '0')}-${String(expected.getDate()).padStart(2, '0')}`;
+      expect(out.endDate).toBe(key);
+    }
+  );
+
+  it('kullanıcının seçtiği zamanlama türünü korur', () => {
+    const out = applyParsedVoiceMedicine(
+      { ...baseForm, scheduleType: 'interval_days' },
+      { rawText: 'x', durationDays: 10 },
+      now
+    );
+    expect(out.scheduleType).toBe('interval_days');
+    expect(out.endDate).toBe('2026-01-20');
+  });
+
+  it('süre yoksa endDate ve scheduleType değişmez', () => {
+    const out = applyParsedVoiceMedicine(baseForm, { rawText: 'x', name: 'Parol' }, now);
+    expect(out.endDate).toBeNull();
+    expect(out.scheduleType).toBe('daily');
+    expect(out.name).toBe('Parol');
+  });
+
+  it('ondalık doz ve sıklığı forma uygular', () => {
+    const out = applyParsedVoiceMedicine(
+      baseForm,
+      { rawText: 'x', dosageAmount: '0.5', dosage: '0.5 MG', frequency: 2 },
+      now
+    );
+    expect(out.dosageAmount).toBe('0.5');
+    expect(out.dosage).toBe('0.5 MG');
+    expect(out.customTimes).toEqual(['08:00', '21:00']);
   });
 });
