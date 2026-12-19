@@ -22,6 +22,7 @@ const admin = require('firebase-admin');
 const {
   getAuthorizedCaregiverTokens,
   getPatientToken,
+  isActiveAlertRecipient,
   sendToTokens,
 } = require('./notify');
 
@@ -514,6 +515,25 @@ exports.onCaregiverAlertCreated = onDocumentCreated('users/{caregiverId}/caregiv
 
   try {
     const db = admin.firestore();
+
+    /*
+     * Y2 — İLİŞKİ DOĞRULAMASI. Bu doküman bakıcının KENDİ alt koleksiyonuna
+     * yazılıyor ve `patientId` yazanın BEYANI: tetikleyici eskiden bunu
+     * doğrulamadan, hastanın adı/telefonu/konumuyla sirenli push gönderiyordu.
+     * İlişkisi olmayan biri (Firestore kuralı açığıyla ya da bakıcının kendi
+     * kutusuna yazarak) bir kullanıcının cihazına sahte SOS yollayabilirdi.
+     * Artık (patientId, caregiverId) ilişkisi Admin SDK ile okunur ve ancak
+     * VAR + AKTİF + bildirim izni AÇIK ise push gider (`getAuthorizedCaregiverTokens`
+     * ile aynı politika).
+     */
+    const authorized = await isActiveAlertRecipient(db, alertData.patientId, caregiverId);
+    if (!authorized) {
+      console.warn(
+        `[onCaregiverAlertCreated] Yetkili aktif iliski YOK, push atlandi: caregiverId=${caregiverId} alertId=${event.params.alertId}`
+      );
+      return;
+    }
+
     const patientName = alertData.patientName || 'Hastanız';
     const bodyText = alertData.customNote || `${patientName} acil durum butonuna basarak yardım talep etti! Lütfen hemen kontrol edin veya arayın.`;
     const titleText = `🚨 ACİL DURUM: ${patientName} Yardım İstiyor!`;
