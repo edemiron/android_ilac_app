@@ -41,18 +41,20 @@ jest.mock('expo-clipboard', () => ({
   ),
 }));
 
+const mockAddMedicine = jest.fn(() => 'test-id');
+
 jest.mock('../../../stores/medicineStore', () => ({
   useMedicineStore: Object.assign(
     jest.fn(() => ({
       medicines: [],
-      addMedicine: jest.fn(() => 'test-id'),
+      addMedicine: mockAddMedicine,
       getReminderTimesForMedicine: jest.fn(() => []),
       settings: {},
     })),
     {
       getState: jest.fn(() => ({
         medicines: [],
-        addMedicine: jest.fn(() => 'test-id'),
+        addMedicine: mockAddMedicine,
         getReminderTimesForMedicine: jest.fn(() => []),
         settings: {},
       })),
@@ -210,6 +212,51 @@ describe('EReceteImportModal', () => {
 
     await waitFor(() => {
       expect(mockBatchSuccess).toHaveBeenCalledWith(4);
+    });
+  });
+  it("toplu eklemede reçetedeki tek seferlik adet (1x2) store'a dosageAmount olarak geçer", async () => {
+    const mockBatchSuccess = jest.fn();
+    const sms =
+      'NUMARANIZ: 2QJQRFP - ILACLARINIZ: 1 ADET MAJEZIK (1x2), 1 ADET PAROL (3x1) - ACIL SIFALAR DILERIZ B002';
+
+    const { getByPlaceholderText, getByText } = render(
+      <EReceteImportModal
+        visible={true}
+        onClose={mockOnClose}
+        onSelectMedicine={mockOnSelectMedicine}
+        onBatchSuccess={mockBatchSuccess}
+        colors={mockColors}
+        language="tr"
+      />
+    );
+
+    fireEvent.changeText(getByPlaceholderText(/Sn. Hasta, 9AB87C/i), sms);
+    fireEvent.press(getByText('Reçeteyi Çözümle'));
+    await waitFor(() => {
+      expect(getByText(/Reçetedeki Tüm İlaçları Toplu Ekle/)).toBeTruthy();
+    });
+    fireEvent.press(getByText(/Reçetedeki Tüm İlaçları Toplu Ekle/));
+
+    await waitFor(() => {
+      expect(Alert.alert).toHaveBeenCalled();
+    });
+    for (const call of (Alert.alert as jest.Mock).mock.calls) {
+      const buttons = call[2];
+      if (buttons && buttons.length > 1 && buttons[1].onPress) buttons[1].onPress();
+      else if (buttons && buttons.length === 1 && buttons[0].onPress) buttons[0].onPress();
+    }
+
+    await waitFor(() => {
+      expect(mockBatchSuccess).toHaveBeenCalledWith(2);
+    });
+    const saved = (mockAddMedicine.mock.calls as unknown as Array<[any]>).map(c => c[0]);
+    expect(saved.find(m => /MAJEZIK/.test(m.name))).toMatchObject({
+      dosageAmount: '2',
+      frequency: 1,
+    });
+    expect(saved.find(m => /PAROL/.test(m.name))).toMatchObject({
+      dosageAmount: '1',
+      frequency: 3,
     });
   });
 });
