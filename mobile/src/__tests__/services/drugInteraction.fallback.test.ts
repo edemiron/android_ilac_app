@@ -190,3 +190,28 @@ describe('checkMultipleInteractions — Y3 regresyon kapısı', () => {
     expect(result.hasInteractions).toBe(false);
   });
 });
+
+describe('checkMultipleInteractions — ticari/yazım adı kanonik etken maddeye iner', () => {
+  it('Coumadin ve Varfarin RxNav\'a "warfarin" ile sorulur ve aynı CUI duplicate therapy üretir', async () => {
+    const rxcuiUrls: string[] = [];
+    mockFetch.mockImplementation(async (url: string) => {
+      if (typeof url === 'string' && url.includes(RXCUI_URL)) {
+        rxcuiUrls.push(url);
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ idGroup: { rxnormId: ['11289'] } }),
+        };
+      }
+      throw new Error(`Beklenmeyen URL: ${url}`);
+    });
+
+    const result = await checkMultipleInteractions(['Coumadin', 'Varfarin']);
+
+    expect(rxcuiUrls).toHaveLength(2);
+    for (const url of rxcuiUrls) {
+      expect(url).toContain('name=warfarin');
+    }
+    expect(result.interactions.some(i => i.id.startsWith('dup-'))).toBe(true);
+  });
+});

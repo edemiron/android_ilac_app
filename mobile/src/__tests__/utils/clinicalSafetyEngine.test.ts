@@ -33,6 +33,11 @@ describe('clinicalSafetyEngine', () => {
       expect(interactions).toContain('alcohol');
     });
 
+    it('detects vitamin_k for Turkish warfarin spellings (Kumadin, Orfarin)', () => {
+      expect(detectFoodInteractions('Kumadin 5 mg')).toContain('vitamin_k');
+      expect(detectFoodInteractions('Orfarin 5 mg')).toContain('vitamin_k');
+    });
+
     it('detects vitamin_k and alcohol for warfarin/coumadin', () => {
       const interactions = detectFoodInteractions('Coumadin 5 mg Tablet');
       expect(interactions).toContain('vitamin_k');

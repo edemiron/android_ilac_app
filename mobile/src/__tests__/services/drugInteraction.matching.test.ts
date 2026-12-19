@@ -87,3 +87,65 @@ describe('drugMatches — gerçek eşleşmeler korunur', () => {
     expect(r[0].severity).toBe('high');
   });
 });
+
+describe('drugMatches — Türkçe yazım eşanlamlıları', () => {
+  const warfarinSpellings = [
+    'Coumadin 5 mg',
+    'Kumadin',
+    'Varfarin sodyum 5 mg',
+    'VARFARİN',
+    'Orfarin 5mg',
+    'Warfarin',
+  ];
+
+  it.each(warfarinSpellings)('"%s" + Coraspin: yüksek riskli kanama uyarısı verir', name => {
+    const forward = checkInteractionLocal(name, 'Coraspin 100 mg');
+    const reverse = checkInteractionLocal('Coraspin 100 mg', name);
+    expect(forward).not.toBeNull();
+    expect(forward?.severity).toBe('high');
+    expect(reverse).not.toBeNull();
+    expect(reverse?.severity).toBe('high');
+  });
+
+  it('uyarıda kullanıcının yazdığı ad görünür (kanonik ad sızmaz)', () => {
+    const r = checkInteractionLocal('Kumadin', 'Coraspin 100 mg');
+    expect(r?.drug1).toBe('Kumadin');
+    expect(r?.drug2).toBe('Coraspin 100 mg');
+  });
+
+  it('Parasetamol + Alkol eşleşir', () => {
+    expect(checkInteractionLocal('Parasetamol 500 mg', 'Alkol')).not.toBeNull();
+  });
+
+  it('büyük harfli noktalı İ: MİNOSET + Deksketoprofen (orta şiddet)', () => {
+    const r = checkInteractionLocal('MİNOSET', 'Deksketoprofen');
+    expect(r).not.toBeNull();
+    expect(r?.severity).toBe('moderate');
+  });
+
+  it('noktasız ı katlanır: Aspırın + Warfarin', () => {
+    expect(checkInteractionLocal('Aspırın', 'Warfarin')).not.toBeNull();
+  });
+
+  it('Naproksen sodyum 550 + Aspirin eşleşir', () => {
+    expect(checkInteractionLocal('Naproksen sodyum 550', 'Aspirin')).not.toBeNull();
+  });
+
+  it('Klopidogrel + Omeprazol (yazım eşanlamlısı) eşleşir', () => {
+    expect(checkInteractionLocal('Klopidogrel 75 mg', 'Omeprazol')).not.toBeNull();
+  });
+
+  describe('yanlış pozitif korumaları', () => {
+    it('kelime başı kuralı: "Okumadin" Kumadin sayılmaz', () => {
+      expect(checkInteractionLocal('Okumadin', 'Aspirin')).toBeNull();
+    });
+
+    it('Kumadin + Parol sahte uyarı üretmez', () => {
+      expect(checkInteractionLocal('Kumadin', 'Parol')).toBeNull();
+    });
+
+    it('Pantoprazol + Klopidogrel sahte uyarı üretmez', () => {
+      expect(checkInteractionLocal('Pantoprazol', 'Klopidogrel')).toBeNull();
+    });
+  });
+});
