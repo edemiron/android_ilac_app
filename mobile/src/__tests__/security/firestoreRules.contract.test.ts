@@ -105,8 +105,8 @@ describe('firestore.rules — yapısal değişmezler', () => {
   /**
    * v1.8.9 — `config/` KOLEKSIYONU SIR TASIYORDU VE ACIKTI.
    *
-   * Gecmisi: `mobile/scripts/setupAIConfig.js` Gemini anahtarini
-   * `config/ai` dokumanina yaziyordu, `aiMedicineService.ts` oradan
+   * Gecmisi: `mobile/scripts/setupAIConfig.js` (silindi, 2026-12-19) Gemini
+   * anahtarini `config/ai` dokumanina yaziyordu, `aiMedicineService.ts` oradan
    * okuyordu, ve kural sunu diyordu:
    *
    *   v1.7.4 oncesi : allow read: if true             -> KIMLIK DOGRULAMASI YOK
