@@ -26,6 +26,13 @@ const {
   sendToTokens,
 } = require('./notify');
 
+const {
+  MAX_PROMPT_CHARS,
+  MAX_SEARCH_PROMPT_CHARS,
+  MAX_BARCODE_CHARS,
+  consumeAiQuota,
+} = require('./aiGuard');
+
 if (!admin.apps.length) {
   try {
     admin.initializeApp();
@@ -77,6 +84,41 @@ const { defineSecret } = require('firebase-functions/params');
 const geminiApiKey = defineSecret('GEMINI_API_KEY');
 
 /**
+ * Gemini API anahtarı URL sorgusuna (`?key=`) KONMAZ, `x-goog-api-key`
+ * başlığıyla gönderilir: URL'ler HTTP istemcisi/proxy/hata günlüklerine ve
+ * istisna mesajlarına sızar, başlıklar sızmaz.
+ */
+function geminiRequestConfig(apiKey, extra = {}) {
+  return {
+    ...extra,
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+  };
+}
+
+/**
+ * Kullanıcı başı günlük AI kotası (Firestore transaction). Kota ÇAĞRIDAN ÖNCE
+ * tüketilir; sayaç okunamazsa REDDEDİLİR (fail-closed) — aksi halde tek bir
+ * Firestore hatası maliyet korumasını devre dışı bırakırdı.
+ */
+async function enforceAiQuota(uid) {
+  let quota;
+  try {
+    quota = await consumeAiQuota(admin.firestore(), uid);
+  } catch (err) {
+    console.error('[aiQuota] Kota kontrolü hatası:', err);
+    throw new HttpsError('unavailable', 'AI servisi şu anda kullanılamıyor, lütfen tekrar deneyin.');
+  }
+
+  if (!quota.allowed) {
+    console.warn(`[aiQuota] Günlük kota aşıldı: uid=${uid} count=${quota.count}/${quota.limit}`);
+    throw new HttpsError(
+      'resource-exhausted',
+      'Günlük AI kullanım sınırına ulaştınız. Lütfen yarın tekrar deneyin.'
+    );
+  }
+}
+
+/**
  * Gemini ile ilaç ara (onCall)
  */
 exports.geminiSearch = onCall({ secrets: [geminiApiKey] }, async (request) => {
@@ -88,6 +130,18 @@ exports.geminiSearch = onCall({ secrets: [geminiApiKey] }, async (request) => {
   if (!prompt && !barcode) {
     throw new HttpsError('invalid-argument', 'prompt veya barcode parametresi gereklidir.');
   }
+  if (
+    (prompt !== undefined && typeof prompt !== 'string') ||
+    (barcode !== undefined && typeof barcode !== 'string')
+  ) {
+    throw new HttpsError('invalid-argument', 'prompt ve barcode metin olmalıdır.');
+  }
+  if (prompt && prompt.length > MAX_SEARCH_PROMPT_CHARS) {
+    throw new HttpsError('invalid-argument', 'prompt çok uzun.');
+  }
+  if (barcode && barcode.length > MAX_BARCODE_CHARS) {
+    throw new HttpsError('invalid-argument', 'barcode çok uzun.');
+  }
 
   // v1.9.0: sir YALNIZCA burada, handler icinde okunur.
   const GEMINI_API_KEY = geminiApiKey.value();
@@ -95,13 +149,15 @@ exports.geminiSearch = onCall({ secrets: [geminiApiKey] }, async (request) => {
     throw new HttpsError('unavailable', 'Gemini API servisi henüz yapılandırılmamış.');
   }
 
+  await enforceAiQuota(request.auth.uid);
+
   const searchPrompt = barcode
     ? `Bu barkodlu ilaç hakkında bilgi ver: ${barcode}. İlaç adı, etken madde, kullanım dozu ve yan etkileri hakkında bilgi ver. Türkçe yanıt ver.`
     : prompt;
 
   try {
     const response = await axios.post(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${GEMINI_API_KEY}`,
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent',
       {
         contents: [{ parts: [{ text: searchPrompt }] }],
         generationConfig: {
@@ -109,9 +165,7 @@ exports.geminiSearch = onCall({ secrets: [geminiApiKey] }, async (request) => {
           maxOutputTokens: 2048,
         },
       },
-      {
-        headers: { 'Content-Type': 'application/json' },
-      }
+      geminiRequestConfig(GEMINI_API_KEY)
     );
 
     const result = response.data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
@@ -156,6 +210,9 @@ exports.geminiGenerate = onCall({ secrets: [geminiApiKey] }, async (request) => 
   if (typeof prompt !== 'string' || prompt.trim().length === 0) {
     throw new HttpsError('invalid-argument', 'prompt parametresi gereklidir.');
   }
+  if (prompt.length > MAX_PROMPT_CHARS) {
+    throw new HttpsError('invalid-argument', 'prompt çok uzun.');
+  }
   if (imageBase64 !== undefined) {
     if (typeof imageBase64 !== 'string' || imageBase64.length === 0) {
       throw new HttpsError('invalid-argument', 'imageBase64 geçersiz.');
@@ -169,6 +226,8 @@ exports.geminiGenerate = onCall({ secrets: [geminiApiKey] }, async (request) => 
   if (!GEMINI_API_KEY) {
     throw new HttpsError('unavailable', 'Gemini API servisi henüz yapılandırılmamış.');
   }
+
+  await enforceAiQuota(request.auth.uid);
 
   const selectedModel = ALLOWED_GEMINI_MODELS.has(model) ? model : DEFAULT_GEMINI_MODEL;
 
@@ -184,7 +243,7 @@ exports.geminiGenerate = onCall({ secrets: [geminiApiKey] }, async (request) => 
 
   try {
     const response = await axios.post(
-      `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${GEMINI_API_KEY}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent`,
       {
         contents: [{ parts }],
         generationConfig: {
@@ -193,7 +252,7 @@ exports.geminiGenerate = onCall({ secrets: [geminiApiKey] }, async (request) => 
             typeof maxOutputTokens === 'number' ? Math.min(Math.max(maxOutputTokens, 64), 8192) : 2048,
         },
       },
-      { headers: { 'Content-Type': 'application/json' }, timeout: 60000 }
+      geminiRequestConfig(GEMINI_API_KEY, { timeout: 60000 })
     );
 
     const result = response.data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
