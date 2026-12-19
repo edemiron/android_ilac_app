@@ -15,6 +15,7 @@ import { getAlarmNotificationId, buildSnoozeNotificationId } from './ids';
 // TEK KAYNAGI. Bu dosya eskiden bu fonksiyonu HIC cagirmiyordu — bkz.
 // `resolveReminderTriggerDate` uzerindeki aciklama.
 import { isMedicineScheduledForDate } from '../timeCalculator';
+import { parseEndDateLocalDay } from '../../domain/doseLog';
 import type { Medicine, ReminderTime, Snooze, UserSettings } from '../../types';
 
 const log = createScopedLogger('NotificationDiagnostics');
@@ -158,6 +159,18 @@ const MIN_FUTURE_BUFFER_MS = 5_000;
 const MAX_SCHEDULE_LOOKAHEAD_DAYS = 400;
 
 /**
+ * Kurun son gununun yerel 23:59:59.999 ani. `endDate` yoksa ya da ayrıştırılamazsa `null`
+ * (alarmi susturmaktansa calmaya devam etmek daha guvenli). Date-only `endDate` yerel gun
+ * olarak okunur; `new Date('yyyy-MM-dd')` UTC sayildigi icin kullanilmaz.
+ */
+function endOfCourse(medicine: Medicine): Date | null {
+  const endDay = parseEndDateLocalDay(medicine.endDate);
+  if (!endDay) return null;
+  endDay.setHours(23, 59, 59, 999);
+  return endDay;
+}
+
+/**
  * Notification trigger time hesapla.
  *
  * ⚠️ v1.7.7 — GUN KURALLARI ARTIK BURADA UYGULANIYOR.
@@ -210,22 +223,15 @@ export function resolveReminderTriggerDate(
 
   if (medicine) {
     // Tedavi bitmisse 400 gun taramanin anlami yok.
-    if (medicine.endDate) {
-      const endDay = new Date(medicine.endDate);
-      endDay.setHours(23, 59, 59, 999);
-      if (target.getTime() > endDay.getTime()) return null;
-    }
+    const courseEnd = endOfCourse(medicine);
+    if (courseEnd && target.getTime() > courseEnd.getTime()) return null;
 
     let daysAdvanced = 0;
     while (!isMedicineScheduledForDate(medicine, target)) {
       target.setDate(target.getDate() + 1);
       daysAdvanced += 1;
 
-      if (medicine.endDate) {
-        const endDay = new Date(medicine.endDate);
-        endDay.setHours(23, 59, 59, 999);
-        if (target.getTime() > endDay.getTime()) return null;
-      }
+      if (courseEnd && target.getTime() > courseEnd.getTime()) return null;
       if (daysAdvanced > MAX_SCHEDULE_LOOKAHEAD_DAYS) return null;
     }
   }

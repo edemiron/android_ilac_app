@@ -270,7 +270,7 @@ const INGREDIENT_FOOD_RULES: Array<{
   },
   // Varfarin / Kan Sulandırıcı
   {
-    keywords: ['coumadin', 'varfarin', 'warfarin'],
+    keywords: ['coumadin', 'varfarin', 'warfarin', 'kumadin', 'orfarin'],
     interactions: ['vitamin_k', 'alcohol'],
     canonicalIngredient: 'Varfarin (K Vitamini Antagonisti)',
   },

@@ -10,6 +10,8 @@
 
 import {
   getLocalDateKey,
+  endDateToLocalDateKey,
+  parseEndDateLocalDay,
   parseScheduledTime,
   isLogOnLocalDate,
   isDoseLogged,
@@ -160,5 +162,32 @@ describe('isDoseLogged — gun sinirlari (Hata 2)', () => {
     const now = new Date(2026, 8, 2, 20, 0, 0);
     expect(isDoseLogged([], { reminderTimeId: 'rt-1' }, now)).toBe(false);
     expect(isDoseLogged(null as unknown as Log[], { reminderTimeId: 'rt-1' }, now)).toBe(false);
+  });
+});
+
+describe('endDate okuma yardımcıları (yerel gün, UTC kaymasız)', () => {
+  it('yerel gün anahtarı aynen döner', () => {
+    expect(endDateToLocalDateKey('2026-12-27')).toBe('2026-12-27');
+    expect(endDateToLocalDateKey('  2026-12-27 ')).toBe('2026-12-27');
+  });
+
+  it('eski ISO kaydı YEREL güne çevrilir (UTC gününe kaymaz)', () => {
+    // Yerel 01:30: UTC'nin ilerisindeki bölgelerde ISO bir önceki UTC gününe düşer.
+    const iso = new Date(2026, 11, 27, 1, 30).toISOString();
+    expect(endDateToLocalDateKey(iso)).toBe('2026-12-27');
+  });
+
+  it.each([null, undefined, '', '   ', 'abc'])('%p → null', value => {
+    expect(endDateToLocalDateKey(value as string | null | undefined)).toBeNull();
+    expect(parseEndDateLocalDay(value as string | null | undefined)).toBeNull();
+  });
+
+  it('parseEndDateLocalDay yerel 00:00 döner', () => {
+    const d = parseEndDateLocalDay('2026-12-27');
+    expect(d).not.toBeNull();
+    expect(d!.getFullYear()).toBe(2026);
+    expect(d!.getMonth()).toBe(11);
+    expect(d!.getDate()).toBe(27);
+    expect(d!.getHours()).toBe(0);
   });
 });

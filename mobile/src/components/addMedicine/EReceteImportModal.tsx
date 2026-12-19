@@ -76,7 +76,11 @@ interface EReceteImportModalProps {
   visible: boolean;
   onClose: () => void;
   onSelectMedicine: (item: EReceteItem, recipeNo: string) => void;
-  onBatchSuccess?: (count: number) => void;
+  /**
+   * Toplu ekleme tamamlandı. `remainingCount` > 0 ise doz kontrolü gerektiren ilaçlar
+   * modalda kalmıştır; çağıran taraf modalı/ekranı kapatmamalıdır.
+   */
+  onBatchSuccess?: (count: number, remainingCount?: number) => void;
   colors: ThemeColors;
   language: 'tr' | 'en';
 }
@@ -150,11 +154,15 @@ export function EReceteImportModal({
   const handleBatchAddAll = async () => {
     if (!parsedData || parsedData.medicines.length === 0) return;
 
-    const medicinesToSave = parsedData.medicines;
     const isTr = language === 'tr';
 
-    // 1. İlaç-İlaç Etkileşimi Denetimi
-    const names = medicinesToSave.map(m => m.name);
+    // Doz kapsam dışı/belirsiz (needsDoseReview) ilaçlar toplu kaydedilmez; tek tek,
+    // form üzerinden doğrulanarak eklenir. Sessiz varsayılan doz ile alarm kurmak tehlikelidir.
+    const reviewItems = parsedData.medicines.filter(m => m.needsDoseReview);
+    const medicinesToSave = parsedData.medicines.filter(m => !m.needsDoseReview);
+
+    // 1. İlaç-İlaç Etkileşimi Denetimi (kaydedilmeyenler dahil TÜM ilaçların adlarıyla)
+    const names = parsedData.medicines.map(m => m.name);
     const foundInteractions: {
       drug1: string;
       drug2: string;
@@ -174,6 +182,19 @@ export function EReceteImportModal({
           });
         }
       }
+    }
+
+    if (medicinesToSave.length === 0) {
+      Alert.alert(
+        isTr ? 'Doz kontrolü gerekli' : 'Dose check required',
+        `${reviewItems.map(m => `• ${m.name}: ${m.doseReviewNote ?? ''}`).join('\n')}\n\n${
+          isTr
+            ? 'Bu ilaçlara dokunup formda dozu doğrulayarak tek tek ekleyin.'
+            : 'Tap each medicine and add it one by one after verifying the dose in the form.'
+        }`,
+        [{ text: isTr ? 'Tamam' : 'OK' }]
+      );
+      return;
     }
 
     const saveMedicinesDirectly = async () => {
@@ -229,12 +250,26 @@ export function EReceteImportModal({
         Alert.alert(
           isTr ? '🎉 Başarılı!' : '🎉 Success!',
           isTr
-            ? `${medicinesToSave.length} ilaç başarıyla eklendi ve tüm alarmları kuruldu!`
-            : `Successfully added ${medicinesToSave.length} medicines and scheduled alarms!`,
+            ? `${medicinesToSave.length} ilaç başarıyla eklendi ve tüm alarmları kuruldu!${
+                reviewItems.length > 0
+                  ? `\n\n${reviewItems.length} ilacın dozu kontrol gerektiriyor; bunları tek tek ekleyin.`
+                  : ''
+              }`
+            : `Successfully added ${medicinesToSave.length} medicines and scheduled alarms!${
+                reviewItems.length > 0
+                  ? `\n\n${reviewItems.length} medicine(s) need a dose check; add them one by one.`
+                  : ''
+              }`,
           [
             {
               text: isTr ? 'Tamam' : 'OK',
               onPress: () => {
+                if (reviewItems.length > 0) {
+                  // Doz kontrolü gereken ilaçlar listede kalır; modal açık kalır.
+                  setParsedData({ ...parsedData, medicines: reviewItems });
+                  if (onBatchSuccess) onBatchSuccess(medicinesToSave.length, reviewItems.length);
+                  return;
+                }
                 setInputText('');
                 setParsedData(null);
                 onClose();
@@ -407,6 +442,7 @@ export function EReceteImportModal({
                   <>
                     {parsedData.medicines.map((med, idx) => {
                       const badge = getFormBadge(med.form, language);
+                      const doseNote = med.needsDoseReview ? med.doseReviewNote : undefined;
                       return (
                         <TouchableOpacity
                           key={idx}
@@ -416,6 +452,11 @@ export function EReceteImportModal({
                           ]}
                           onPress={() => handleApply(med)}
                           activeOpacity={0.7}
+                          accessibilityLabel={
+                            doseNote
+                              ? `${med.name}. ${med.dosage ? `${med.dosage}. ` : ''}${doseNote}`
+                              : undefined
+                          }
                         >
                           <View style={styles.medInfo}>
                             <Text style={[styles.medName, { color: colors.text }]}>{med.name}</Text>
@@ -441,6 +482,19 @@ export function EReceteImportModal({
                                 {getInstructionLabel(med.instructions, language)})
                               </Text>
                             </View>
+                            {doseNote ? (
+                              <View style={styles.doseReviewRow}>
+                                <Ionicons
+                                  name="warning-outline"
+                                  size={14}
+                                  color="#FF9800"
+                                  style={{ marginRight: 4, marginTop: 1 }}
+                                />
+                                <Text style={[styles.doseReviewText, { color: colors.text }]}>
+                                  {doseNote}
+                                </Text>
+                              </View>
+                            ) : null}
                           </View>
                           <View style={[styles.applyChip, { backgroundColor: colors.primary }]}>
                             <Text style={styles.applyChipText}>
@@ -636,6 +690,16 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 12,
+  },
+  doseReviewRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginTop: 6,
+  },
+  doseReviewText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
   },
   badgeRow: {
     flexDirection: 'row',

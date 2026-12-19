@@ -110,11 +110,14 @@ export async function processPrescriptionScan(
         frequency: item.frequency || 1,
         instructions: item.instructions || 'after_meal',
         durationDays: item.durationDays,
-        confidenceScore: 0.98,
+        // Doz kapsam dışı/belirsizse güven puanı düşer ve kullanıcıya doğrulama notu gösterilir.
+        confidenceScore: item.needsDoseReview ? 0.6 : 0.98,
         isTitckVerified: match.isVerified,
         activeIngredients: match.activeIngredients,
         foodInteractions: match.foodInteractions,
-        warningNote: match.warningNote,
+        warningNote: item.needsDoseReview
+          ? [match.warningNote, item.doseReviewNote].filter(Boolean).join(' ')
+          : match.warningNote,
       };
     });
 

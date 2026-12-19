@@ -5,6 +5,7 @@ import { ScheduleType } from '../../types';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { getCourseEndDateKey } from '../../utils/timeCalculator';
+import { endDateToLocalDateKey } from '../../domain/doseLog';
 
 interface ScheduleSelectorProps {
   scheduleType: ScheduleType;
@@ -65,6 +66,28 @@ export function ScheduleSelector({
     { type: 'interval_days', icon: 'hourglass', label: isTr ? 'Aralıklı' : 'Interval' },
     { type: 'cycle', icon: 'repeat', label: isTr ? 'Döngü (Kür)' : 'Cycle' },
   ];
+
+  const endDateOptions: { days: number | null; label: string }[] = [
+    { days: null, label: isTr ? 'Süresiz' : 'Ongoing' },
+    { days: 5, label: isTr ? '5 Gün' : '5 Days' },
+    { days: 7, label: isTr ? '7 Gün (Antibiyotik)' : '7 Days' },
+    { days: 14, label: isTr ? '14 Gün' : '14 Days' },
+    { days: 30, label: isTr ? '1 Ay' : '1 Month' },
+  ];
+
+  // endDate hem yeni yerel gün anahtarı hem eski ISO damgası olabilir; karşılaştırma yerel güne
+  // göre yapılır (slice(0, 10) UTC gününe kayardı).
+  const endKey = endDateToLocalDateKey(endDate);
+  const isEndDateOptionSelected = (days: number | null) =>
+    days === null ? endDate === null : endKey === getCourseEndDateKey(days);
+
+  // Çipler bugüne göre hesaplanır: hiçbiri eşleşmiyorsa (özel/eski tarih, ya da ertesi gün
+  // açılan düzenleme ekranı) kullanıcı bir bitiş tarihi olduğunu görebilsin.
+  let endDateCaption: string | null = null;
+  if (endDate !== null && endKey && !endDateOptions.some(o => isEndDateOptionSelected(o.days))) {
+    const [yyyy, mm, dd] = endKey.split('-');
+    endDateCaption = isTr ? `Bitiş: ${dd}.${mm}.${yyyy}` : `Ends: ${yyyy}-${mm}-${dd}`;
+  }
 
   return (
     <View style={styles.container}>
@@ -218,17 +241,8 @@ export function ScheduleSelector({
           </Text>
         </View>
         <View style={styles.endDatePresets}>
-          {[
-            { days: null, label: isTr ? 'Süresiz' : 'Ongoing' },
-            { days: 5, label: isTr ? '5 Gün' : '5 Days' },
-            { days: 7, label: isTr ? '7 Gün (Antibiyotik)' : '7 Days' },
-            { days: 14, label: isTr ? '14 Gün' : '14 Days' },
-            { days: 30, label: isTr ? '1 Ay' : '1 Month' },
-          ].map(opt => {
-            const isSelected =
-              opt.days === null
-                ? endDate === null
-                : !!endDate && endDate.slice(0, 10) === getCourseEndDateKey(opt.days);
+          {endDateOptions.map(opt => {
+            const isSelected = isEndDateOptionSelected(opt.days);
 
             return (
               <TouchableOpacity
@@ -259,6 +273,14 @@ export function ScheduleSelector({
             );
           })}
         </View>
+        {endDateCaption ? (
+          <Text
+            style={[styles.endDateCaption, { color: colors.textSecondary }]}
+            accessibilityLabel={endDateCaption}
+          >
+            {endDateCaption}
+          </Text>
+        ) : null}
       </View>
     </View>
   );
@@ -375,5 +397,9 @@ const styles = StyleSheet.create({
   endDateChipText: {
     fontSize: 11,
     fontWeight: '600',
+  },
+  endDateCaption: {
+    fontSize: 12,
+    marginTop: 8,
   },
 });
