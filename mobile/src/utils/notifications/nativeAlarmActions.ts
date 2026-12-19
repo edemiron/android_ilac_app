@@ -24,8 +24,8 @@
  * dozun zamaninda basilan bildirim dugmesi icin guvenlidir (bkz.
  * `resolveItemScheduledTime`: bayat widget onbellegi dunku satira basilmasina yol acar).
  *
- * ERKEN ALIM YOK: widget [Alindi] yalnizca saati gelmis/gecmis dozlar icindir
- * (basis anindan en fazla `EARLY_TAKE_TOLERANCE_MS` erken). Gelecekteki bir doz
+ * ERKEN ALIM YOK (tolerans SIFIR): widget [Alindi] yalnizca saati gelmis/gecmis
+ * dozlar icindir (planlanan zaman <= basis ani). Gelecekteki bir doz
  * icin kaydi native taraf hic yazmaz; yazilmis olsa bile (eski kuyruk, saat
  * degisimi) `resolveItemScheduledTime` ATLAR: erken kaydedilen doz alarm zincirini
  * (notifee tam ekran tetigi) yerinde birakir ve "doz alindi mi" kontroluyle
@@ -74,12 +74,9 @@ function getAlarmModule(): AlarmActionModule | undefined {
 }
 
 /**
- * Widget [Alindi] icin doz saatinden en fazla bu kadar ONCE basis kabul edilir.
- * Native `WidgetTakenReceiver.EARLY_TAKE_TOLERANCE_MS` ile ayni olmali.
+ * Bir sonraki gunun ilk saatlerinde basilan dugme, onceki gecenin dozuna aittir.
+ * Native `WidgetTakeRules.LATE_PRESS_WINDOW_MS` ile ayni olmali.
  */
-const EARLY_TAKE_TOLERANCE_MS = 15 * 60 * 1000;
-
-/** Bir sonraki gunun ilk saatlerinde basilan dugme, onceki gecenin dozuna aittir. */
 const LATE_PRESS_WINDOW_MS = 12 * 60 * 60 * 1000;
 
 /**
@@ -128,8 +125,8 @@ function toLocalScheduledTime(date: Date): string {
  * Kosullar tutmazsa "bugun HH:mm" kullanilir. 12 saatlik bildirim kurali widget icin
  * UYGULANMAZ: 10:00'da basilan 23:58 satiri dune degil bugune aittir.
  *
- * Widget icin cozulen zaman basis anindan `EARLY_TAKE_TOLERANCE_MS` fazla ileride
- * ise `null` doner (erken alim: kayit ATLANIR).
+ * Widget icin cozulen zaman basis anindan 1 ms bile ileride ise (tolerans sifir)
+ * `null` doner (erken alim: kayit ATLANIR).
  *
  * Bildirim dugmesi (kaynaksiz oge) basma anindan cozumlenir.
  */
@@ -145,13 +142,13 @@ function resolveItemScheduledTime(
   return isTooEarly(resolved, pressedAt) ? null : resolved;
 }
 
-/** Yerel `YYYY-MM-DDTHH:mm:ss` metni basis anindan tolerans fazla ileride mi? */
+/** Yerel `YYYY-MM-DDTHH:mm:ss` metni basis anindan ileride mi (saati henuz gelmemis)? */
 function isTooEarly(scheduledTime: string, pressedAt: Date): boolean {
   const match = LOCAL_SCHEDULED_TIME_RE.exec(scheduledTime);
   if (!match) return false;
   const [, y, mo, d, hh, mm] = match;
   const scheduledAt = new Date(Number(y), Number(mo) - 1, Number(d), Number(hh), Number(mm), 0, 0);
-  return scheduledAt.getTime() - pressedAt.getTime() > EARLY_TAKE_TOLERANCE_MS;
+  return scheduledAt.getTime() > pressedAt.getTime();
 }
 
 function resolveWidgetScheduledTime(

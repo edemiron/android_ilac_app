@@ -187,26 +187,30 @@ describe('widget kaynakli "take" aksiyonu', () => {
     expect(mockClearProcessed).toHaveBeenCalledTimes(1);
   });
 
-  it('erken alim toleransi: 15 dk once kabul edilir, 15 dk 1 sn once reddedilir', async () => {
-    const at = (h: number, m: number, sn: number) => new Date(2026, 10, 12, h, m, sn).getTime();
-    // Doz 23:58:00. Basis 23:43:00 = tam 15 dk erken -> kabul.
+  it.each([
+    ['tam saatinde (0 sn) KABUL', [23, 58, 0], 1],
+    ['saatinden 1 sn sonra KABUL', [23, 58, 1], 1],
+    ['1 sn erken RED', [23, 57, 59], 0],
+    ['1 dk erken RED', [23, 57, 0], 0],
+    ['eski 15 dk tolerans siniri (tam 15 dk erken) RED', [23, 43, 0], 0],
+    ['08:00 dozu icin 07:50 (alarm iptal edilmez: cift doz) RED', [7, 50, 0], 0],
+  ])('tolerans SIFIR: basis %s', async (_ad, [h, m, sn], beklenen) => {
+    const scheduledTime = '2026-11-12T23:58:00';
     mockGetPending.mockResolvedValue(
-      queue([widgetItem({ scheduledTime: '2026-11-12T23:58:00', timestamp: at(23, 43, 0) })])
+      queue([widgetItem({ scheduledTime, timestamp: new Date(2026, 10, 12, h, m, sn).getTime() })])
     );
-    expect(await applyPendingNativeAlarmActions('sinir')).toBe(1);
-    expect(mockLogTaken).toHaveBeenLastCalledWith('rt-geceyarisi', '2026-11-12T23:58:00', 'med-1');
 
-    mockLogTaken.mockClear();
-    // 23:42:59 = 15 dk 1 sn erken -> red.
-    mockGetPending.mockResolvedValue(
-      queue([widgetItem({ scheduledTime: '2026-11-12T23:58:00', timestamp: at(23, 42, 59) })])
-    );
-    expect(await applyPendingNativeAlarmActions('sinir')).toBe(0);
-    expect(mockLogTaken).not.toHaveBeenCalled();
+    expect(await applyPendingNativeAlarmActions('sinir')).toBe(beklenen);
+    if (beklenen === 1) {
+      expect(mockLogTaken).toHaveBeenCalledWith('rt-geceyarisi', scheduledTime, 'med-1');
+    } else {
+      expect(mockLogTaken).not.toHaveBeenCalled();
+    }
+    expect(mockClearProcessed).toHaveBeenCalledTimes(1);
   });
 
   it('scheduledTime olmayan/bozuk widget ogesi: bugun HH:mm gelecekteyse (erken) ATLANIR ve temizlenir', async () => {
-    // Geri dusus yolu: HH:mm kismi ile bugun slotu cozulur; slot basistan 15 dk fazla ileride.
+    // Geri dusus yolu: HH:mm kismi ile bugun slotu cozulur; slot basistan ileride (tolerans sifir).
     mockGetPending.mockResolvedValue(
       queue([widgetItem({ timestamp: new Date(2026, 10, 12, 10, 0, 0).getTime() })])
     );
