@@ -1,5 +1,5 @@
-import React, { useCallback } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import React, { cloneElement, isValidElement, useCallback } from 'react';
+import { View, Text, TouchableOpacity, Switch, type SwitchProps } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SettingIcon } from './SettingIcon';
 import { SettingRowProps } from './types';
@@ -33,6 +33,18 @@ export const SettingRow: React.FC<SettingRowProps> = ({
     }
   };
 
+  // Etiketsiz Switch'e satirin etiketi/aciklamasi verilir; ekran okuyucu "anahtar" yerine
+  // ayarin adini okur. Acik accessibilityLabel verilmisse ezilmez.
+  const resolvedRight =
+    isValidElement(rightElement) &&
+    rightElement.type === Switch &&
+    (rightElement.props as SwitchProps).accessibilityLabel == null
+      ? cloneElement(rightElement as React.ReactElement<SwitchProps>, {
+          accessibilityLabel: label,
+          accessibilityHint: description,
+        })
+      : rightElement;
+
   const content = (
     <View style={styles.settingRow}>
       <View style={styles.settingInfo}>
@@ -44,8 +56,8 @@ export const SettingRow: React.FC<SettingRowProps> = ({
           {description && <Text style={styles.settingDescription}>{description}</Text>}
         </View>
       </View>
-      {rightElement ? (
-        rightElement
+      {resolvedRight ? (
+        resolvedRight
       ) : value || showChevron ? (
         <View style={styles.settingValueContainer}>
           {value && <Text style={styles.settingValue}>{value}</Text>}
@@ -109,7 +121,11 @@ function HapticSettingRow({
       accessibilityLabel={label}
       accessibilityHint={description || `${label} ayarını değiştirmek için dokunun`}
       accessibilityRole="button"
-      accessibilityState={{ expanded: chevronDirection === 'down' }}
+      accessibilityState={
+        chevronDirection === 'up' || chevronDirection === 'down'
+          ? { expanded: chevronDirection === 'up' }
+          : undefined
+      }
     >
       {children}
     </TouchableOpacity>

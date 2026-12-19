@@ -1,5 +1,8 @@
 import { ImageStyle, TextStyle, ViewStyle } from 'react-native';
 
+import React from 'react';
+import { render } from '@testing-library/react-native';
+
 type StyleDefinition = Record<string, ViewStyle | TextStyle | ImageStyle>;
 
 // Mock React Native
@@ -7,6 +10,7 @@ jest.mock('react-native', () => ({
   StyleSheet: {
     create: <T extends StyleDefinition>(styles: T): T => styles,
     hairlineWidth: 1,
+    flatten: <T,>(style: T): T => style,
   },
   Platform: {
     OS: 'ios',
@@ -61,6 +65,9 @@ jest.mock('../../../contexts/LanguageContext', () => ({
 // bagimlilik listesinde tutulmasini hakli gosteren tek referanstiydi (~ikon
 // fontlari + JS ile APK'da olu yuk). Paket kaldirildi, mock da kaldirildi.
 jest.mock('@react-native-community/datetimepicker', () => 'DateTimePicker');
+jest.mock('../../../hooks/useHaptics', () => ({
+  useHaptics: () => ({ light: jest.fn() }),
+}));
 
 describe('SettingRow Component', () => {
   beforeEach(() => {
@@ -109,5 +116,70 @@ describe('SettingRow Component', () => {
   it('should export types', () => {
     const types = require('../../../components/settings/types');
     expect(types).toBeDefined();
+  });
+
+  describe('erisilebilirlik', () => {
+    const icon = { name: 'notifications', color: '#000' };
+
+    it('etiketsiz Switch a satir etiketini ve aciklamasini verir', () => {
+      const { SettingRow } = require('../../../components/settings/SettingRow');
+      const { Switch } = require('react-native');
+      const { getAllByLabelText } = render(
+        <SettingRow
+          icon={icon}
+          label="Bildirimler"
+          description="Hatirlatma bildirimlerini ac"
+          rightElement={<Switch value={false} onValueChange={jest.fn()} />}
+        />
+      );
+      // Sarmalayici View de ayni etiketi tasir; Switch i tip ile ayir.
+      const sw = getAllByLabelText('Bildirimler').find(el => el.type === 'Switch');
+      expect(sw).toBeDefined();
+      expect(sw?.props.accessibilityHint).toBe('Hatirlatma bildirimlerini ac');
+    });
+
+    it('acik accessibilityLabel verilmis Switch in etiketini ezmez', () => {
+      const { SettingRow } = require('../../../components/settings/SettingRow');
+      const { Switch } = require('react-native');
+      const { getByLabelText, getAllByLabelText } = render(
+        <SettingRow
+          icon={icon}
+          label="Bildirimler"
+          rightElement={
+            <Switch value={false} onValueChange={jest.fn()} accessibilityLabel="Ozel etiket" />
+          }
+        />
+      );
+      expect(getByLabelText('Ozel etiket').type).toBe('Switch');
+      expect(getAllByLabelText('Bildirimler').some(el => el.type === 'Switch')).toBe(false);
+    });
+
+    it('Switch olmayan rightElement e dokunmaz', () => {
+      const { SettingRow } = require('../../../components/settings/SettingRow');
+      const { Text } = require('react-native');
+      const { getByText } = render(
+        <SettingRow icon={icon} label="Satir" rightElement={<Text>sag</Text>} />
+      );
+      expect(getByText('sag').props.accessibilityLabel).toBeUndefined();
+    });
+
+    it.each([
+      ['forward', undefined],
+      ['up', true],
+      ['down', false],
+    ] as const)('chevronDirection=%s icin expanded=%s', (dir, expected) => {
+      const { SettingRow } = require('../../../components/settings/SettingRow');
+      const { getByLabelText } = render(
+        <SettingRow
+          icon={icon}
+          label="Gelismis"
+          onPress={jest.fn()}
+          chevronDirection={dir}
+          showChevron
+        />
+      );
+      const state = getByLabelText('Gelismis').props.accessibilityState;
+      expect(state?.expanded).toBe(expected);
+    });
   });
 });

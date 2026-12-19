@@ -73,8 +73,8 @@ export default function PremiumScreen() {
         <PremiumFeaturesCard features={features} colors={colors} language={language} />
 
         {/* Fiyatlandırma Paketleri */}
-        <View style={styles.pricingContainer}>
-          {/* Ömür Boyu (Lifetime) Paket */}
+        <View style={styles.pricingContainer} accessibilityRole="radiogroup">
+          {/* Ömür Boyu Paket */}
           <PricingOptionCard
             period="lifetime"
             isSelected={selectedPeriod === 'lifetime'}
