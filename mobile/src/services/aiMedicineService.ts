@@ -16,6 +16,7 @@ import {
   createInfoPrompt,
   parseProspectusResponse,
   parseAIResponse,
+  buildMedicationPromptList,
 } from './aiMedicineHelpers';
 
 const log = createScopedLogger('AIMedicineService');
@@ -497,12 +498,13 @@ export async function analyzeClinicalAndFoodInteractionsWithAI(
       };
     }
 
-    const medListStr = medicines
-      .map(
-        (m, idx) =>
-          `${idx + 1}. ${m.name} (Doz: ${m.dosage || 'Belirtilmemiş'}, Kullanım: ${m.instructions || 'Belirtilmemiş'}, Sıklık: Günde ${m.frequency || 1} kez)`
-      )
-      .join('\n');
+    // Prompt sunucuda 8000 karakterle sınırlı; liste alan başına kırpılır ve
+    // toplam bütçeyle sınırlanır (bkz. buildMedicationPromptList).
+    const {
+      text: medListStr,
+      included: analyzedNames,
+      omitted: omittedCount,
+    } = buildMedicationPromptList(medicines);
 
     const prompt = `Sen uzman bir klinik farmakolog ve tıp doktoru yapay zekasısın.
 Hastanın şu anda kullandığı aktif ilaç listesi aşağıdadır:
@@ -556,7 +558,7 @@ Tüm metinleri ${language === 'tr' ? 'Türkçe' : 'İngilizce'} yaz. JSON dış�
         criticalAlerts: [],
         foodDrinkWarnings: [],
         lifestyleTips: [],
-        analyzedMedicines: medicines.map(m => m.name),
+        analyzedMedicines: analyzedNames,
         error: language === 'tr' ? 'AI yanıt döndürmedi' : 'AI returned no response',
       };
     }
@@ -592,10 +594,19 @@ Tüm metinleri ${language === 'tr' ? 'Türkçe' : 'İngilizce'} yaz. JSON dış�
         criticalAlerts: [],
         foodDrinkWarnings: [],
         lifestyleTips: [],
-        analyzedMedicines: medicines.map(m => m.name),
+        analyzedMedicines: analyzedNames,
         error: 'overallSafetyScore eksik veya 0-100 aralığı dışında',
       };
     }
+
+    // Liste uzunluğu yüzünden analiz dışı kalan ilaç varsa kullanıcıya AÇIKÇA
+    // söylenir: bu ilaçlar için "güvenli" sonucu çıkarılamaz.
+    const omittedNote =
+      omittedCount > 0
+        ? language === 'tr'
+          ? ` Not: Liste çok uzun olduğu için ${omittedCount} ilaç analize dahil edilemedi; bunlar için hekiminize veya eczacınıza danışın.`
+          : ` Note: ${omittedCount} medicine(s) could not be included because the list is too long; ask your doctor or pharmacist about them.`
+        : '';
 
     const alerts = validateList(parsed?.criticalAlerts, stringAlertSchema, 'criticalAlerts');
     const warnings = validateList(
@@ -609,11 +620,12 @@ Tüm metinleri ${language === 'tr' ? 'Türkçe' : 'İngilizce'} yaz. JSON dış�
     return {
       success: true,
       overallSafetyScore: scoreResult.data,
-      summary: summaryResult.success
-        ? summaryResult.data
-        : language === 'tr'
-          ? 'Klinik analiz tamamlandı.'
-          : 'Clinical analysis complete.',
+      summary:
+        (summaryResult.success
+          ? summaryResult.data
+          : language === 'tr'
+            ? 'Klinik analiz tamamlandı.'
+            : 'Clinical analysis complete.') + omittedNote,
       criticalAlerts: alerts.items,
       // Şema `timingRule`/`severity`'yi opsiyonel doğruluyor (AI atlayabilir);
       // arayüz tipi bunları zorunlu beklediği için burada varsayılana
@@ -627,7 +639,7 @@ Tüm metinleri ${language === 'tr' ? 'Türkçe' : 'İngilizce'} yaz. JSON dış�
         severity: w.severity ?? 'moderate',
       })),
       lifestyleTips: tips.items,
-      analyzedMedicines: medicines.map(m => m.name),
+      analyzedMedicines: analyzedNames,
     };
   } catch (error: unknown) {
     log.error('analyzeClinicalAndFoodInteractionsWithAI error', error);

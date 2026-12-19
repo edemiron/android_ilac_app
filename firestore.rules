@@ -220,10 +220,20 @@ service cloud.firestore {
       // ----------------------------------------
       // BAKICI ALARM KUTUSU — /users/{caregiverId}/caregiverAlerts
       // Kutunun sahibi bakıcıdır; yazan ise HASTADIR.
+      //
+      // `isMyActiveCaregiver` yalnız YAZANIN bu bakıcıyla ilişkisini kanıtlar;
+      // dokümanın içindeki `patientId` ise yazanın BEYANIdır ve tetikleyici
+      // (`onCaregiverAlertCreated`) sirenli push'u o beyanla doğrular. Bu
+      // yüzden `patientId` yazan kimliğe BAĞLANMALI: aksi halde aynı bakıcıya
+      // bağlı hasta A, hasta B adına (B'nin adı/telefonu/konumuyla) SOS
+      // gönderebilirdi. Meşru istemci akışları (SOS, ilaç durumu, outbox)
+      // `patientId`'yi zaten kendi uid'i olarak yazıyor.
       // ----------------------------------------
       match /caregiverAlerts/{alertId} {
         allow read, update, delete: if isOwner(userId);
-        allow create: if isOwner(userId) || isMyActiveCaregiver(userId);
+        allow create: if isOwner(userId)
+          || (isMyActiveCaregiver(userId)
+              && request.resource.data.patientId == request.auth.uid);
       }
 
       // ----------------------------------------

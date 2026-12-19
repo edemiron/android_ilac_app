@@ -5,11 +5,15 @@ on:
     paths:
       - 'server/**'
       - 'mobile/**'
+      - 'firestore.rules'
+      - 'firebase.json'
       - '.github/workflows/ci.yml'
   pull_request:
     paths:
       - 'server/**'
       - 'mobile/**'
+      - 'firestore.rules'
+      - 'firebase.json'
       - '.github/workflows/ci.yml'
   workflow_dispatch:
 
@@ -67,7 +71,7 @@ jobs:
             echo "server=false" >> "$GITHUB_OUTPUT"
           fi
 
-          if echo "$files" | grep -qE '^(mobile/|\.github/workflows/ci\.yml$)'; then
+          if echo "$files" | grep -qE '^(mobile/|firestore\.rules$|firebase\.json$|\.github/workflows/ci\.yml$)'; then
             echo "mobile=true" >> "$GITHUB_OUTPUT"
           else
             echo "mobile=false" >> "$GITHUB_OUTPUT"
@@ -199,6 +203,24 @@ jobs:
             echo "duration_seconds=$((end-start))" >> "$GITHUB_OUTPUT"
             exit 1
           fi
+
+      # Firestore kural DAVRANIŞ testleri emülatör gerektirir; FIRESTORE_EMULATOR_HOST
+      # yoksa suite sessizce atlanır (sozlesme testi yalniz kural METNINI denetler).
+      # Emulatör Java 21+ ister (firebase-tools >= 15). firebase.json repo kökünde;
+      # CLI üst dizinlerde arar, bu yüzden mobile/ içinden çalışır. `demo-` proje
+      # kimliği gerçek bir Firebase projesine/kimlik bilgisine ihtiyaç duymaz.
+      - name: Setup Java (Firestore emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Run Firestore rules behavioral tests (emulator)
+        shell: bash
+        run: |
+          npx --yes firebase-tools@15.4.0 emulators:exec --only firestore \
+            --project demo-ilac-rules-behaviour \
+            "npm test -- firestoreRules.behavioral"
 
       - name: Run full test suite with coverage gate
         id: mobile_coverage
