@@ -152,6 +152,10 @@ exports.geminiSearch = onCall({ secrets: [geminiApiKey] }, async (request) => {
     throw new HttpsError('unavailable', 'Gemini API servisi henüz yapılandırılmamış.');
   }
 
+  // App Check IZLEME (zorunlu degil): dogrulanmis/dogrulanmamis cagri orani icin
+  // yalniz isaret loglanir; uid LOGLANMAZ.
+  console.log('[appCheck]', JSON.stringify({ fn: 'geminiSearch', verified: Boolean(request.app) }));
+
   await enforceAiQuota(request.auth.uid);
 
   const searchPrompt = barcode
@@ -229,6 +233,10 @@ exports.geminiGenerate = onCall({ secrets: [geminiApiKey] }, async (request) => 
   if (!GEMINI_API_KEY) {
     throw new HttpsError('unavailable', 'Gemini API servisi henüz yapılandırılmamış.');
   }
+
+  // App Check IZLEME (zorunlu degil): dogrulanmis/dogrulanmamis cagri orani icin
+  // yalniz isaret loglanir; uid LOGLANMAZ.
+  console.log('[appCheck]', JSON.stringify({ fn: 'geminiGenerate', verified: Boolean(request.app) }));
 
   await enforceAiQuota(request.auth.uid);
 
