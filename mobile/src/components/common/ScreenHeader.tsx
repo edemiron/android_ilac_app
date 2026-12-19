@@ -58,7 +58,7 @@ export function ScreenHeader({
           </TouchableOpacity>
         )}
         <View style={styles.titleContainer}>
-          <ThemedText variant="headlineLg" numberOfLines={1}>
+          <ThemedText variant="headlineLg" numberOfLines={2}>
             {title}
           </ThemedText>
           {subtitle ? (
@@ -66,7 +66,7 @@ export function ScreenHeader({
               variant="bodyMd"
               color={colors.textSecondary}
               style={styles.subtitle}
-              numberOfLines={1}
+              numberOfLines={2}
             >
               {subtitle}
             </ThemedText>

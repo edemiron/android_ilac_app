@@ -66,8 +66,8 @@ export function ClinicalButton({
             borderRadius: radius.md,
           },
           text: {
-            fontSize: 13,
-            lineHeight: 18,
+            fontSize: 14,
+            lineHeight: 20,
           },
           iconSize: 16,
         };
@@ -189,6 +189,9 @@ export function ClinicalButton({
       disabled={disabled || loading}
       activeOpacity={0.8}
       testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
     >
       {loading ? (
         <ActivityIndicator size="small" color={variantStyle.text.color as string} />

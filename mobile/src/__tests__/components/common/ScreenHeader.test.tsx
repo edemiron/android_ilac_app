@@ -39,6 +39,20 @@ describe('ScreenHeader geri dugmesi', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
+  it('baslik ve alt baslik 2 satira izin verir (buyuk yazida kesilmez)', () => {
+    const r = render(<ScreenHeader title="Saglik & Tedavi Karnesi" subtitle="Uzun alt baslik" />);
+    expect(r.getByText('Saglik & Tedavi Karnesi').props.numberOfLines).toBe(2);
+    expect(r.getByText('Uzun alt baslik').props.numberOfLines).toBe(2);
+  });
+
+  it('baslik kabinda sabit height yok (minHeight ile buyuyebilir)', () => {
+    const r = render(<ScreenHeader title="Ayarlar" />);
+    const root = r.UNSAFE_root.findAllByType('View')[0];
+    const style = flat(root.props.style);
+    expect(style.minHeight).toBe(56);
+    expect(style.height).toBeUndefined();
+  });
+
   it('showBack yoksa geri dugmesi cizilmez', () => {
     const r = render(<ScreenHeader title="Ayarlar" />);
     expect(r.queryByLabelText('Geri')).toBeNull();

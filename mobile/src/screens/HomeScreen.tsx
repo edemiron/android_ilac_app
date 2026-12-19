@@ -32,6 +32,7 @@ import { AlarmHealthBanner } from './HomeScreen/components/AlarmHealthBanner';
 import { StatsGrid } from './HomeScreen/components/StatsGrid';
 
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
+import { layout } from '../theme/tokens';
 
 // Presenter Hook
 import { useHomeController } from './HomeScreen/hooks/useHomeController';
@@ -141,7 +142,9 @@ export default function HomeScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={[isTablet && styles.tabletContentContainer]}
+        contentContainerStyle={
+          isTablet ? styles.tabletContentContainer : styles.readableContentContainer
+        }
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {/* 1. Header (Avatar + Selamlama + Günlük İlerleme Göstergesi) */}
@@ -577,6 +580,12 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
+  },
+  // Tablet olmayan pencerelerde (ör. yatay telefon, bölünmüş ekran) okunur genişlik.
+  readableContentContainer: {
+    maxWidth: layout.readableContentMaxWidth,
+    width: '100%',
+    alignSelf: 'center',
   },
   tabletContentContainer: {
     maxWidth: 960,

@@ -98,6 +98,52 @@ describe('SeniorHomeView (Kolay Mod)', () => {
     expect(getByText('15 Dk Ertele')).toBeTruthy();
   });
 
+  describe('yerlesim: okunur genislik ve buyuyebilen dugmeler', () => {
+    const flat = (style: unknown): Record<string, any> =>
+      Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
+
+    const renderView = () =>
+      render(
+        <SeniorHomeView
+          displayName="Ahmet Amca"
+          todayReminders={[mockReminder]}
+          onTakeMedicine={jest.fn().mockResolvedValue(undefined)}
+          onSnoozeMedicine={jest.fn().mockResolvedValue(undefined)}
+          onSkipMedicine={jest.fn()}
+          onToggleSeniorMode={jest.fn()}
+        />
+      );
+
+    it('icerik 640dp okunur genislikte ortalanir', () => {
+      const { UNSAFE_root } = renderView();
+      const scroll = UNSAFE_root.findByType('ScrollView');
+      const style = flat(scroll.props.contentContainerStyle);
+      expect(style.maxWidth).toBe(640);
+      expect(style.alignSelf).toBe('center');
+      expect(style.width).toBe('100%');
+    });
+
+    it('dev "ILACI ALDIM" dugmesi sabit height degil minHeight 64 kullanir', () => {
+      const { getByText } = renderView();
+      const label = getByText('İLACI ALDIM');
+      // Dugme: metnin en yakin TouchableOpacity atasi
+      let node: any = label;
+      while (node && node.type !== 'TouchableOpacity') node = node.parent;
+      const style = flat(node.props.style);
+      expect(style.height).toBeUndefined();
+      expect(style.minHeight).toBe(64);
+    });
+
+    it('ikincil dugme (Ertele) sabit height degil Kolay Mod dokunma hedefi minHeight 56', () => {
+      const { getByText } = renderView();
+      let node: any = getByText('15 Dk Ertele');
+      while (node && node.type !== 'TouchableOpacity') node = node.parent;
+      const style = flat(node.props.style);
+      expect(style.height).toBeUndefined();
+      expect(style.minHeight).toBe(56);
+    });
+  });
+
   it('handles take and snooze button presses', async () => {
     const onTakeMock = jest.fn().mockResolvedValue(undefined);
     const onSnoozeMock = jest.fn().mockResolvedValue(undefined);
