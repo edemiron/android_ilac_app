@@ -23,6 +23,7 @@ const {
   getAuthorizedCaregiverTokens,
   getPatientToken,
   getPatientIdentity,
+  sanitizeAlertNote,
   buildMapsUrl,
   isActiveAlertRecipient,
   sendToTokens,
@@ -497,7 +498,7 @@ exports.onEmergencyAlertCreated = onDocumentCreated('users/{userId}/emergencyAle
   try {
     const db = admin.firestore();
     const patientName = alertData.patientName || 'Hastanız';
-    const customNote = alertData.customNote || '';
+    const customNote = sanitizeAlertNote(alertData.customNote);
     const bodyText = customNote || `${patientName} acil durum butonuna basarak yardım talep etti! Lütfen hemen kontrol edin veya arayın.`;
     const titleText = `🚨 ACİL DURUM: ${patientName} Yardım İstiyor!`;
 
@@ -603,7 +604,9 @@ exports.onCaregiverAlertCreated = onDocumentCreated('users/{caregiverId}/caregiv
      * yeniden kurulur (beyan edilen `mapsUrl` dizgesine güvenilmez).
      */
     const { patientName, patientPhone } = await getPatientIdentity(db, alertData.patientId);
-    const bodyText = alertData.customNote || `${patientName} acil durum butonuna basarak yardım talep etti! Lütfen hemen kontrol edin veya arayın.`;
+    // Serbest metin: kilit ekranında sirenli görünür → uzunluk/URL/satır sınırı.
+    const customNote = sanitizeAlertNote(alertData.customNote);
+    const bodyText = customNote || `${patientName} acil durum butonuna basarak yardım talep etti! Lütfen hemen kontrol edin veya arayın.`;
     const titleText = `🚨 ACİL DURUM: ${patientName} Yardım İstiyor!`;
 
     const notificationPayload = {
@@ -619,7 +622,7 @@ exports.onCaregiverAlertCreated = onDocumentCreated('users/{caregiverId}/caregiv
       patientId: alertData.patientId || '',
       patientName,
       patientPhone,
-      customNote: alertData.customNote || '',
+      customNote,
       mapsUrl: buildMapsUrl(alertData.location),
       createdAt: alertData.createdAt || new Date().toISOString(),
       channelId: 'emergency-sos-v6',

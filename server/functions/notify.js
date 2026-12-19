@@ -184,19 +184,67 @@ async function getPatientToken(db, userId) {
  * yazılır; içindeki `patientName`/`patientPhone` yazanın BEYANIDIR. `patientId`yi
  * doğru yazan ama başka bir ad/telefon beyan eden hasta, bakıcıya yanıltıcı
  * (başka biri gibi görünen) sirenli SOS gönderebilirdi. Bu yüzden ad ve
- * telefon Admin SDK ile `users/{patientId}` dokümanından okunur; beyan
- * edilen YOK SAYILIR. Doküman/alan yoksa ad 'Hastanız', telefon boş.
+ * telefon sunucu kaynaklarından okunur; beyan edilen YOK SAYILIR.
  *
+ * Ad öncelik sırası: Firebase Auth profili (`admin.auth().getUser`) →
+ * `users/{patientId}.displayName` → `.name` → 'Hastanız'. Auth birinci
+ * sıradadır çünkü e-posta kaydı / Google girişi adı YALNIZ Auth profiline
+ * yazar; `users` dokümanındaki `displayName` ancak profil ekranından ad
+ * güncellenince oluşur. Yalnız dokümana bakmak bu kullanıcılarda SOS
+ * başlığından "kim" bilgisini siliyordu. Telefon `users` dokümanından gelir.
+ *
+ * Kimlik SOS'un kritik yoludur ama SOS'u düşürmemelidir: her okuma kendi
+ * try/catch'inde; hata olursa o kaynak atlanır, push varsayılanlarla gider.
+ *
+ * @param {object} [auth] Test enjeksiyonu; varsayılan `admin.auth()`.
  * @returns {Promise<{ patientName: string, patientPhone: string }>}
  */
-async function getPatientIdentity(db, patientId) {
-  const snap = await db.collection('users').doc(patientId).get();
-  const data = (snap.exists && snap.data()) || {};
+async function getPatientIdentity(db, patientId, auth) {
   const text = value => (typeof value === 'string' ? value.trim() : '');
+
+  let authName = '';
+  try {
+    const record = await (auth || admin.auth()).getUser(patientId);
+    authName = text(record && record.displayName);
+  } catch (error) {
+    console.warn(`[notify] Auth profili okunamadi, users dokumani denenecek: ${error && error.code}`);
+  }
+
+  let data = {};
+  try {
+    const snap = await db.collection('users').doc(patientId).get();
+    data = (snap.exists && snap.data()) || {};
+  } catch (error) {
+    console.warn(`[notify] users dokumani okunamadi, varsayilan kimlik: ${error && error.code}`);
+  }
+
   return {
-    patientName: text(data.displayName) || text(data.name) || 'Hastanız',
+    patientName: authName || text(data.displayName) || text(data.name) || 'Hastanız',
     patientPhone: text(data.phoneNumber),
   };
+}
+
+const ALERT_NOTE_MAX_LENGTH = 200;
+
+/**
+ * Hastanın serbest metin SOS notunu push gövdesi için temizler. Not, bakıcının
+ * kilit ekranında sirenli bildirim olarak görünür; oltalama bağlantısı,
+ * çok satırlı/yanıltıcı metin ya da devasa gövde gitmesin diye: satır başı ve
+ * kontrol karakterleri boşluğa çevrilir, URL'ler kaldırılır, boşluklar
+ * sıkıştırılır, uzunluk sınırlanır.
+ *
+ * @returns {string} Temizlenmiş not; dizge değilse ya da boşsa ''.
+ */
+function sanitizeAlertNote(value) {
+  if (typeof value !== 'string') return '';
+  const cleaned = value
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ')
+    .replace(/(?:https?:\/\/|ftp:\/\/|www\.)\S*/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (cleaned.length <= ALERT_NOTE_MAX_LENGTH) return cleaned;
+  return `${cleaned.slice(0, ALERT_NOTE_MAX_LENGTH - 1).trimEnd()}…`;
 }
 
 /**
@@ -303,6 +351,7 @@ module.exports = {
   getAuthorizedCaregiverTokens,
   getPatientToken,
   getPatientIdentity,
+  sanitizeAlertNote,
   buildMapsUrl,
   sendToTokens,
 };

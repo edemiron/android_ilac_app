@@ -32,6 +32,12 @@ export const AIClinicalShieldCard: React.FC<AIClinicalShieldCardProps> = ({
     return '#F44336';
   };
 
+  const getVerdict = (score: number) => {
+    if (score >= 80) return isTr ? '✅ Güvenli Kombinasyon' : '✅ Safe Combination';
+    if (score >= 60) return isTr ? '⚠️ Dikkat Edilmeli' : '⚠️ Caution Advised';
+    return isTr ? '🚨 Yüksek Klinik Risk' : '🚨 High Clinical Risk';
+  };
+
   return (
     <View style={styles.container}>
       {/* AI Header / Trigger Card */}
@@ -125,6 +131,27 @@ export const AIClinicalShieldCard: React.FC<AIClinicalShieldCardProps> = ({
                 <Text style={[styles.summaryTitle, { color: colors.text }]}>
                   {isTr ? '⚠️ Kısmi analiz' : '⚠️ Partial analysis'}
                 </Text>
+                {/* Risk alt kümede bulunduysa bütün listede azalamaz: skor <80 ise
+                    "Dikkat"/"Yüksek Risk" hükmü, kapsamı belirten notla gösterilir.
+                    ≥80 iken ise güven verici hüküm VERİLMEZ (dışarıda kalanlar bilinmiyor). */}
+                {report.overallSafetyScore < 80 ? (
+                  <>
+                    <Text
+                      style={[
+                        styles.summaryTitle,
+                        { color: getScoreColor(report.overallSafetyScore) },
+                      ]}
+                      testID="ai-clinical-partial-verdict"
+                    >
+                      {getVerdict(report.overallSafetyScore)}
+                    </Text>
+                    <Text style={[styles.summaryText, { color: colors.textSecondary }]}>
+                      {isTr
+                        ? 'Bu hüküm yalnızca analiz edilen ilaçlar için geçerlidir; analiz dışı kalanlar için risk bilinmiyor.'
+                        : 'This verdict applies only to the analyzed medicines; the risk for the omitted ones is unknown.'}
+                    </Text>
+                  </>
+                ) : null}
                 <Text style={[styles.summaryText, { color: colors.textSecondary }]}>
                   {isTr
                     ? 'Liste çok uzun olduğu için bazı ilaçlar analize dahil edilemedi; genel güvenlik skoru gösterilmiyor.'
@@ -169,17 +196,7 @@ export const AIClinicalShieldCard: React.FC<AIClinicalShieldCardProps> = ({
 
                   <View style={styles.summaryContainer}>
                     <Text style={[styles.summaryTitle, { color: colors.text }]}>
-                      {report.overallSafetyScore >= 80
-                        ? isTr
-                          ? '✅ Güvenli Kombinasyon'
-                          : '✅ Safe Combination'
-                        : report.overallSafetyScore >= 60
-                          ? isTr
-                            ? '⚠️ Dikkat Edilmeli'
-                            : '⚠️ Caution Advised'
-                          : isTr
-                            ? '🚨 Yüksek Klinik Risk'
-                            : '🚨 High Clinical Risk'}
+                      {getVerdict(report.overallSafetyScore)}
                     </Text>
                     <Text style={[styles.summaryText, { color: colors.textSecondary }]}>
                       {report.summary}
