@@ -16,6 +16,12 @@
  *
  * `logMedicineTaken` ayni doz icin ikinci cagrida yan etki uretmez; bu yuzden
  * kuyruk once islenir, SONRA temizlenir (arada cokme olursa aksiyon kaybolmaz).
+ *
+ * WIDGET: Ana ekran widget'indaki [Alindi] dugmesi (`WidgetTakenReceiver.kt`)
+ * AYNI kuyruga yazar (`source: 'widget'`). Widget gun icinde herhangi bir
+ * saatte basilabildigi icin ogeye widget onbellegindeki planlanan zaman
+ * (`scheduledTime`) da eklenir; "basma anindan cozumle" kurali yalnizca
+ * dozun zamaninda basilan bildirim dugmesi icin guvenlidir.
  */
 
 import { createScopedLogger } from '../logger';
@@ -29,6 +35,10 @@ interface NativeAlarmAction {
   medicineId: string;
   reminderTimeId: string;
   timestamp: number;
+  /** Kaynak: bildirim dugmesinde yok, widget'ta 'widget'. */
+  source?: string;
+  /** Yalnizca widget: widget onbelleginin planlanan zamani (yerel, saat dilimsiz). */
+  scheduledTime?: string;
 }
 
 interface AlarmActionModule {
@@ -69,6 +79,37 @@ export function resolveActionScheduledTime(
   const h = String(scheduled.getHours()).padStart(2, '0');
   const min = String(scheduled.getMinutes()).padStart(2, '0');
   return `${y}-${m}-${d}T${h}:${min}:00`;
+}
+
+const LOCAL_SCHEDULED_TIME_RE = /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}:\d{2}$/;
+
+function localDateKey(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Kuyruk ogesinin dozunun planlanan zamani. Ogenin kendi `scheduledTime`'i
+ * yalnizca basma gunu veya bir onceki gunle uyumluysa kullanilir (bayat/bozuk
+ * widget onbellegi baska bir gunun dozunu isaretlemesin); aksi halde basma
+ * anindan cozumlenir.
+ */
+function resolveItemScheduledTime(
+  item: NativeAlarmAction,
+  reminderTime: Pick<ReminderTime, 'time'>
+): string {
+  const pressedAt = new Date(item.timestamp);
+  if (typeof item.scheduledTime === 'string' && LOCAL_SCHEDULED_TIME_RE.test(item.scheduledTime)) {
+    const previousDay = new Date(pressedAt);
+    previousDay.setDate(previousDay.getDate() - 1);
+    const day = item.scheduledTime.slice(0, 10);
+    if (day === localDateKey(pressedAt) || day === localDateKey(previousDay)) {
+      return item.scheduledTime;
+    }
+  }
+  return resolveActionScheduledTime(reminderTime, pressedAt);
 }
 
 export function parseNativeAlarmActions(raw: string | null | undefined): NativeAlarmAction[] {
@@ -131,6 +172,8 @@ async function run(reason: string): Promise<number> {
   }
 
   let applied = 0;
+  // Ayni doza birden fazla dokunus kuyrukta birikmis olabilir (widget cift dokunus).
+  const seen = new Set<string>();
   for (const item of actions) {
     if (item.action !== 'take') continue;
     const state = useMedicineStore.getState();
@@ -139,7 +182,10 @@ async function run(reason: string): Promise<number> {
       log.warn('Native aksiyonun hatirlatmasi bulunamadi, atlandi', { reason });
       continue;
     }
-    const scheduledTime = resolveActionScheduledTime(reminderTime, new Date(item.timestamp));
+    const scheduledTime = resolveItemScheduledTime(item, reminderTime);
+    const doseKey = `${item.reminderTimeId}|${scheduledTime}`;
+    if (seen.has(doseKey)) continue;
+    seen.add(doseKey);
     state.logMedicineTaken(item.reminderTimeId, scheduledTime, item.medicineId);
     applied += 1;
   }
