@@ -2,6 +2,9 @@ package com.ilachatirlatici
 
 import com.ilachatirlatici.WidgetTakeRules.Verdict
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Calendar
 
@@ -106,5 +109,49 @@ class WidgetTakeRulesTest {
             clear(); set(2026, Calendar.DECEMBER, 1, 0, 3, 0)
         }.timeInMillis
         assertEquals(Verdict.ACCEPT, eval(cacheIsToday = false, scheduledTime = "2026-11-30T23:58:00", nowMs = now))
+    }
+
+    // --- rejectionMessage (Toast metni) ---
+
+    @Test
+    fun rejectionMessage_acceptIcinNull() {
+        assertNull(WidgetTakeRules.rejectionMessage(Verdict.ACCEPT, text(12, 8, 0), "08:00"))
+    }
+
+    @Test
+    fun rejectionMessage_erkenPlanlananZamandanSaatiGosterir() {
+        val msg = WidgetTakeRules.rejectionMessage(Verdict.REJECT_EARLY, "2026-12-20T08:00:00", null)!!
+        assertTrue(msg, msg.contains("08:00"))
+        assertTrue(msg, msg.contains("henüz gelmedi"))
+    }
+
+    @Test
+    fun rejectionMessage_erkenPlanlananZamanYoksaSatirSaatineDuser() {
+        val msg = WidgetTakeRules.rejectionMessage(Verdict.REJECT_EARLY, "", " 9:30 ")!!
+        assertTrue(msg, msg.contains("9:30"))
+    }
+
+    @Test
+    fun rejectionMessage_erkenIkiZamanYoksaSaatsizMetin() {
+        val expected = "Bu dozun saati henüz gelmedi. Saatinde tekrar dokunun."
+        assertEquals(expected, WidgetTakeRules.rejectionMessage(Verdict.REJECT_EARLY, null, null))
+        assertEquals(expected, WidgetTakeRules.rejectionMessage(Verdict.REJECT_EARLY, "", "  "))
+    }
+
+    @Test
+    fun rejectionMessage_bayatVeBilinmeyenZamanUygulamayiAcinDer() {
+        val stale = WidgetTakeRules.rejectionMessage(Verdict.REJECT_STALE, null, null)!!
+        val unknown = WidgetTakeRules.rejectionMessage(Verdict.REJECT_UNKNOWN_TIME, null, null)!!
+        assertTrue(stale, stale.contains("uygulamayı açın"))
+        assertTrue(unknown, unknown.contains("uygulamayı açın"))
+    }
+
+    // rejectionMessage ilaç adı/doz almaz (imza yalnız verdict + zaman alır), bu yüzden mesajda
+    // ad bulunması yapısal olarak imkânsızdır; kilit ekranında görünse de gizlilik korunur.
+    @Test
+    fun rejectionMessage_tumRetlerdeMetinDolu() {
+        listOf(Verdict.REJECT_EARLY, Verdict.REJECT_STALE, Verdict.REJECT_UNKNOWN_TIME).forEach {
+            assertNotNull(WidgetTakeRules.rejectionMessage(it, null, null))
+        }
     }
 }

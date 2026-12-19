@@ -2,7 +2,7 @@
  * VitalCorrelationCard.tsx — Vital Sağlık Bulguları & İlaç Korelasyon Kartı
  *
  * Tansiyon (sistolik/diyastolik), kan şekeri ve nabız ölçümlerini ilaç kullanım
- * disipliniyle ilişkilendirerek hekime ve hastaya kanıta dayalı klinik içgörü sunar (v2.0.0).
+ * disipliniyle yan yana gösterir; nedensellik iddiası yapmaz (v2.0.0).
  */
 
 import React from 'react';
@@ -13,6 +13,7 @@ import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { Medicine } from '../../../types';
 
 interface VitalCorrelationCardProps {
+  /** Şu an kullanılmıyor; API uyumluluğu için korunur. */
   medicines: Medicine[];
   overallAdherenceRate: number;
   onOpenRecordVital: () => void;
@@ -35,6 +36,78 @@ export function classifyBloodPressure(systolic: number, diastolic: number): Bloo
   return 'optimal';
 }
 
+export type VitalInsightTone = 'info' | 'caution' | 'alert';
+
+interface VitalInsightInput {
+  stage: BloodPressureStage | null;
+  avgSystolic: number | null;
+  avgDiastolic: number | null;
+  adherenceRate: number;
+}
+
+/**
+ * Tansiyon evresine, sonra ilaç uyumuna göre içgörü metni üretir (saf fonksiyon).
+ * Nedensellik iddiası YAPMAZ ("uyumunuz tansiyonu dengede tutuyor" gibi); Evre 2'de uyumdan
+ * bağımsız olarak hekime yönlendirir ve dozu kendi başına değiştirmemeyi söyler.
+ * Metinler klinik danışman onayından geçmedi; teşhis içermez, yalnız evre etiketi + yönlendirme.
+ */
+export function buildVitalInsight(input: VitalInsightInput): {
+  tr: string;
+  en: string;
+  tone: VitalInsightTone;
+} {
+  const { stage, avgSystolic, avgDiastolic, adherenceRate } = input;
+  const rate = Math.round(adherenceRate);
+  const bp = `${avgSystolic}/${avgDiastolic} mmHg`;
+  const lowAdherence = rate < 80;
+
+  if (stage === null) {
+    return {
+      tr: 'Tansiyon veya şeker ölçümlerinizi kaydederek ilaç alımınızla etkilerini izleyin.',
+      en: 'Log blood pressure or glucose to monitor correlation with your medication intake.',
+      tone: 'info',
+    };
+  }
+
+  if (stage === 'stage2') {
+    return {
+      tr:
+        `Ortalama tansiyonunuz ${bp}, Evre 2 yüksek aralığında. Bu ölçümleri hekiminizle paylaşın; ilaç dozunuzu kendiniz değiştirmeyin.` +
+        (lowAdherence ? ` İlaç uyumunuz da %80'in altında (%${rate}).` : ''),
+      en:
+        `Your average blood pressure ${bp} is in the Stage 2 high range. Share these readings with your doctor; do not change your dose on your own.` +
+        (lowAdherence ? ` Your adherence is also below 80% (${rate}%).` : ''),
+      tone: 'alert',
+    };
+  }
+
+  if (stage === 'stage1') {
+    return {
+      tr:
+        `Ortalama tansiyonunuz ${bp}, Evre 1 yüksek aralığında. Ölçümlerinizi bir sonraki kontrolünüzde hekiminizle değerlendirin.` +
+        (lowAdherence ? ' Dozları aksatmak tansiyon kontrolünü zorlaştırabilir.' : ''),
+      en:
+        `Your average blood pressure ${bp} is in the Stage 1 high range. Review these readings with your doctor at your next check-up.` +
+        (lowAdherence ? ' Missing doses can make blood pressure harder to control.' : ''),
+      tone: 'caution',
+    };
+  }
+
+  // optimal / normal
+  if (lowAdherence) {
+    return {
+      tr: `İlaç uyumunuz %80'in altında (%${rate}). Dozları aksatmak tansiyon kontrolünü zorlaştırabilir; zorlanıyorsanız hekiminize danışın.`,
+      en: `Your adherence is below 80% (${rate}%). Missing doses can make blood pressure harder to control; talk to your doctor if you are struggling.`,
+      tone: 'caution',
+    };
+  }
+  return {
+    tr: `Bu dönemde ilaç uyumunuz %${rate}, ortalama tansiyonunuz ${bp}. Ölçmeye ve ilaçlarınızı düzenli almaya devam edin.`,
+    en: `Adherence this period: ${rate}%. Average blood pressure: ${bp}. Keep measuring and taking your medicines as prescribed.`,
+    tone: 'info',
+  };
+}
+
 const BP_STAGE_LABELS: Record<BloodPressureStage, { tr: string; en: string; color: string }> = {
   optimal: { tr: 'Optimal', en: 'Optimal', color: '#10B981' },
   normal: { tr: 'Normal', en: 'Normal', color: '#3B82F6' },
@@ -42,8 +115,34 @@ const BP_STAGE_LABELS: Record<BloodPressureStage, { tr: string; en: string; colo
   stage2: { tr: 'Evre 2 Yüksek', en: 'Stage 2 High', color: '#EF4444' },
 };
 
+const INSIGHT_TONE_STYLES: Record<
+  VitalInsightTone,
+  { bgDark: string; bgLight: string; textDark: string; textLight: string; icon: string }
+> = {
+  info: {
+    bgDark: 'rgba(16, 185, 129, 0.1)',
+    bgLight: '#ECFDF5',
+    textDark: '#A7F3D0',
+    textLight: '#065F46',
+    icon: 'information-circle',
+  },
+  caution: {
+    bgDark: 'rgba(245,158,11,0.12)',
+    bgLight: '#FFFBEB',
+    textDark: '#FDE68A',
+    textLight: '#92400E',
+    icon: 'warning',
+  },
+  alert: {
+    bgDark: 'rgba(239,68,68,0.12)',
+    bgLight: '#FEF2F2',
+    textDark: '#FECACA',
+    textLight: '#991B1B',
+    icon: 'alert-circle',
+  },
+};
+
 export function VitalCorrelationCard({
-  medicines,
   overallAdherenceRate,
   onOpenRecordVital,
   colors,
@@ -76,36 +175,28 @@ export function VitalCorrelationCard({
     : null;
 
   // Klinik tansiyon değerlendirmesi
+  const stage =
+    avgSystolic && avgDiastolic ? classifyBloodPressure(avgSystolic, avgDiastolic) : null;
   let bpStatusTr = 'Ölçüm Yok';
   let bpStatusEn = 'No Data';
   let bpColor = colors.textMuted;
-  if (avgSystolic && avgDiastolic) {
-    const bp = BP_STAGE_LABELS[classifyBloodPressure(avgSystolic, avgDiastolic)];
+  if (stage) {
+    const bp = BP_STAGE_LABELS[stage];
     bpStatusTr = bp.tr;
     bpStatusEn = bp.en;
     bpColor = bp.color;
   }
 
-  // Klinik korelasyon içgörü metni
-  let insightTr =
-    'Tansiyon veya şeker ölçümlerinizi kaydederek ilaç alımınızla etkilerini izleyin.';
-  let insightEn =
-    'Log blood pressure or glucose to monitor correlation with your medication intake.';
-
-  const hasHeartOrBpMed = medicines.some(m => m.isActive && m.category === 'heart');
-
-  if (bpLogs.length > 0) {
-    if (overallAdherenceRate >= 80) {
-      insightTr = hasHeartOrBpMed
-        ? `%${overallAdherenceRate} ilaç uyumunuz tansiyon değerlerinizi dengede tutmaya yardımcı oluyor.`
-        : `Düzenli ilaç kullanımıyla son ölçüm ortalamanız: ${avgSystolic}/${avgDiastolic} mmHg.`;
-      insightEn = `Your ${overallAdherenceRate}% adherence is helping maintain stable vital signs.`;
-    } else {
-      insightTr =
-        'İlaç uyumunuz %80 altında. İlaçların aksatılması tansiyon dalgalanmalarına yol açabilir.';
-      insightEn = 'Adherence is below 80%. Skipping doses can cause blood pressure instability.';
-    }
-  }
+  // İçgörü metni (nedensellik iddiası yok; bkz. buildVitalInsight)
+  const insight = buildVitalInsight({
+    stage,
+    avgSystolic,
+    avgDiastolic,
+    adherenceRate: overallAdherenceRate,
+  });
+  const insightStyle = INSIGHT_TONE_STYLES[insight.tone];
+  const insightBg = isDark ? insightStyle.bgDark : insightStyle.bgLight;
+  const insightColor = isDark ? insightStyle.textDark : insightStyle.textLight;
 
   return (
     <View
@@ -128,7 +219,7 @@ export function VitalCorrelationCard({
               {isTr ? 'Vital Bulgular & Korelasyon' : 'Vitals & Medication Trend'}
             </Text>
             <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-              {isTr ? 'Tansiyon, Şeker ve İlaç Etkisi' : 'BP, Glucose & Medicine Impact'}
+              {isTr ? 'Tansiyon, Şeker ve Nabız Özeti' : 'BP, Glucose & Pulse Summary'}
             </Text>
           </View>
         </View>
@@ -235,7 +326,7 @@ export function VitalCorrelationCard({
           </Text>
           <View style={[styles.badge, { backgroundColor: '#3B82F620' }]}>
             <Text style={[styles.badgeText, { color: '#3B82F6' }]}>
-              {avgPulse ? (isTr ? 'Düzenli' : 'Regular') : isTr ? 'Ölçüm Yok' : 'No Data'}
+              {avgPulse ? (isTr ? 'Ortalama' : 'Average') : isTr ? 'Ölçüm Yok' : 'No Data'}
             </Text>
           </View>
         </View>
@@ -243,14 +334,18 @@ export function VitalCorrelationCard({
 
       {/* Klinik Korelasyon İçgörü Şeridi */}
       <View
-        style={[
-          styles.insightBanner,
-          { backgroundColor: isDark ? 'rgba(16, 185, 129, 0.1)' : '#ECFDF5' },
-        ]}
+        style={[styles.insightBanner, { backgroundColor: insightBg }]}
+        accessibilityRole="text"
+        accessibilityLiveRegion={insight.tone === 'alert' ? 'polite' : undefined}
       >
-        <Ionicons name="sparkles" size={16} color="#10B981" style={{ marginTop: 2 }} />
-        <Text style={[styles.insightText, { color: isDark ? '#A7F3D0' : '#065F46' }]}>
-          {isTr ? insightTr : insightEn}
+        <Ionicons
+          name={insightStyle.icon}
+          size={16}
+          color={insightColor}
+          style={{ marginTop: 2 }}
+        />
+        <Text style={[styles.insightText, { color: insightColor }]}>
+          {isTr ? insight.tr : insight.en}
         </Text>
       </View>
     </View>
