@@ -334,6 +334,27 @@ jobs:
         working-directory: mobile
         run: npm run bundle
 
+      - name: Verify release signing gate (dry-run)
+        # Ucuz (-m = gorev calistirmaz, yalniz grafigi kurar) regresyon kontrolu: release imzasi
+        # yokken bayraksiz release derlemesi BASARISIZ olmali, -PallowDebugSigning=true ile
+        # basarili olmali. Kapi bozulursa Play'e debug imzali paket gitme riski dogar.
+        shell: bash
+        run: |
+          set +e
+          ./gradlew -m assembleRelease --no-daemon > "$RUNNER_TEMP/signing-gate-noflag.log" 2>&1
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            echo "::error::Imza kapisi bozuk: release imzasi yokken bayraksiz assembleRelease BASARILI oldu."
+            exit 1
+          fi
+          if ! grep -qF "Release imza bilgisi eksik" "$RUNNER_TEMP/signing-gate-noflag.log"; then
+            echo "::error::Bayraksiz assembleRelease imza kapisi disinda bir nedenle basarisiz oldu:"
+            cat "$RUNNER_TEMP/signing-gate-noflag.log"
+            exit 1
+          fi
+          ./gradlew -m assembleRelease --no-daemon -PallowDebugSigning=true
+
       - name: Build Android Release APK
         # CI dogrulama derlemesi: release keystore secret'i yok -> debug imza acik opt-in (dagitima UYGUN DEGIL)
         run: ./gradlew assembleRelease --no-daemon -PallowDebugSigning=true
@@ -347,16 +368,20 @@ jobs:
       - name: Build Google Play App Bundle (AAB)
         run: ./gradlew bundleRelease --no-daemon -PallowDebugSigning=true
 
-      - name: Upload Release APK
+      - name: Upload verification APK (debug-signed, NOT for distribution)
+        # DEBUG anahtariyla imzali CI dogrulama ciktisi: dagitima/Play'e yuklenmemeli.
         uses: actions/upload-artifact@v4
         with:
-          name: app-release-apk
+          name: verification-apk-debug-signed
           path: mobile/android/app/build/outputs/apk/release/app-release.apk
           retention-days: 14
 
-      - name: Upload Release AAB (Google Play)
+      - name: Upload verification AAB (debug-signed, NOT for Google Play)
+        # DEBUG anahtariyla imzali CI dogrulama ciktisi: Play Console'a YUKLENMEMELI
+        # (yukleme anahtari eslesmez / debug imzali paket reddedilir). Gercek yayin
+        # AAB'si release keystore ile yerelde veya ayri yayin hattinda uretilir.
         uses: actions/upload-artifact@v4
         with:
-          name: app-release-aab
+          name: verification-aab-debug-signed
           path: mobile/android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 14
