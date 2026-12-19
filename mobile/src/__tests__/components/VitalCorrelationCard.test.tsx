@@ -14,7 +14,10 @@ jest.mock('react-native', () => ({
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 
-import { VitalCorrelationCard } from '../../screens/StatisticsScreen/components/VitalCorrelationCard';
+import {
+  VitalCorrelationCard,
+  classifyBloodPressure,
+} from '../../screens/StatisticsScreen/components/VitalCorrelationCard';
 import { useSymptomStore } from '../../stores/symptomStore';
 import type { Medicine } from '../../types';
 
@@ -115,5 +118,51 @@ describe('VitalCorrelationCard', () => {
     const btn = getByLabelText('Yeni Ölçüm Ekle');
     fireEvent.press(btn);
     expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('classifyBloodPressure (tablo tabanlı sınır değerler)', () => {
+  const cases: Array<[number, number, string]> = [
+    [110, 70, 'optimal'],
+    [119, 79, 'optimal'],
+    [120, 79, 'normal'],
+    [129, 79, 'normal'],
+    [120, 80, 'stage1'],
+    [124, 80, 'stage1'],
+    [119, 85, 'stage1'],
+    [130, 70, 'stage1'],
+    [139, 89, 'stage1'],
+    [140, 90, 'stage2'],
+    // Regresyon: eski `<=139 || <=89` mantığı bunları Evre 1 sayıyordu
+    [170, 85, 'stage2'],
+    [130, 95, 'stage2'],
+    [140, 70, 'stage2'],
+    [118, 90, 'stage2'],
+    [180, 110, 'stage2'],
+  ];
+  it.each(cases)('%i/%i -> %s', (sys, dia, expected) => {
+    expect(classifyBloodPressure(sys, dia)).toBe(expected);
+  });
+
+  it('bileşen 170/85 ortalamasını Evre 2 olarak gösterir', () => {
+    useSymptomStore.getState().clearAllLogs();
+    useSymptomStore.getState().addSymptomLog({
+      type: 'blood_pressure',
+      systolic: 170,
+      diastolic: 85,
+      pulse: 70,
+    });
+    const { getByText, queryByText } = render(
+      <VitalCorrelationCard
+        medicines={mockMedicines}
+        overallAdherenceRate={90}
+        onOpenRecordVital={jest.fn()}
+        colors={mockColors}
+        isDark={true}
+        language="tr"
+      />
+    );
+    expect(getByText('Evre 2 Yüksek')).toBeTruthy();
+    expect(queryByText('Evre 1 Yüksek')).toBeNull();
   });
 });
