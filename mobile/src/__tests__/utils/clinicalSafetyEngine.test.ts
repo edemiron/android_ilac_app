@@ -1,5 +1,6 @@
 import {
   detectFoodInteractions,
+  resolveCanonicalIngredient,
   checkDuplicateTherapy,
   evaluateMissedDoseAction,
   getTitckKubKtUrl,
@@ -180,6 +181,49 @@ describe('clinicalSafetyEngine', () => {
     it('returns official TİTCK KÜB/KT portal URL without barcode', () => {
       const url = getTitckKubKtUrl('Avelox 400 mg');
       expect(url).toBe('https://www.titck.gov.tr/kubkt');
+    });
+  });
+
+  describe('kısa anahtar kelimeler: tam token eşleşmesi (sahte uyarı engeli)', () => {
+    // Alt dize olarak 'asa' (aspirin) / 'ator' (statin) / 'enap' (ACE) içeren ama ilgisiz adlar
+    const falsePositives = [
+      'Nasal Sprey',
+      'Kasa Pansuman',
+      'Masa Spreyi',
+      'Inhalator Cihazi',
+      'Regulator',
+      'Calculator Plus',
+      'Fenapol',
+    ];
+    it.each(falsePositives)('"%s" sahte etkileşim üretmez', name => {
+      expect(detectFoodInteractions(name)).toEqual([]);
+      expect(resolveCanonicalIngredient(name)).toBeNull();
+    });
+
+    const truePositives: Array<[string, string]> = [
+      ['ASA', 'Asetilsalisilik Asit (Aspirin)'],
+      ['ASA 100 mg', 'Asetilsalisilik Asit (Aspirin)'],
+      ['asa100', 'Asetilsalisilik Asit (Aspirin)'],
+      ['Ator 20 mg', 'Statin (Kolesterol Düşürücü)'],
+      ['Enap-H', 'ACE İnhibitörü / ARB (Renin-Anjiyotensin)'],
+      ['Aspirin Protect', 'Asetilsalisilik Asit (Aspirin)'],
+      ['Euthyrox50mcg', 'Levotiroksin'],
+    ];
+    it.each(truePositives)('"%s" -> %s', (name, canonical) => {
+      expect(resolveCanonicalIngredient(name)).toBe(canonical);
+    });
+
+    it('etken madde listesindeki kısa kelime de tam token ister', () => {
+      expect(resolveCanonicalIngredient('Bilinmeyen', ['Nasal'])).toBeNull();
+      expect(resolveCanonicalIngredient('Bilinmeyen', ['ASA'])).toBe(
+        'Asetilsalisilik Asit (Aspirin)'
+      );
+    });
+
+    it('sahte parasetamol/aspirin eşleşmesi mükerrer tedavi uyarısı üretmez', () => {
+      const med = (name: string): any => ({ id: name, name, isActive: true });
+      expect(checkDuplicateTherapy([med('Aspirin 100')], 'Nasal Sprey')).toBeNull();
+      expect(checkDuplicateTherapy([med('Aspirin 100')], 'ASA 300')).not.toBeNull();
     });
   });
 });
