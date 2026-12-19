@@ -65,6 +65,54 @@ const DEAD_TOKEN_ERRORS = new Set([
 ]);
 
 /**
+ * İlişki dokümanından `canReceiveAlerts` iznini çözer.
+ *
+ * İki şema var (Y4): hasta arayüzü ÜST DÜZEY `canReceiveAlerts` yazar,
+ * sunucudaki davet kabulü iç içe `permissions.canReceiveAlerts` taşır. Üst
+ * düzey boolean varsa o (hastanın son tercihi), yoksa iç içe değer. İkisi de
+ * yoksa `false`: bildirim yolu fail-closed (kapalı izinle SOS gönderilmez).
+ */
+function resolveCanReceiveAlerts(data) {
+  if (!data || typeof data !== 'object') return false;
+  if (typeof data.canReceiveAlerts === 'boolean') return data.canReceiveAlerts;
+  const nested = data.permissions && data.permissions.canReceiveAlerts;
+  return nested === true;
+}
+
+/**
+ * `{patientId}__{caregiverId}` ilişkisi GERÇEKTEN var mı, aktif mi ve bu
+ * bakıcı bildirim almaya yetkili mi? (Admin SDK ile, kuralları atlayarak.)
+ *
+ * `onCaregiverAlertCreated` tetikleyicisi için: alert dokümanı bakıcının
+ * KENDİ alt koleksiyonuna yazılır ve içindeki `patientId` yazanın beyanıdır —
+ * ilişki doğrulanmadan push göndermek, ilişkisiz birinin bir kullanıcının
+ * cihazına sirenli sahte SOS göndermesi demekti (Y3/Y2). Eksik/biçimsiz
+ * girdi ve her tür okuma hatası `false` (fail-closed) — hata çağırana
+ * fırlar, tetikleyici zaten try/catch içinde ve push GÖNDERMEZ.
+ *
+ * @returns {Promise<boolean>}
+ */
+async function isActiveAlertRecipient(db, patientId, caregiverId) {
+  if (typeof patientId !== 'string' || !patientId) return false;
+  if (typeof caregiverId !== 'string' || !caregiverId) return false;
+  if (patientId === caregiverId) return false; // kendi kendinin bakıcısı olamaz
+
+  const snap = await db
+    .collection('caregiverRelationships')
+    .doc(`${patientId}__${caregiverId}`)
+    .get();
+  if (!snap.exists) return false;
+
+  const data = snap.data() || {};
+  return (
+    data.patientId === patientId &&
+    data.caregiverId === caregiverId &&
+    data.status === 'active' &&
+    resolveCanReceiveAlerts(data)
+  );
+}
+
+/**
  * Bir hastanın bildirim almaya YETKİLİ bakıcılarının token'larını toplar.
  *
  * @param {import('firebase-admin').firestore.Firestore} db
@@ -97,7 +145,7 @@ async function getAuthorizedCaregiverTokens(db, patientId, options = {}) {
     // izni yok sayan bir yol, kullanicinin kapattigi bir bildirimi
     // sunucunun geri acmasi demek olurdu; ustelik izni kapali bir bakiciya
     // hastanin TELEFONU ve KONUMU gonderilirdi.
-    if (requireAlertsPermission && data.canReceiveAlerts !== true) continue;
+    if (requireAlertsPermission && !resolveCanReceiveAlerts(data)) continue;
 
     const token = data.caregiverFcmToken;
     if (typeof token !== 'string' || !token) continue;
@@ -210,6 +258,8 @@ async function pruneDeadCaregiverTokens(db, deadTokens, relationshipRefs) {
 module.exports = {
   MULTICAST_BATCH,
   DEAD_TOKEN_ERRORS,
+  resolveCanReceiveAlerts,
+  isActiveAlertRecipient,
   getAuthorizedCaregiverTokens,
   getPatientToken,
   sendToTokens,

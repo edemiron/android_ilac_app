@@ -22,7 +22,12 @@ rules_version = '2';
  *   İlişki yalnızca iki yolla kurulabilir:
  *     1) Bakıcı, HASTANIN ürettiği davet kodunu bilerek (kanıt: invite
  *        dokümanının patientId'si eşleşmeli),
- *     2) Hasta kendi ilişkisini yazarak (kendi verisine erişim veriyor).
+ *     2) Sunucu (Admin SDK kuralları atlar): `redeemCaregiverInvite` ve eski
+ *        kimlikli ilişkileri taşıyan `migrateCaregiverRelationshipIds`.
+ *   Hasta İSTEMCİDEN ilişki OLUŞTURAMAZ (Y3): eskiden `patientId == auth.uid`
+ *   yeterliydi ve hasta, istediği kullanıcıyı `caregiverId` yazarak kendi
+ *   "bakıcısı" yapabiliyordu; bu, o kullanıcının caregiverAlerts kutusuna
+ *   sahte SOS yazıp cihazına sirenli push göndermenin ilk halkasıydı.
  *   Yetki yükseltme kapalı: bakıcı ilişkide yalnızca kendi iletişim/token
  *   alanlarını güncelleyebilir; `status` ve izinler yalnızca hastada.
  */
@@ -59,6 +64,19 @@ service cloud.firestore {
       return isAuthenticated()
         && exists(relPath(request.auth.uid, caregiverId))
         && get(relPath(request.auth.uid, caregiverId)).data.status == 'active';
+    }
+
+    // Y4 — Bakıcı izin bayrağı. İki şema birlikte okunur:
+    //   - sunucu (`redeemCaregiverInvite`) `permissions: { canX }` iç içe yazar,
+    //   - hasta arayüzü (`updateCaregiverRelationship`) üst düzey `canX` yazar.
+    // Üst düzey boolean varsa o kazanır (hastanın en son tercihi), yoksa iç
+    // içe değer, ikisi de yoksa İZİN VAR sayılır: bayraksız eski ilişkiyi
+    // bu kuralla kırmamak için (eski davranışla aynı).
+    // ÖNKOŞUL: isActiveCaregiverOf(patientId) ile BİRLİKTE kullanılmalı
+    // (ilişki dokümanı yoksa get() hata verir → kural reddeder).
+    function caregiverHasPermission(patientId, perm) {
+      let rel = get(relPath(patientId, request.auth.uid)).data;
+      return rel.get(perm, rel.get('permissions', {}).get(perm, true)) == true;
     }
 
     // İlişki dokümanının taraflarından biri mi?
@@ -119,7 +137,8 @@ service cloud.firestore {
       // İLAÇLAR
       // ----------------------------------------
       match /medicines/{medicineId} {
-        allow read: if isOwner(userId) || isActiveCaregiverOf(userId);
+        allow read: if isOwner(userId)
+          || (isActiveCaregiverOf(userId) && caregiverHasPermission(userId, 'canViewSchedule'));
         allow write: if isOwner(userId);
       }
 
@@ -127,7 +146,8 @@ service cloud.firestore {
       // HATIRLATMA ZAMANLARI
       // ----------------------------------------
       match /reminderTimes/{timeId} {
-        allow read: if isOwner(userId) || isActiveCaregiverOf(userId);
+        allow read: if isOwner(userId)
+          || (isActiveCaregiverOf(userId) && caregiverHasPermission(userId, 'canViewSchedule'));
         allow write: if isOwner(userId);
       }
 
@@ -146,7 +166,8 @@ service cloud.firestore {
       // bütünlüğü yasal yükümlülük olan özel nitelikli veri.
       // ----------------------------------------
       match /medicineLogs/{logId} {
-        allow read: if isOwner(userId) || isActiveCaregiverOf(userId);
+        allow read: if isOwner(userId)
+          || (isActiveCaregiverOf(userId) && caregiverHasPermission(userId, 'canViewHistory'));
 
         // Hasta kendi doz kaydını serbestçe yönetir (firestoreSync.ts
         // batch.update/batch.delete bu yetkiye dayanıyor).
@@ -354,10 +375,14 @@ service cloud.firestore {
         && relationshipId ==
              request.resource.data.patientId + '__' + request.resource.data.caregiverId
         && (
-          // (1) Hasta kendi ilişkisini yazıyor (kendi verisine erişim veriyor)
-          request.resource.data.patientId == request.auth.uid
-          ||
-          // (2) Bakıcı, hastanın ürettiği davet kodunu bilerek kabul ediyor
+          // Y3 — HASTA İSTEMCİDEN İLİŞKİ KURAMAZ. Eski (1) dalı
+          // `patientId == auth.uid` ile hastanın seçtiği herhangi bir
+          // `caregiverId`'ye ilişki yazmasına izin veriyordu; onay yalnızca
+          // BAKICIDAN (davet kodunu bilen taraftan) gelebilir. Sunucu
+          // (Admin SDK) bu kuralı zaten atlar.
+          //
+          // Bakıcı, hastanın ürettiği davet kodunu bilerek kabul ediyor
+          // (eski istemci sürümleri bu yolu hâlâ kullanıyor).
           (
             request.resource.data.caregiverId == request.auth.uid
             // K1 — anonim kimlikle davet kabul edilemez.

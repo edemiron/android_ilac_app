@@ -49,9 +49,15 @@ jest.mock('../../services/cloudFunctions', () => ({
   json: async () => ({ data: { status: 'ok' } }),
 });
 
-import { isValidInviteCode, acceptCaregiverInvite } from '../../services/caregiverService';
+import {
+  isValidInviteCode,
+  acceptCaregiverInvite,
+  migrateCaregiverRelationshipIds,
+  getCaregivers,
+  getPatientsForCaregiver,
+} from '../../services/caregiverService';
 import { callFunction } from '../../services/cloudFunctions';
-import { getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { getDoc, getDocs, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 
 describe('caregiverService', () => {
   beforeEach(() => {
@@ -190,6 +196,100 @@ describe('caregiverService', () => {
       const res = await acceptCaregiverInvite('7A1ECC', 'caregiver_user_789', 'Mehmet');
       expect(res.success).toBe(false);
       expect(res.error).toContain('Sunucuya ulaşılamadı');
+    });
+  });
+
+  // Y3 — ilişki taşıma artık SUNUCUDA; istemci ilişki dokümanı YAZMAZ.
+  describe('migrateCaregiverRelationshipIds', () => {
+    it("sunucu callable'ını çağırır ve istemciden Firestore'a İLİŞKİ YAZMAZ", async () => {
+      (callFunction as jest.Mock).mockResolvedValueOnce({ migrated: 2, failed: 0 });
+
+      const result = await migrateCaregiverRelationshipIds('patient-1');
+
+      expect(callFunction).toHaveBeenCalledWith('migrateCaregiverRelationshipIds', {});
+      expect(result).toEqual({ migrated: 2, failed: 0 });
+      // Eski davranış: setDoc(yeni kimlik) + deleteDoc(eski). Artık hiçbiri.
+      expect(setDoc).not.toHaveBeenCalled();
+      expect(deleteDoc).not.toHaveBeenCalled();
+    });
+
+    it('misafir / boş kullanıcıda sunucuya gitmez', async () => {
+      expect(await migrateCaregiverRelationshipIds('')).toEqual({ migrated: 0, failed: 0 });
+      expect(await migrateCaregiverRelationshipIds('guest_local_user')).toEqual({
+        migrated: 0,
+        failed: 0,
+      });
+      expect(callFunction).not.toHaveBeenCalled();
+    });
+
+    it('sunucu hatasını yutar (oturum açılışını bozmaz) ve 0/0 döner', async () => {
+      (callFunction as jest.Mock).mockRejectedValueOnce(new Error('unavailable'));
+
+      await expect(migrateCaregiverRelationshipIds('patient-1')).resolves.toEqual({
+        migrated: 0,
+        failed: 0,
+      });
+    });
+  });
+
+  // Y4 — sunucuyla kurulmuş (iç içe `permissions`) ilişkiler arayüzde doğru okunur.
+  describe('izin şeması okuma (iç içe + üst düzey)', () => {
+    const snapOf = (docs: Array<{ id: string; data: Record<string, unknown> }>) => ({
+      docs: docs.map(d => ({ id: d.id, data: () => d.data })),
+      empty: docs.length === 0,
+      forEach(cb: (d: unknown) => void) {
+        this.docs.forEach(cb);
+      },
+    });
+
+    it('getCaregivers: yalnızca iç içe izin taşıyan ilişkide üst düzey bayraklar dolu gelir', async () => {
+      (getDocs as jest.Mock).mockResolvedValueOnce(
+        snapOf([
+          {
+            id: 'p1__c1',
+            data: {
+              patientId: 'p1',
+              caregiverId: 'c1',
+              status: 'active',
+              permissions: { canViewSchedule: false, canViewHistory: true, canReceiveAlerts: true },
+            },
+          },
+        ])
+      );
+
+      const [rel] = await getCaregivers('p1');
+
+      expect(rel.id).toBe('p1__c1');
+      expect(rel.canViewSchedule).toBe(false);
+      expect(rel.canViewHistory).toBe(true);
+      expect(rel.canReceiveAlerts).toBe(true);
+    });
+
+    it('getPatientsForCaregiver: bakıcı tarafı da çözülmüş izinleri görür', async () => {
+      (getDocs as jest.Mock).mockResolvedValueOnce(
+        snapOf([
+          {
+            id: 'p1__c1',
+            data: {
+              patientId: 'p1',
+              caregiverId: 'c1',
+              status: 'active',
+              patientName: 'Ayşe',
+              permissions: {
+                canViewSchedule: true,
+                canViewHistory: false,
+                canReceiveAlerts: false,
+              },
+            },
+          },
+        ])
+      );
+
+      const [patient] = await getPatientsForCaregiver('c1');
+
+      expect(patient.canViewSchedule).toBe(true);
+      expect(patient.canViewHistory).toBe(false);
+      expect(patient.canReceiveAlerts).toBe(false);
     });
   });
 

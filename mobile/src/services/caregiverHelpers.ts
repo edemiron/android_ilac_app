@@ -180,6 +180,55 @@ export function hasCaregiverPermission(
   return permissions[permission] === true;
 }
 
+/**
+ * Bakıcı izin bayrakları — İKİ şemayı tek yerde çözer (Y4).
+ *
+ * Şema uyuşmazlığı: sunucu (`redeemCaregiverInvite`) davetteki izinleri iç içe
+ * `permissions: { canX }` olarak yazar; hasta arayüzü
+ * (`updateCaregiverRelationship`) ve tüm okuyucular ÜST DÜZEY `canX` bekler.
+ * Sonuç: sunucuyla kurulmuş ilişkilerde `canViewSchedule/History` üst düzeyde
+ * yoktu → bakıcı listesinde rozetler kayboluyordu.
+ *
+ * Çözüm (okuyan taraf yazılan şemaya uyar): üst düzey boolean varsa o kazanır
+ * (hastanın en son tercihi), yoksa iç içe `permissions`, ikisi de yoksa
+ * varsayılan. Varsayılanlar UYGULAYICILARLA aynıdır: `firestore.rules` bayraksız
+ * ilişkide okumaya izin verir (eski davranış), sunucudaki bildirim yolu
+ * (`notify.js`) ise fail-closed'dur (alert izni yoksa gönderilmez).
+ */
+export type CaregiverPermissionKey = 'canViewSchedule' | 'canViewHistory' | 'canReceiveAlerts';
+
+const PERMISSION_DEFAULTS: Record<CaregiverPermissionKey, boolean> = {
+  canViewSchedule: true,
+  canViewHistory: true,
+  canReceiveAlerts: false,
+};
+
+export function resolveCaregiverPermissions(
+  relationship: object
+): Record<CaregiverPermissionKey, boolean> {
+  const data = (relationship ?? {}) as Record<string, unknown>;
+  const nested =
+    typeof data.permissions === 'object' && data.permissions !== null
+      ? (data.permissions as Record<string, unknown>)
+      : {};
+
+  const out = { ...PERMISSION_DEFAULTS };
+  (Object.keys(PERMISSION_DEFAULTS) as CaregiverPermissionKey[]).forEach(key => {
+    const flat = data[key];
+    const inner = nested[key];
+    if (typeof flat === 'boolean') out[key] = flat;
+    else if (typeof inner === 'boolean') out[key] = inner;
+  });
+  return out;
+}
+
+/** İlişki verisine çözülmüş üst düzey izin bayraklarını ekler (diğer alanlar korunur). */
+export function withResolvedPermissions<T extends object>(
+  data: T
+): T & Record<CaregiverPermissionKey, boolean> {
+  return { ...data, ...resolveCaregiverPermissions(data) };
+}
+
 // ============================================================================
 // Sprint 49: inline logic extraction
 // ============================================================================

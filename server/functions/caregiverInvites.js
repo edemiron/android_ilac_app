@@ -42,6 +42,7 @@ const {
   isValidInviteCodeFormat,
   checkAndRecordRedeemAttempt,
 } = require('./inviteService');
+const { migrateRelationshipsForPatient } = require('./relationshipMigration');
 
 /**
  * Her başarısız kabulde AYNI mesaj döner.
@@ -251,16 +252,27 @@ const redeemCaregiverInvite = onCall(async (request) => {
 
       const nowIso = new Date().toISOString();
 
+      // Y4 — izin şeması: hasta arayüzü, `notifyCaregivers` sorgusu ve
+      // `notify.js` ÜST DÜZEY `canViewSchedule/canViewHistory/canReceiveAlerts`
+      // okuyor/yazıyor; davet ise iç içe `permissions` taşıyor. Eskiden yalnızca
+      // iç içe yazılıyor ve `canReceiveAlerts` davetteki seçime BAKMADAN sabit
+      // `true` yazılıyordu (hasta bildirimi kapatsa bile SOS giderdi; ayrıca
+      // `canViewSchedule/History` üst düzeyde hiç yoktu). İkisi de yazılıyor:
+      // üst düzey = okuyanların şeması, iç içe = geriye dönük kayıt.
+      const permissions = sanitizePermissions(invite.permissions);
+
       tx.set(relRef, {
         patientId,
         caregiverId,
         inviteCode: code,
         status: 'active',
-        canReceiveAlerts: true,
+        canViewSchedule: permissions.canViewSchedule,
+        canViewHistory: permissions.canViewHistory,
+        canReceiveAlerts: permissions.canReceiveAlerts,
         caregiverName,
         caregiverPhone,
         caregiverFcmToken,
-        permissions: sanitizePermissions(invite.permissions),
+        permissions,
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         acceptedAt: nowIso,
       });
@@ -280,7 +292,7 @@ const redeemCaregiverInvite = onCall(async (request) => {
         patientId,
         patientName: invite.patientName || 'Hasta',
         relationshipId,
-        permissions: sanitizePermissions(invite.permissions),
+        permissions,
       };
     });
   } catch (err) {
@@ -322,4 +334,24 @@ const redeemCaregiverInvite = onCall(async (request) => {
   };
 });
 
-module.exports = { createCaregiverInvite, redeemCaregiverInvite };
+/**
+ * Eski rastgele kimlikli ilişkileri `{patientId}__{caregiverId}` kimliğine
+ * taşır (hasta, kendi ilişkileri için). İstemci bunu eskiden doğrudan
+ * Firestore'a yazarak yapıyordu; bu, kuraldaki "hasta ilişki yazabilir"
+ * dalını açık tutuyordu ve o dal sahte-bakıcı/sahte-SOS açığıydı (Y3).
+ * Gerekçe: `relationshipMigration.js` dosya başı.
+ */
+const migrateCaregiverRelationshipIds = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Bu işlem için giriş yapmalısınız.');
+  }
+
+  try {
+    return await migrateRelationshipsForPatient(admin.firestore(), request.auth.uid);
+  } catch (err) {
+    console.error('[migrateCaregiverRelationshipIds] Hata:', err);
+    throw new HttpsError('internal', 'Bakıcı ilişkileri taşınamadı, lütfen tekrar deneyin.');
+  }
+});
+
+module.exports = { createCaregiverInvite, redeemCaregiverInvite, migrateCaregiverRelationshipIds };
