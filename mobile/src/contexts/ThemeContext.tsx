@@ -11,7 +11,7 @@ import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createScopedLogger } from '../utils/logger';
 import { useAccent } from './AccentContext';
-import { readableOn } from '../theme/contrast';
+import { derivePrimaryTokens } from '../theme/palettes';
 
 const log = createScopedLogger('ThemeContext');
 
@@ -270,20 +270,9 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   const { palette } = useAccent();
   const colors = useMemo(() => {
     const baseColors = isDark ? darkColors : lightColors;
-    const activePrimary = isDark ? palette.darkPrimary : palette.lightPrimary;
-    return {
-      ...baseColors,
-      primary: activePrimary,
-      // Vurgu paletine göre okunur yazı rengi (beyaz yetmiyorsa koyu lacivert).
-      textOnPrimary: readableOn(activePrimary, baseColors.textOnPrimary),
-      primaryDark: isDark ? palette.darkPrimary : palette.lightPrimary,
-      primaryLight: isDark ? palette.lightPrimary : palette.lightPrimary,
-      primaryFixed: palette.lightPrimary,
-      borderFocused: activePrimary,
-      tabActive: activePrimary,
-      gradientStart: activePrimary,
-      gradientEnd: isDark ? palette.lightPrimary : palette.darkPrimary,
-    };
+    // Türevler derivePrimaryTokens'ta (AA 4,5:1; testler: __tests__/theme/palettes.test.ts).
+    const tokens = derivePrimaryTokens(palette, isDark, baseColors.textOnPrimary);
+    return { ...baseColors, ...tokens, borderFocused: tokens.primary, tabActive: tokens.primary };
   }, [isDark, palette]);
 
   const contextValue = useMemo(

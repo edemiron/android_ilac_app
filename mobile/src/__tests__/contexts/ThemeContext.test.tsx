@@ -40,10 +40,18 @@ jest.mock('../../contexts/AccentContext', () => ({
 import React from 'react';
 import { Text } from 'react-native';
 import { render, act } from '@testing-library/react-native';
+import { contrastRatio } from '../../theme/contrast';
 import { ThemeProvider, useTheme, lightColors, darkColors } from '../../contexts/ThemeContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-type TestThemeData = { theme: string; isDark: boolean; colors: { primary: string } };
+type TestColors = {
+  primary: string;
+  primaryDark: string;
+  primaryLight: string;
+  textOnPrimary: string;
+  gradientStart: string;
+};
+type TestThemeData = { theme: string; isDark: boolean; colors: TestColors };
 
 const TestComponent = () => {
   const { theme, isDark, colors, setTheme } = useTheme();
@@ -66,7 +74,7 @@ const TestComponentWithRef = ({
   ref: React.MutableRefObject<{
     theme: string;
     isDark: boolean;
-    colors: { primary: string };
+    colors: TestColors;
   } | null>;
 }) => {
   const themeData = useTheme();
@@ -122,6 +130,47 @@ describe('ThemeContext', () => {
     });
 
     expect((ref.current as TestThemeData | null)?.colors.primary).toBe('#14B8A6'); // mint accent light
+  });
+
+  it('açık temada primaryDark/primaryLight primary ve birbirinden farklı, yazı AA', async () => {
+    const ref = { current: null };
+    render(
+      <ThemeProvider>
+        <TestComponentWithRef ref={ref} />
+      </ThemeProvider>
+    );
+
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 10));
+    });
+
+    const colors = (ref.current as TestThemeData | null)!.colors;
+    expect(new Set([colors.primary, colors.primaryDark, colors.primaryLight]).size).toBe(3);
+    // Mock mint #14B8A6 üstünde beyaz 2,49:1: 4,5 eşiği bağlıysa koyu lacivert seçilir
+    expect(colors.textOnPrimary).toBe('#0F172A');
+    expect(contrastRatio(colors.textOnPrimary, colors.primary) as number).toBeGreaterThanOrEqual(
+      4.5
+    );
+  });
+
+  it('koyu temada primary darkPrimary, gradyan başlangıcı lightPrimary olur', async () => {
+    await AsyncStorage.setItem('@app_theme', 'dark');
+    const ref = { current: null };
+    render(
+      <ThemeProvider>
+        <TestComponentWithRef ref={ref} />
+      </ThemeProvider>
+    );
+
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 10));
+    });
+
+    const data = ref.current as TestThemeData | null;
+    expect(data?.isDark).toBe(true);
+    expect(data?.colors.primary).toBe('#2DD4BF');
+    expect(data?.colors.textOnPrimary).toBe('#0F172A');
+    expect(data?.colors.gradientStart).toBe('#14B8A6');
   });
 
   it('throws error when useTheme is used outside ThemeProvider', () => {

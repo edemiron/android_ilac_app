@@ -4,6 +4,8 @@
  * Neden var: vurgu paletlerinden (palettes.ts) beşinde beyaz yazı AA'yı
  * geçemiyordu (Okyanus 2,77:1, Gün Batımı 2,80:1, koyu temada mint 2,49:1).
  * `textOnPrimary` artık etkin primary renge göre ThemeContext'te hesaplanır.
+ * Açık tema primary'leri 2026-12'de HSL açıklığı düşürülerek AA (4,5:1) yapıldı;
+ * HSL yardımcıları (`withLightness`, `shiftLightness`) palet türevleri içindir.
  */
 
 const DARK_ON_COLOR = '#0F172A';
@@ -12,13 +14,16 @@ const LIGHT_ON_COLOR = '#FFFFFF';
 /** Büyük/kalın metin için WCAG AA tabanı. Düğme etiketleri bu sınıfta sayılır. */
 export const MIN_LARGE_TEXT_CONTRAST = 3;
 
+/** Normal metin için WCAG AA tabanı. Birincil düğme yazısı bu eşikle doğrulanır. */
+export const MIN_TEXT_CONTRAST = 4.5;
+
 function channel(v: number): number {
   const c = v / 255;
   return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
 }
 
-/** `#RGB` / `#RRGGBB` → göreli parlaklık (0..1). Çözülemeyen değer için null. */
-export function relativeLuminance(hex: string): number | null {
+/** `#RGB` / `#RRGGBB` → [r, g, b] (0..255). Çözülemeyen değer için null. */
+function parseHex(hex: string): [number, number, number] | null {
   if (typeof hex !== 'string') return null;
   let h = hex.trim().replace(/^#/, '');
   if (h.length === 3) {
@@ -28,9 +33,14 @@ export function relativeLuminance(hex: string): number | null {
       .join('');
   }
   if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;
-  const r = parseInt(h.slice(0, 2), 16);
-  const g = parseInt(h.slice(2, 4), 16);
-  const b = parseInt(h.slice(4, 6), 16);
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+
+/** `#RGB` / `#RRGGBB` → göreli parlaklık (0..1). Çözülemeyen değer için null. */
+export function relativeLuminance(hex: string): number | null {
+  const rgb = parseHex(hex);
+  if (rgb === null) return null;
+  const [r, g, b] = rgb;
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 }
 
@@ -61,4 +71,54 @@ export function readableOn(
   const white = contrastRatio(LIGHT_ON_COLOR, background) ?? 0;
   const dark = contrastRatio(DARK_ON_COLOR, background) ?? 0;
   return white >= dark ? LIGHT_ON_COLOR : DARK_ON_COLOR;
+}
+
+/** Hex → HSL (h: 0..360, s/l: 0..1). Akromatik renkte h=0, s=0. Çözülemezse null. */
+export function hexToHsl(hex: string): { h: number; s: number; l: number } | null {
+  const rgb = parseHex(hex);
+  if (rgb === null) return null;
+  const [r, g, b] = rgb.map(v => v / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d === 0) return { h: 0, s: 0, l };
+  const s = d / (1 - Math.abs(2 * l - 1));
+  let h: number;
+  if (max === r) h = ((g - b) / d) % 6;
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  h *= 60;
+  if (h < 0) h += 360;
+  return { h, s, l };
+}
+
+const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
+
+/** HSL → büyük harfli `#RRGGBB`. s ve l 0..1 aralığına kısılır; h modüler alınır. */
+export function hslToHex(h: number, s: number, l: number): string {
+  const sat = clamp01(s);
+  const lig = clamp01(l);
+  const hue = ((h % 360) + 360) % 360;
+  const a = sat * Math.min(lig, 1 - lig);
+  const f = (n: number): string => {
+    const k = (n + hue / 30) % 12;
+    const c = lig - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(c * 255)
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
+}
+
+/** Tonu (H) ve doygunluğu (S) koruyup açıklığı `l` (0..1) yapar. Çözülemezse girdi aynen döner. */
+export function withLightness(hex: string, l: number): string {
+  const hsl = hexToHsl(hex);
+  return hsl === null ? hex : hslToHex(hsl.h, hsl.s, l);
+}
+
+/** Açıklığı `delta` kadar kaydırır (H ve S korunur). Çözülemezse girdi aynen döner. */
+export function shiftLightness(hex: string, delta: number): string {
+  const hsl = hexToHsl(hex);
+  return hsl === null ? hex : hslToHex(hsl.h, hsl.s, hsl.l + delta);
 }
