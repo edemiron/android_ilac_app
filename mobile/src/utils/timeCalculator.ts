@@ -8,7 +8,7 @@ import {
   startOfDay,
   addDays,
 } from 'date-fns';
-import { getLocalDateKey } from '../domain/doseLog';
+import { getLocalDateKey, parseEndDateLocalDay } from '../domain/doseLog';
 
 interface TimeCalculatorOptions {
   wakeUpTime: string; // "HH:mm"
@@ -237,11 +237,10 @@ export function isMedicineScheduledForDate(
   // 1. Hedef tarih başlama tarihinden önceyse false
   if (targetDay < startDay) return false;
 
-  // 2. Tedavi bitiş tarihi (endDate) kontrolü: hedef gün bitiş tarihinden sonraysa false
-  if (medicine.endDate) {
-    const endDay = startOfDay(new Date(medicine.endDate));
-    if (targetDay > endDay) return false;
-  }
+  // 2. Tedavi bitiş tarihi (endDate) kontrolü: hedef gün bitiş tarihinden sonraysa false.
+  // Ayrıştırılamayan endDate yok sayılır: alarmı susturmaktansa çalmaya devam etmek güvenlidir.
+  const endDay = parseEndDateLocalDay(medicine.endDate);
+  if (endDay && targetDay > endDay) return false;
 
   const scheduleType = medicine.scheduleType || 'daily';
 

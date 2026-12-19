@@ -57,6 +57,38 @@ export function getLocalDateKey(date: Date): string {
 }
 
 /**
+ * Bir ilacın `endDate` alanını YEREL gün anahtarına (`yyyy-MM-dd`) çevirir.
+ *
+ * `endDate` iki biçimde gelebilir:
+ *  - yeni kayıtlar: zaten yerel gün anahtarı (`2026-12-27`)
+ *  - eski kayıtlar: ISO zaman damgası (`2026-12-26T22:30:00.000Z`)
+ *
+ * ⚠️ Date-only metni (`'2026-12-27'`) `new Date(...)` ile ayrıştırmak YASAKTIR: ECMAScript onu
+ * UTC gece yarısı sayar; UTC'nin gerisindeki saat dilimlerinde yerel gün BİR ÖNCEKİ güne düşer
+ * ve kür bir gün erken biter (son günün alarmları kurulmaz). ISO damgası ise `slice(0, 10)` ile
+ * UTC gününe kayar. Bu yüzden anahtar desenine uyan metin aynen kullanılır, diğerleri `Date`e
+ * çevrilip yerel gün anahtarı alınır. Boş ya da ayrıştırılamayan değer için `null` döner.
+ */
+export function endDateToLocalDateKey(value?: string | null): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? null : getLocalDateKey(parsed);
+}
+
+/**
+ * `endDate` değerinin YEREL gün başlangıcı (00:00). Ayrıştırılamazsa `null`.
+ * Bkz. `endDateToLocalDateKey` — date-only metni `new Date` ile ayrıştırma.
+ */
+export function parseEndDateLocalDay(value?: string | null): Date | null {
+  const key = endDateToLocalDateKey(value);
+  if (!key) return null;
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/**
  * `scheduledTime` alanını `Date`e çevirir.
  *
  * Kod tabanında üç format dolaşıyor:
