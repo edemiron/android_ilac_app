@@ -236,6 +236,61 @@ export function trimMedicineFields(medicine: Partial<GlobalMedicine>): Partial<G
   return cleaned;
 }
 
+// ============ KLİNİK ANALİZ — İLAÇ LİSTESİ SINIRLARI ============
+//
+// Sunucu (`geminiGenerate`) 8000 karakterden uzun prompt'u 'invalid-argument'
+// ile reddeder. Klinik analiz prompt'una giren ilaç listesi serbest metin
+// (`instructions`) içerdiği için sınırsızdı: çok ilaçlı bir hastada MEŞRU akış
+// sessizce kırılıyordu. Liste bu sabitlerle sınırlanır; prompt şablonu
+// (~1,6K karakter) + MAX_MED_LIST_CHARS, 8000'in altında kalır.
+export const MAX_MED_NAME_CHARS = 80;
+export const MAX_MED_DOSAGE_CHARS = 40;
+export const MAX_MED_INSTRUCTIONS_CHARS = 100;
+export const MAX_MED_LIST_CHARS = 5500;
+
+const clip = (value: string | undefined, max: number): string => {
+  const text = (value ?? '').replace(/\s+/g, ' ').trim();
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+};
+
+export interface MedicationPromptList {
+  /** Prompt'a girecek, numaralı satırlar. */
+  text: string;
+  /** Prompt'a GİREN ilaçların adları (analiz kapsamı). */
+  included: string[];
+  /** Toplam bütçeye sığmadığı için DIŞARIDA kalan ilaç sayısı. */
+  omitted: number;
+}
+
+/**
+ * Klinik analiz için ilaç listesini sınırlı uzunlukta üretir: alan başına
+ * kırpma + toplam karakter bütçesi. Bütçeyi aşan ilaçlar listeden çıkarılır
+ * ve `omitted` ile bildirilir (çağıran bunu kullanıcıya göstermeli — sessizce
+ * analiz dışı bırakmak yanlış güven verir).
+ */
+export function buildMedicationPromptList(
+  medicines: { name: string; dosage?: string; instructions?: string; frequency?: number }[]
+): MedicationPromptList {
+  const lines: string[] = [];
+  const included: string[] = [];
+  let total = 0;
+
+  for (const m of medicines) {
+    const line = `${lines.length + 1}. ${clip(m.name, MAX_MED_NAME_CHARS)} (Doz: ${
+      clip(m.dosage, MAX_MED_DOSAGE_CHARS) || 'Belirtilmemiş'
+    }, Kullanım: ${
+      clip(m.instructions, MAX_MED_INSTRUCTIONS_CHARS) || 'Belirtilmemiş'
+    }, Sıklık: Günde ${m.frequency || 1} kez)`;
+    // +1: satır sonu karakteri.
+    if (total + line.length + 1 > MAX_MED_LIST_CHARS) break;
+    lines.push(line);
+    included.push(m.name);
+    total += line.length + 1;
+  }
+
+  return { text: lines.join('\n'), included, omitted: medicines.length - included.length };
+}
+
 /**
  * Sprint 8.1: Eski API uyumluluk alias'lari.
  * aiMedicineService.ts icindeki inline tanimlar silindikten sonra da
