@@ -98,7 +98,7 @@ describe('VoiceAddMedicineModal', () => {
     fireEvent.changeText(input, 'Aspirin 100 mg günde 1 defa aç karnına');
 
     expect(getByText('💊 Aspirin')).toBeTruthy();
-    expect(getByText('⚖️ 100 mg')).toBeTruthy();
+    expect(getByText('⚖️ 100 MG')).toBeTruthy();
 
     const applyBtn = getByText('Forma Otomatik Aktar');
     fireEvent.press(applyBtn);

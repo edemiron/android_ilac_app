@@ -189,7 +189,7 @@ export function VoiceAddMedicineModal({
                   {parsedResult.dosageAmount ? (
                     <View style={[styles.tag, { backgroundColor: colors.card }]}>
                       <Text style={[styles.tagText, { color: colors.text }]}>
-                        ⚖️ {parsedResult.dosageAmount} mg
+                        ⚖️ {parsedResult.dosage ?? `${parsedResult.dosageAmount} mg`}
                       </Text>
                     </View>
                   ) : null}

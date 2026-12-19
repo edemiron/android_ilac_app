@@ -7,6 +7,14 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Fixed (2026-12-19 konsolidasyon, yayınlanmadı)
+- **Widget [Alındı]:** kalıcı aksiyon kuyruğuna bağlandı; yalnız saati gelmiş dozlar, bayat gün ve boş planlanan zaman kuralları, yarışsız kuyruk temizleme.
+- **Hasta güvenliği:** SOS'ta hasta adı sunucudan (Auth profili); hasta kendi kendine bakıcı atayamaz (ilişki/davet kuralları + taşıma kanıtı); bakıcı SOS'u yalnız kendi `patientId`'siyle yazabilir.
+- **Veri:** geri yükleme doğrulanmış `importData` yolundan geçer ve alarmları yeniden kurar; bakıcı doz logları yedekte korunur; oturum sınırında tıbbi kimlik/semptom/outbox temizlenir; hesap silme `caregiverAlerts`, `remoteReminders`, `aiUsage` kapsar.
+- **Klinik:** e-reçete aç karnı/sıklık/doz-başına-adet, sesli giriş ondalık doz ve 'günde' süre hatası, tansiyon sınıflaması, etkileşim eşleşmesi, kısa anahtar kelime sahte uyarıları.
+- **Yayın:** release imzası yoksa derleme başarısız; CI emülatör/gradle kapıları; coverage eşikleri.
+- **DEPLOY SIRASI:** `firebase deploy --only firestore:indexes` → `--only functions` → `--only firestore:rules`. Ters sırada hesap silme ve yeni istemci kimlik taşıması takılır.
+
 ### Added
 - Gelecek sürüm geliştirmeleri ve Ufuk 3 AI Vision yol haritası maddeleri.
 - [Yerel Android derleme ve arşiv temizliği kaydı](docs/archive/v2.5.1_2026-12-18_21-03_calisma-alani-temizligi.md) eklendi.

@@ -307,7 +307,7 @@ export function parseEReceteInput(input: string): EReceteData | null {
       const clinical = deduceMedicineDetails({ name: `${clean} ${medName}` });
       const foldedDetail = foldTurkish(dosageDetail);
       const hasExplicitFoodInSms =
-        /\btok\b|yemekten\s*once|yemekle/.test(foldedDetail) || EMPTY_STOMACH_RE.test(foldedDetail);
+        /\btok|yemekten\s*once|yemekle/.test(foldedDetail) || EMPTY_STOMACH_RE.test(foldedDetail);
       const finalInstruction = hasExplicitFoodInSms
         ? parsed.instructions
         : clinical.instruction || parsed.instructions;
