@@ -81,6 +81,7 @@ export default function StatisticsScreen() {
         {/* 2-Sekmeli Görünüm Seçici (Karnem & Analiz / Uyum Takvimi) */}
         <View style={styles.tabSwitcherWrapper}>
           <View
+            accessibilityRole="tablist"
             style={[
               styles.tabSwitcher,
               {
@@ -114,6 +115,8 @@ export default function StatisticsScreen() {
                     color: activeStatsTab === 'overview' ? '#FFFFFF' : colors.textSecondary,
                   },
                 ]}
+                numberOfLines={2}
+                maxFontSizeMultiplier={1.6}
               >
                 {isTr ? 'Sağlık Karnem' : 'Scorecard'}
               </Text>
@@ -144,6 +147,8 @@ export default function StatisticsScreen() {
                     color: activeStatsTab === 'calendar' ? '#FFFFFF' : colors.textSecondary,
                   },
                 ]}
+                numberOfLines={2}
+                maxFontSizeMultiplier={1.6}
               >
                 {isTr ? 'Uyum Takvimi' : 'Calendar'}
               </Text>
@@ -326,7 +331,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
+    minHeight: 48,
     paddingVertical: 10,
+    paddingHorizontal: 8,
     borderRadius: 10,
   },
   activeTabShadow: {
@@ -338,6 +345,8 @@ const styles = StyleSheet.create({
   },
   tabButtonText: {
     fontSize: 13,
+    flexShrink: 1,
+    textAlign: 'center',
   },
   suggestionRow: {
     flexDirection: 'row',
