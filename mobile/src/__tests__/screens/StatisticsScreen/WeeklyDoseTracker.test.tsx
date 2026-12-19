@@ -56,6 +56,22 @@ function makeStats(): DailyStatItem[] {
   });
 }
 
+// Aylik donem: 2026-11-21 .. 2026-12-20 (30 gun); controller dailyStats'i 30 eleman verir
+function makeMonthlyStats(): DailyStatItem[] {
+  return Array.from({ length: 30 }, (_, i) => {
+    const date = new Date(2026, 10, 21 + i, 12, 0, 0);
+    return {
+      date,
+      taken: 2,
+      skipped: 0,
+      missed: 0,
+      total: 2,
+      hasData: true,
+      adherenceRate: 100,
+    } as DailyStatItem;
+  });
+}
+
 type RenderResult = ReturnType<typeof render>;
 const byRole = (r: RenderResult, role: string) =>
   r.UNSAFE_queryAllByProps({ accessibilityRole: role });
@@ -87,6 +103,43 @@ describe('WeeklyDoseTracker', () => {
     expect(days[6].props.accessibilityLabel).toContain('4 dozdan 3 alındı');
     expect(days[6].props.accessibilityState).toMatchObject({ selected: true });
     expect(days[0].props.accessibilityState).toMatchObject({ selected: false });
+  });
+
+  it('30 elemanli (aylik) dailyStats ile yalniz son 7 gunu sutun yapar, son gun secili kalir', () => {
+    const r = render(
+      <WeeklyDoseTracker
+        dailyStats={makeMonthlyStats()}
+        colors={colors}
+        isDark={false}
+        language="tr"
+      />
+    );
+    const days = dayButtons(r);
+    expect(days).toHaveLength(7);
+    expect(days[6].props.accessibilityState).toMatchObject({ selected: true });
+    expect(days.filter(d => d.props.accessibilityState.selected)).toHaveLength(1);
+    // Son gun 20 Aralik; ilk gorunen sutun 14 Aralik (30 gunun ilk 23 gunu gizli)
+    expect(days[6].props.accessibilityLabel).toContain('20');
+    expect(days[0].props.accessibilityLabel).toContain('14');
+  });
+
+  it('donem 7 -> 30 gune degisince secim bozulmaz: secilen gun korunur, yoksa son gun', () => {
+    const r = renderTracker();
+    fireEvent.press(dayButtons(r)[2]);
+    expect(dayButtons(r)[2].props.accessibilityState).toMatchObject({ selected: true });
+    r.rerender(
+      <WeeklyDoseTracker
+        dailyStats={makeMonthlyStats()}
+        colors={colors}
+        isDark={false}
+        language="tr"
+      />
+    );
+    const days = dayButtons(r);
+    expect(days).toHaveLength(7);
+    expect(days.filter(d => d.props.accessibilityState.selected)).toHaveLength(1);
+    // 16 Aralik hala son 7 gunde: ayni tarih secili kalir
+    expect(days[2].props.accessibilityState).toMatchObject({ selected: true });
   });
 
   it('planlanmis dozu olmayan gun "planlanmış doz yok" etiketini tasir', () => {

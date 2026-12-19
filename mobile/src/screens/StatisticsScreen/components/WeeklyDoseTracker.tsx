@@ -18,6 +18,9 @@ import type { ThemeColors } from '../../../contexts/ThemeContext';
 // 7 sutunlu satirda 320dp'de bile sigmasi icin gun metinlerinin yazi olcegi tavani
 const DAY_TEXT_MAX_FONT_SCALE = 1.3;
 
+// Seritte gosterilen gun sayisi (Haftalik/Aylik donemden bagimsiz)
+const VISIBLE_DAY_COUNT = 7;
+
 interface WeeklyDoseTrackerProps {
   dailyStats: DailyStatItem[];
   colors: ThemeColors;
@@ -34,12 +37,16 @@ export function WeeklyDoseTracker({
   const isTr = language === 'tr';
   const locale = isTr ? tr : enUS;
 
-  const [selectedDayIndex, setSelectedDayIndex] = useState<number | null>(
-    dailyStats.length > 0 ? dailyStats.length - 1 : null
-  );
+  // Bileşen her zaman son 7 günü gösterir: Aylık dönemde dailyStats 30 eleman gelir, 30 sütun
+  // tek satıra sığmaz. Seçim tarih anahtarıyla tutulur; dönem değişse de doğru güne işaret eder
+  // ve hiç seçim yoksa son gün (bugün) seçili sayılır.
+  const visibleDays = dailyStats.slice(-VISIBLE_DAY_COUNT);
+  const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
 
   const selectedDay =
-    selectedDayIndex !== null && dailyStats[selectedDayIndex] ? dailyStats[selectedDayIndex] : null;
+    visibleDays.find(d => d.date.toISOString() === selectedDayKey) ??
+    visibleDays[visibleDays.length - 1] ??
+    null;
 
   return (
     <View style={styles.container}>
@@ -70,8 +77,8 @@ export function WeeklyDoseTracker({
         {/* 7 Günlük Doz Kapsülleri */}
         {/* 7 esit sutun: yatay kaydirma yok, bugunun sutunu hicbir yazi olceginde kirpilmaz */}
         <View style={styles.daysRow}>
-          {dailyStats.map((item, index) => {
-            const isSelected = selectedDayIndex === index;
+          {visibleDays.map(item => {
+            const isSelected = selectedDay === item;
             const hasMeds = item.total > 0;
             const isFull = hasMeds && item.taken === item.total;
             const isPartial = hasMeds && item.taken > 0 && item.taken < item.total;
@@ -132,7 +139,7 @@ export function WeeklyDoseTracker({
                     borderWidth: isSelected ? 1.5 : 0,
                   },
                 ]}
-                onPress={() => setSelectedDayIndex(index)}
+                onPress={() => setSelectedDayKey(item.date.toISOString())}
                 activeOpacity={0.7}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
