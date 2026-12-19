@@ -154,16 +154,35 @@ export async function updateWidgetFromStore(): Promise<void> {
  * Native önbellek BUGÜNE damgalıdır ve gün değiştiğinde widget satırları gizler
  * (bkz. `MedicineWidgetProvider.KEY_CACHE_DATE`). Yalnızca yeniden çizmek bayat
  * önbelleği "Uygulamayı açın" durumunda bırakırdı; bu yüzden önce bellekteki
- * store'dan bugünün verisi yazılır (o da widget'ı yeniler). Store okunamazsa
- * native yeniden çizim yedeği çalışır.
+ * store'dan bugünün verisi yazılır (o da widget'ı yeniler).
+ *
+ * Sıra ve güvenceler:
+ *  - Store hidrasyonu BİTMEDEN yazılmaz: hidrasyonsuz store boştur ve boş liste
+ *    yazmak widget'taki tüm satırları siler. Hidrasyon yoksa (ya da store
+ *    okunamazsa) native yeniden çizim yedeği çalışır.
+ *  - Bekleyen widget/bildirim [Alındı] kuyruğu ÖNCE uygulanır; böylece yazılan
+ *    veri o dokunuşları içerir ve satır "alındı"dan geri dönmez.
  */
 export async function refreshWidget(): Promise<void> {
   if (Platform.OS !== 'android') return;
 
   try {
     // LAZY REQUIRE: store bu servisi import ediyor (dairesel bağımlılık).
-    const { useMedicineStore } =
+    const { useMedicineStore, waitForMedicineStoreHydration } =
       require('../stores/medicineStore') as typeof import('../stores/medicineStore');
+    await waitForMedicineStoreHydration();
+    if (!useMedicineStore.persist.hasHydrated()) {
+      throw new Error('Store hidrasyonu tamamlanmadı');
+    }
+
+    try {
+      const { applyPendingNativeAlarmActions } =
+        require('../utils/notifications/nativeAlarmActions') as typeof import('../utils/notifications/nativeAlarmActions');
+      await applyPendingNativeAlarmActions('widget-refresh');
+    } catch (error) {
+      log.warn('Bekleyen native aksiyonlar widget yenilemesinden önce uygulanamadı', error);
+    }
+
     const { medicines, reminderTimes, medicineLogs } = useMedicineStore.getState();
     await updateWidgetData(medicines, reminderTimes, medicineLogs);
     return;

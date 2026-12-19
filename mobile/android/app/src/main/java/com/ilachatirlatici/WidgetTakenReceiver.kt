@@ -18,9 +18,15 @@ import java.util.Locale
  * bir sonraki açılışında. Ardından widget önbelleğinde satırı anında "alındı"
  * yapıp widget'ı yeniler.
  *
- * Erken alım: doz henüz çalmamışsa (örn. 10:00'da 23:58 dozu) JS ölü olsa da o
- * dozun native alarmı burada iptal edilir; yoksa alarm saatinde yine çalardı
- * (çift doz). Zinciri JS açılınca `ensureUpcomingAlarms` yeniden kurar.
+ * Erken alım YOK: yalnızca saati gelmiş/geçmiş (en fazla [EARLY_TAKE_TOLERANCE_MS]
+ * erken) dozlar kaydedilir. Gelecekteki bir doza basış hiçbir şey kaydetmez ve
+ * alarma dokunmaz; yalnızca widget yeniden çizilir. Aksi halde o dozun alarm
+ * zinciri (native AlarmManager yuvaları + notifee tam ekran tetiği) yerinde kalır,
+ * doz saatinde alarm çalar ve "doz alındı mı" kontrolü kuyruk işlemeyle yarışarak
+ * çift doza yol açabilirdi.
+ *
+ * Bayat önbellek (gün damgası bugün değil): kuyruğa YAZILMAZ; widget "Uygulamayı
+ * açın" durumuna yeniden çizilir. Dünkü satıra basış yanlış güne yazılırdı.
  *
  * Güvenlik: manifestte `exported=false` ve intent-filter YOK; yalnızca
  * `MedicineWidgetProvider`'ın açık bileşen hedefli, değişmez (FLAG_IMMUTABLE)
@@ -36,6 +42,30 @@ class WidgetTakenReceiver : BroadcastReceiver() {
         const val EXTRA_REMINDER_TIME_ID = "reminder_time_id"
         const val EXTRA_SCHEDULED_TIME = "scheduled_time"
         private const val SOURCE_WIDGET = "widget"
+
+        /**
+         * Doz saatinden en fazla bu kadar ÖNCE basılan [Alındı] kabul edilir.
+         * JS tarafındaki `EARLY_TAKE_TOLERANCE_MS` (nativeAlarmActions.ts) ile aynı olmalı.
+         */
+        const val EARLY_TAKE_TOLERANCE_MS = 15 * 60 * 1000L
+
+        /**
+         * Planlanan zaman, basış anından tolerans fazla ileride mi? Zaman yoksa ya da
+         * çözülemezse false: karar JS'e kalır (`resolveItemScheduledTime` aynı toleransı uygular).
+         */
+        @JvmStatic
+        fun isTooEarly(scheduledTime: String?, nowMs: Long): Boolean {
+            if (scheduledTime.isNullOrEmpty()) return false
+            return try {
+                val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply {
+                    isLenient = false
+                }
+                val scheduledMs = format.parse(scheduledTime)?.time ?: return false
+                scheduledMs - nowMs > EARLY_TAKE_TOLERANCE_MS
+            } catch (e: Exception) {
+                false
+            }
+        }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -49,6 +79,21 @@ class WidgetTakenReceiver : BroadcastReceiver() {
         }
         val scheduledTime = intent.getStringExtra(EXTRA_SCHEDULED_TIME)
 
+        val prefs = context.getSharedPreferences(
+            MedicineWidgetProvider.PREFS_NAME,
+            Context.MODE_PRIVATE
+        )
+        if (!MedicineWidgetProvider.isCacheFromToday(prefs)) {
+            Log.w(TAG, "Widget önbelleği bayat (başka güne ait), dokunuş KAYDEDİLMEDİ")
+            MedicineWidgetProvider().redrawWidgets(context)
+            return
+        }
+        if (isTooEarly(scheduledTime, System.currentTimeMillis())) {
+            Log.i(TAG, "Doz saati henüz gelmedi (>${EARLY_TAKE_TOLERANCE_MS / 60_000} dk), dokunuş KAYDEDİLMEDİ")
+            MedicineWidgetProvider().redrawWidgets(context)
+            return
+        }
+
         val queued = AlarmModule.recordAlarmAction(
             context, "take", medicineId, reminderTimeId, scheduledTime, SOURCE_WIDGET
         )
@@ -57,32 +102,7 @@ class WidgetTakenReceiver : BroadcastReceiver() {
             Log.e(TAG, "Aksiyon kuyruğa yazılamadı, widget önbelleği değiştirilmedi")
             return
         }
-        cancelEarlyTakenDoseAlarms(context, medicineId, reminderTimeId, scheduledTime)
         markTakenInWidgetCache(context, medicineId, reminderTimeId)
-    }
-
-    /**
-     * Planlanan zamanı henüz gelmemiş dozun alarmlarını iptal eder. Geçmiş bir
-     * satıra basıldıysa hiçbir şey iptal edilmez (kurulu alarmlar sonraki günlerindir).
-     */
-    private fun cancelEarlyTakenDoseAlarms(
-        context: Context,
-        medicineId: String,
-        reminderTimeId: String,
-        scheduledTime: String?
-    ) {
-        if (scheduledTime.isNullOrEmpty()) return
-        try {
-            val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply {
-                isLenient = false
-            }
-            val scheduledMs = format.parse(scheduledTime)?.time ?: return
-            if (scheduledMs <= System.currentTimeMillis()) return
-            AlarmModule.cancelUpcomingDoseAlarms(context, medicineId, reminderTimeId, scheduledMs)
-        } catch (e: Exception) {
-            // Alarm iptali başarısız olsa da doz kaydı kuyrukta; JS açılınca zincir onarılır.
-            Log.w(TAG, "Erken alım alarmı iptal edilemedi: ${e.message}")
-        }
     }
 
     /** Widget önbelleğinde satırı anında "alındı" yapar ve widget'ları yeniler. */
