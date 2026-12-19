@@ -1,6 +1,16 @@
 # Proje TODO ve Sprint Durumu
 
-**Son güncelleme:** 2026-12-18
+**Son güncelleme:** 2026-12-19
+
+## 🔄 2026-12-19 Yayın / CI / Repo hijyeni (`fix/yayin-ci-ve-hijyen`)
+
+- ✅ Release imzası yoksa `assembleRelease`/`bundleRelease` açıkça başarısız olur; opt-in `-PallowDebugSigning=true` (ci.yml, e2e.yml). Gradle ile 5 senaryo doğrulandı.
+- ✅ `mobile/android/gradlew` git modu 100755 (Linux runner).
+- ✅ package.json `test:settings/caregiver/critical` kopya anahtarları teke indi; `lint` artık `App.tsx` + `index.ts`'i de tarar (0 hata, 250 uyarı: `no-explicit-any` 199, kullanılmayan değişken 38, exhaustive-deps 13 — ayrı iş).
+- ✅ Coverage eşikleri ölçüme göre güncellendi (36/41/47/47).
+- ✅ `.env.example`'dan AI anahtarları çıkarıldı; `seedMedicines.js`/`importTITCK.js` env'e geçti; `setupAIConfig.js` silindi.
+- ✅ `build:release/aab/apk:split` `gradlew clean` ile başlar.
+- ⚠️ CI'daki `build-android` AAB'si debug imzalıdır (dağıtıma uygun değil); Play'e gidecek imzalı artifact için ayrı yayın işi + keystore secret'ları gerekir.
 
 ## 🔄 2026-12-18 Otonom Checkpoint
 
@@ -64,7 +74,7 @@
 | notifications.ts | 1,748 satır |
 | **Güncel geçen test** | **2.494 / 2.580** |
 | **Güncel suite** | **238 passed / 3 skipped** |
-| **Mobile lint** | **0 error / 233 warning** |
+| **Mobile lint** | **0 error / 250 warning** (src + App.tsx + index.ts) |
 | **Server lint** | **0 error / 0 warning** |
 | **Release APK** | **assembleRelease + apksigner v2 başarılı** |
 

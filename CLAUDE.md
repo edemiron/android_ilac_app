@@ -61,7 +61,7 @@ Her kural türünün TEK bir kaynağı var; kopya oluşturma, yönlendir.
 ## Dikkat Edilecekler (Things That Bite)
 
 1. **`npm test` vs `npx jest`** — global jest farklı versiyon. Her zaman `npm test` (lessons #2).
-2. **Metro cache** — Her release build öncesi `gradlew clean` (SORUN-COZUMLERI §1).
+2. **Metro cache** — Her release build öncesi `gradlew clean` (SORUN-COZUMLERI §1). `build:release/aab/apk:split` script'leri artık `gradlew clean` ile başlar.
 3. **Gradle %99 timeout** — APK hazır olabilir; direkt install (SORUN-COZUMLERI §2).
 4. **`react-native-svg` in tests** — `__mocks__/react-native-svg.js`'e `moduleNameMapper` şart.
 5. **Babel-jest parsing** — `react-native-svg`, `react-native-vision-camera` whitelist'te olmalı.
@@ -73,6 +73,8 @@ Her kural türünün TEK bir kaynağı var; kopya oluşturma, yönlendir.
 11. **CI regression scriptleri** — `test:settings`, `test:caregiver`, `test:critical` mobile package.json içinde tanımlı ve CI tarafından çalıştırılıyor.
 12. **Alarm tek atımlık** — `scheduleMedicineNotification` yalnız bir SONRAKİ çalmayı kurar. Bir dozu çözümleyen ya da bildirimi iptal eden her yeni yol, sonraki çalmanın kurulduğundan emin olmalı (`ensureUpcomingAlarms`). Yeniden planlarken `true` değil kullanıcının `settings`'ini geçir. Ana alarmla birlikte sonraki 3 çalma `backup-…` kimliğiyle önceden kurulur (`backupAlarms.ts`); bunlar ana alarm iptal edilince silinir, yeniden kurulunca yeniden üretilir. Gece Modu içindeki doz için ayrıca `repeat-…` kimlikli yineleme bildirimleri kurulur (`nightRepeats.ts`); aynı "gölge" kuralına uyar.
 13. **`expo prebuild` ÇALIŞTIRMA** — `mobile/android` elle yazılmış native kod içerir; prebuild onu ezer.
+14. **Release imzası zorunlu** — `assembleRelease`/`bundleRelease` imza bilgisi (`release-keystore.properties` veya `RELEASE_*` env) yoksa AÇIKÇA başarısız olur; debug keystore'a sessiz düşme yok. Dağıtılmayan CI/e2e derlemesi için `-PallowDebugSigning=true` (ci.yml/e2e.yml'de kullanılır). Debug varyantı etkilenmez.
+15. **İstemciye AI anahtarı konmaz** — `react-native-config` `.env`'i BuildConfig'e gömer; `ANTHROPIC_API_KEY`/`GEMINI_API_KEY` yalnız sunucuda (Functions Secret Manager). `mobile/scripts/` içine anahtar gömme; `FIREBASE_API_KEY` env'den okunur.
 
 ---
 
@@ -81,7 +83,7 @@ Her kural türünün TEK bir kaynağı var; kopya oluşturma, yönlendir.
 - **Stil:** 4-space indent, LF, UTF-8, Prettier + ESLint flat config (`.editorconfig`, `.prettierrc`, `eslint.config.mjs`). `unused-imports/no-unused-imports` ve `react-hooks/rules-of-hooks` = `error`.
 - **Hook extraction (lessons #5):** refactor = kod hareketi, sıfır davranış değişimi. Store'a doğrudan mutasyon antipattern — bunun yerine `hooks/` altında hook ekle/genişlet.
 - **Atomic commit:** sprint-based, her sprint = 1 commit, format: `Sprint N: ...`. `--no-verify` → `.claude/settings.local.json` allowlist.
-- **Coverage disiplini:** eşik = `current - 5%` (sprint başına +5 headroom). Detaylar → jest.config.js.
+- **Coverage disiplini:** eşik = `ölçülen - 5 puan` (sprint başına +5 headroom). Son ölçüm 2026-12-19: satır %52.9 → eşikler 36/41/47/47 (branches/functions/lines/statements). Detaylar → jest.config.js.
 - **PR workflow:** tek ana dal `master`; özellik/düzeltme dalları kısa ömürlü, merge sonrası silinir. Eski dallar `archive/*` etiketlerinde. Template'ler → `docs/pull-requests/`.
 - **Otomatik Operasyon Arşivleme (`docs/archive/`):** Her teknik işlem, geliştirme, hata düzeltmesi veya sürüm sonrasında `docs/archive/[version]_YYYY-MM-DD_HH-mm_[konu-basligi].md` formatında kalıcı arşiv kaydı oluşturulmalı ve `docs/archive/ARCHIVE_INDEX.md` kataloğu güncellenmelidir.
 
