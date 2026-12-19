@@ -8,6 +8,8 @@ import {
   detectFoodInteractions,
   FOOD_INTERACTION_DETAILS,
 } from '../../../utils/clinicalSafetyEngine';
+import { useSeniorMode } from '../../../hooks/useSeniorMode';
+import { SENIOR_TOUCH_TARGET, seniorFontSize, withSeniorStyle } from '../../../theme/a11y';
 
 interface AlarmMedicineCardProps {
   medicine: Medicine;
@@ -35,6 +37,7 @@ export function AlarmMedicineCard({
   concealed = false,
   language = 'tr',
 }: AlarmMedicineCardProps) {
+  const senior = useSeniorMode();
   const foodInteractions = concealed
     ? []
     : medicine.foodInteractions ||
@@ -117,7 +120,7 @@ export function AlarmMedicineCard({
       {/* Kaçırılan Doz Klinik Rehberlik Butonu */}
       {onOpenMissedDoseGuide && (
         <TouchableOpacity
-          style={styles.missedDoseButton}
+          style={withSeniorStyle(styles.missedDoseButton, seniorStyles.missedDoseButton, senior)}
           onPress={onOpenMissedDoseGuide}
           activeOpacity={0.8}
         >
@@ -127,7 +130,15 @@ export function AlarmMedicineCard({
             color="#FFFFFF"
             style={{ marginRight: 6 }}
           />
-          <Text style={styles.missedDoseButtonText}>Geç mi Kaldım? Ne Yapmalıyım?</Text>
+          <Text
+            style={withSeniorStyle(
+              styles.missedDoseButtonText,
+              seniorStyles.missedDoseButtonText,
+              senior
+            )}
+          >
+            Geç mi Kaldım? Ne Yapmalıyım?
+          </Text>
         </TouchableOpacity>
       )}
     </View>
@@ -236,5 +247,20 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '800',
+  },
+});
+
+/**
+ * Kolay Mod: "Geç mi Kaldım?" düğmesi >= 56dp, metni büyür. İlaç adı (36) ve
+ * doz (20) zaten >= 16 olduğundan değişmez. Satır düzeni `alignItems: center`
+ * olduğu için içerik dikeyde ortalanır; ScrollView içinde olduğundan büyüme
+ * kaydırmayla karşılanır.
+ */
+const seniorStyles = StyleSheet.create({
+  missedDoseButton: {
+    minHeight: SENIOR_TOUCH_TARGET,
+  },
+  missedDoseButtonText: {
+    fontSize: seniorFontSize(styles.missedDoseButtonText.fontSize, true),
   },
 });

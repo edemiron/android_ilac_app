@@ -12,11 +12,13 @@ import { AlarmActionButtons } from './AlarmScreen/components/AlarmActionButtons'
 import { useAlarmController } from './AlarmScreen/hooks/useAlarmController';
 import { useLockScreenConcealment } from './AlarmScreen/hooks/useLockScreenConcealment';
 import { HIDDEN_MEDICINE_NAME } from '../utils/notifications/content';
+import { useSeniorMode } from '../hooks/useSeniorMode';
+import { SENIOR_TOUCH_TARGET, seniorFontSize, withSeniorStyle } from '../theme/a11y';
 
 /** Ekran okuyucunun mesajı okuyup "Ana Ekrana Dön" düğmesine ulaşması için tanınan süre. */
 export const ALARM_NOT_FOUND_RETURN_DELAY_MS = 4000;
 
-function AlarmMedicineNotFound({
+export function AlarmMedicineNotFound({
   language,
   autoReturn,
   onReturn,
@@ -25,6 +27,9 @@ function AlarmMedicineNotFound({
   autoReturn: boolean;
   onReturn: () => void;
 }) {
+  // Hook, bu bileşenin kendi gövdesinde: ana AlarmScreen'deki `if (!medicine) return`
+  // erken dönüşünden SONRA hook çağrılamaz (rules-of-hooks).
+  const senior = useSeniorMode();
   useEffect(() => {
     if (!autoReturn) return undefined;
     const timer = setTimeout(onReturn, ALARM_NOT_FOUND_RETURN_DELAY_MS);
@@ -46,12 +51,18 @@ function AlarmMedicineNotFound({
           : 'Medicine not found, returning to home...'}
       </Text>
       <TouchableOpacity
-        style={styles.fallbackHomeBtn}
+        style={withSeniorStyle(styles.fallbackHomeBtn, seniorStyles.fallbackHomeBtn, senior)}
         onPress={onReturn}
         accessibilityRole="button"
         accessibilityLabel={language === 'tr' ? 'Ana Ekrana Dön' : 'Go to Home'}
       >
-        <Text style={styles.fallbackHomeBtnText}>
+        <Text
+          style={withSeniorStyle(
+            styles.fallbackHomeBtnText,
+            seniorStyles.fallbackHomeBtnText,
+            senior
+          )}
+        >
           {language === 'tr' ? 'Ana Ekrana Dön' : 'Go to Home'}
         </Text>
       </TouchableOpacity>
@@ -193,5 +204,16 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+});
+
+/** Kolay Mod: "Ana Ekrana Dön" düğmesi >= 56dp, metni büyür (yalnız boyut). */
+const seniorStyles = StyleSheet.create({
+  fallbackHomeBtn: {
+    minHeight: SENIOR_TOUCH_TARGET,
+    justifyContent: 'center',
+  },
+  fallbackHomeBtnText: {
+    fontSize: seniorFontSize(styles.fallbackHomeBtnText.fontSize, true),
   },
 });

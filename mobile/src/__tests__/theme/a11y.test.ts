@@ -29,6 +29,7 @@ import {
   seniorFontSize,
   seniorLineHeight,
   touchTargetHitSlop,
+  withSeniorStyle,
   meetsTouchTarget,
 } from '../../theme/a11y';
 
@@ -147,6 +148,20 @@ describe('Kolay Mod yardimcilari', () => {
     expect(seniorLineHeight(undefined, 15, 18)).toBeUndefined();
     expect(seniorLineHeight(22, 0, 18)).toBe(22);
     expect(seniorLineHeight(22, NaN, 18)).toBe(22);
+  });
+
+  it('withSeniorStyle kapaliyken base i AYNI referansla doner (nesne ve dizi)', () => {
+    const obj = { fontSize: 16 };
+    const arr = [{ fontSize: 16 }, false] as const;
+    const extra = { fontSize: 19 };
+    expect(withSeniorStyle(obj, extra, false)).toBe(obj);
+    expect(withSeniorStyle(arr, extra, false)).toBe(arr);
+  });
+
+  it('withSeniorStyle aciksa [base, extra] doner', () => {
+    const obj = { fontSize: 16 };
+    const extra = { fontSize: 19 };
+    expect(withSeniorStyle(obj, extra, true)).toEqual([obj, extra]);
   });
 });
 
