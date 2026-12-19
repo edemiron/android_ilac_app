@@ -18,6 +18,14 @@ const { migrateRelationshipsForPatient }: any = require(
 );
 
 const COL = 'caregiverRelationships';
+const INV = 'caregiverInvites';
+
+/** Köken kanıtı: hasta p için, bakıcı c tarafından KABUL EDİLMİŞ davet. */
+const acceptedInvite = (patientId: string, caregiverId: string) => ({
+  patientId,
+  caregiverId,
+  status: 'accepted',
+});
 
 describe('migrateRelationshipsForPatient', () => {
   it('rastgele kimlikli ilişkiyi {patientId}__{caregiverId} kimliğine taşır ve eskisini siler', async () => {
@@ -25,14 +33,16 @@ describe('migrateRelationshipsForPatient', () => {
       [`${COL}/legacy-uuid`]: {
         patientId: 'p1',
         caregiverId: 'c1',
+        inviteCode: 'CODE1',
         status: 'active',
         canReceiveAlerts: true,
       },
+      [`${INV}/CODE1`]: acceptedInvite('p1', 'c1'),
     });
 
     const result = await migrateRelationshipsForPatient(db, 'p1');
 
-    expect(result).toEqual({ migrated: 1, failed: 0 });
+    expect(result).toEqual({ migrated: 1, failed: 0, skipped: 0 });
     expect(db.store.has(`${COL}/legacy-uuid`)).toBe(false);
     const moved = db.store.get(`${COL}/p1__c1`);
     expect(moved).toMatchObject({
@@ -52,7 +62,7 @@ describe('migrateRelationshipsForPatient', () => {
 
     const result = await migrateRelationshipsForPatient(db, 'p1');
 
-    expect(result).toEqual({ migrated: 0, failed: 0 });
+    expect(result).toEqual({ migrated: 0, failed: 0, skipped: 0 });
     expect(db.store.get(`${COL}/p1__c1`)).toEqual({
       patientId: 'p1',
       caregiverId: 'c1',
@@ -67,20 +77,26 @@ describe('migrateRelationshipsForPatient', () => {
 
     const result = await migrateRelationshipsForPatient(db, 'p1');
 
-    expect(result).toEqual({ migrated: 0, failed: 0 });
+    expect(result).toEqual({ migrated: 0, failed: 0, skipped: 0 });
     expect(db.store.has(`${COL}/other-legacy`)).toBe(true);
     expect(db.store.has(`${COL}/p2__c9`)).toBe(false);
   });
 
   it('⚠️ aynı çift için kurallı kimlikli doküman varsa ONUN ÜZERİNE YAZMAZ, eski kopyayı siler', async () => {
     const db = makeFakeFirestore({
-      [`${COL}/legacy-uuid`]: { patientId: 'p1', caregiverId: 'c1', status: 'removed' },
+      [`${COL}/legacy-uuid`]: {
+        patientId: 'p1',
+        caregiverId: 'c1',
+        inviteCode: 'CODE1',
+        status: 'removed',
+      },
       [`${COL}/p1__c1`]: { patientId: 'p1', caregiverId: 'c1', status: 'active' },
+      [`${INV}/CODE1`]: acceptedInvite('p1', 'c1'),
     });
 
     const result = await migrateRelationshipsForPatient(db, 'p1');
 
-    expect(result).toEqual({ migrated: 1, failed: 0 });
+    expect(result).toEqual({ migrated: 1, failed: 0, skipped: 0 });
     expect(db.store.has(`${COL}/legacy-uuid`)).toBe(false);
     expect(db.store.get(`${COL}/p1__c1`)).toMatchObject({ status: 'active' });
   });
@@ -93,7 +109,7 @@ describe('migrateRelationshipsForPatient', () => {
 
     const result = await migrateRelationshipsForPatient(db, 'p1');
 
-    expect(result).toEqual({ migrated: 0, failed: 0 });
+    expect(result).toEqual({ migrated: 0, failed: 0, skipped: 0 });
     expect(db.store.has(`${COL}/p1__p1`)).toBe(false);
     expect(db.store.has(`${COL}/no-cg`)).toBe(true);
   });
@@ -103,18 +119,35 @@ describe('migrateRelationshipsForPatient', () => {
       [`${COL}/legacy`]: { patientId: 'p1', caregiverId: 'c1' },
     });
 
-    expect(await migrateRelationshipsForPatient(db, '')).toEqual({ migrated: 0, failed: 0 });
+    expect(await migrateRelationshipsForPatient(db, '')).toEqual({
+      migrated: 0,
+      failed: 0,
+      skipped: 0,
+    });
     expect(await migrateRelationshipsForPatient(db, undefined)).toEqual({
       migrated: 0,
       failed: 0,
+      skipped: 0,
     });
     expect(db.store.has(`${COL}/legacy`)).toBe(true);
   });
 
   it('bir taşıma başarısız olursa diğerleri sürer ve failed sayılır', async () => {
     const db = makeFakeFirestore({
-      [`${COL}/legacy-a`]: { patientId: 'p1', caregiverId: 'cA', status: 'active' },
-      [`${COL}/legacy-b`]: { patientId: 'p1', caregiverId: 'cB', status: 'active' },
+      [`${COL}/legacy-a`]: {
+        patientId: 'p1',
+        caregiverId: 'cA',
+        inviteCode: 'CA',
+        status: 'active',
+      },
+      [`${COL}/legacy-b`]: {
+        patientId: 'p1',
+        caregiverId: 'cB',
+        inviteCode: 'CB',
+        status: 'active',
+      },
+      [`${INV}/CA`]: acceptedInvite('p1', 'cA'),
+      [`${INV}/CB`]: acceptedInvite('p1', 'cB'),
     });
     const original = db.runTransaction.bind(db);
     let calls = 0;
@@ -126,9 +159,83 @@ describe('migrateRelationshipsForPatient', () => {
 
     const result = await migrateRelationshipsForPatient(db, 'p1');
 
-    expect(result).toEqual({ migrated: 1, failed: 1 });
+    expect(result).toEqual({ migrated: 1, failed: 1, skipped: 0 });
     // Başarısız olanın ESKİ dokümanı yerinde: erişim kaybı yok.
     expect(db.store.has(`${COL}/legacy-a`)).toBe(true);
     expect(db.store.has(`${COL}/p1__cB`)).toBe(true);
+  });
+
+  describe('köken kontrolü (sahte ilişki taşınmaz)', () => {
+    let warn: jest.SpyInstance;
+    beforeEach(() => {
+      warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    });
+    afterEach(() => warn.mockRestore());
+
+    it('⚠️ inviteCode taşımayan doküman taşınmaz ve silinmez (açığın ürettiği sahte ilişki)', async () => {
+      const db = makeFakeFirestore({
+        [`${COL}/forged`]: { patientId: 'p1', caregiverId: 'victim', status: 'active' },
+      });
+
+      const result = await migrateRelationshipsForPatient(db, 'p1');
+
+      expect(result).toEqual({ migrated: 0, failed: 0, skipped: 1 });
+      expect(db.store.has(`${COL}/p1__victim`)).toBe(false);
+      expect(db.store.has(`${COL}/forged`)).toBe(true);
+      expect(warn).toHaveBeenCalled();
+    });
+
+    it('⚠️ var olmayan daveti işaret eden doküman taşınmaz', async () => {
+      const db = makeFakeFirestore({
+        [`${COL}/forged`]: {
+          patientId: 'p1',
+          caregiverId: 'victim',
+          inviteCode: 'NOSUCH',
+          status: 'active',
+        },
+      });
+
+      const result = await migrateRelationshipsForPatient(db, 'p1');
+
+      expect(result).toEqual({ migrated: 0, failed: 0, skipped: 1 });
+      expect(db.store.has(`${COL}/p1__victim`)).toBe(false);
+    });
+
+    it.each([
+      ['bekleyen (kabul edilmemiş) davet', { patientId: 'p1', status: 'pending' }],
+      ['başka bakıcının kabul ettiği davet', acceptedInvite('p1', 'someoneElse')],
+      ['başka hastanın daveti', acceptedInvite('p2', 'victim')],
+    ])('⚠️ %s köken kanıtı sayılmaz', async (_label, invite) => {
+      const db = makeFakeFirestore({
+        [`${COL}/forged`]: {
+          patientId: 'p1',
+          caregiverId: 'victim',
+          inviteCode: 'CODE',
+          status: 'active',
+        },
+        [`${INV}/CODE`]: invite as Record<string, unknown>,
+      });
+
+      const result = await migrateRelationshipsForPatient(db, 'p1');
+
+      expect(result).toEqual({ migrated: 0, failed: 0, skipped: 1 });
+      expect(db.store.has(`${COL}/p1__victim`)).toBe(false);
+      expect(db.store.has(`${COL}/forged`)).toBe(true);
+    });
+
+    it('kanıtlı ve kanıtsız dokümanlar birlikte: yalnız kanıtlı olan taşınır', async () => {
+      const db = makeFakeFirestore({
+        [`${COL}/good`]: { patientId: 'p1', caregiverId: 'c1', inviteCode: 'OK', status: 'active' },
+        [`${COL}/forged`]: { patientId: 'p1', caregiverId: 'victim', status: 'active' },
+        [`${INV}/OK`]: acceptedInvite('p1', 'c1'),
+      });
+
+      const result = await migrateRelationshipsForPatient(db, 'p1');
+
+      expect(result).toEqual({ migrated: 1, failed: 0, skipped: 1 });
+      expect(db.store.has(`${COL}/p1__c1`)).toBe(true);
+      expect(db.store.has(`${COL}/good`)).toBe(false);
+      expect(db.store.has(`${COL}/p1__victim`)).toBe(false);
+    });
   });
 });
