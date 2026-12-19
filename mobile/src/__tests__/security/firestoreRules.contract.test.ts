@@ -83,6 +83,26 @@ describe('firestore.rules — yapısal değişmezler', () => {
     expect(relBlock?.[1]).toMatch(/relationshipId ==/);
   });
 
+  it("caregiverAlerts create: bakıcı kolu yazılan patientId yazanın uid'ine BAĞLI", () => {
+    // Aynı bakıcıya bağlı hasta A, hasta B adına SOS yazabiliyordu: kural yalnız
+    // ilişkiye bakıyor, doküman içi patientId beyanını doğrulamıyordu.
+    const block = /match \/caregiverAlerts\/\{alertId\}\s*\{([\s\S]*?)\n {6}\}/.exec(code);
+    expect(block).toBeTruthy();
+
+    const create = [...(block?.[1] ?? '').matchAll(/allow\s+create:\s*if([\s\S]*?);/g)].map(m =>
+      m[1].replace(/\s+/g, ' ').trim()
+    );
+    expect(create).toHaveLength(1);
+
+    // Karşılaştırma iki yazım sırasında da (a == b / b == a) kabul edilir.
+    const bound =
+      /request\.resource\.data\.patientId == request\.auth\.uid|request\.auth\.uid == request\.resource\.data\.patientId/;
+    // Bakıcı kolu (isMyActiveCaregiver) mutlaka bağlama ile BİRLİKTE olmalı.
+    const caregiverArm = create[0].split('||').find(arm => /isMyActiveCaregiver/.test(arm));
+    expect(caregiverArm).toBeTruthy();
+    expect(caregiverArm).toMatch(bound);
+  });
+
   it('yetkisi kaldırılan bakıcı kendini yeniden aktif YAPAMAZ', () => {
     // Bakıcı yalnızca kendi iletişim/token alanlarını güncelleyebilir.
     expect(code).toMatch(

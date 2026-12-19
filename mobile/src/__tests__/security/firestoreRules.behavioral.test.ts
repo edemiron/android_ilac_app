@@ -595,6 +595,39 @@ describeFn('firestore.rules — davranışsal (emülatör)', () => {
     );
   });
 
+  it('⚠️⚠️ aynı bakıcıya bağlı hasta A, hasta B adına SOS YAZAMAZ (patientId yazana bağlı)', async () => {
+    // İki hastası olan bakıcı: PATIENT zaten bağlı, PATIENT_B de aktif bağlı.
+    await testEnv.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), 'caregiverRelationships', `patientB__${CAREGIVER}`), {
+        patientId: 'patientB',
+        caregiverId: CAREGIVER,
+        status: 'active',
+        canReceiveAlerts: true,
+      });
+    });
+
+    const ctx = patientCtx(); // hasta A
+    const box = (id: string) => doc(ctx.firestore(), 'users', CAREGIVER, 'caregiverAlerts', id);
+
+    // A, B'nin kimliğiyle (adı/telefonu/konumu) sahte SOS yazamaz.
+    await assertFails(
+      setDoc(box('forged-as-b'), {
+        type: 'emergency_sos',
+        patientId: 'patientB',
+        patientName: 'Hasta B',
+        caregiverId: CAREGIVER,
+      })
+    );
+    // patientId hiç yoksa da yazamaz (beyansız doküman tetikleyiciyi atlatmasın).
+    await assertFails(
+      setDoc(box('no-patient-id'), { type: 'emergency_sos', caregiverId: CAREGIVER })
+    );
+    // Kendi kimliğiyle yazabilir (meşru akış).
+    await assertSucceeds(
+      setDoc(box('own-sos'), { type: 'emergency_sos', patientId: PATIENT, caregiverId: CAREGIVER })
+    );
+  });
+
   // ────────────────────────────────────────────────────────────────────────
   // Y4 — bakıcı izin bayrakları kuralda UYGULANIYOR
   //
