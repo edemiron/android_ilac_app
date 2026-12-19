@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -19,7 +20,7 @@ import org.json.JSONObject
  *
  * Erken alım YOK (tolerans SIFIR): yalnızca saati gelmiş/geçmiş dozlar kaydedilir.
  * Gelecekteki bir doza basış hiçbir şey kaydetmez ve alarma dokunmaz; yalnızca
- * widget yeniden çizilir. Aksi halde o dozun alarm zinciri (native AlarmManager
+ * widget yeniden çizilir ve kullanıcıya saatin gelmediği Toast ile bildirilir. Aksi halde o dozun alarm zinciri (native AlarmManager
  * yuvaları + notifee tam ekran tetiği) yerinde kalır, doz saatinde alarm çalar ve
  * "doz alındı mı" kontrolü kuyruk işlemeyle yarışarak çift doza yol açardı
  * (07:50'de 08:00 dozuna basış, JS ölüyken).
@@ -72,6 +73,9 @@ class WidgetTakenReceiver : BroadcastReceiver() {
         )
         if (verdict != WidgetTakeRules.Verdict.ACCEPT) {
             Log.w(TAG, "Dokunuş KAYDEDİLMEDİ: $verdict")
+            // Sessiz yok sayma yerine dürüst geri bildirim (ilaç adı içermez).
+            WidgetTakeRules.rejectionMessage(verdict, scheduledTime, row?.optString("time"))
+                ?.let { showToast(context, it) }
             MedicineWidgetProvider().redrawWidgets(context)
             return
         }
@@ -82,9 +86,15 @@ class WidgetTakenReceiver : BroadcastReceiver() {
         if (!queued) {
             // Kuyruğa yazılamadıysa satırı "alındı" gösterme: doz kaydı hiç oluşmaz.
             Log.e(TAG, "Aksiyon kuyruğa yazılamadı, widget önbelleği değiştirilmedi")
+            showToast(context, "Doz kaydedilemedi. Lütfen uygulamayı açın.")
             return
         }
         markTakenInWidgetCache(context, medicineId, reminderTimeId)
+    }
+
+    /** onReceive ana iş parçacığında çalışır; metin Toast'ı arka plandan da izinlidir. */
+    private fun showToast(context: Context, message: String) {
+        Toast.makeText(context.applicationContext, message, Toast.LENGTH_LONG).show()
     }
 
     /** Önbellekteki satır; yoksa veya okunamazsa null. */

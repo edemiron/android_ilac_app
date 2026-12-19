@@ -352,6 +352,8 @@ class MedicineWidgetProvider : AppWidgetProvider() {
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
                     views.setOnClickPendingIntent(buttonId, takenPendingIntent)
+                    // Erişilebilirlik: ilaç adı olmadan (kilit ekranı gizliliği).
+                    views.setContentDescription(buttonId, "$time dozunu alındı olarak işaretle")
                 }
             }
             displayedCount++
