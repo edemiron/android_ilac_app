@@ -2321,10 +2321,19 @@ export const useMedicineStore = create<MedicineState>()(
           ...buildValidatedSyncState({
             medicines,
             reminderTimes,
-            medicineLogs: validatedData.medicineLogs,
+            // Bakici kayitlarinda `reminderTimeId` bilerek YOK (sema uydurmaz);
+            // tip hala `string` istedigi icin burada daraltilir.
+            medicineLogs: validatedData.medicineLogs as MedicineLog[],
             // Sema bilmedigi (yerel-ozel) ayar alanlari dogrulayicida ATILIR;
             // mevcut ayarlarin uzerine birlestirilir ki kaybolmasinlar.
-            settings: { ...previous.settings, ...validatedData.settings } as UserSettings,
+            // `settingsUpdatedAt: now`: kullanici geri yuklemeyi BILEREK yapti;
+            // yedegin (bayat) damgasi korunursa sonraki bulut birlestirmesinde
+            // (son-yazan-kazanir) geri yuklenen ayarlar buluttaki eski ayarlara yenilir.
+            settings: {
+              ...previous.settings,
+              ...validatedData.settings,
+              settingsUpdatedAt: now,
+            } as UserSettings,
           }),
           deletions: {
             medicines: pruneDeletions(medicineDeletions),

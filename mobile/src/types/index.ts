@@ -252,6 +252,8 @@ export interface MedicineLog {
   source?: string;
   /** Kaydı yazan bakıcının uid'si (atfedilebilirlik). */
   actorUid?: string;
+  /** Bakıcı kaydının SUNUCU zamanı (ISO; buluttaki Timestamp'in yerel karşılığı). */
+  createdAtServer?: string;
 }
 
 // Snooze (erteleme) kaydı - persistence için

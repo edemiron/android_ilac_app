@@ -61,7 +61,12 @@ jest.mock('../../stores/helpers/reschedule', () => ({
   rescheduleActiveNotificationsFromState: (...args: unknown[]) => mockRescheduleFromState(...args),
 }));
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Timestamp } from 'firebase/firestore';
 import { useMedicineStore } from '../../stores/medicineStore';
+import { mergeMedicinesByUpdatedAt } from '../../stores/helpers/sync';
+import { decideCloudWrite } from '../../services/cloudWriteDecision';
+import { STORAGE_KEYS } from '../../constants';
 import { uploadAllDataToCloud } from '../../services/firestoreSync';
 import { COALESCE_WINDOW_MS } from '../../utils/notifications/rescheduleCoalescer';
 import { __resetRescheduleCoalescerForTests } from '../../utils/notifications/rescheduleCoalescer';
@@ -278,7 +283,7 @@ describe('yedekten geri yukleme', () => {
     }
   });
 
-  it('tombstone gelecekte kalsa bile damga tombstone+1ms olur (silme kazanmaz)', async () => {
+  it('KORUMA (eski kodda da gecer; regresyon kilidi DEGIL): tombstone gelecekte kalsa bile damga tombstone+1ms olur (silme kazanmaz)', async () => {
     const gelecek = new Date(Date.now() + 60_000).toISOString();
     useMedicineStore.setState({
       deletions: { medicines: { 'yedek-1': gelecek }, reminderTimes: {} },
@@ -288,6 +293,29 @@ describe('yedekten geri yukleme', () => {
 
     const med = useMedicineStore.getState().medicines[0];
     expect(med.updatedAt > gelecek).toBe(true);
+  });
+
+  it('ASIL REGRESYON: tombstone\'suz ve ESKI updatedAt\'li kayit da "simdi" damgasi alir; buluttaki daha yeni kopya onu ezemez', async () => {
+    // Eski kod damgayi YALNIZCA tombstone varsa degistiriyordu (`isDeleted ?
+    // resurrectionStamp : kayit`): tombstone'suz kayit yedegin 10 gun onceki
+    // damgasini korur, 1 gun onceki bulut kopyasi sonraki `syncFromCloud`da
+    // geri yuklenen surumu ezerdi. Bu test o (kosullu) eski kodda BASARISIZ olur.
+    const yedekDamgasi = gunOnce(10);
+    const bulutDamgasi = gunOnce(1);
+    const onceki = Date.now();
+
+    await useMedicineStore
+      .getState()
+      .restoreFromBackup(yedek({ medicines: [gercekIlac('yedek-1', yedekDamgasi)] }));
+
+    const { medicines, deletions } = useMedicineStore.getState();
+    expect(deletions.medicines['yedek-1']).toBeUndefined(); // tombstone YOK
+    expect(medicines[0].updatedAt).not.toBe(yedekDamgasi);
+    expect(Date.parse(medicines[0].updatedAt)).toBeGreaterThanOrEqual(onceki);
+
+    const bulutKopyasi = { ...gercekIlac('yedek-1', bulutDamgasi), name: 'Bulutta duzenlenmis' };
+    const birlesim = mergeMedicinesByUpdatedAt(medicines, [bulutKopyasi]);
+    expect(birlesim[0].name).toBe('Ilac yedek-1'); // geri yuklenen surum KAZANDI
   });
 
   it('giris yapilmis kullanicida geri yukleme sonrasi buluta senkron tetiklenir', async () => {
@@ -334,6 +362,32 @@ describe('yedekten geri yukleme', () => {
     expect(settings.ttsEnabled).toBe(true);
   });
 
+  it('ASIL REGRESYON: geri yuklenen ayarlar settingsUpdatedAt: simdi alir (bayat damga bulut birlestirmesinde kaybetmesin)', async () => {
+    const onceki = Date.now();
+    const bayat = '2020-01-01T00:00:00.000Z';
+
+    // Yedegin kendi damgasi bayat; importData bunu KORUMAZ, "simdi" yazar.
+    await useMedicineStore
+      .getState()
+      .restoreFromBackup(
+        yedek({ settings: { ...yedekAyarlari, settingsUpdatedAt: bayat } as UserSettings })
+      );
+
+    const { settings } = useMedicineStore.getState();
+    expect(settings.settingsUpdatedAt).not.toBe(bayat);
+    expect(Date.parse(settings.settingsUpdatedAt ?? '')).toBeGreaterThanOrEqual(onceki);
+  });
+
+  it("importData damgasiz ayarlarla da settingsUpdatedAt damgalar (restoreFromBackup'a bagimli degil)", () => {
+    const onceki = Date.now();
+
+    expect(useMedicineStore.getState().importData(yedek())).toBe(true);
+
+    expect(
+      Date.parse(useMedicineStore.getState().settings.settingsUpdatedAt ?? '')
+    ).toBeGreaterThanOrEqual(onceki);
+  });
+
   it('eski erteleme (snooze) kayitlari temizlenir', async () => {
     useMedicineStore.setState({
       snoozes: [
@@ -356,5 +410,89 @@ describe('yedekten geri yukleme', () => {
 
     expect(useMedicineStore.getState().snoozes).toEqual([]);
     expect(useMedicineStore.getState().doseSnoozeCounts).toEqual({});
+  });
+});
+
+/**
+ * Bakicinin "Hasta aldi" dokumani bulutta SUNUCU zaman damgasiyla durur
+ * (`serverTimestamp()` -> Firestore Timestamp) ve `reminderTimeId` tasimaz.
+ * Yerel kayit bununla ICERIK olarak ayni kalmali; aksi halde `decideCloudWrite`
+ * 'write' der ve `batch.set` (birlestirme yok) dokumani ezip sunucu zamanini
+ * kalici siler.
+ */
+describe('bakici logu: geri yukleme / persist sonrasi bulut dokumaniyla ayni icerik', () => {
+  const SUNUCU_ZAMANI_MS = 1766131501123;
+
+  const bulutDokumani = () => ({
+    id: 'log-bakici',
+    medicineId: '',
+    medicineName: 'Aspirin',
+    scheduledTime: '2025-12-19T08:00:00.000Z',
+    status: 'taken',
+    takenAt: '2025-12-19T08:05:00.000Z',
+    source: 'caregiver_action',
+    actorUid: 'bakici-uid',
+    createdAtServer: Timestamp.fromMillis(SUNUCU_ZAMANI_MS),
+  });
+
+  beforeEach(async () => {
+    await useMedicineStore.getState().clearAllData();
+  });
+
+  it('ASIL REGRESYON: yedekten geri yuklenen bakici logu icin sonraki senkronda decideCloudWrite "skip-same" doner', async () => {
+    // Yedek = hasta cihazinin diske yazdigi bicim: Timestamp JSON'a donusmus.
+    const { createdAtServer, ...digerAlanlar } = bulutDokumani();
+    const yedektekiLog = {
+      ...digerAlanlar,
+      createdAtServer: createdAtServer.toJSON(),
+    } as unknown as MedicineLog;
+
+    const ok = await useMedicineStore
+      .getState()
+      .restoreFromBackup(yedek({ medicineLogs: [yedektekiLog] }));
+
+    expect(ok).toBe(true);
+    const yerel = useMedicineStore.getState().medicineLogs[0];
+    // Sunucu zamani ISO olarak KORUNUR, reminderTimeId UYDURULMAZ.
+    expect(yerel.createdAtServer).toBe(new Date(SUNUCU_ZAMANI_MS).toISOString());
+    expect('reminderTimeId' in yerel && yerel.reminderTimeId !== undefined).toBe(false);
+    // Eski kodda: {reminderTimeId:'', createdAtServer yok} vs bulut -> 'write'.
+    expect(decideCloudWrite(bulutDokumani(), yerel)).toBe('skip-same');
+  });
+
+  it("onceki surumun yedege yazdigi reminderTimeId:'' de ayni icerige iner", async () => {
+    const eskiYedekLogu = {
+      ...bulutDokumani(),
+      reminderTimeId: '',
+      createdAtServer: bulutDokumani().createdAtServer.toJSON(),
+    } as unknown as MedicineLog;
+
+    await useMedicineStore.getState().restoreFromBackup(yedek({ medicineLogs: [eskiYedekLogu] }));
+
+    expect(decideCloudWrite(bulutDokumani(), useMedicineStore.getState().medicineLogs[0])).toBe(
+      'skip-same'
+    );
+  });
+
+  it('ASIL REGRESYON: normalizasyondan ONCE persist edilmis ham createdAtServer, rehidrasyonda (v2 -> v3 gocu) ISO olur', async () => {
+    // Diskte kalmis eski state: Timestamp duz {seconds, nanoseconds, type} olarak.
+    await AsyncStorage.setItem(
+      STORAGE_KEYS.MEDICINE_STORAGE,
+      JSON.stringify({
+        state: {
+          medicineLogs: [
+            { ...bulutDokumani(), createdAtServer: bulutDokumani().createdAtServer.toJSON() },
+          ],
+        },
+        version: 2,
+      })
+    );
+
+    await useMedicineStore.persist.rehydrate();
+
+    const yerel = useMedicineStore.getState().medicineLogs[0];
+    expect(yerel.createdAtServer).toBe(new Date(SUNUCU_ZAMANI_MS).toISOString());
+    // Gocten once: duz nesne != Timestamp -> her senkronda dokuman ezilirdi.
+    expect(decideCloudWrite(bulutDokumani(), yerel)).toBe('skip-same');
   });
 });
