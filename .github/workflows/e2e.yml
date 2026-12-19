@@ -73,7 +73,8 @@ jobs:
         # config plugin'lerden yeniden uretir; `withBootReceiver` plugin'i
         # LOCKED_BOOT destegi olmayan ESKI bir BootReceiver yazar.
         run: |
-          ./gradlew assembleRelease --no-daemon
+          # e2e APK store'a gitmez; release imzasi CI'da yok -> acik opt-in (build.gradle taskGraph kontrolu)
+          ./gradlew assembleRelease --no-daemon -PallowDebugSigning=true
 
       - name: Run E2E Tests
         uses: reactivecircus/android-emulator-runner@v2

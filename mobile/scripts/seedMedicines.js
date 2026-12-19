@@ -11,13 +11,19 @@ const { getFirestore, collection, doc, setDoc, getDocs, deleteDoc } = require('f
 
 // Firebase config
 const firebaseConfig = {
-  apiKey: "AIzaSyAsqXQZZiVM1EPF0k8MW_b2AsiUv4XSJhM",
+  // Anahtar depoya gomulmez: FIREBASE_API_KEY ortam degiskeninden okunur.
+  apiKey: process.env.FIREBASE_API_KEY,
   authDomain: "ilacantiv1.firebaseapp.com",
   projectId: "ilacantiv1",
   storageBucket: "ilacantiv1.firebasestorage.app",
   messagingSenderId: "708668760763",
   appId: "1:708668760763:android:2fb620035e210d5ca3ff9e",
 };
+
+if (!firebaseConfig.apiKey) {
+  console.error('FIREBASE_API_KEY ortam degiskeni gerekli (bkz. mobile/.env.example).');
+  process.exit(1);
+}
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);

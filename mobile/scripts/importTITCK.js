@@ -17,7 +17,8 @@ const { getFirestore, collection, doc, writeBatch, getDocs } = require('firebase
 
 // Firebase Yapılandırması
 const firebaseConfig = {
-  apiKey: "AIzaSyAsqXQZZiVM1EPF0k8MW_b2AsiUv4XSJhM",
+  // Anahtar depoya gomulmez: FIREBASE_API_KEY ortam degiskeninden okunur.
+  apiKey: process.env.FIREBASE_API_KEY,
   authDomain: "ilacantiv1.firebaseapp.com",
   projectId: "ilacantiv1",
   storageBucket: "ilacantiv1.firebasestorage.app",
@@ -32,6 +33,10 @@ const db = getFirestore(app);
 const args = process.argv.slice(2);
 const shouldDownload = args.includes('--download');
 const uploadFirebase = args.includes('--upload-firebase');
+if (uploadFirebase && !firebaseConfig.apiKey) {
+  console.error('--upload-firebase icin FIREBASE_API_KEY ortam degiskeni gerekli (bkz. mobile/.env.example).');
+  process.exit(1);
+}
 const dryRun = args.includes('--dry-run');
 const limitArg = args.find(a => a.startsWith('--limit='));
 const limit = limitArg ? parseInt(limitArg.split('=')[1], 10) : null;

@@ -335,7 +335,8 @@ jobs:
         run: npm run bundle
 
       - name: Build Android Release APK
-        run: ./gradlew assembleRelease --no-daemon
+        # CI dogrulama derlemesi: release keystore secret'i yok -> debug imza acik opt-in (dagitima UYGUN DEGIL)
+        run: ./gradlew assembleRelease --no-daemon -PallowDebugSigning=true
 
       - name: Verify release AdMob metadata
         shell: bash
@@ -344,7 +345,7 @@ jobs:
           aapt2 build-tools/36.0.0/aapt2 dump xmltree --file AndroidManifest.xml "$apk" | grep -A2 -F "com.google.android.gms.ads.APPLICATION_ID" | grep -F "ca-app-pub-"
 
       - name: Build Google Play App Bundle (AAB)
-        run: ./gradlew bundleRelease --no-daemon
+        run: ./gradlew bundleRelease --no-daemon -PallowDebugSigning=true
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
