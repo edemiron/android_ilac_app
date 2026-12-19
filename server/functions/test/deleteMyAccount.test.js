@@ -41,6 +41,18 @@ test('deletes only the signed-in account and its links; a retry is safe', async 
     toKeep.push(unrelated);
   }
   for (const ref of [own, nested, otherRecord]) await ref.set({ demo: true });
+  // BASKA kullanicilarin agacindaki kopyalar (koleksiyon grubu temizligi):
+  // bakicinin alarm kutusundaki hasta kopyasi ve bakicinin hastaya yazdigi hatirlatma.
+  const caregiverCopy = db.doc(`users/${other}/caregiverAlerts/from-patient`);
+  const otherPatientsCopy = db.doc(`users/${other}/caregiverAlerts/from-someone-else`);
+  const reminderWrittenByMe = db.doc(`users/${other}/remoteReminders/by-me`);
+  const reminderByOther = db.doc(`users/${other}/remoteReminders/by-other`);
+  await caregiverCopy.set({ patientId: uid });
+  await otherPatientsCopy.set({ patientId: 'unrelated-patient' });
+  await reminderWrittenByMe.set({ caregiverId: uid, patientId: other });
+  await reminderByOther.set({ caregiverId: 'unrelated-caregiver', patientId: other });
+  toRemove.push(caregiverCopy, reminderWrittenByMe);
+  toKeep.push(otherPatientsCopy, reminderByOther);
   const request = { auth: { uid }, data: { userId: other } };
   const result = await deleteMyAccount.run(request);
   assert.equal(result.success, true);
