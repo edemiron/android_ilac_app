@@ -72,6 +72,7 @@ export default function LoginScreen() {
             <AuthErrorBanner error={error} colors={colors} />
 
             <AuthInput
+              testID="email-input"
               label={t.email}
               value={email}
               onChangeText={setEmail}
@@ -81,6 +82,7 @@ export default function LoginScreen() {
             />
 
             <AuthInput
+              testID="password-input"
               label={t.password}
               value={password}
               onChangeText={setPassword}
@@ -93,6 +95,7 @@ export default function LoginScreen() {
 
             {/* Şifremi Unuttum */}
             <TouchableOpacity
+              testID="forgot-password-button"
               style={styles.forgotPasswordButton}
               onPress={handleForgotPassword}
               activeOpacity={0.7}

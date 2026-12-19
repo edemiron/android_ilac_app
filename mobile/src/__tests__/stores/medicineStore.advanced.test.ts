@@ -58,6 +58,7 @@ jest.mock('date-fns', () => ({
 
 import { useMedicineStore, MEDICINE_COLORS } from '../../stores/medicineStore';
 import type { Medicine, ReminderTime } from '../../types';
+import { __resetRescheduleCoalescerForTests } from '../../utils/notifications/rescheduleCoalescer';
 
 describe('MedicineStore advanced', () => {
   const baseMedicine = {
@@ -72,6 +73,10 @@ describe('MedicineStore advanced', () => {
     const store = useMedicineStore.getState();
     await store.clearAllData();
     store.setUserId(null);
+  });
+
+  afterEach(() => {
+    __resetRescheduleCoalescerForTests();
   });
 
   describe('regenerateReminderTimes', () => {

@@ -5,7 +5,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { calibrateSpeechRate } from '../../../utils/advancedSpeech';
 
 interface TtsSpeechRateCardProps {
   ttsSpeechRate: number;

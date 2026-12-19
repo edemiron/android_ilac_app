@@ -7,7 +7,7 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 
 export interface VoiceOption {
@@ -43,7 +43,7 @@ export function TtsVoiceSelectCard({
 
   const formatVoiceName = (voice: VoiceOption, index: number): string => {
     if (!voice.name) return isTr ? `Ses ${index + 1}` : `Voice ${index + 1}`;
-    
+
     // Google TTS teknik isimlerini temiz ve okunabilir yap
     // örn: tr-tr-x-dfg-local -> Türkçe Ses A (Cihaz İçi)
     const nameLower = voice.name.toLowerCase();

@@ -17,7 +17,7 @@ import { STORAGE_KEYS, NOTIFICATION_IDS } from '../constants';
 // Kanal kimliklerinin tek kaynagi. Eskiden `constants.ts` icindeki olu `CHANNELS`
 // sabitinden geliyordu ve boot bildirimleri ESKI `-v4` kanallarina dusuyordu
 // (cihaz logcat'inde dogrulandi: alarm-sync-notification → medicine-reminders-v4).
-import { ALARM_CHANNEL_ID, ALARM_FSI_CHANNEL_ID, SYNC_STATUS_CHANNEL_ID } from './notifications/channels';
+import { ALARM_FSI_CHANNEL_ID, SYNC_STATUS_CHANNEL_ID } from './notifications/channels';
 // Native AlarmModule'e TEK KOPRU (bkz. notifications/nativeAlarm.ts).
 import { scheduleNativeAlarm, ALARM_KIND_SNOOZE } from './notifications/nativeAlarm';
 // Bildirim kimliklerinin tek kaynagi — 'alarm-' literal'i burada uretilmez.

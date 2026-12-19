@@ -6,7 +6,7 @@
  * adaptif ölçekleme sunar.
  */
 
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import * as RN from 'react-native';
 
 export interface ResponsiveLayout {

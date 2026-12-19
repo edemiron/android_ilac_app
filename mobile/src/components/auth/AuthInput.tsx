@@ -15,6 +15,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../contexts/ThemeContext';
 
 interface AuthInputProps {
+  testID?: string;
   label: string;
   value: string;
   onChangeText: (text: string) => void;
@@ -29,6 +30,7 @@ interface AuthInputProps {
 }
 
 export function AuthInput({
+  testID,
   label,
   value,
   onChangeText,
@@ -46,6 +48,7 @@ export function AuthInput({
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
       <View style={styles.inputWrapper}>
         <TextInput
+          testID={testID}
           style={[
             styles.input,
             {

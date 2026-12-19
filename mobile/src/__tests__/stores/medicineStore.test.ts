@@ -61,12 +61,14 @@ jest.mock('date-fns', () => ({
 import { useMedicineStore, MEDICINE_COLORS } from '../../stores/medicineStore';
 import { Medicine, ReminderTime } from '../../types';
 import { getLocalDateKey } from '../../domain/doseLog';
+import { __resetRescheduleCoalescerForTests } from '../../utils/notifications/rescheduleCoalescer';
 
 describe('MedicineStore', () => {
   // Reset store state before each test
   beforeEach(async () => {
     // Reset all mocks
     jest.clearAllMocks();
+    __resetRescheduleCoalescerForTests();
     mockUploadAllDataToCloud.mockResolvedValue(undefined);
     mockDownloadAllDataFromCloud.mockResolvedValue(null);
     mockSaveMedicineLogToCloud.mockResolvedValue(undefined);
@@ -78,6 +80,11 @@ describe('MedicineStore', () => {
     await store.clearAllData();
     store.setUserId(null);
   });
+
+  afterEach(() => {
+    __resetRescheduleCoalescerForTests();
+  });
+
   describe('Initial State', () => {
     it('should have empty medicines array initially', () => {
       const { medicines } = useMedicineStore.getState();
@@ -1300,6 +1307,7 @@ describe('silme senkronu (tombstone)', () => {
     const store = useMedicineStore.getState();
     await store.clearAllData();
     jest.clearAllMocks();
+    __resetRescheduleCoalescerForTests();
     mockUploadAllDataToCloud.mockResolvedValue(undefined);
     mockSyncDeletionsToCloud.mockResolvedValue(undefined);
     mockDeleteMedicineFromCloud.mockResolvedValue(undefined);

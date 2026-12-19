@@ -46,6 +46,7 @@ export function SocialAuthButtons({
 
       {onGuestLogin && guestButtonText && (
         <TouchableOpacity
+          testID="guest-login-button"
           style={[
             styles.guestButton,
             {

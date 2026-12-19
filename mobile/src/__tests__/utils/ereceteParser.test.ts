@@ -75,7 +75,7 @@ Gecmis olsun.`;
       expect(result?.medicines[3].name).toBe('NAPROSYN CR 750 MG UZATILMIS SALIMLI TABLET');
       expect(result?.medicines[3].form).toBe('tablet');
       expect(result?.medicines[3].dosage).toBe('750 MG');
-      expect(result?.medicines[3].activeIngredients.length).toBeGreaterThan(0);
+      expect(result?.medicines[3]?.activeIngredients?.length ?? 0).toBeGreaterThan(0);
     });
 
     it('parses single-line dashed SMS from user report correctly', () => {

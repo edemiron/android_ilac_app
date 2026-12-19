@@ -27,8 +27,8 @@ import {
   Switch,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { useThemeSafe, useTheme, lightColors } from '../../contexts/ThemeContext';
-import { useLanguageSafe, useLanguage } from '../../contexts/LanguageContext';
+import { useThemeSafe, lightColors } from '../../contexts/ThemeContext';
+import { useLanguageSafe } from '../../contexts/LanguageContext';
 import { useMedicineStore } from '../../stores/medicineStore';
 import { MEDICINE_COLORS } from '../../constants';
 import {
@@ -65,7 +65,12 @@ export interface EditableBatchItem extends BatchRecognizedMedicine {
   selected: boolean;
 }
 
-const FORM_OPTIONS: { id: NonNullable<EditableBatchItem['form']>; labelTr: string; labelEn: string; icon: string }[] = [
+const FORM_OPTIONS: {
+  id: NonNullable<EditableBatchItem['form']>;
+  labelTr: string;
+  labelEn: string;
+  icon: string;
+}[] = [
   { id: 'tablet', labelTr: 'Tablet', labelEn: 'Tablet', icon: 'tablet-portrait-outline' },
   { id: 'capsule', labelTr: 'Kapsül', labelEn: 'Capsule', icon: 'medical-outline' },
   { id: 'syrup', labelTr: 'Şurup', labelEn: 'Syrup', icon: 'flask-outline' },
@@ -74,7 +79,11 @@ const FORM_OPTIONS: { id: NonNullable<EditableBatchItem['form']>; labelTr: strin
   { id: 'injection', labelTr: 'İğne', labelEn: 'Injection', icon: 'eyedrop-outline' },
 ];
 
-const INSTRUCTION_OPTIONS: { id: NonNullable<EditableBatchItem['instructions']>; labelTr: string; labelEn: string }[] = [
+const INSTRUCTION_OPTIONS: {
+  id: NonNullable<EditableBatchItem['instructions']>;
+  labelTr: string;
+  labelEn: string;
+}[] = [
   { id: 'after_meal', labelTr: 'Tok Karnına', labelEn: 'After Meal' },
   { id: 'before_meal', labelTr: 'Aç Karnına', labelEn: 'Before Meal' },
   { id: 'with_meal', labelTr: 'Yemekle', labelEn: 'With Meal' },
@@ -100,27 +109,10 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
   colors: propColors,
   language: propLanguage,
 }) => {
-  let themeContext: { colors?: typeof lightColors; isDark?: boolean } | undefined;
-  try {
-    if (typeof useThemeSafe === 'function') {
-      themeContext = useThemeSafe();
-    } else if (typeof useTheme === 'function') {
-      themeContext = useTheme();
-    }
-  } catch {
-    // Context bulunamadıysa prop veya default renkler kullanılır
-  }
-
-  let langContext: { language?: string; t?: (k: any) => string } | undefined;
-  try {
-    if (typeof useLanguageSafe === 'function') {
-      langContext = useLanguageSafe();
-    } else if (typeof useLanguage === 'function') {
-      langContext = useLanguage();
-    }
-  } catch {
-    // Context bulunamadıysa prop veya varsayılan dil kullanılır
-  }
+  // Hook sırası her render'da sabit tutulmalı; Safe hook'lar Provider yokken
+  // undefined döndürür, bu nedenle try/catch ile koşullu çağrıya gerek yoktur.
+  const themeContext = useThemeSafe();
+  const langContext = useLanguageSafe();
 
   const colors = propColors || themeContext?.colors || lightColors || DEFAULT_MODAL_COLORS;
   const isDark = themeContext?.isDark ?? false;
@@ -220,12 +212,9 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
     );
   }, []);
 
-  const handleUpdateItem = useCallback(
-    (id: string, field: keyof EditableBatchItem, value: any) => {
-      setItems(prev => prev.map(item => (item.id === id ? { ...item, [field]: value } : item)));
-    },
-    []
-  );
+  const handleUpdateItem = useCallback((id: string, field: keyof EditableBatchItem, value: any) => {
+    setItems(prev => prev.map(item => (item.id === id ? { ...item, [field]: value } : item)));
+  }, []);
 
   const handleRemoveItem = useCallback((id: string) => {
     setItems(prev => prev.filter(item => item.id !== id));
@@ -321,8 +310,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
       const inStore = (existingMedicines || []).some(
         m => m.isActive && m.name.trim().toLowerCase() === cleanName
       );
-      const inBatch =
-        items.filter(i => i.name.trim().toLowerCase() === cleanName).length > 1;
+      const inBatch = items.filter(i => i.name.trim().toLowerCase() === cleanName).length > 1;
 
       return { inStore, inBatch };
     },
@@ -350,7 +338,9 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
           isTr
             ? `Seçtiğiniz ilaçlar arasında yüksek riskli etkileşimler tespit edildi:\n\n${criticalInteractions
                 .map(i => `• ${i.drug1} ↔ ${i.drug2}: ${i.description}`)
-                .join('\n\n')}\n\nYine de kaydetmek istiyor musunuz? Lütfen hekiminize veya eczacınıza danışınız.`
+                .join(
+                  '\n\n'
+                )}\n\nYine de kaydetmek istiyor musunuz? Lütfen hekiminize veya eczacınıza danışınız.`
             : `High-risk drug interactions detected:\n\n${criticalInteractions
                 .map(i => `• ${i.drug1} ↔ ${i.drug2}: ${i.description}`)
                 .join('\n\n')}\n\nDo you want to proceed and save? Please consult your physician.`,
@@ -384,8 +374,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
       for (const item of selectedItems) {
         // Her ilaca benzersiz renk tahsis et
         const allocatedColor =
-          availableColors[colorIndex] ||
-          MEDICINE_COLORS[colorIndex % MEDICINE_COLORS.length];
+          availableColors[colorIndex] || MEDICINE_COLORS[colorIndex % MEDICINE_COLORS.length];
         colorIndex++;
 
         const medId = store.addMedicine({
@@ -402,9 +391,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
 
         // Taze state'ten hatırlatma saatlerini al ve alarmları planla
         const freshState =
-          typeof useMedicineStore.getState === 'function'
-            ? useMedicineStore.getState()
-            : store;
+          typeof useMedicineStore.getState === 'function' ? useMedicineStore.getState() : store;
         const times = freshState?.getReminderTimesForMedicine
           ? freshState.getReminderTimesForMedicine(medId)
           : [];
@@ -608,8 +595,21 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                         <Text style={{ fontSize: 13 }}>{getSeverityIcon(int.severity)}</Text>
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={[styles.interactionPairText, { color: getSeverityColor(int.severity) }]}>
-                          {int.drug1} ↔ {int.drug2} ({int.severity === 'high' ? (isTr ? 'YÜKSEK RİSK' : 'HIGH RISK') : (isTr ? 'ORTA RİSK' : 'MODERATE')})
+                        <Text
+                          style={[
+                            styles.interactionPairText,
+                            { color: getSeverityColor(int.severity) },
+                          ]}
+                        >
+                          {int.drug1} ↔ {int.drug2} (
+                          {int.severity === 'high'
+                            ? isTr
+                              ? 'YÜKSEK RİSK'
+                              : 'HIGH RISK'
+                            : isTr
+                              ? 'ORTA RİSK'
+                              : 'MODERATE'}
+                          )
                         </Text>
                         <Text style={[styles.interactionDescText, { color: colors.textSecondary }]}>
                           {int.description}
@@ -624,7 +624,9 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                 <View style={styles.checkingInteractionsRow}>
                   <ActivityIndicator size="small" color={colors.primary} />
                   <Text style={[styles.checkingInteractionsText, { color: colors.textSecondary }]}>
-                    {isTr ? 'TİTCK & RxNav etkileşimleri taranıyor...' : 'Scanning drug interactions...'}
+                    {isTr
+                      ? 'TİTCK & RxNav etkileşimleri taranıyor...'
+                      : 'Scanning drug interactions...'}
                   </Text>
                 </View>
               )}
@@ -662,14 +664,24 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
 
                       <View style={styles.badgeGroup}>
                         {dup.inStore && (
-                          <View style={[styles.dupBadge, { backgroundColor: '#F59E0B20', borderColor: '#F59E0B' }]}>
+                          <View
+                            style={[
+                              styles.dupBadge,
+                              { backgroundColor: '#F59E0B20', borderColor: '#F59E0B' },
+                            ]}
+                          >
                             <Text style={styles.dupBadgeText}>
                               {isTr ? '⚠️ Zaten Kayıtlı' : '⚠️ Already Registered'}
                             </Text>
                           </View>
                         )}
                         {dup.inBatch && (
-                          <View style={[styles.dupBadge, { backgroundColor: '#EF444420', borderColor: '#EF4444' }]}>
+                          <View
+                            style={[
+                              styles.dupBadge,
+                              { backgroundColor: '#EF444420', borderColor: '#EF4444' },
+                            ]}
+                          >
                             <Text style={[styles.dupBadgeText, { color: '#EF4444' }]}>
                               {isTr ? 'Mükerrer Giriş' : 'Duplicate in List'}
                             </Text>
@@ -770,7 +782,11 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                       <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
                         {isTr ? 'İlaç Formu' : 'Medicine Form'}
                       </Text>
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScroll}>
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.chipsScroll}
+                      >
                         {FORM_OPTIONS.map(formOpt => {
                           const isSelected = (item.form || 'tablet') === formOpt.id;
                           return (
@@ -845,7 +861,15 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                     </View>
 
                     {/* Hatırlatma Saatleri Önizleme Hapı */}
-                    <View style={[styles.alarmPreviewPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#EFF6FF', borderColor: `${colors.primary}40` }]}>
+                    <View
+                      style={[
+                        styles.alarmPreviewPill,
+                        {
+                          backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#EFF6FF',
+                          borderColor: `${colors.primary}40`,
+                        },
+                      ]}
+                    >
                       <Ionicons name="alarm-outline" size={15} color={colors.primary} />
                       <Text style={[styles.alarmPreviewLabel, { color: colors.textSecondary }]}>
                         {isTr ? 'Planlanan Alarm Saatleri:' : 'Scheduled Alarms:'}
@@ -862,7 +886,9 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                           {isTr ? '🚨 Hayati / Kritik İlaç Kalkanı' : '🚨 Critical Medication'}
                         </Text>
                         <Text style={[styles.criticalDesc, { color: colors.textSecondary }]}>
-                          {isTr ? 'Kaçırıldığında refakatçiye SOS bildirimi gider' : 'Sends SOS alert to caregiver if missed'}
+                          {isTr
+                            ? 'Kaçırıldığında refakatçiye SOS bildirimi gider'
+                            : 'Sends SOS alert to caregiver if missed'}
                         </Text>
                       </View>
                       <Switch
