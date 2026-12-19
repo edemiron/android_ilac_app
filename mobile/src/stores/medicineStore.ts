@@ -60,6 +60,10 @@ import {
 } from '../domain/deletions';
 import { generateId } from '../utils/idGenerator';
 import { getSyncQueue } from '../utils/syncQueue';
+// Hesap sinirinda bellekten de temizlenen, kullaniciya ozel saglik verisi kaynaklari.
+import { clearOutbox } from '../utils/outboxStore';
+import { useMedicalIdStore } from './medicalIdStore';
+import { useSymptomStore } from './symptomStore';
 import { markMissedReminders as calculateMissedReminders } from '../utils/missedReminders';
 import { validateSyncData } from '../utils/syncDataValidator';
 import {
@@ -2199,6 +2203,17 @@ export const useMedicineStore = create<MedicineState>()(
             await deleteAllUserData(userId);
           }
 
+          // 4a. Kullaniciya ozel DIGER saglik verisi BELLEKTEN de temizlenir.
+          // AsyncStorage anahtarlarini silmek yetmez: store'lar bellekte (ve
+          // acik ekranlarda) durur, bir sonraki yazimda persist eski veriyi
+          // diske geri yazar. A'dan cikip B ile girildiginde A'nin tibbi
+          // kimligi / vitalleri / bekleyen doz kayitlari B altinda gorunur ya
+          // da teslim edilirdi. Bellek sifirlamasi, anahtar silmeden ONCE
+          // yapilir ki persist'in sifirlama yazimi silmeyle ezilsin.
+          useMedicalIdStore.getState().clearMedicalId();
+          useSymptomStore.getState().clearAllLogs();
+          await clearOutbox();
+
           // 4. AsyncStorage'ı temizle (persist middleware için kritik)
           // Sprint 24.2: pure helper'a delege edildi
           await AsyncStorage.multiRemove([...getMedicineStoreStorageKeysForRemoval()]);
@@ -2375,6 +2390,29 @@ export const useMedicineStore = create<MedicineState>()(
     }
   )
 );
+
+/**
+ * Persist edilmis state diskten yuklenene kadar bekler (en fazla `timeoutMs`).
+ *
+ * AsyncStorage hidrasyonu ASENKRON: acilista `userId` ilk anlarda `null`
+ * gorunur. Hesap siniri karari (bkz. domain/sessionBoundary.ts) hidrasyondan
+ * ONCE verilirse diskteki onceki hesap fark edilmez. Zaman asimi, bozuk bir
+ * depolamanin girisi sonsuza kadar bloklamasini onler.
+ */
+export function waitForMedicineStoreHydration(timeoutMs = 3000): Promise<void> {
+  if (useMedicineStore.persist.hasHydrated()) return Promise.resolve();
+  return new Promise<void>(resolve => {
+    const timer = setTimeout(() => {
+      unsubscribe();
+      resolve();
+    }, timeoutMs);
+    const unsubscribe = useMedicineStore.persist.onFinishHydration(() => {
+      clearTimeout(timer);
+      unsubscribe();
+      resolve();
+    });
+  });
+}
 
 // ============ SELECTOR HOOKS ============
 // Bu hook'lar performans için optimize edilmiş selector'ler sağlar

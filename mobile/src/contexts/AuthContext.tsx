@@ -13,7 +13,8 @@ import {
 } from '../services/authService';
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 import Config from 'react-native-config';
-import { useMedicineStore } from '../stores/medicineStore';
+import { useMedicineStore, waitForMedicineStoreHydration } from '../stores/medicineStore';
+import { shouldClearForUserChange } from '../domain/sessionBoundary';
 import { migrateCaregiverRelationshipIds } from '../services/caregiverService';
 import { createScopedLogger } from '../utils/logger';
 
@@ -64,7 +65,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (newUserId) {
         await AsyncStorage.removeItem('@guest_session');
         // Kullanıcı giriş yaptı
-        if (previousUserId !== null && previousUserId !== newUserId) {
+        // Soguk acilista `previousUserId` her zaman null'dir; bu yuzden diskte
+        // kalmis onceki hesap da kontrol edilir (bkz. domain/sessionBoundary.ts).
+        await waitForMedicineStoreHydration();
+        if (
+          shouldClearForUserChange({
+            previousUserId,
+            persistedUserId: useMedicineStore.getState().userId,
+            newUserId,
+          })
+        ) {
           // Farklı bir kullanıcı giriş yaptı - önce store'u temizle (async)
           log.debug('Farklı kullanıcı, store temizleniyor');
           // Temizlik BEKLENIR. Eskiden fire-and-forget idi ve hemen ardindan
