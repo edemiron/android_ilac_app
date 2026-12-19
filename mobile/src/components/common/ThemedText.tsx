@@ -138,7 +138,10 @@ export function ThemedText({ variant, children, color, style, numberOfLines }: T
         }
       : null;
 
-  if (senior && SENIOR_SCALED_VARIANTS.has(variant) && baseStyle.fontSize) {
+  // Tavan yalnız ölçeklenen varyantlara bağlı: başlıklar sabit kalır, 1.5 tavanını korur.
+  const seniorScaled = senior && SENIOR_SCALED_VARIANTS.has(variant);
+
+  if (seniorScaled && baseStyle.fontSize) {
     // Mevcut responsive ölçeğin ÜZERİNE uygulanır; yalnız boyut değiştiğinde stil eklenir.
     const size0 = scaledStyle?.fontSize ?? baseStyle.fontSize;
     const line0 = scaledStyle ? scaledStyle.lineHeight : baseStyle.lineHeight;
@@ -151,7 +154,7 @@ export function ThemedText({ variant, children, color, style, numberOfLines }: T
       style={[baseStyle, scaledStyle, { color: textColor }, style]}
       numberOfLines={numberOfLines}
       allowFontScaling
-      maxFontSizeMultiplier={senior ? SENIOR_MAX_FONT_SIZE_MULTIPLIER : 1.5}
+      maxFontSizeMultiplier={seniorScaled ? SENIOR_MAX_FONT_SIZE_MULTIPLIER : 1.5}
     >
       {children}
     </Text>

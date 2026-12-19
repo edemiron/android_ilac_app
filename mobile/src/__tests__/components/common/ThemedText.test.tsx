@@ -169,8 +169,12 @@ describe('ThemedText', () => {
       expect(lg.flat.fontSize).toBe(28);
       expect(lg.flat.lineHeight).toBe(36);
       expect(lg.text.props.style[1]).toBeNull();
+      // Tavan da 1.5'te kalmali: 1.3'e inerse buyuk sistem yazisinda baslik kuculur.
+      expect(lg.text.props.maxFontSizeMultiplier).toBe(1.5);
 
-      expect(flatTextProps('headlineMd').flat.fontSize).toBe(22);
+      const md = flatTextProps('headlineMd');
+      expect(md.flat.fontSize).toBe(22);
+      expect(md.text.props.maxFontSizeMultiplier).toBe(1.5);
     });
   });
 });
