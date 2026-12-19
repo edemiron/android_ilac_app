@@ -9,6 +9,25 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ## [Unreleased]
 ### Added
 - Gelecek sürüm geliştirmeleri ve Ufuk 3 AI Vision yol haritası maddeleri.
+- [Yerel Android derleme ve arşiv temizliği kaydı](docs/archive/v2.5.1_2026-12-18_21-03_calisma-alani-temizligi.md) eklendi.
+
+### Changed
+- Server CI için gerçek ESLint `lint`, ayrı Prettier `format:check`, `typecheck` ve `test` kapıları eklendi. README, CLAUDE, Architecture ve TODO dokümanları güncel 2.5.1 kalite/CI/E2E metriklerine hizalandı.
+- Mobil CI'nin settings, caregiver ve critical regression komutları mevcut Jest testlerine bağlandı.
+
+### Fixed
+- Server `package-lock.json` manifestle eşitlendi ve temiz `npm ci` ile doğrulandı.
+- Express uygulaması import edilebilir hale getirilerek `/health` endpointine Supertest smoke testi eklendi.
+- Android SDK/NDK/JDK zinciri doğrulandı; `assembleDebug` ve dedicated keystore ile `assembleRelease` gerçek native buildlerde başarıyla tamamlandı. Expo `app.json` root duplicate config alanları kaldırıldı; AdMob `androidAppId` canonical plugin sözleşmesine taşındı. Full mobile Jest paketi 238 suite / 2494 test geçti; 3 suite koşullu skip.
+
+### Security
+- CodeFast bearer değeri aktif belgelerden ve audit scriptlerinden çıkarılıp environment variable kullanımına geçirildi. Yayınlanmamış aktif commit amend edildi; eski yerel dal refs ve sağlayıcı iptali/rotasyonu hâlâ açık. Account deletion function syntax/export ve europe-west1 region zinciri doğrulandı; Firebase `functions:list` mevcut deployed callable’ı gösteriyor, ancak authenticated smoke test ve güncel kaynakla deployment eşleşmesi hâlâ doğrulanmadı.
+
+## [2.5.1] - 2026-12-18
+### Fixed
+- Android native manifestine canonical `androidAppId` placeholderı bağlandı; paketlenmiş release APK’da gerçek AdMob application ID varken boş metadata riski kaldırıldı.
+- Sürüm 2.5.1 / Android versionCode 95 olarak `package.json`, `package-lock.json`, `app.json`, `version.ts` ve `build.gradle` arasında senkronize edildi.
+- Release APK ve Play AAB dedicated keystore ile üretildi; APK v2 signing ve paketlenmiş AdMob metadata doğrulaması başarılı. Sürüm 2.5.1 / versionCode 95. Maestro E2E workflow native Android kaynaklarını koruyacak ve CI release AdMob metadata’sını doğrulayacak şekilde düzeltildi. Login/AccountDeletion regression paketi 23/23 geçti. Son APK/AAB SHA-256 değerleri archive kaydında tutuluyor.
 
 ## [2.5.0] - 2026-09-12
 ### 🛡️ "Demir Kubbe" Triple-Shield Native Alarm & Bildirim Mimarisi

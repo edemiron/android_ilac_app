@@ -1,10 +1,10 @@
 # 🏛️ İlaç Hatırlatıcı — Sistem Mimarisi & Teknik Tasarım Dokümanı
 
-**Son Güncelleme:** 2026-08-23  
-**Sürüm:** 1.3.2 (Production Release)  
-**Mimari Model:** GoF Presenter / Controller Pattern + Clean Layered Architecture  
-**Test Durumu:** 152 Test Paketi / 1.623 Test (%100 Başarı) + 10k Kullanıcı Kaos Stres Testi  
-**Dağıtım Durumu:** Google Play App Bundle (`.aab`) & Production APK (`.apk`) Hazır  
+**Son Güncelleme:** 2026-12-18
+**Sürüm:** 2.5.1 (Production Release)
+**Mimari Model:** GoF Presenter / Controller Pattern + Clean Layered Architecture
+**Test Durumu:** 238 suite geçti / 2.494 test geçti; 3 suite ve 86 test koşullu skip + 10k stress testi 0 hata
+**Dağıtım Durumu:** Debug ve release APK gerçek Gradle build ile üretildi; release APK v2 signing doğrulandı. Play Console/cihaz smoke bekliyor
 
 ---
 
@@ -118,8 +118,8 @@ mobile/
 
 ## 🧪 4. Test Stratejisi ve Kalite Metrikleri
 
-* **Birim & Entegrasyon Testleri:** Jest ile 152 test paketi, 1.623 test case (%100 yeşil).
-* **Kaos & Stres Testi (`stress10kUsers.test.ts`):** 10.000 sanal kullanıcı, 30.000 ilaç, 364.000 log işleme, **12.800+ log/sn throughput**, **0 çökme**.
+* **Birim & Entegrasyon Testleri:** Jest ile **238 suite**, **2.494 geçen test**; 3 suite / 86 test koşullu skip.
+* **Kaos & Stres Testi (`stress10kUsers.test.ts`):** 10.000 sentetik kullanıcı, 30.000 ilaç, 364.000 log işleme, **12.642 log/sn throughput**, **0 hata**.
 * **Kaynak & Bellek Denetimi (`resourceCleanupAudit.test.ts`):** Audio instance release, TTS listener teardown, unmount timer cleanup güvencesi.
 * **Kriptografik Güvenlik Denetimi (`securityAudit.test.ts`):** 10.000 round SHA-256 stretching, constant-time equality, SecureStore şifreleme.
 * **Offline Dayanıklılık Denetimi (`offlineResilience.test.ts`):** Ağ kesintisi kuyruğu, Zod şema koruması, 500-batch bloklama.
@@ -128,8 +128,8 @@ mobile/
 
 ## 🚀 5. Sürekli Entegrasyon ve Dağıtım (CI/CD)
 
-GitHub Actions workflow dosyası ([.github/workflows/ci.yml](file:///c:/Users/digienes/Documents/ila_v8_ant/.github/workflows/ci.yml)) ile:
-1. **Lint & Format:** ESLint kontrolleri.
-2. **Typecheck:** `tsc --noEmit` ile sıfır TypeScript hatası zorunluluğu.
-3. **Automated Tests:** Tüm 152 test paketinin çalıştırılması ve coverage gate doğrulaması.
-4. **Android Production Build:** Node 20 + Java Temurin JDK 17 ortamında `assembleRelease` (APK) ve `bundleRelease` (Google Play AAB) derlenerek GitHub Artifacts olarak arşivlenmesi.
+GitHub Actions workflow dosyası ([.github/workflows/ci.yml](.github/workflows/ci.yml)) ile:
+1. **Server kalite kapıları:** ESLint, Prettier, TypeScript ve Jest smoke test.
+2. **Mobile kalite kapıları:** ESLint, typecheck, settings/caregiver/critical regression paketleri ve coverage.
+3. **Android Production Build:** Node 20 + Java Temurin JDK 17 ortamında `assembleRelease` (APK) ve `bundleRelease` (Google Play AAB) derlenerek artifact olarak arşivlenmesi.
+4. **E2E:** Maestro workflow’u native Android kaynaklarını koruyarak emülatör üzerinde çalışır; yerel bağlı cihaz yoksa CI emülatörü kullanılır.

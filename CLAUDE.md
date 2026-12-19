@@ -8,11 +8,11 @@ Claude Code için proje yönergeleri — her oturum başında yüklenir, kısa t
 
 ## Proje Kimliği
 
-**İlaç Hatırlatıcı** — Türkçe React Native (Expo SDK 54) Android uygulaması; ilaç hatırlatıcı + bakıcı yönetimi + premium abonelik + AI arama. v1.3.2.
+**İlaç Hatırlatıcı** — Türkçe React Native (Expo SDK 54) Android uygulaması; ilaç alarmı + doz takibi + bakıcı yönetimi + premium abonelik + AI yardımcıları. v2.5.1 / Android versionCode 95.
 
-Monorepo: `mobile/` (RN), `server/` (Express + Firebase Functions), `web/` (Next.js). Hedef: Android 7+, paket `com.ilachatirlatici`.
+Depo: `mobile/` (RN/Android), `server/` (Express + Firebase Functions). Aktif `web/` paketi yok. Hedef: Android 7+, paket `com.ilachatirlatici`.
 
-**Mimari, state, notification pipeline, güvenlik, bakıcı akışı, backend, web →** [ARCHITECTURE.md](ARCHITECTURE.md)
+**Mimari, state, notification pipeline, güvenlik, bakıcı akışı ve backend →** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ---
 
@@ -24,7 +24,7 @@ cp mobile/.env.example mobile/.env   # zorunlu: Firebase + Google OAuth key'leri
 firebase deploy --only firestore:rules
 ```
 
-Server/web kurulumu, ABI yapılandırması, seed scriptler, API key rotation runbook → [ARCHITECTURE.md](ARCHITECTURE.md) + [mobile/.env.example](mobile/.env.example).
+Server/functions kurulumu, ABI yapılandırması, API key rotation runbook → [ARCHITECTURE.md](ARCHITECTURE.md) + [mobile/.env.example](mobile/.env.example).
 
 ---
 
@@ -36,7 +36,7 @@ Server/web kurulumu, ABI yapılandırması, seed scriptler, API key rotation run
 - [mobile/src/constants.ts](mobile/src/constants.ts) — `STORAGE_KEYS`, `CHANNELS`, app-wide sabitler
 - [mobile/index.ts](mobile/index.ts) — alarm background handler giriş noktası
 - [mobile/.env.example](mobile/.env.example) — env şablonu + 90 günlük API key rotation runbook'u
-- [mobile/app.config.json](mobile/app.config.json) — Expo plugin zinciri, permissions, intent filter'lar
+- [mobile/app.json](mobile/app.json) — Expo plugin zinciri, permissions, intent filter'lar
 - [mobile/scripts/](mobile/scripts/) — geliştirme helper scriptleri
 - [docs/tasks/lessons.md](docs/tasks/lessons.md) — operasyonel dersler (büyük refactor öncesi mutlaka oku)
 - [docs/tasks/todo.md](docs/tasks/todo.md) — sprint durumu + bekleyen P1/P2/P3 işler
@@ -54,9 +54,9 @@ Server/web kurulumu, ABI yapılandırması, seed scriptler, API key rotation run
 6. **Hooks after early return** — ESLint yakalar; runtime'da kırar (lessons #4).
 7. **Stash drop yıkıcıdır** — `git stash pop` kullan veya `drop` öncesi SHA not al (lessons #1).
 8. **Lock screen bildirim görünürlüğü** — `AndroidVisibility.PRIVATE` kasıtlı; `PUBLIC`'e çevirme.
-9. **API key rotation** — `.env` ASLA commit edilmez, `app.config.json` placeholder. 90 günde bir rotation (`.env.example` runbook).
+9. **API key rotation** — `.env` ASLA commit edilmez, `app.json` canonical config. 90 günde bir rotation (`.env.example` runbook).
 10. **`subscription/*` yazma** — Client o koleksiyona yazamaz, backend'den geçmeli.
-11. **CI eksik script'leri** — `test:settings/caregiver/critical` CI çağırıyor ama `package.json`'da yok. Restore edilmeli ya da CI'dan kaldırılmalı.
+11. **CI regression scriptleri** — `test:settings`, `test:caregiver`, `test:critical` mobile package.json içinde tanımlı ve CI tarafından çalıştırılıyor.
 
 ---
 

@@ -116,21 +116,19 @@ mobile/scripts/_tmp_*
 /window_dump.xml
 
 # v2.4.0 — scripts/ FAIL-CLOSED.
-# Bu dizindeki İKİ ayrı betikte canlı bir API anahtarı düz metin bulundu
-# (qwen_alarm_audit.js:5 ve qwen_general_codebase_audit.js:5, 'cf_live_'
-# önekli, satır 78'de Authorization: Bearer olarak kullanılıyor). Anahtar
-# git geçmişine HİÇ girmedi (`git log --all -S` ile doğrulandı) ve v2.4.0
-# commit'i scripts/'i bilinçli olarak dışarıda bıraktı.
+# Geçmişte bu dizindeki audit betiklerinde düz metin API credential'ı bulunmuştu.
+# Aktif çalışma ağacındaki betikler artık CODEFAST_API_KEY / TOKENHARBOR_API_KEY
+# ortam değişkenlerini kullanıyor; audit çıktı dosyaları da kullanıcı verisi içerebilir.
 #
-# Bu yüzden dizin VARSAYILAN OLARAK yok sayılıyor ve yalnızca sır içermediği
-# tek tek okunarak doğrulanmış iki araç açıkça serbest bırakılıyor. Böylece
-# scripts/'e YENİ eklenen her dosya otomatik olarak dışlanır — kazara bir
-# `git add -A` ile anahtar sızdırılamaz.
+# Credential AGENTS.md ve GEMINI.md'den çıkarıldı, yayınlanmamış aktif branch
+# commit'i amend edildi. Eski commit hâlâ iki yerel dalın geçmişinde erişilebilir:
+# claude/app-features-check-c4f147 ve overnight/2026-11-12. Bu dalların tarihçesi
+# ayrı, dikkatli bir geçmiş temizliği gerektirir; uzak branch'e push yapılmadı.
+# Sağlayıcı panelinde iptal/yenileme bu çalışma sırasında doğrulanmadı.
 #
-# ⚠️ Anahtarın kendisi hâlâ diskte ve geçerli olabilir: sağlayıcı panelinden
-# İPTAL EDİLMESİ gerekiyor. Yeni anahtar üretmek eskisini geçersiz kılmaz.
-# İptal sonrası betikler anahtarı ortam değişkeninden okuyacak şekilde
-# düzeltilip whitelist'e eklenebilir.
+# Dizin VARSAYILAN OLARAK yok sayılır ve yalnızca tek tek incelenmiş iki
+# yardımcı araç açıkça serbest bırakılır. Böylece yeni script veya rapor
+# dosyaları kazara `git add -A` ile depoya eklenmez.
 scripts/*
 !scripts/ask_qwen.ps1
 !scripts/generate_wheel_tick.js

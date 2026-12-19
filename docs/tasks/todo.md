@@ -1,6 +1,16 @@
 # Proje TODO ve Sprint Durumu
 
-**Son güncelleme:** 2026-06-25
+**Son güncelleme:** 2026-12-18
+
+## 🔄 2026-12-18 Otonom Checkpoint
+
+- ✅ Server CI sözleşmesi düzeltildi: `npm ci`, ESLint, Prettier, typecheck ve Jest smoke test geçiyor.
+- ✅ Mobile CI regression scriptleri eklendi: settings 22/22, caregiver 88/88, critical 96 geçti (Firestore emulator suite koşullu skip).
+- ✅ Expo config tek canonical `expo` kaynağına indirildi; AdMob plugin `androidAppId` sözleşmesine taşındı.
+- ✅ Android debug ve release buildleri JDK 17 / Gradle 8.14.3 ile başarılı. Release APK v2 imzalı ve apksigner ile doğrulandı (`2.5.1`, versionCode 95). APK SHA-256: `216F6CB186CB38A4F50725F100E612C2DDFB4DE8857C39B74420BF90591C27C8`; AAB SHA-256: `15216AB9D5D171A040A7F3F56D04B31CBDB4A7141652B957FACA3B4CAD756060`.
+- ✅ Maestro E2E workflow native Android kaynağını koruyacak ve doğru root flow yollarını kullanacak şekilde düzeltildi; emülatör CI çalışması bekleniyor. Login/AccountDeletion regression 23/23 geçti.
+- ⚠️ Bu makinede `adb devices` bağlı cihaz döndürmedi; cihaz smoke testi ve Play Console yüklemesi bekliyor.
+- ⚠️ iOS AdMob `iosAppId`, KVKK hukuk alanları ve account deletion canlı deploy doğrulaması açık.
 
 ---
 
@@ -37,9 +47,10 @@
 - ✅ `settingsStorage.ts` kayıp dosya yeniden oluşturuldu
 - ✅ drugInteraction test skip edildi (Sprint 4'te düzeltilecek)
 - ✅ LoginScreen test skip edildi (Sprint 3'te düzeltilecek)
-- **Test sayısı:** 256 → 257 pass (+1)
-- **Kalan:** 1 medicineStore test fail'i (Sprint 4)
-- **Kalan:** Coverage artışı + CI build job
+- **Tarihsel baseline:** 256 → 257 pass (+1) (Haziran 2026 kaydı)
+- **Güncel doğrulama:** 238 suite geçti / 2.494 test geçti; 3 suite ve 86 test koşullu skip
+- **Güncel stress:** 10.000 sentetik kullanıcı, 0 hata, 12.642 log/sn
+- **Güncel CI:** server lint/typecheck/test ve mobile regression scriptleri çalışıyor
 
 ---
 
@@ -51,10 +62,11 @@
 | App.tsx | 1,210 satır |
 | medicineStore.ts | 1,947 satır |
 | notifications.ts | 1,748 satır |
-| **Geçen test** | **257 / 308** (%83) |
-| **Skip test** | **49** (Sprint 3-4'te geri eklenecek) |
-| **Test coverage** | ~%44 lines |
-| **PR** | **#1 açık** |
+| **Güncel geçen test** | **2.494 / 2.580** |
+| **Güncel suite** | **238 passed / 3 skipped** |
+| **Mobile lint** | **0 error / 233 warning** |
+| **Server lint** | **0 error / 0 warning** |
+| **Release APK** | **assembleRelease + apksigner v2 başarılı** |
 
 ---
 

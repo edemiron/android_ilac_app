@@ -1,129 +1,93 @@
-# Antigravity Kit
-> AI Agent templates with Skills, Agents, and Workflows
+# İlaç Hatırlatıcı
 
-<div  align="center">
-    <a href="https://unikorn.vn/p/antigravity-kit?ref=unikorn" target="_blank"><img src="https://unikorn.vn/api/widgets/badge/antigravity-kit?theme=dark" alt="Antigravity Kit - Nổi bật trên Unikorn.vn" style="width: 210px; height: 54px;" width="210" height="54" /></a>
-    <a href="https://unikorn.vn/p/antigravity-kit?ref=unikorn" target="_blank"><img src="https://unikorn.vn/api/widgets/badge/antigravity-kit/rank?theme=dark&type=daily" alt="Antigravity Kit - Hàng ngày" style="width: 250px; height: 64px;" width="250" height="64" /></a>
-    <a href="https://launch.j2team.dev/products/antigravity-kit" target="_blank"><img src="https://launch.j2team.dev/badge/antigravity-kit/dark" alt="Antigravity Kit on J2TEAM Launch" width="250" height="54" /></a>
-</div>
+> Expo 54 / React Native 0.81 Android uygulaması: ilaç alarmı, doz takibi, bakıcı yönetimi ve güvenli reçete yardımcıları.
 
-## Quick Install
+## Proje durumu
 
-```bash
-npx @vudovn/ag-kit init
+- Sürüm: `2.5.1` / Android `versionCode 95`
+- Paket: `com.ilachatirlatici`
+- Platform: Android 7+ (native alarm, Notifee, Firebase, TTS, Vision Camera)
+- Mimari: Presenter/Controller + Clean Layered Architecture, offline-first Zustand store ve Firestore outbox senkronizasyonu
+- Backend: Firebase Cloud Functions (`server/functions`) + bağımsız Express servis (`server`)
+
+## Dizinler
+
+| Dizin | Sorumluluk |
+|---|---|
+| `mobile/` | Expo/React Native uygulaması ve Android native katmanı |
+| `server/` | Express API ve Firebase Functions kaynakları |
+| `docs/` | Mimari, güvenlik, KVKK ve operasyon arşivleri |
+| `scripts/` | Yerel audit yardımcıları; credential'lar environment variable’dan okunur |
+| `apk/` | Yayın artifactleri için yerel arşiv alanı |
+
+## Kurulum
+
+### Mobil
+
+```powershell
+cd mobile
+npm ci
+Copy-Item .env.example .env
+npm run typecheck
+npm run lint
+npm test -- --runInBand
 ```
 
-Or install globally:
+`.env` içine Firebase, Google OAuth ve ilgili servis değişkenlerini ekleyin. `.env` commit edilmez.
 
-```bash
-npm install -g @vudovn/ag-kit
-ag-kit init
+### Server
+
+```powershell
+cd server
+npm ci
+npm run lint
+npm run format:check
+npm run typecheck
+npm test
 ```
 
-This installs the `.agent` folder containing all templates into your project.
+### Android build
 
-## What's Included
+JDK 17, Android SDK, build-tools ve NDK `27.0.12077973` gerekir.
 
-| Component | Count | Description |
-|-----------|-------|-------------|
-| **Agents** | 19 | Specialist AI personas (frontend, backend, security, PM, QA, etc.) |
-| **Skills** | 36 | Domain-specific knowledge modules |
-| **Workflows** | 11 | Slash command procedures |
-
-## Structure
-
-```
-.agent/
-├── agents/          # 19 Specialist Agents
-├── skills/          # 36 Skills
-├── workflows/       # 11 Slash Commands
-├── rules/           # Workspace Rules
-└── ARCHITECTURE.md  # Full documentation
+```powershell
+cd mobile/android
+$env:JAVA_HOME = 'C:/Program Files/Eclipse Adoptium/jdk-17.0.18.8-hotspot'
+$env:ANDROID_HOME = 'C:/Users/digienes/AppData/Local/Android/Sdk'
+.\gradlew.bat assembleDebug --no-daemon
+.\gradlew.bat assembleRelease --no-daemon
 ```
 
-## Usage
+Release signing için `release-keystore.properties` ve keystore dosyası yerel tutulur; dosya yoksa Gradle local release için debug signing fallback’i kullanır.
 
-### Using Agents
+## CI sözleşmesi
 
-Mention an agent by name to invoke specialized expertise:
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) server tarafında lint, format, typecheck ve Jest; mobil tarafında typecheck, lint, settings/caregiver/critical regression ve coverage kapılarını çalıştırır.
 
-```
-Use the security-auditor agent to review authentication
-Use the frontend-specialist to analyze React components
-```
+Mobil regression komutları:
 
-### Using Skills
-
-Skills are loaded automatically based on task context. The AI reads skill descriptions and applies relevant knowledge.
-
-### Using Workflows
-
-Invoke workflows with slash commands:
-
-| Command | Description |
-|---------|-------------|
-| `/brainstorm` | Explore options before implementation |
-| `/create` | Create new features or apps |
-| `/debug` | Systematic debugging |
-| `/deploy` | Deploy application |
-| `/enhance` | Improve existing code |
-| `/orchestrate` | Multi-agent coordination |
-| `/plan` | Create task breakdown |
-| `/preview` | Preview changes locally |
-| `/status` | Check project status |
-| `/test` | Generate and run tests |
-| `/ui-ux-pro-max` | Design with 50 styles |
-
-Example:
-```
-/brainstorm authentication system
-/create landing page with hero section
-/debug why login fails
+```powershell
+npm run test:settings
+npm run test:caregiver
+npm run test:critical
 ```
 
-**📖 Full Guide:** See [Creating a Web App Example](https://antigravity-kit.vercel.app//docs/guide/examples/web-app) for a complete step-by-step tutorial.
+## Firebase account deletion
 
-### Using Rules
+`server/functions/deleteMyAccount.js` authenticated callable olarak `europe-west1` bölgesinde çalışır; kullanıcı verisini ve ilişkili bakıcı kayıtlarını silip Auth kaydını en son kaldırır. Function projectte listelenmektedir, ancak authenticated smoke test ve deploymentın güncel kaynakla birebir eşleşmesi billing/Secret Manager önkoşulu nedeniyle ayrıca doğrulanmalıdır.
 
-Rules in `.agent/rules/` are automatically applied. The main configuration file is `GEMINI.md`.
+## Güvenlik
 
-## CLI Tool
+- API credential'ları kaynak koda yazılmaz; audit scriptleri `CODEFAST_API_KEY` / `TOKENHARBOR_API_KEY` environment variable’larını kullanır.
+- Firestore kuralları subscription yazımını istemciden kapatır.
+- Sağlık verileri, reçete fotoğrafları ve doz kayıtları özel nitelikli veri kapsamındadır; [KVKK taslağı](docs/legal/KVKK_AYDINLATMA_METNI_TASLAK.md) hukuk incelemesi bekler.
 
-| Command | Description |
-|---------|-------------|
-| `ag-kit init` | Install `.agent` folder into your project |
-| `ag-kit update` | Update to the latest version |
-| `ag-kit status` | Check installation status |
+## Güncel doğrulama
 
-### Options
+- Mobile: 238 Jest suite geçti, 2.494 test geçti; 3 suite/86 test koşullu skip.
+- Stress: 10.000 sentetik kullanıcı, 0 hata, 12.642 log/sn.
+- Server: ESLint, Prettier, TypeScript ve smoke test başarılı.
+- Android: debug/release Gradle build başarılı; release APK v2 imzalı.
+- Cihaz smoke testi: ADB cihazı bağlı değil.
 
-```bash
-ag-kit init --force        # Overwrite existing .agent folder
-ag-kit init --path ./myapp # Install in specific directory
-ag-kit init --branch dev   # Use specific branch
-ag-kit init --quiet        # Suppress output (for CI/CD)
-ag-kit init --dry-run      # Preview actions without executing
-```
-
-## Documentation
-
-- **[Web App Example](https://antigravity-kit.vercel.app//docs/guide/examples/web-app)** - Step-by-step guide to creating a web application
-- **[Online Docs](https://antigravity-kit.vercel.app//docs)** - Browse all documentation online
-
-## Buy me coffee
-
-<p align="center">
-  <a href="https://buymeacoffee.com/vudovn">
-    <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me a Coffee" />
-  </a>
-</p>
-
-<p align="center"> - or - </p>
-
-<p align="center">
-  <img src="https://img.vietqr.io/image/mbbank-0779440918-compact.jpg" alt="Buy me coffee" width="200" />
-</p>
-
-## License
-
-MIT © Vudovn
+Daha ayrıntılı mimari ve operasyon notları için [ARCHITECTURE.md](ARCHITECTURE.md), [CLAUDE.md](CLAUDE.md) ve [docs/archive/ARCHIVE_INDEX.md](docs/archive/ARCHIVE_INDEX.md) dosyalarına bakın.

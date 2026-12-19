@@ -132,17 +132,19 @@ kurtarma yoktur.
 > (`deleteMyAccount`, `europe-west1`) YAZILDI. Önceki taslakta "henüz YOK"
 > notu vardı.
 >
-> TODO (teknik, YAYIN ÖNCESİ): fonksiyon canlıya **deploy edilmedi**.
-> `cd server/functions && npm run deploy` gerekiyor. Deploy edilmeden
-> uygulamadaki düğme hata verir — yani bu madde deploy'a kadar hâlâ
-> yayın engeli.
+> TODO (teknik, YAYIN ÖNCESİ): `deleteMyAccount` kodu `server/functions/deleteMyAccount.js`
+> içinde mevcut, `server/functions/index.js` tarafından export ediliyor ve `europe-west1`
+> callable region’ına hizalı. Firebase CLI `functions:list` çıktısı projectte
+> `deleteMyAccount` v2 callable functionının `europe-west1` / Node 22 olarak mevcut
+> olduğunu gösteriyor. Bu oturumdaki yeniden deploy denemesi billing/Secret Manager API
+> için 403 ile durdu; authenticated callable smoke testi hâlâ yapılmadı ve fonksiyonun
+> güncel kaynakla birebir eşleşmesi deploy sonrası doğrulanmalı.
 >
 > TODO (hukuk): yukarıdaki liste sunucudaki silme kapsamıyla birebir
 > tutulmalı (bkz. `server/functions/deleteMyAccount.js`). Yeni bir
 > koleksiyon eklenirse iki yer birlikte güncellenecek.
 >
-> (ESKİ NOT, artık geçersiz): bu ekran ve arkasındaki Cloud Function henüz YOK.
-> Yayın öncesi zorunlu — bkz. denetim planı Faz 2 madde 17.
+> Güncel durum: function projectte listeleniyor; live kaynak eşleşmesi ve authenticated callable smoke testi hâlâ yayın öncesi doğrulama maddesidir.
 
 ## 8. Rıza ve Rızanın Geri Alınması
 
