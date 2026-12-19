@@ -3,6 +3,14 @@ apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
 def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
+// Direct Gradle builds do not run Expo prebuild. Use the same app ID in both paths.
+def expoConfig = new groovy.json.JsonSlurper().parse(rootProject.file('../app.json'), 'UTF-8').expo
+def adsPlugins = expoConfig.plugins.findAll { it instanceof List && it[0] == 'react-native-google-mobile-ads' }
+def adsAppId = adsPlugins.size() == 1 ? adsPlugins.first()[1]?.androidAppId : null
+if (!(adsAppId instanceof String) || !(adsAppId ==~ /ca-app-pub-[0-9]{16}~[0-9]{10}/)) {
+    throw new GradleException('Expected one valid Google Mobile Ads androidAppId in expo.plugins')
+}
+
 def releaseSigningProperties = new Properties()
 def releaseSigningPropertiesFile = rootProject.file('release-keystore.properties')
 if (releaseSigningPropertiesFile.exists()) {
@@ -186,10 +194,11 @@ android {
 
     defaultConfig {
         applicationId = 'com.ilachatirlatici'
+        manifestPlaceholders["ilacAdsAppId"] = adsAppId
         minSdk = rootProject.ext.minSdkVersion
         targetSdk = rootProject.ext.targetSdkVersion
-        versionCode = 94
-        versionName = "2.5.0"
+        versionCode = 95
+        versionName = "2.5.1"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }

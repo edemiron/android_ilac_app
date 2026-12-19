@@ -1,6 +1,6 @@
 {
   "name": "ilachatirlatici",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "main": "index.ts",
   "scripts": {
     "start": "expo start",
@@ -10,6 +10,9 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
+    "test:settings": "jest --runInBand src/__tests__/screens/SettingsScreen.test.tsx src/__tests__/screens/SettingsScreen.helpers.test.ts src/__tests__/screens/useSettingsController.test.ts src/__tests__/screens/TtsSettingsScreen.test.tsx src/__tests__/utils/defaultSettings.test.ts",
+    "test:caregiver": "jest --runInBand src/__tests__/screens/CaregiverScreen.test.tsx src/__tests__/screens/CaregiverInviteScreen.test.tsx src/__tests__/services/caregiverLiveAlertService.test.ts src/__tests__/services/caregiverService.service.test.ts src/__tests__/services/caregiverNotificationFormat.test.ts src/__tests__/services/caregiverHelpers.test.ts src/__tests__/services/caregiverService.test.ts",
+    "test:critical": "jest --runInBand src/__tests__/security src/__tests__/screens/AlarmScreen.autoSnooze.contract.test.ts src/__tests__/hooks/useAlarmNavigation.test.ts src/__tests__/services/offlineResilience.test.ts src/__tests__/server/notifyAuthorization.test.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/",
     "lint:fix": "eslint src/ --fix",

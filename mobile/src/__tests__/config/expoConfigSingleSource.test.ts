@@ -47,15 +47,29 @@ describe('Expo yapilandirmasi tek kaynak', () => {
     expect(found).toEqual([]);
   });
 
+  it('Expo ve doğrudan Android derlemesi aynı AdMob kimliğini kullanır', () => {
+    const config = readJson('app.json');
+    expect(Object.keys(config)).toEqual(['expo']);
+    const ads = config.expo.plugins.filter(
+      (entry: unknown) => Array.isArray(entry) && entry[0] === 'react-native-google-mobile-ads'
+    );
+    expect(ads).toHaveLength(1);
+    expect(ads[0][1].androidAppId).toMatch(/^ca-app-pub-\d{16}~\d{10}$/);
+    const manifest = fs.readFileSync(
+      path.join(MOBILE_ROOT, 'android/app/src/main/AndroidManifest.xml'),
+      'utf8'
+    );
+    expect(manifest).toMatch(
+      /<meta-data[^>]*android:name="com\.google\.android\.gms\.ads\.APPLICATION_ID"[^>]*android:value="\$\{ilacAdsAppId\}"/
+    );
+  });
+
   it('app.json versiyon alanlari version.ts ile ayni', () => {
     const appJson = readJson('app.json');
 
     expect(appJson.expo.version).toBe(APP_VERSION);
-    expect(appJson.version).toBe(APP_VERSION);
     expect(appJson.expo.android.versionCode).toBe(ANDROID_VERSION_CODE);
-    expect(appJson.android.versionCode).toBe(ANDROID_VERSION_CODE);
     expect(appJson.expo.ios.buildNumber).toBe(IOS_BUILD_NUMBER);
-    expect(appJson.ios.buildNumber).toBe(IOS_BUILD_NUMBER);
   });
 
   it('build.gradle versiyonu version.ts ile ayni', () => {

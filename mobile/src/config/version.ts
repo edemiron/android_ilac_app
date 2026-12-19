@@ -11,11 +11,11 @@
  * 4. PATCH: Bug fix'ler
  */
 
-export const APP_VERSION = '2.5.0';
+export const APP_VERSION = '2.5.1';
 
-export const ANDROID_VERSION_CODE = 94;
+export const ANDROID_VERSION_CODE = 95;
 
-export const IOS_BUILD_NUMBER = '94';
+export const IOS_BUILD_NUMBER = '95';
 
 /**
  * Versiyon tarih damgası (Build zamanı)

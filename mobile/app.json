@@ -1,13 +1,8 @@
 {
-  "name": "IlacHatirlatici",
-  "displayName": "İlaç Hatırlatıcı",
-  "react-native-google-mobile-ads": {
-    "android_app_id": "ca-app-pub-3909827768413000~3359162942"
-  },
   "expo": {
     "name": "İlaç Hatırlatıcı",
     "slug": "ilac-hatirlatici",
-    "version": "2.5.0",
+    "version": "2.5.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -24,11 +19,11 @@
         "NSCameraUsageDescription": "Reçete ve ilaç kutusu fotoğraflarını taramak için kamera izni gereklidir.",
         "NSSpeechRecognitionUsageDescription": "Sesli hatırlatmalar için konuşma tanıma gereklidir."
       },
-      "buildNumber": "94"
+      "buildNumber": "95"
     },
     "scheme": "ilachatirlatici",
     "android": {
-      "versionCode": 94,
+      "versionCode": 95,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#4ECDC4"
@@ -44,10 +39,7 @@
               "scheme": "ilachatirlatici"
             }
           ],
-          "category": [
-            "BROWSABLE",
-            "DEFAULT"
-          ]
+          "category": ["BROWSABLE", "DEFAULT"]
         }
       ],
       "permissions": [
@@ -73,16 +65,20 @@
         {
           "android": {
             "minSdkVersion": 24,
-            "ndkVersion": "27.0.12077973"
+            "ndkVersion": "27.1.12297006"
           }
         }
       ],
       [
         "expo-notifications",
         {
-          "sounds": [
-            "./assets/alarm.mp3"
-          ]
+          "sounds": ["./assets/alarm.mp3"]
+        }
+      ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-3909827768413000~3359162942"
         }
       ],
       "@react-native-firebase/app",
@@ -107,12 +103,5 @@
         "webClientId": "506876057044-a1dse18hnemqnceocge898ejfp6q8sra.apps.googleusercontent.com"
       }
     }
-  },
-  "version": "2.5.0",
-  "android": {
-    "versionCode": 94
-  },
-  "ios": {
-    "buildNumber": "94"
   }
 }

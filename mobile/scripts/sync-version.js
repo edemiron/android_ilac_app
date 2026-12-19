@@ -62,9 +62,8 @@ function updateAppJson(versionInfo) {
   // Expo version
   appJson.expo.version = versionInfo.version;
 
-  // v1.7.1: Expo'nun GERCEKTEN okudugu alanlar `expo.android.versionCode` ve
-  // `expo.ios.buildNumber`. Eskiden yalnizca kok seviyedeki `android`/`ios`
-  // guncelleniyordu, bu yuzden `expo.android.versionCode` 45'te takili kalmisti.
+  // Expo'nun okudugu canonical alanlar `expo.android.versionCode` ve
+  // `expo.ios.buildNumber`; root-level duplicate alanlar kullanilmaz.
   if (!appJson.expo.android) {
     appJson.expo.android = {};
   }
@@ -74,20 +73,6 @@ function updateAppJson(versionInfo) {
     appJson.expo.ios = {};
   }
   appJson.expo.ios.buildNumber = versionInfo.iosBuild;
-
-  // Kok seviyedeki kopyalar (bazi tool'lar bunlari okuyor)
-  if (!appJson.android) {
-    appJson.android = {};
-  }
-  appJson.android.versionCode = versionInfo.androidCode;
-
-  if (!appJson.ios) {
-    appJson.ios = {};
-  }
-  appJson.ios.buildNumber = versionInfo.iosBuild;
-
-  // Root version (bazı tool'lar bunu kullanır)
-  appJson.version = versionInfo.version;
 
   fs.writeFileSync(appJsonPath, JSON.stringify(appJson, null, 2) + '\n');
   console.log(`✅ app.json güncellendi: ${versionInfo.version}`);
@@ -108,6 +93,11 @@ function updatePackageJson(versionInfo) {
   packageJson.version = versionInfo.version;
 
   fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2) + '\n');
+  const lockPath = path.join(rootDir, 'package-lock.json');
+  const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
+  lock.version = versionInfo.version;
+  lock.packages[''].version = versionInfo.version;
+  fs.writeFileSync(lockPath, JSON.stringify(lock, null, 2) + '\n');
   console.log(`✅ package.json güncellendi: ${versionInfo.version}`);
 }
 

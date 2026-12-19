@@ -31,19 +31,18 @@ describe('surum tutarliligi', () => {
 
   it('package.json version.ts ile ayni', () => {
     expect(readJson('package.json').version).toBe(APP_VERSION);
+    const lock = readJson('package-lock.json');
+    expect(lock.version).toBe(APP_VERSION);
+    expect(lock.packages[''].version).toBe(APP_VERSION);
   });
 
-  it('app.json (expo + kok) version.ts ile ayni', () => {
+  it('app.json Expo canonical alanlari version.ts ile ayni', () => {
     const appJson = readJson('app.json');
 
     expect(appJson.expo.version).toBe(APP_VERSION);
-    expect(appJson.version).toBe(APP_VERSION);
     // Expo'nun gercekten okudugu alan
     expect(appJson.expo.android.versionCode).toBe(ANDROID_VERSION_CODE);
     expect(appJson.expo.ios.buildNumber).toBe(IOS_BUILD_NUMBER);
-    // Kok seviyedeki kopyalar
-    expect(appJson.android.versionCode).toBe(ANDROID_VERSION_CODE);
-    expect(appJson.ios.buildNumber).toBe(IOS_BUILD_NUMBER);
   });
 
   it('build.gradle version.ts ile ayni (store surumu budur)', () => {
