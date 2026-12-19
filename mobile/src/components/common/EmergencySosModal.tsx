@@ -5,7 +5,7 @@
  * yüksek öncelikli canlı alarm ve konum gönderme, acil arama ve panik sireni.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Modal,
   View,
@@ -17,6 +17,9 @@ import {
   Alert,
   Vibration,
   Platform,
+  ScrollView,
+  AccessibilityInfo,
+  findNodeHandle,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { sendEmergencySosToCaregivers } from '../../services/caregiverService';
@@ -50,23 +53,40 @@ export function EmergencySosModal({
   const [sirenActive, setSirenActive] = useState(false);
 
   const isTr = language === 'tr';
+  const titleRef = useRef<Text>(null);
+
+  // Pencere açılınca TalkBack odağı başlığa taşınır; kullanıcı arkadaki ekranda
+  // kalmaz ve ne açıldığını duyar.
+  const focusTitle = () => {
+    const node = titleRef.current ? findNodeHandle(titleRef.current) : null;
+    if (node) AccessibilityInfo.setAccessibilityFocus(node);
+  };
 
   const handleCall112 = async () => {
+    // Acil çağrı: arama ekranı HİÇBİR yolda sessizce başarısız olmamalı. İlk
+    // deneme (canOpenURL/openURL) hata verirse doğrudan openURL bir kez daha
+    // denenir; o da olmazsa kullanıcıya numarayı elle çevirmesi söylenir.
+    const showCannotDial = () =>
+      Alert.alert(
+        isTr ? 'Arama Başlatılamadı' : 'Cannot Dial',
+        isTr
+          ? 'Lütfen telefonunuzun tuş takımından doğrudan 112 numarasını arayınız.'
+          : 'Please dial emergency services directly from your phone keypad.'
+      );
+    const telUrl = 'tel:112';
     try {
-      const telUrl = 'tel:112';
       const supported = await Linking.canOpenURL(telUrl);
       if (supported) {
         await Linking.openURL(telUrl);
       } else {
-        Alert.alert(
-          isTr ? 'Arama Başlatılamadı' : 'Cannot Dial',
-          isTr
-            ? 'Lütfen doğrudan 112 numarasını arayınız.'
-            : 'Please dial emergency services directly.'
-        );
+        showCannotDial();
       }
     } catch {
-      Linking.openURL('tel:112').catch(() => {});
+      try {
+        await Linking.openURL(telUrl);
+      } catch {
+        showCannotDial();
+      }
     }
   };
 
@@ -196,17 +216,23 @@ export function EmergencySosModal({
       transparent
       animationType="fade"
       onRequestClose={handleClose}
+      onShow={focusTitle}
       statusBarTranslucent
     >
       <View style={styles.overlay}>
-        <View style={[styles.card, { backgroundColor: colors.card, borderColor: '#EF4444' }]}>
+        <ScrollView
+          style={[styles.card, { backgroundColor: colors.card, borderColor: '#EF4444' }]}
+          contentContainerStyle={styles.cardContent}
+          bounces={false}
+          showsVerticalScrollIndicator={false}
+        >
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.badge}>
               <Ionicons name="warning" size={24} color="#FFFFFF" />
             </View>
             <View style={styles.headerTextContainer}>
-              <Text style={styles.title}>
+              <Text ref={titleRef} style={styles.title} accessibilityRole="header">
                 {isTr ? 'Acil Durum & SOS Merkezi' : 'Emergency SOS Center'}
               </Text>
               <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
@@ -218,7 +244,15 @@ export function EmergencySosModal({
           </View>
 
           {/* 1. 112 Acil Yardım Çağır (Büyük Kırmızı Buton) */}
-          <TouchableOpacity style={styles.btn112} onPress={handleCall112} activeOpacity={0.85}>
+          <TouchableOpacity
+            style={styles.btn112}
+            onPress={handleCall112}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={
+              isTr ? '112 Acil Çağrı Merkezini ara' : 'Call emergency services, 112'
+            }
+          >
             <View style={styles.btn112IconWrapper}>
               <Ionicons name="call" size={28} color="#FFFFFF" />
             </View>
@@ -247,6 +281,21 @@ export function EmergencySosModal({
             onPress={handleSendSosToCaregivers}
             disabled={sendingSos}
             activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityState={{ busy: sendingSos, disabled: sendingSos }}
+            accessibilityLabel={
+              sendingSos
+                ? isTr
+                  ? 'Bakıcılara acil alarm gönderiliyor'
+                  : 'Sending SOS to caregivers'
+                : sosSent
+                  ? isTr
+                    ? 'Bakıcılara SOS iletildi'
+                    : 'SOS sent to caregivers'
+                  : isTr
+                    ? 'Bakıcılara acil alarm gönder'
+                    : 'Broadcast SOS to caregivers'
+            }
           >
             <View
               style={[styles.actionIconBadge, { backgroundColor: sosSent ? '#10B981' : '#FEE2E2' }]}
@@ -288,6 +337,10 @@ export function EmergencySosModal({
               ]}
               onPress={handleCallCaregiver}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={
+                isTr ? 'Kayıtlı yakınını veya bakıcıyı ara' : 'Call caregiver directly'
+              }
             >
               <View style={[styles.actionIconBadge, { backgroundColor: '#E0F2FE' }]}>
                 <Ionicons name="person" size={22} color="#0284C7" />
@@ -316,6 +369,8 @@ export function EmergencySosModal({
                   onNavigateToPharmacy();
                 }}
                 activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={isTr ? 'Nöbetçi eczaneleri göster' : 'Show on-duty pharmacies'}
               >
                 <Ionicons name="medical" size={20} color="#10B981" style={{ marginRight: 6 }} />
                 <Text style={[styles.quickBtnText, { color: colors.text }]}>
@@ -334,6 +389,17 @@ export function EmergencySosModal({
               ]}
               onPress={handleToggleSiren}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityState={{ selected: sirenActive }}
+              accessibilityLabel={
+                sirenActive
+                  ? isTr
+                    ? 'Sireni durdur'
+                    : 'Stop siren'
+                  : isTr
+                    ? 'Sesli siren çal'
+                    : 'Play audible siren'
+              }
             >
               <Ionicons
                 name={sirenActive ? 'volume-high' : 'volume-mute-outline'}
@@ -358,12 +424,14 @@ export function EmergencySosModal({
             style={[styles.closeBtn, { borderColor: colors.border }]}
             onPress={handleClose}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={isTr ? 'Kapat, yanlışlıkla bastım' : 'Close, false alarm'}
           >
             <Text style={[styles.closeBtnText, { color: colors.textSecondary }]}>
               {isTr ? 'Kapat / Yanlışlıkla Bastım' : 'Close / False Alarm'}
             </Text>
           </TouchableOpacity>
-        </View>
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -382,7 +450,9 @@ const styles = StyleSheet.create({
     maxWidth: 420,
     borderRadius: 24,
     borderWidth: 2,
-    padding: 20,
+    // ScrollView varsayılan flexGrow:1 taşır; kart kısa içerikte ekranı doldurmasın.
+    flexGrow: 0,
+    maxHeight: '92%',
     ...Platform.select({
       ios: {
         shadowColor: '#EF4444',
@@ -394,6 +464,9 @@ const styles = StyleSheet.create({
         elevation: 10,
       },
     }),
+  },
+  cardContent: {
+    padding: 20,
   },
   header: {
     flexDirection: 'row',

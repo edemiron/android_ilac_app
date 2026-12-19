@@ -25,6 +25,10 @@ interface CurrentDoseCardProps {
   onTake?: () => void;
   onSnooze?: (minutes: number) => void;
   onSkip?: () => void;
+  /** Bugün planlı toplam doz sayısı. Verilirse "hiç doz yok" ile "hepsi tamam" ayrılır. */
+  scheduledCount?: number;
+  /** Bugün alınmış (taken) doz sayısı. */
+  takenCount?: number;
 }
 
 export const CurrentDoseCard: React.FC<CurrentDoseCardProps> = ({
@@ -35,12 +39,52 @@ export const CurrentDoseCard: React.FC<CurrentDoseCardProps> = ({
   onTake,
   onSnooze,
   onSkip,
+  scheduledCount,
+  takenCount,
 }) => {
   const [showSnoozeOptions, setShowSnoozeOptions] = useState(false);
   const [showEarlyTakeConfirm, setShowEarlyTakeConfirm] = useState(false);
 
   // If all doses for today are done or no medicines scheduled
   if (!reminder) {
+    // Üç ayrı durum, üç ayrı mesaj: hiç planlı doz yok / doz var ama hiçbiri
+    // alınmadı (atlandı) / hepsi tamam. Eskiden üçü de "tüm dozlarınızı
+    // tamamladınız" diyordu; ilacı olmayan kullanıcıya yanlış kutlama (cihazda
+    // 2026-12-19 incelemesi, P1-7).
+    const noneScheduled = scheduledCount === 0;
+    // Kutlama yalnız TÜM dozlar alındıysa; kısmen/hiç alınmadıysa tarafsız metin.
+    const notAllTaken =
+      !noneScheduled &&
+      scheduledCount !== undefined &&
+      takenCount !== undefined &&
+      takenCount < scheduledCount;
+    const noneTaken = notAllTaken && takenCount === 0;
+    const emptyTitle = noneScheduled
+      ? language === 'tr'
+        ? 'Bugün planlı doz yok'
+        : 'No doses scheduled today'
+      : notAllTaken
+        ? language === 'tr'
+          ? 'Bekleyen doz kalmadı'
+          : 'No pending doses left'
+        : language === 'tr'
+          ? 'Harika! Bekleyen İlaç Yok'
+          : 'Great! No Pending Medicines';
+    const emptySubtitle = noneScheduled
+      ? language === 'tr'
+        ? 'İlaç eklediğinizde hatırlatmalarınız burada görünür.'
+        : 'Your reminders will appear here once you add a medicine.'
+      : notAllTaken
+        ? noneTaken
+          ? language === 'tr'
+            ? 'Bugünkü dozlardan hiçbiri alınmış olarak işaretlenmedi.'
+            : 'None of today’s doses were marked as taken.'
+          : language === 'tr'
+            ? `${scheduledCount} dozdan ${takenCount} tanesi alındı; kalanlar atlandı.`
+            : `${takenCount} of ${scheduledCount} doses taken; the rest were skipped.`
+        : language === 'tr'
+          ? 'Bugünkü tüm dozlarınızı tamamladınız.'
+          : 'All daily doses completed. Stay healthy!';
     return (
       <View
         key="celebrate-card"
@@ -53,16 +97,16 @@ export const CurrentDoseCard: React.FC<CurrentDoseCardProps> = ({
         ]}
       >
         <View style={styles.celebrateIconBox}>
-          <Text style={styles.celebrateEmoji}>🎉</Text>
+          <Text style={styles.celebrateEmoji}>
+            {noneScheduled ? '📅' : notAllTaken ? '📋' : '🎉'}
+          </Text>
         </View>
         <View style={styles.celebrateTextContainer}>
           <Text style={[styles.celebrateTitle, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
-            {language === 'tr' ? 'Harika! Bekleyen İlaç Yok' : 'Great! No Pending Medicines'}
+            {emptyTitle}
           </Text>
           <Text style={[styles.celebrateSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
-            {language === 'tr'
-              ? 'Bugünkü tüm dozlarınızı tamamladınız.'
-              : 'All daily doses completed. Stay healthy!'}
+            {emptySubtitle}
           </Text>
         </View>
       </View>

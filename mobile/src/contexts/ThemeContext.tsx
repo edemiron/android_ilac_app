@@ -1,8 +1,17 @@
-import React, { createContext, useContext, useEffect, useState, useMemo, useCallback, ReactNode } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useMemo,
+  useCallback,
+  ReactNode,
+} from 'react';
 import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createScopedLogger } from '../utils/logger';
 import { useAccent } from './AccentContext';
+import { readableOn } from '../theme/contrast';
 
 const log = createScopedLogger('ThemeContext');
 
@@ -265,6 +274,8 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     return {
       ...baseColors,
       primary: activePrimary,
+      // Vurgu paletine göre okunur yazı rengi (beyaz yetmiyorsa koyu lacivert).
+      textOnPrimary: readableOn(activePrimary, baseColors.textOnPrimary),
       primaryDark: isDark ? palette.darkPrimary : palette.lightPrimary,
       primaryLight: isDark ? palette.lightPrimary : palette.lightPrimary,
       primaryFixed: palette.lightPrimary,
@@ -284,11 +295,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     return null; // veya loading spinner
   }
 
-  return (
-    <ThemeContext.Provider value={contextValue}>
-      {children}
-    </ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={contextValue}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {

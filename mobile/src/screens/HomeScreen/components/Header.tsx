@@ -93,7 +93,8 @@ export function Header({
           style={styles.topLeft}
           onPress={onAvatarPress || onSettingsPress}
           activeOpacity={0.75}
-          accessibilityLabel="Profile"
+          accessibilityRole="button"
+          accessibilityLabel={language === 'tr' ? 'Profil' : 'Profile'}
         >
           <UserAvatar displayName={displayName || 'Sarah'} size={42} />
           <Text style={styles.greetingTitle} numberOfLines={1}>
@@ -111,6 +112,7 @@ export function Header({
               onPress={onSosPress}
               activeOpacity={0.7}
               hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+              accessibilityRole="button"
               accessibilityLabel={language === 'tr' ? 'Acil Durum SOS' : 'Emergency SOS'}
             >
               <Ionicons name="alert-circle" size={21} color="#DC2626" />
@@ -122,6 +124,7 @@ export function Header({
             onPress={onCaregiverPress}
             activeOpacity={0.7}
             hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+            accessibilityRole="button"
             accessibilityLabel={language === 'tr' ? 'Bakıcı Takibi' : 'Caregiver'}
           >
             <Ionicons name="people-outline" size={21} color={colors.primary} />
@@ -132,7 +135,8 @@ export function Header({
             onPress={onNotificationPress}
             activeOpacity={0.7}
             hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-            accessibilityLabel="Notifications"
+            accessibilityRole="button"
+            accessibilityLabel={language === 'tr' ? 'Bildirimler' : 'Notifications'}
           >
             <Ionicons
               name="notifications-outline"
@@ -146,7 +150,8 @@ export function Header({
             onPress={onSettingsPress || onAvatarPress}
             activeOpacity={0.7}
             hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-            accessibilityLabel="Settings"
+            accessibilityRole="button"
+            accessibilityLabel={language === 'tr' ? 'Ayarlar' : 'Settings'}
           >
             <Ionicons name="settings-outline" size={22} color={isDark ? '#F8FAFC' : '#1E293B'} />
           </TouchableOpacity>
