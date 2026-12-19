@@ -17,6 +17,8 @@ jest.mock('react-native', () => ({
   },
 }));
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+// Kolay Mod kancasi: ScreenHeader -> ThemedText zinciri store'u bu react-native mock'unda yuklemesin
+jest.mock('../../../hooks/useSeniorMode', () => ({ useSeniorMode: jest.fn(() => false) }));
 
 import { ScreenHeader } from '../../../components/common/ScreenHeader';
 
