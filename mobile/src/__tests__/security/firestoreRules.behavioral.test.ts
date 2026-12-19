@@ -532,6 +532,164 @@ describeFn('firestore.rules — davranışsal (emülatör)', () => {
       })
     );
   });
+
+  // ────────────────────────────────────────────────────────────────────────
+  // Y3 — hasta KENDİ seçtiği bakıcıyla ilişki oluşturamaz
+  //
+  // Eski kuralda create'in (1) dalı yalnızca `patientId == auth.uid` istiyordu:
+  // hasta, herhangi bir kullanıcıyı `caregiverId` yazarak o kullanıcının
+  // "hasta"sı hâline gelebiliyordu. Ardından `isMyActiveCaregiver` kapısı
+  // açılıyor ve kurbanın caregiverAlerts kutusuna sahte SOS yazılıp kurbanın
+  // cihazına sirenli push gidiyordu. İlişki artık YALNIZCA davet kanıtıyla
+  // (bakıcının kendi eliyle) ya da sunucuda (Admin SDK) kurulur.
+  // ────────────────────────────────────────────────────────────────────────
+
+  it('⚠️⚠️ hasta, kendi seçtiği bakıcıyla ilişki OLUŞTURAMAZ (sahte SOS zincirinin başı)', async () => {
+    const ctx = patientCtx();
+    const ref = doc(ctx.firestore(), 'caregiverRelationships', `${PATIENT}__victim1`);
+
+    await assertFails(
+      setDoc(ref, {
+        patientId: PATIENT,
+        caregiverId: 'victim1',
+        status: 'active',
+        canReceiveAlerts: true,
+      })
+    );
+  });
+
+  it('⚠️ hasta, davet kodu eklese bile bakıcı adına ilişki kuramaz (kanıt bakıcının kendisinde)', async () => {
+    const ctx = patientCtx();
+    const ref = doc(ctx.firestore(), 'caregiverRelationships', `${PATIENT}__victim2`);
+
+    await assertFails(
+      setDoc(ref, {
+        patientId: PATIENT,
+        caregiverId: 'victim2',
+        inviteCode: INVITE.valid,
+        status: 'active',
+      })
+    );
+  });
+
+  it('⚠️ zincir kapalı: ilişkisi olmayan kurbanın caregiverAlerts kutusuna SOS yazılamaz', async () => {
+    const ctx = patientCtx();
+    const ref = doc(ctx.firestore(), 'users', 'victim3', 'caregiverAlerts', 'fake-sos');
+
+    await assertFails(
+      setDoc(ref, {
+        type: 'emergency_sos',
+        patientId: PATIENT,
+        patientName: 'Sahte',
+        caregiverId: 'victim3',
+      })
+    );
+  });
+
+  it('hasta, gerçek (davetle kurulmuş) bakıcısının SOS kutusuna yazabilir', async () => {
+    const ctx = patientCtx();
+    const ref = doc(ctx.firestore(), 'users', CAREGIVER, 'caregiverAlerts', 'real-sos');
+
+    await assertSucceeds(
+      setDoc(ref, { type: 'emergency_sos', patientId: PATIENT, caregiverId: CAREGIVER })
+    );
+  });
+
+  // ────────────────────────────────────────────────────────────────────────
+  // Y4 — bakıcı izin bayrakları kuralda UYGULANIYOR
+  //
+  // Şema: sunucu (`redeemCaregiverInvite`) `permissions: {...}` iç içe yazar,
+  // hasta arayüzü (`updateCaregiverRelationship`) ise üst düzey `canX` yazar.
+  // Kural ikisini de okur: üst düzey boolean varsa o kazanır, yoksa iç içe,
+  // ikisi de yoksa izin VAR sayılır (bayraksız eski ilişkiyi kırmamak için).
+  // ────────────────────────────────────────────────────────────────────────
+
+  const seedPermissionData = async (relFields: Record<string, unknown>) => {
+    await testEnv.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'caregiverRelationships', `${PATIENT}__${CAREGIVER}`), {
+        patientId: PATIENT,
+        caregiverId: CAREGIVER,
+        status: 'active',
+        ...relFields,
+      });
+      await setDoc(doc(db, 'users', PATIENT, 'medicines', 'med1'), { name: 'Aspirin' });
+      await setDoc(doc(db, 'users', PATIENT, 'reminderTimes', 'rt1'), { time: '08:00' });
+    });
+  };
+
+  const caregiverCanRead = async (path: [string, string, string, string]) => {
+    const ctx = caregiverCtx();
+    return getDoc(doc(ctx.firestore(), ...path));
+  };
+
+  it('⚠️ canViewSchedule=false (iç içe şema) → bakıcı ilaç ve saatleri OKUYAMAZ', async () => {
+    await seedPermissionData({
+      permissions: { canViewSchedule: false, canViewHistory: true, canReceiveAlerts: true },
+    });
+
+    await assertFails(caregiverCanRead(['users', PATIENT, 'medicines', 'med1']));
+    await assertFails(caregiverCanRead(['users', PATIENT, 'reminderTimes', 'rt1']));
+    // Geçmiş izni açık → doz kaydı okunabilir kalır.
+    await assertSucceeds(caregiverCanRead(['users', PATIENT, 'medicineLogs', 'log-missed']));
+  });
+
+  it('⚠️ canViewHistory=false (üst düzey şema) → bakıcı doz geçmişini OKUYAMAZ', async () => {
+    await seedPermissionData({ canViewSchedule: true, canViewHistory: false });
+
+    await assertFails(caregiverCanRead(['users', PATIENT, 'medicineLogs', 'log-missed']));
+    await assertSucceeds(caregiverCanRead(['users', PATIENT, 'medicines', 'med1']));
+  });
+
+  it('hasta arayüzünün yazdığı üst düzey bayrak, sunucunun iç içe değerini EZER', async () => {
+    // Sunucu izni açık yazdı; hasta sonradan arayüzden kapattı.
+    await seedPermissionData({
+      permissions: { canViewSchedule: true, canViewHistory: true, canReceiveAlerts: true },
+      canViewSchedule: false,
+    });
+
+    await assertFails(caregiverCanRead(['users', PATIENT, 'medicines', 'med1']));
+  });
+
+  it('iç içe şema, izinler AÇIKKEN bakıcıya okuma verir', async () => {
+    await seedPermissionData({
+      permissions: { canViewSchedule: true, canViewHistory: true, canReceiveAlerts: true },
+    });
+
+    await assertSucceeds(caregiverCanRead(['users', PATIENT, 'medicines', 'med1']));
+    await assertSucceeds(caregiverCanRead(['users', PATIENT, 'reminderTimes', 'rt1']));
+    await assertSucceeds(caregiverCanRead(['users', PATIENT, 'medicineLogs', 'log-missed']));
+  });
+
+  it('bayraksız eski ilişki kırılmaz: izin alanı yoksa okuma serbest (geriye dönük uyum)', async () => {
+    await seedPermissionData({});
+
+    await assertSucceeds(caregiverCanRead(['users', PATIENT, 'medicines', 'med1']));
+    await assertSucceeds(caregiverCanRead(['users', PATIENT, 'medicineLogs', 'log-missed']));
+  });
+
+  it('hasta kendi verisini izin bayraklarından bağımsız okur', async () => {
+    await seedPermissionData({ canViewSchedule: false, canViewHistory: false });
+
+    const ctx = patientCtx();
+    await assertSucceeds(getDoc(doc(ctx.firestore(), 'users', PATIENT, 'medicines', 'med1')));
+    await assertSucceeds(
+      getDoc(doc(ctx.firestore(), 'users', PATIENT, 'medicineLogs', 'log-missed'))
+    );
+  });
+
+  it('izin kapalı olsa da bakıcı doz kaydı OLUŞTURABİLİR ("Hasta Aldı" düğmesi izinden bağımsız)', async () => {
+    await seedPermissionData({ canViewHistory: false });
+
+    const ctx = caregiverCtx();
+    await assertSucceeds(
+      setDoc(doc(ctx.firestore(), 'users', PATIENT, 'medicineLogs', 'log-by-cg-2'), {
+        medicineId: 'med1',
+        status: 'taken',
+        source: 'caregiver_action',
+      })
+    );
+  });
 });
 
 // Emülatör yoksa neden atlandığını görünür kıl (sessiz skip olmasın).

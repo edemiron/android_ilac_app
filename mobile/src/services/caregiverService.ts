@@ -38,6 +38,7 @@ import {
   isValidInviteCode,
   isValidFcmToken,
   formatCaregiverNotification,
+  withResolvedPermissions,
 } from './caregiverHelpers';
 export { generateInviteCode, isValidInviteCode };
 import type { CaregiverRelationship, CaregiverInvite, PatientInfo } from '../types';
@@ -365,7 +366,7 @@ export async function getCaregivers(patientId: string): Promise<CaregiverRelatio
 
     snapshot.forEach(doc => {
       caregivers.push({
-        ...(doc.data() as CaregiverRelationship),
+        ...withResolvedPermissions(doc.data() as CaregiverRelationship),
         id: doc.id,
       });
     });
@@ -446,7 +447,7 @@ export async function getPatientsForCaregiver(caregiverId: string): Promise<Pati
 
     for (const relDoc of snapshot.docs) {
       const relationship = {
-        ...(relDoc.data() as CaregiverRelationship),
+        ...withResolvedPermissions(relDoc.data() as CaregiverRelationship),
         id: relDoc.id,
       };
 
@@ -504,7 +505,7 @@ export function subscribeToCaregivers(
       const caregivers: CaregiverRelationship[] = [];
       snapshot.forEach(doc => {
         caregivers.push({
-          ...(doc.data() as CaregiverRelationship),
+          ...withResolvedPermissions(doc.data() as CaregiverRelationship),
           id: doc.id,
         });
       });
@@ -536,7 +537,7 @@ export function subscribeToPatientsForCaregiver(
         const relationships: CaregiverRelationship[] = [];
         snapshot.forEach(doc => {
           relationships.push({
-            ...(doc.data() as CaregiverRelationship),
+            ...withResolvedPermissions(doc.data() as CaregiverRelationship),
             id: doc.id,
           });
         });
@@ -1502,59 +1503,41 @@ export async function resolveEmergencyAlert(patientId: string, alertId: string):
  * v1.7.4 — Eski rastgele kimlikli bakıcı ilişkilerini deterministik kimliğe taşır.
  *
  * ── Neden gerekli ──────────────────────────────────────────────────────────
- * Yeni Firestore kuralları erişimi `caregiverRelationships/{patientId}__{caregiverId}`
+ * Firestore kuralları erişimi `caregiverRelationships/{patientId}__{caregiverId}`
  * dokümanına bakarak veriyor. Bu sürümden ÖNCE kurulmuş ilişkilerin kimliği
  * rastgele UUID olduğu için kurallar onları göremez; taşınmadıkça bakıcı
  * hastanın verisine erişemez.
  *
- * ── Neden yalnızca HASTA çalıştırabilir ────────────────────────────────────
- * Kural, ilişki oluşturmayı ya davet kanıtına ya da `patientId == uid` şartına
- * bağlıyor. Bakıcının elinde davet kodu artık yok, dolayısıyla taşımayı hasta
- * yapar: kendi verisine kimin eriştiğine karar veren taraf da odur.
- * Bakıcı tarafında çağrılırsa sessizce hiçbir şey yapmaz.
+ * ── Neden SUNUCUDA (Y3) ────────────────────────────────────────────────────
+ * Taşıma eskiden burada `setDoc` ile yapılıyordu ve bunun için kuraldaki
+ * "hasta `patientId == auth.uid` ile ilişki yazabilir" dalı açık tutuluyordu.
+ * Aynı dal, hastanın SEÇTİĞİ herhangi bir kullanıcıyı `caregiverId` yazarak
+ * kendi "bakıcısı" yapmasına (ardından o kullanıcıya sahte SOS göndermesine)
+ * izin veriyordu; dal kapatıldı. Taşıma artık `migrateCaregiverRelationshipIds`
+ * callable'ında (Admin SDK): yalnızca ÇAĞIRANIN (`request.auth.uid`) MEVCUT
+ * ilişki dokümanlarını kopyalar, yeni yetki üretmez.
  *
- * Idempotent: kimliği zaten doğru olan ilişkilere dokunmaz.
+ * Idempotent: kimliği zaten doğru olan ilişkilere dokunmaz. Hata fırlatmaz.
  */
 export async function migrateCaregiverRelationshipIds(
   userId: string
 ): Promise<{ migrated: number; failed: number }> {
-  const result = { migrated: 0, failed: 0 };
-  if (!userId || userId === 'guest_local_user') return result;
+  const empty = { migrated: 0, failed: 0 };
+  if (!userId || userId === 'guest_local_user') return empty;
 
   try {
-    const snapshot = await getDocs(
-      query(collection(db, RELATIONSHIPS_COLLECTION), where('patientId', '==', userId))
-    );
+    const result = await callFunction<
+      Record<string, never>,
+      { migrated?: number; failed?: number }
+    >('migrateCaregiverRelationshipIds', {});
 
-    for (const docSnap of snapshot.docs) {
-      const data = docSnap.data() as CaregiverRelationship;
-      if (!data?.caregiverId || !data?.patientId) continue;
-
-      const canonicalId = buildRelationshipId(data.patientId, data.caregiverId);
-      if (docSnap.id === canonicalId) continue; // zaten taşınmış
-
-      try {
-        await setDoc(doc(db, RELATIONSHIPS_COLLECTION, canonicalId), {
-          ...data,
-          id: canonicalId,
-          updatedAt: new Date().toISOString(),
-        });
-        // Yeni doküman yazıldıktan SONRA eskisini sil: arada kesinti olursa
-        // erişim kaybı değil, yalnızca yinelenen kayıt kalır.
-        await deleteDoc(doc(db, RELATIONSHIPS_COLLECTION, docSnap.id));
-        result.migrated += 1;
-      } catch (error) {
-        result.failed += 1;
-        log.warn('Bakici iliskisi tasinamadi', { oldId: docSnap.id, canonicalId, error });
-      }
+    const summary = { migrated: result?.migrated ?? 0, failed: result?.failed ?? 0 };
+    if (summary.migrated > 0 || summary.failed > 0) {
+      log.info('Bakici iliski kimlikleri tasindi', { ...summary });
     }
-
-    if (result.migrated > 0 || result.failed > 0) {
-      log.info('Bakici iliski kimlikleri tasindi', { ...result });
-    }
+    return summary;
   } catch (error) {
     log.error('Bakici iliski kimligi migrasyonu basarisiz', error);
+    return empty;
   }
-
-  return result;
 }

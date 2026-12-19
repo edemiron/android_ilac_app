@@ -248,6 +248,8 @@ exports.deleteMyAccount = require('./deleteMyAccount').deleteMyAccount;
  */
 exports.createCaregiverInvite = require('./caregiverInvites').createCaregiverInvite;
 exports.redeemCaregiverInvite = require('./caregiverInvites').redeemCaregiverInvite;
+// Eski rastgele kimlikli ilişkilerin taşınması (istemci artık doğrudan yazamaz).
+exports.migrateCaregiverRelationshipIds = require('./caregiverInvites').migrateCaregiverRelationshipIds;
 
 /**
  * ⚡ OTOMATİK CLOUD TRIGGER: Hasta İlaç Aldığında/Atladığında Bakıcıya Anında FCM Gönder

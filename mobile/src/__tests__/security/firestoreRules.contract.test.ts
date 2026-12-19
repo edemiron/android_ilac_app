@@ -247,6 +247,51 @@ describe('firestore.rules — yapısal değişmezler', () => {
     const sub = /match \/subscription\/\{subscriptionId\}\s*\{([\s\S]*?)\n {6}\}/.exec(code);
     expect(sub?.[1]).toMatch(/allow write: if false/);
   });
+
+  // ────────────────────────────────────────────────────────────────────────
+  // Y3 / Y4 — ilişki yalnızca davet kanıtıyla; izin bayrakları uygulanıyor.
+  // Davranışsal karşılığı: firestoreRules.behavioral.test.ts (emülatör).
+  // ────────────────────────────────────────────────────────────────────────
+
+  it('Y3: hasta istemciden ilişki OLUŞTURAMAZ (create yalnızca bakıcı + davet kanıtı)', () => {
+    const rel = /match \/caregiverRelationships\/\{relationshipId\}\s*\{([\s\S]*?)\n {4}\}/.exec(
+      code
+    );
+    expect(rel).not.toBeNull();
+    const create = /allow create:[\s\S]*?;/.exec(rel?.[1] ?? '');
+    expect(create).not.toBeNull();
+    const clause = create?.[0] ?? '';
+
+    // Eski (1) dalı: `request.resource.data.patientId == request.auth.uid`.
+    expect(clause).not.toMatch(/request\.resource\.data\.patientId == request\.auth\.uid/);
+    // Tek yol: bakıcı kendi adına + davet dokümanı kanıtı.
+    expect(clause).toMatch(/request\.resource\.data\.caregiverId == request\.auth\.uid/);
+    expect(clause).toMatch(/caregiverInvites\/\$\(request\.resource\.data\.inviteCode\)/);
+  });
+
+  it('Y4: bakıcı izin bayrağı iki şemayı da okuyor (üst düzey + iç içe `permissions`)', () => {
+    const fn = /function caregiverHasPermission\(patientId, perm\)\s*\{([\s\S]*?)\n {4}\}/.exec(
+      code
+    );
+    expect(fn).not.toBeNull();
+    expect(fn?.[1]).toMatch(/rel\.get\(perm,/);
+    expect(fn?.[1]).toMatch(/rel\.get\('permissions', \{\}\)\.get\(perm, true\)/);
+  });
+
+  it.each([
+    ['medicines', 'canViewSchedule'],
+    ['reminderTimes', 'canViewSchedule'],
+    ['medicineLogs', 'canViewHistory'],
+  ])('Y4: bakıcı %s okuması %s iznine bağlı', (sub, perm) => {
+    const block = new RegExp(`match /${sub}/\\{[^}]+\\}\\s*\\{([\\s\\S]*?)\\n {6}\\}`).exec(code);
+    expect(block).not.toBeNull();
+    const read = /allow read:[\s\S]*?;/.exec(block?.[1] ?? '');
+    expect(read?.[0]).toMatch(
+      new RegExp(`isActiveCaregiverOf\\(userId\\) && caregiverHasPermission\\(userId, '${perm}'\\)`)
+    );
+    // Hasta kendi verisini her koşulda okur.
+    expect(read?.[0]).toMatch(/isOwner\(userId\)/);
+  });
 });
 
 /**

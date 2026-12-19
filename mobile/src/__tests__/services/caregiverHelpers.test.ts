@@ -377,3 +377,55 @@ describe('filterNonExpiredInvites', () => {
     expect(filterNonExpiredInvites([], now)).toEqual([]);
   });
 });
+
+// Y4 — izin şeması: sunucu iç içe `permissions`, hasta arayüzü üst düzey `canX` yazıyor.
+describe('resolveCaregiverPermissions / withResolvedPermissions', () => {
+  const {
+    resolveCaregiverPermissions,
+    withResolvedPermissions,
+  } = require('../../services/caregiverHelpers');
+
+  it('yalnızca iç içe şema (sunucunun yazdığı) → üst düzey bayraklar çözülür', () => {
+    const r = resolveCaregiverPermissions({
+      permissions: { canViewSchedule: false, canViewHistory: true, canReceiveAlerts: true },
+    });
+    expect(r).toEqual({ canViewSchedule: false, canViewHistory: true, canReceiveAlerts: true });
+  });
+
+  it('üst düzey boolean (hasta arayüzü), iç içe değeri ezer', () => {
+    const r = resolveCaregiverPermissions({
+      canReceiveAlerts: false,
+      permissions: { canViewSchedule: true, canViewHistory: true, canReceiveAlerts: true },
+    });
+    expect(r.canReceiveAlerts).toBe(false);
+    expect(r.canViewSchedule).toBe(true);
+  });
+
+  it('bayrak hiç yoksa: görüntüleme açık (kurallarla aynı), bildirim kapalı (sunucuyla aynı)', () => {
+    expect(resolveCaregiverPermissions({})).toEqual({
+      canViewSchedule: true,
+      canViewHistory: true,
+      canReceiveAlerts: false,
+    });
+  });
+
+  it('boolean olmayan değerler yok sayılır', () => {
+    const r = resolveCaregiverPermissions({
+      canViewSchedule: 'false',
+      permissions: { canViewSchedule: 0, canReceiveAlerts: 'yes' },
+    });
+    expect(r).toEqual({ canViewSchedule: true, canViewHistory: true, canReceiveAlerts: false });
+  });
+
+  it('withResolvedPermissions diğer alanları korur', () => {
+    const out = withResolvedPermissions({
+      patientId: 'p1',
+      status: 'active',
+      permissions: { canViewHistory: false },
+    });
+    expect(out.patientId).toBe('p1');
+    expect(out.status).toBe('active');
+    expect(out.canViewHistory).toBe(false);
+    expect(out.canViewSchedule).toBe(true);
+  });
+});
