@@ -8,7 +8,7 @@
 import type { MedicineForm } from '../types';
 import type { AddMedicineFormState } from '../types/addMedicine.types';
 import type { ParsedVoiceMedicine } from '../utils/voiceMedicineParser';
-import { getLocalDateKey } from '../domain/doseLog';
+import { getCourseEndDateKey } from '../utils/timeCalculator';
 
 /**
  * Dozaj string'inin basindaki sayiyi ayristir (ornek "500mg tablet" -> "500").
@@ -154,11 +154,11 @@ export function applyParsedVoiceMedicine(
   }
   if (parsed.instruction) updated.instruction = parsed.instruction;
   if (parsed.durationDays) {
-    const end = new Date(now.getTime() + parsed.durationDays * 24 * 60 * 60 * 1000);
+    // Bitiş günü kapsayıcıdır: "7 gün" = bugün dahil 7 doz günü (bkz. getCourseEndDateKey).
     // v1.7.10 — YEREL gün. `toISOString()` UTC gününü verir ve TR (UTC+3) için gece yarısına
     // yakın saatlerde tarihi BİR GÜN GERİ kaydırır; `endDate` alarmın kurulup kurulmayacağını
     // belirlediği için kayma tedavinin alarmını bir gün ERKEN susturur.
-    updated.endDate = getLocalDateKey(end);
+    updated.endDate = getCourseEndDateKey(parsed.durationDays, now);
   }
   return updated;
 }

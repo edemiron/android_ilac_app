@@ -6,7 +6,9 @@ import {
   differenceInMinutes,
   differenceInCalendarDays,
   startOfDay,
+  addDays,
 } from 'date-fns';
+import { getLocalDateKey } from '../domain/doseLog';
 
 interface TimeCalculatorOptions {
   wakeUpTime: string; // "HH:mm"
@@ -207,6 +209,17 @@ export function getInstructionText(
   const notSpecified = language === 'tr' ? 'Belirtilmemiş' : 'Not specified';
 
   return instruction ? translations[instruction] : notSpecified;
+}
+
+/**
+ * `durationDays` günlük bir kürün `endDate` değeri (YEREL gün anahtarı).
+ *
+ * `isMedicineScheduledForDate` bitiş gününü KAPSAR (`targetDay > endDay` ise dışarıda), yani
+ * bitiş günü de bir doz günüdür. Bugün başlayan 7 günlük kür bugün + 6'da biter; bugün + 7
+ * yazmak 8 doz günü üretir (antibiyotikte fazladan bir gün ilaç).
+ */
+export function getCourseEndDateKey(durationDays: number, from: Date = new Date()): string {
+  return getLocalDateKey(addDays(from, Math.max(durationDays, 1) - 1));
 }
 
 /**

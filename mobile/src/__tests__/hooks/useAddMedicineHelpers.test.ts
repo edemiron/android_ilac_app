@@ -14,6 +14,7 @@ import {
   extractRoutePrefills,
   applyParsedVoiceMedicine,
 } from '../../hooks/useAddMedicineHelpers';
+import { isMedicineScheduledForDate } from '../../utils/timeCalculator';
 
 describe('parseDosageAmount', () => {
   it('extracts leading number from dosage string', () => {
@@ -216,9 +217,28 @@ describe('applyParsedVoiceMedicine', () => {
       expect(out.scheduleType).toBe('daily');
       expect(out.cycleDaysOn).toBe(21);
       expect(out.cycleDaysOff).toBe(7);
-      const expected = new Date(2026, 0, 10 + days, 12, 0, 0);
+      // Bitiş günü kapsayıcı: N günlük kür bugün + (N-1)'de biter.
+      const expected = new Date(2026, 0, 10 + days - 1, 12, 0, 0);
       const key = `${expected.getFullYear()}-${String(expected.getMonth() + 1).padStart(2, '0')}-${String(expected.getDate()).padStart(2, '0')}`;
       expect(out.endDate).toBe(key);
+    }
+  );
+
+  it.each([1, 5, 7, 10, 14, 30])(
+    '"%i gün" girişi TAM %i doz günü üretir (bitiş günü kapsayıcı)',
+    days => {
+      const out = applyParsedVoiceMedicine(baseForm, { rawText: 'x', durationDays: days }, now);
+      const medicine: any = {
+        isActive: true,
+        startDate: now.toISOString(),
+        endDate: out.endDate,
+        scheduleType: 'daily',
+      };
+      let doseDays = 0;
+      for (let i = 0; i < days + 5; i++) {
+        if (isMedicineScheduledForDate(medicine, new Date(2026, 0, 10 + i, 12, 0, 0))) doseDays++;
+      }
+      expect(doseDays).toBe(days);
     }
   );
 
@@ -229,7 +249,7 @@ describe('applyParsedVoiceMedicine', () => {
       now
     );
     expect(out.scheduleType).toBe('interval_days');
-    expect(out.endDate).toBe('2026-01-20');
+    expect(out.endDate).toBe('2026-01-19');
   });
 
   it('süre yoksa endDate ve scheduleType değişmez', () => {
