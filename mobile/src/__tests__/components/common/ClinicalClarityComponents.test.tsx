@@ -87,6 +87,52 @@ describe('Clinical Clarity Components', () => {
       );
       expect(toJSON()).toBeTruthy();
     });
+
+    const flatStyle = (style: unknown): Record<string, any> =>
+      Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
+
+    it('size="sm" yazisi a11y tabani olan 14sp altina inmez', () => {
+      const { UNSAFE_root } = render(<ClinicalButton title="Kucuk" size="sm" onPress={() => {}} />);
+      const text = flatStyle(UNSAFE_root.findByType('Text').props.style);
+      expect(text.fontSize).toBeGreaterThanOrEqual(14);
+      expect(text.lineHeight).toBeGreaterThanOrEqual(text.fontSize);
+    });
+
+    it('tum boyutlarda dokunma hedefi minHeight 48 (sabit height yok)', () => {
+      for (const size of ['sm', 'md', 'lg'] as const) {
+        const { UNSAFE_root, unmount } = render(
+          <ClinicalButton title="X" size={size} onPress={() => {}} />
+        );
+        const style = flatStyle(UNSAFE_root.findByType('TouchableOpacity').props.style);
+        expect(style.minHeight).toBe(48);
+        expect(style.height).toBeUndefined();
+        unmount();
+      }
+    });
+
+    it('erisilebilirlik: button rolu, etiket=title, durum', () => {
+      const { UNSAFE_root } = render(<ClinicalButton title="Kaydet" onPress={() => {}} />);
+      const btn = UNSAFE_root.findByType('TouchableOpacity');
+      expect(btn.props.accessibilityRole).toBe('button');
+      expect(btn.props.accessibilityLabel).toBe('Kaydet');
+      expect(btn.props.accessibilityState).toEqual({ disabled: false, busy: false });
+    });
+
+    it('disabled durumunda accessibilityState.disabled true', () => {
+      const { UNSAFE_root } = render(<ClinicalButton title="Kaydet" disabled onPress={() => {}} />);
+      expect(UNSAFE_root.findByType('TouchableOpacity').props.accessibilityState).toEqual({
+        disabled: true,
+        busy: false,
+      });
+    });
+
+    it('loading: spinner cizilir ama ad (title) ekran okuyucuya korunur, busy true', () => {
+      const { UNSAFE_root } = render(<ClinicalButton title="Kaydet" loading onPress={() => {}} />);
+      const btn = UNSAFE_root.findByType('TouchableOpacity');
+      expect(UNSAFE_root.findAllByType('Text')).toHaveLength(0);
+      expect(btn.props.accessibilityLabel).toBe('Kaydet');
+      expect(btn.props.accessibilityState).toEqual({ disabled: true, busy: true });
+    });
   });
 
   describe('ClinicalBadge', () => {

@@ -12,6 +12,9 @@
  * - Spacing scale'e xxs=2 eklendi (touch target inset)
  * - Elevation token block eklendi (level0/1/2 — iOS-style subtle shadow)
  * - Typography FLATTEN ertelendi (106.3'te Pill ile birlikte yapılacak)
+ *
+ * Tipografi tabanı: a11y.ts'teki MIN_FONT_SIZE (14). Bu dosyada 14'ün altında
+ * yazı boyutu tanımlanmaz.
  */
 
 export const spacing = {
@@ -31,7 +34,7 @@ export const typography = {
   // Sprint 102.1 — Clinical Clarity spec scale (KORUNUR — geriye uyumluluk)
   body: 16,
   label: 14,
-  caption: 12,
+  caption: 14, // a11y MIN_FONT_SIZE tabanı (12→14)
   title: 28,
   headline: 32,
   lineHeightBody: 24,
@@ -42,7 +45,7 @@ export const typography = {
   bodyLg: 16, // 16/400 — medication instructions
   bodyMd: 14, // 14/400 — secondary metadata
   labelMd: 14, // 14/500 — input labels
-  labelSm: 12, // 12/500 — timestamps, dosage units
+  labelSm: 14, // 14/500 — timestamps, dosage units (a11y MIN_FONT_SIZE tabanı, 12→14)
 } as const;
 
 export type TypographyKey = keyof typeof typography;
@@ -84,3 +87,16 @@ export const elevation = {
 } as const;
 
 export type Elevation = keyof typeof elevation;
+
+/**
+ * Yerleşim sabitleri.
+ * - readableContentMaxWidth: okunur satır genişliği; telefon dışı pencerelerde (ve
+ *   Kolay Mod'da) içerik bu genişlikte ortalanır.
+ * - tabletContentMaxWidth: tablet içerik tavanı.
+ * - tabletMinShortSide: tablet = KISA kenar >= 600dp (yatay/kısa pencere tablet sayılmaz).
+ */
+export const layout = {
+  readableContentMaxWidth: 640,
+  tabletContentMaxWidth: 980,
+  tabletMinShortSide: 600,
+} as const;

@@ -78,8 +78,9 @@ describe('ThemedText', () => {
       expect(ThemedTextStyles.labelMd.fontFamily).toBe('InterMedium');
     });
 
-    it('labelSm: 12/500, InterMedium', () => {
-      expect(ThemedTextStyles.labelSm.fontSize).toBe(12);
+    it('labelSm: 14/500, InterMedium (a11y MIN_FONT_SIZE tabani)', () => {
+      expect(ThemedTextStyles.labelSm.fontSize).toBe(14);
+      expect(ThemedTextStyles.labelSm.lineHeight).toBe(20);
       expect(ThemedTextStyles.labelSm.fontWeight).toBe('500');
       expect(ThemedTextStyles.labelSm.fontFamily).toBe('InterMedium');
     });
@@ -145,7 +146,10 @@ describe('ThemedText', () => {
         expect(flat.lineHeight).toBe(ThemedTextStyles[variant].lineHeight);
         // [baseStyle, null, { color }, undefined]: ek stil ogesi eklenmez
         expect(text.props.style[1]).toBeNull();
-        expect(text.props.maxFontSizeMultiplier).toBe(1.5);
+        // Basliklar 1.5, govde/etiket 2.0 (WCAG 1.4.4)
+        expect(text.props.maxFontSizeMultiplier).toBe(
+          variant === 'headlineLg' || variant === 'headlineMd' ? 1.5 : 2
+        );
       }
     });
 
@@ -159,7 +163,10 @@ describe('ThemedText', () => {
 
       expect(flatTextProps('bodyLg').flat.fontSize).toBe(19);
       expect(flatTextProps('labelMd').flat.fontSize).toBe(17);
-      expect(flatTextProps('labelSm').flat.fontSize).toBe(16);
+      const labelSm = flatTextProps('labelSm');
+      expect(labelSm.flat.fontSize).toBe(17);
+      expect(labelSm.flat.lineHeight).toBe(24);
+      expect(labelSm.text.props.maxFontSizeMultiplier).toBe(1.3);
     });
 
     it('acikken basliklar DEGISMEZ (numberOfLines=1 kirpma riski)', () => {

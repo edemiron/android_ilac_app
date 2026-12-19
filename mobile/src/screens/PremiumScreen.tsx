@@ -10,6 +10,7 @@
 import React from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { layout } from '../theme/tokens';
 
 // Alt Bileşenler (Modular UI)
 import { PremiumActiveView } from './PremiumScreen/components/PremiumActiveView';
@@ -47,7 +48,11 @@ export default function PremiumScreen() {
         style={[styles.container, { backgroundColor: colors.background }]}
         edges={['top', 'bottom']}
       >
-        <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
           <PremiumActiveView
             remainingDays={remainingDays}
             features={features}
@@ -65,7 +70,11 @@ export default function PremiumScreen() {
       style={[styles.container, { backgroundColor: colors.background }]}
       edges={['top', 'bottom']}
     >
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         {/* Başlık & İkon */}
         <PremiumHeader colors={colors} language={language} />
 
@@ -130,6 +139,12 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
+  },
+  // Tablette/geniş pencerede içerik okunur genişlikte ortalanır (tek sütun radiogroup korunur).
+  content: {
+    width: '100%',
+    maxWidth: layout.readableContentMaxWidth,
+    alignSelf: 'center',
   },
   pricingContainer: {
     paddingHorizontal: 20,

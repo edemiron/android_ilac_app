@@ -41,7 +41,7 @@ export type ThemedTextVariant =
   | 'bodyLg' // 16/400 — medication instructions
   | 'bodyMd' // 14/400 — secondary metadata
   | 'labelMd' // 14/500 — input labels
-  | 'labelSm'; // 12/500 — timestamps, dosage units
+  | 'labelSm'; // 14/500 — timestamps, dosage units
 
 interface ThemedTextProps {
   variant: ThemedTextVariant;
@@ -87,16 +87,17 @@ const VARIANT_STYLES: Record<ThemedTextVariant, TextStyle> = {
   },
   labelSm: {
     fontFamily: 'InterMedium',
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '500',
-    lineHeight: 16,
+    lineHeight: 20,
     letterSpacing: 0.1,
   },
 };
 
 /**
- * Kolay Mod'da büyüyen varyantlar. Başlıklar BİLEREK hariç: ScreenHeader
- * başlığı `numberOfLines={1}` ile çiziliyor, büyütmek uzun başlıkları keser.
+ * Kolay Mod'da büyüyen varyantlar. Başlıklar BİLEREK hariç: Kolay Mod'da başlık
+ * ölçeği sabit tutulur (ScreenHeader artık 2 satıra izin veriyor ama bu karar bilerek
+ * korunuyor; başlık zaten 28sp ve sistem yazı boyutuyla 1.5 tavanına kadar büyür).
  */
 const SENIOR_SCALED_VARIANTS: ReadonlySet<ThemedTextVariant> = new Set<ThemedTextVariant>([
   'bodyLg',
@@ -104,6 +105,16 @@ const SENIOR_SCALED_VARIANTS: ReadonlySet<ThemedTextVariant> = new Set<ThemedTex
   'labelMd',
   'labelSm',
 ]);
+
+/** Başlıklar: 28sp x 1.5 = 42sp zaten büyük; daha fazlası satır sayısını patlatır. */
+const HEADLINE_VARIANTS: ReadonlySet<ThemedTextVariant> = new Set<ThemedTextVariant>([
+  'headlineLg',
+  'headlineMd',
+]);
+
+/** Sistem yazı boyutu tavanları (Kolay Mod kapalıyken). Gövde/etiket %200 (WCAG 1.4.4). */
+export const HEADLINE_MAX_FONT_SIZE_MULTIPLIER = 1.5;
+export const BODY_MAX_FONT_SIZE_MULTIPLIER = 2;
 
 function useResponsiveMultiplier(): number {
   try {
@@ -138,7 +149,7 @@ export function ThemedText({ variant, children, color, style, numberOfLines }: T
         }
       : null;
 
-  // Tavan yalnız ölçeklenen varyantlara bağlı: başlıklar sabit kalır, 1.5 tavanını korur.
+  // Tavan yalnız ölçeklenen varyantlara bağlı: başlıklar 1.5 tavanını korur, gövde/etiket 2.0.
   const seniorScaled = senior && SENIOR_SCALED_VARIANTS.has(variant);
 
   if (seniorScaled && baseStyle.fontSize) {
@@ -154,7 +165,13 @@ export function ThemedText({ variant, children, color, style, numberOfLines }: T
       style={[baseStyle, scaledStyle, { color: textColor }, style]}
       numberOfLines={numberOfLines}
       allowFontScaling
-      maxFontSizeMultiplier={seniorScaled ? SENIOR_MAX_FONT_SIZE_MULTIPLIER : 1.5}
+      maxFontSizeMultiplier={
+        seniorScaled
+          ? SENIOR_MAX_FONT_SIZE_MULTIPLIER
+          : HEADLINE_VARIANTS.has(variant)
+            ? HEADLINE_MAX_FONT_SIZE_MULTIPLIER
+            : BODY_MAX_FONT_SIZE_MULTIPLIER
+      }
     >
       {children}
     </Text>

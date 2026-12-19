@@ -24,6 +24,7 @@ import {
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { radius, spacing } from '../../theme/tokens';
+import { TARGET_TOUCH_TARGET } from '../../theme/a11y';
 import { withAlpha, ALPHA } from '../../utils/colors';
 
 export interface SegmentTabItem<T extends string = string> {
@@ -95,33 +96,29 @@ export function SegmentTabs<T extends string = string>({
             accessibilityLabel={item.label}
             style={[
               variant === 'segmented' ? styles.segmentedTab : styles.underlineTab,
-              variant === 'segmented' && isActive && {
-                backgroundColor: colors.primary,
-                shadowColor: '#000',
-                shadowOffset: { width: 0, height: 1 },
-                shadowOpacity: 0.1,
-                shadowRadius: 2,
-                elevation: 1,
-              },
-              variant === 'underline' && isActive && {
-                borderBottomColor: colors.primary,
-                borderBottomWidth: 2,
-              },
+              variant === 'segmented' &&
+                isActive && {
+                  backgroundColor: colors.primary,
+                  shadowColor: '#000',
+                  shadowOffset: { width: 0, height: 1 },
+                  shadowOpacity: 0.1,
+                  shadowRadius: 2,
+                  elevation: 1,
+                },
+              variant === 'underline' &&
+                isActive && {
+                  borderBottomColor: colors.primary,
+                  borderBottomWidth: 2,
+                },
             ]}
           >
-            {item.icon && (
-              <Ionicons
-                name={item.icon as never}
-                size={16}
-                color={iconColor}
-              />
-            )}
+            {item.icon && <Ionicons name={item.icon as never} size={16} color={iconColor} />}
             <Text
               style={[
                 variant === 'segmented' ? styles.segmentedLabel : styles.underlineLabel,
                 { color: labelColor },
               ]}
-              numberOfLines={1}
+              numberOfLines={scrollable ? 1 : 2}
             >
               {item.label}
               {item.count !== undefined && ` (${item.count})`}
@@ -172,6 +169,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.sm,
     borderRadius: radius.md,
+    minHeight: TARGET_TOUCH_TARGET,
   },
   underlineTab: {
     flex: 1,
@@ -183,14 +181,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderBottomWidth: 2,
     borderBottomColor: 'transparent',
+    minHeight: TARGET_TOUCH_TARGET,
   },
   segmentedLabel: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
+    flexShrink: 1,
+    textAlign: 'center',
   },
   underlineLabel: {
     fontSize: 14,
     fontWeight: '600',
+    flexShrink: 1,
+    textAlign: 'center',
   },
   scrollableContent: {
     paddingHorizontal: spacing.lg,

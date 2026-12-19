@@ -271,6 +271,44 @@ describe('EmergencySosModal', () => {
       expect(Alert.alert).not.toHaveBeenCalled();
     });
 
+    const flat = (style: unknown): Record<string, any> =>
+      Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
+
+    it('küçük yükseklikte kaydırılabilir: kaydırma çubuğu görünür, kart yüksekliği sınırlı', () => {
+      const { UNSAFE_root } = renderModal();
+      const scroll = UNSAFE_root.findByType('ScrollView');
+      expect(scroll.props.showsVerticalScrollIndicator).toBe(true);
+      expect(scroll.props.persistentScrollbar).toBe(true);
+      const card = flat(scroll.props.style);
+      expect(card.flexGrow).toBe(0);
+      expect(card.maxHeight).toBe('92%');
+    });
+
+    it('kaplama güvenli alan boşluğunu üst/alt paddinge ekler', () => {
+      const { UNSAFE_root } = renderModal();
+      const modal = UNSAFE_root.findByType('Modal');
+      const overlay = modal.children[0] as any;
+      const style = flat(overlay.props.style);
+      // jest.setup safe-area mock'u insets = 0 -> 20 + 0
+      expect(style.paddingTop).toBe(20);
+      expect(style.paddingBottom).toBe(20);
+      expect(style.paddingHorizontal).toBe(20);
+    });
+
+    it('Kapat düğmesi >= 48dp ve tüm metinler >= 14sp', () => {
+      const { getByLabelText, UNSAFE_root } = renderModal();
+      const close = getByLabelText('Kapat, yanlışlıkla bastım');
+      expect(flat(close.props.style).minHeight).toBeGreaterThanOrEqual(48);
+      for (const t of UNSAFE_root.findAllByType('Text')) {
+        const s = flat(t.props.style);
+        if (typeof s.fontSize === 'number') {
+          expect(s.fontSize).toBeGreaterThanOrEqual(14);
+          if (typeof s.lineHeight === 'number')
+            expect(s.lineHeight).toBeGreaterThanOrEqual(s.fontSize);
+        }
+      }
+    });
+
     it('SOS gönderilirken düğme busy+disabled bildirir', async () => {
       let resolveSend: (v: unknown) => void = () => {};
       (sendEmergencySosToCaregivers as jest.Mock).mockImplementationOnce(

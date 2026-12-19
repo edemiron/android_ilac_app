@@ -16,7 +16,8 @@ import { useLanguage } from '../../../contexts/LanguageContext';
 import { ClinicalBadge } from '../../../components/common/ClinicalBadge';
 import { speakMedicineReminder, stopSpeaking } from '../../../utils/speech';
 import type { TodayReminder } from '../types';
-import { spacing, radius } from '../../../theme/tokens';
+import { spacing, radius, layout } from '../../../theme/tokens';
+import { SENIOR_TOUCH_TARGET } from '../../../theme/a11y';
 import { getInstructionText } from '../../../utils/timeCalculator';
 
 export interface SeniorHomeViewProps {
@@ -465,6 +466,10 @@ const styles = StyleSheet.create({
   contentContainer: {
     padding: spacing.lg,
     paddingBottom: spacing.xxl * 2,
+    // Kolay Mod'un dev düğmeleri tablette/geniş pencerede yayılmasın: okunur genişlikte ortalı.
+    width: '100%',
+    maxWidth: layout.readableContentMaxWidth,
+    alignSelf: 'center',
   },
   topBar: {
     flexDirection: 'row',
@@ -558,7 +563,10 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   giantTakeButton: {
-    height: 64,
+    // Sabit height yerine minHeight: büyük yazıda metin sarılınca düğme büyür, kırpılmaz.
+    minHeight: 64,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
     borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -575,6 +583,8 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '800',
     letterSpacing: 0.5,
+    flexShrink: 1,
+    textAlign: 'center',
   },
   secondaryActionsRow: {
     flexDirection: 'row',
@@ -582,7 +592,9 @@ const styles = StyleSheet.create({
   },
   secondaryActionButton: {
     flex: 1,
-    height: 52,
+    minHeight: SENIOR_TOUCH_TARGET,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
     borderRadius: 14,
     borderWidth: 1,
     flexDirection: 'row',
@@ -593,6 +605,8 @@ const styles = StyleSheet.create({
   secondaryActionText: {
     fontSize: 16,
     fontWeight: '600',
+    flexShrink: 1,
+    textAlign: 'center',
   },
   allDoneCard: {
     borderRadius: 20,
@@ -674,7 +688,9 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   pharmacyButton: {
-    height: 52,
+    minHeight: SENIOR_TOUCH_TARGET,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
     borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -685,5 +701,7 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     fontSize: 16,
     fontWeight: '700',
+    flexShrink: 1,
+    textAlign: 'center',
   },
 });

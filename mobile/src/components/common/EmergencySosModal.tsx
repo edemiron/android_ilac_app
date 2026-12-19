@@ -22,6 +22,7 @@ import {
   findNodeHandle,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sendEmergencySosToCaregivers } from '../../services/caregiverService';
 import { playAlarmSound, stopAlarmSound } from '../../utils/alarmSoundManager';
 import { getTelUri } from '../../utils/phoneHelpers';
@@ -48,6 +49,9 @@ export function EmergencySosModal({
   colors,
   language,
 }: EmergencySosModalProps) {
+  // Modal statusBarTranslucent: kart kısa pencerede durum/gezinme çubuğunun altına
+  // girmesin diye üst/alt boşluğa güvenli alan eklenir.
+  const insets = useSafeAreaInsets();
   const [sendingSos, setSendingSos] = useState(false);
   const [sosSent, setSosSent] = useState(false);
   const [sirenActive, setSirenActive] = useState(false);
@@ -219,12 +223,15 @@ export function EmergencySosModal({
       onShow={focusTitle}
       statusBarTranslucent
     >
-      <View style={styles.overlay}>
+      <View
+        style={[styles.overlay, { paddingTop: 20 + insets.top, paddingBottom: 20 + insets.bottom }]}
+      >
         <ScrollView
           style={[styles.card, { backgroundColor: colors.card, borderColor: '#EF4444' }]}
           contentContainerStyle={styles.cardContent}
           bounces={false}
-          showsVerticalScrollIndicator={false}
+          showsVerticalScrollIndicator
+          persistentScrollbar
         >
           {/* Header */}
           <View style={styles.header}>
@@ -443,7 +450,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.75)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    paddingHorizontal: 20,
   },
   card: {
     width: '100%',
@@ -492,8 +499,8 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   subtitle: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 14,
+    lineHeight: 20,
   },
   btn112: {
     flexDirection: 'row',
@@ -523,7 +530,7 @@ const styles = StyleSheet.create({
   },
   btn112Subtitle: {
     color: 'rgba(255, 255, 255, 0.85)',
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '500',
   },
   actionBtn: {
@@ -551,8 +558,8 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   actionSubtitle: {
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 14,
+    lineHeight: 18,
   },
   quickActionsRow: {
     flexDirection: 'row',
@@ -581,6 +588,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   closeBtn: {
+    minHeight: 48,
     paddingVertical: 12,
     borderRadius: 12,
     borderWidth: 1,
@@ -588,7 +596,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   closeBtnText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
   },
 });
