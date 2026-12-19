@@ -152,14 +152,41 @@ const ReminderTimeSchema = z
 const MedicineLogStatusSchema = z.enum(['pending', 'taken', 'skipped', 'missed']);
 
 /**
+ * Firestore `serverTimestamp()` degerinin yedege JSON olarak yazilmis hali
+ * (`{ seconds, nanoseconds, type? }`). Yalnizca ESKI yedekleri kabul etmek icin
+ * var; deger yerelde bir anlam tasimaz ve ATILIR (bkz. `MedicineLogSchema`).
+ */
+const LegacyServerTimestampSchema = z.union([
+  z.string(),
+  z
+    .object({
+      seconds: z.number(),
+      nanoseconds: z.number(),
+      type: z.string().optional(),
+    })
+    .strict(),
+]);
+
+/**
  * Medicine log schema
+ *
+ * Bakicinin "Hasta aldi" ile yazdigi kayit (`caregiverService.
+ * logMedicineTakenByCaregiver`) MESRU bir sekildir ve hastanin yerel
+ * `medicineLogs`una + yedegine girer: `source`, `actorUid`, `createdAtServer`
+ * tasir, `reminderTimeId` yoktur, `medicineId` bos olabilir. `.strict()` bunu
+ * reddedince TUM yedek geri yuklenemiyordu. Burada yalnizca bu sekil kabul
+ * edilir; baska bilinmeyen anahtar yine reddedilir.
+ *
+ *  - `reminderTimeId` yoksa `''` olur (`domain/doseLog.ts` bos degeri "yok"
+ *    sayar; tip `string` kalir).
+ *  - `createdAtServer` sunucu meta verisidir, atilir.
  */
 const MedicineLogSchema = z
   .object({
     id: z.string().min(1),
-    medicineId: z.string().min(1),
+    medicineId: z.string(),
     medicineName: z.string().optional(),
-    reminderTimeId: z.string().min(1),
+    reminderTimeId: z.string().default(''),
     scheduledTime: z.string(),
     takenAt: z.string().optional(),
     status: MedicineLogStatusSchema,
@@ -168,6 +195,9 @@ const MedicineLogSchema = z
     skipReasonNote: z.string().max(500).optional(),
     notificationId: z.string().optional(),
     createdAt: z.string().optional(),
+    source: z.string().max(64).optional(),
+    actorUid: z.string().max(128).optional(),
+    createdAtServer: LegacyServerTimestampSchema.optional().transform(() => undefined),
   })
   .strict();
 
