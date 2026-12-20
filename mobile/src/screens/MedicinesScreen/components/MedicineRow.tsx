@@ -29,6 +29,7 @@ import { Pill } from '../../../components/common/Pill';
 import { Medicine } from '../../../types';
 import { useSeniorMode } from '../../../hooks/useSeniorMode';
 import {
+  MIN_TOUCH_TARGET,
   SENIOR_TOUCH_TARGET,
   seniorFontSize,
   seniorLineHeight,
@@ -478,8 +479,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   moreButton: {
-    width: 44,
-    height: 44,
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,

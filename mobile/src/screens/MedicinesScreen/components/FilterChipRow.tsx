@@ -188,6 +188,7 @@ const styles = StyleSheet.create({
   },
   filterChipTouch: {
     minHeight: 48,
+    minWidth: 48,
     justifyContent: 'center',
   },
   filterChip: {
@@ -214,7 +215,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   countBadgeText: {
-    fontSize: 10.5,
+    fontSize: 12,
     fontWeight: '700',
   },
 });
