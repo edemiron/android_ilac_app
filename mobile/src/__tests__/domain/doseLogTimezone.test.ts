@@ -364,4 +364,16 @@ describe('completeScheduledTime — günsüz yazımı tamamlar', () => {
   it('date-only değer gününü korur, saati fallback’ten alır', () => {
     expect(completeScheduledTime('2026-12-19', '21:00', anchor)).toBe('2026-12-19T21:00:00');
   });
+
+  it('gece yarısını geçen onay: 12 saatten fazla ileri saat DÜNE yazılır', () => {
+    // 23:30 dozu 00:40'ta onaylandı → bugünün henüz gelmemiş 23:30 dozu DEĞİL.
+    expect(completeScheduledTime('23:30', null, anchor)).toBe('2026-12-19T23:30:00');
+    expect(completeScheduledTime(undefined, '23:30', anchor)).toBe('2026-12-19T23:30:00');
+  });
+
+  it('biraz erken onay (12 saatten az ileri) bugünde kalır', () => {
+    const evening = new Date(2026, 11, 20, 19, 50);
+    expect(completeScheduledTime('20:00', null, evening)).toBe('2026-12-20T20:00:00');
+    expect(completeScheduledTime('08:00', null, evening)).toBe('2026-12-20T08:00:00');
+  });
 });

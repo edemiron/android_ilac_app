@@ -222,8 +222,6 @@ const styles = StyleSheet.create({
   },
   tabItem: {
     flex: 1,
-    minHeight: 48,
-    paddingHorizontal: 4,
     paddingVertical: 10,
     paddingHorizontal: 4,
     minHeight: MIN_TOUCH_TARGET,

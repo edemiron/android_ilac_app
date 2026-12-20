@@ -5,7 +5,7 @@
  * - Acil kırmızısı (#DC2626) üstünde beyaz 4,83:1 → WCAG AA geçer; bilinçli olarak beyaz KALIR.
  * - Yeşil (#10B981) ve mavi (#3B82F6) üstünde beyaz 2,5:1 / 3,7:1 kalır → `pickOnColor` ile
  *   koyu mürekkep seçilir (>= 4,5:1).
- * Oranlar `__tests__/components/medicalIdColors.test.ts` içinde doğrulanır.
+ * Oranlar `__tests__/theme/caregiverMedicalIdContrast.test.ts` içinde doğrulanır.
  */
 import { pickOnColor } from '../../theme/contrast';
 

@@ -84,7 +84,12 @@ describe('küçük yazı tabanı (ortak bileşenler)', () => {
       fs.readFileSync(file, 'utf8')
         .split(/\r?\n/)
         .forEach((line, i) => {
-          if (/fontSize[^,}]*\b(9|10|11)\b/.test(line)) {
+          // Doğrudan `fontSize: 10` ve dolaylı boyut tabloları (`font: 11`,
+          // `labelSize = ... ? 10 : ...`) yakalanır.
+          if (
+            /fontSize[^,}]*\b(9|10|11)\b/.test(line) ||
+            /\b(font|labelSize)\s*[:=][^,}]*\b(9|10|11)\b/.test(line)
+          ) {
             offenders.push(`${path.relative(SRC_ROOT, file)}:${i + 1}`);
           }
         });

@@ -136,6 +136,9 @@ const LOCAL_WALL_CLOCK_RE =
 /** Yalnız saat (`HH:mm`) — bakıcı kayıtları `scheduledTime`ı bu biçimde yazıyor. */
 const TIME_ONLY_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
+/** `completeScheduledTime`: günsüz saat, onay anından en fazla bu kadar ileride bugüne yazılır. */
+const MAX_FORWARD_COMPLETION_MS = 12 * 60 * 60 * 1000;
+
 function pad2(value: number): string {
   return String(value).padStart(2, '0');
 }
@@ -290,6 +293,11 @@ export function findDoseLogOnLocalDate<
  * `resolveLocalDoseMoment` ile yapılır); aksi halde `anchor`ın yerel günü ile
  * `yyyy-MM-ddTHH:mm:00` üretilir. Saat önceliği: metindeki `HH:mm` → `fallbackTime` →
  * `anchor`ın saati.
+ *
+ * Gün hiç bilinmiyorsa ve saat `anchor`dan 12 saatten fazla İLERİDEYSE doz bir önceki
+ * güne aittir (ör. 23:30 dozu 00:05'te onaylandı). Aksi halde BUGÜNÜN henüz gelmemiş
+ * dozu "alındı" yazılır; `isDoseLogged` (index.ts arka plan işleyicisi) o gece bugünkü
+ * alarmı bastırır ve gerçek doz kaçar.
  */
 export function completeScheduledTime(
   scheduledTime: string | null | undefined,
@@ -305,7 +313,22 @@ export function completeScheduledTime(
     : fallbackTime && TIME_ONLY_RE.test(fallbackTime)
       ? fallbackTime
       : `${pad2(anchor.getHours())}:${pad2(anchor.getMinutes())}`;
-  return `${moment?.dateKey ?? getLocalDateKey(anchor)}T${time}:00`;
+  if (moment) return `${moment.dateKey}T${time}:00`;
+
+  const [hh, mm] = time.split(':').map(Number);
+  const candidate = new Date(
+    anchor.getFullYear(),
+    anchor.getMonth(),
+    anchor.getDate(),
+    hh,
+    mm,
+    0,
+    0
+  );
+  if (candidate.getTime() - anchor.getTime() > MAX_FORWARD_COMPLETION_MS) {
+    candidate.setDate(candidate.getDate() - 1);
+  }
+  return `${getLocalDateKey(candidate)}T${time}:00`;
 }
 
 export interface DoseIdentity {

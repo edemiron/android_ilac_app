@@ -25,7 +25,6 @@ import { ProspectusErrorCard } from './MedicineProspectusScreen/components/Prosp
 
 // Presenter Hook
 import { useMedicineProspectusController } from './MedicineProspectusScreen/hooks/useMedicineProspectusController';
-import { MIN_FONT_SIZE } from '../theme/a11y';
 
 export default function MedicineProspectusScreen() {
   const {

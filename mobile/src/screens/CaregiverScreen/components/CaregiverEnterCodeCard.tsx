@@ -149,7 +149,9 @@ export function CaregiverEnterCodeCard({
             activeOpacity={0.8}
           >
             {isLoading ? (
-              <ActivityIndicator size="small" color={colors.textOnPrimary} />
+              // Yüklenirken isEnabled=false → düğme birincil değil pasif dolguda; textOnPrimary
+              // koyu temada orada kaybolur (#0F172A, ~1,6:1).
+              <ActivityIndicator size="small" color={colors.textSecondary} />
             ) : (
               <>
                 <Ionicons

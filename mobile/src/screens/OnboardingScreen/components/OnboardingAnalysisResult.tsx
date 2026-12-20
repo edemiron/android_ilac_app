@@ -7,7 +7,7 @@ import { pickOnColor } from '../../../theme/contrast';
 /** Skor dairesinin dolgusu; üstündeki yazı pickOnColor ile seçilir (beyaz ~2,5:1 kalıyordu). */
 const SCORE_FILL = '#10B981';
 const ON_SCORE = pickOnColor(SCORE_FILL);
-/** Rozet / daire içi kısa etiket — rozet için 12sp taban. */
+/** Skor dairesi içi kısa etiket (dar alan) — 12sp taban; uzun üst rozet 14sp. */
 const BADGE_FONT_SIZE = 12;
 
 interface OnboardingAnalysisResultProps {
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: '#10B981',
-    fontSize: BADGE_FONT_SIZE,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '800',
     letterSpacing: 0.5,
   },

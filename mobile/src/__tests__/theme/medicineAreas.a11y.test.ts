@@ -1,3 +1,4 @@
+/* global __dirname */
 /**
  * İlaç ekleme / İlaçlarım / Prospektüs alanında erişilebilirlik kapısı.
  *

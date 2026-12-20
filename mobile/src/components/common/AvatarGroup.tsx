@@ -38,8 +38,11 @@ export interface AvatarGroupProps {
   style?: StyleProp<ViewStyle>;
 }
 
+// Avatar baş harfleri rozet sayılır: en küçük boyutta bile 12sp tabanı.
+const AVATAR_INITIALS_FONT_SIZE_SM = 12;
+
 const SIZE_MAP = {
-  sm: { dim: 28, font: 11, border: 2, overlap: -8 },
+  sm: { dim: 28, font: AVATAR_INITIALS_FONT_SIZE_SM, border: 2, overlap: -8 },
   md: { dim: 36, font: 13, border: 2, overlap: -10 },
   lg: { dim: 48, font: 16, border: 2, overlap: -14 },
 } as const;

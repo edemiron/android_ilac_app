@@ -16,15 +16,12 @@ import {
 import { useOemShieldStatus } from '../../../hooks/useOemShieldStatus';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';
 import { pickOnColor } from '../../../theme/contrast';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList, UserSettings, AlarmSoundType } from '../../../types';
 
 // Seçili erteleme çipinin dolgusu Amber #F59E0B; beyaz yazı üstünde 2,1:1 kalırdı → koyu mürekkep.
 const AMBER_FILL = '#F59E0B';
 const ON_AMBER = pickOnColor(AMBER_FILL);
-
-/** Büyük harfli (uzun) çekmece başlığı için en küçük boyut. */
-const OVERLINE_FONT_SIZE = 13;
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { RootStackParamList, UserSettings, AlarmSoundType } from '../../../types';
 
 interface NotificationsSectionProps {
   settings: UserSettings;
@@ -806,7 +803,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   drawerHeaderText: {
-    fontSize: OVERLINE_FONT_SIZE,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '800',
     letterSpacing: 0.3,
     flexShrink: 1,
