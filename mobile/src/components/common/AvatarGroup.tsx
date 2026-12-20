@@ -19,6 +19,7 @@ import {
 import { useTheme } from '../../contexts/ThemeContext';
 import { withAlpha, ALPHA } from '../../utils/colors';
 import { getInitials } from '../settings/getInitials';
+import { AVATAR_INITIALS_TEXT_PROPS } from '../../theme/a11y';
 
 export interface AvatarGroupItem {
   id: string;
@@ -95,7 +96,10 @@ export function AvatarGroup({
               },
             ]}
           >
-            <Text style={[styles.initials, { color: fg, fontSize: font }]} numberOfLines={1}>
+            <Text
+              {...AVATAR_INITIALS_TEXT_PROPS}
+              style={[styles.initials, { color: fg, fontSize: font }]}
+            >
               {initials}
             </Text>
           </Wrapper>
@@ -117,7 +121,10 @@ export function AvatarGroup({
           ]}
           accessibilityLabel={`+${overflowCount} daha`}
         >
-          <Text style={[styles.initials, { color: colors.primary, fontSize: font }]}>
+          <Text
+            {...AVATAR_INITIALS_TEXT_PROPS}
+            style={[styles.initials, { color: colors.primary, fontSize: font }]}
+          >
             +{overflowCount}
           </Text>
         </View>

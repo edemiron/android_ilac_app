@@ -137,6 +137,35 @@ export function isLargeFontScale(fontScale: number | undefined | null): boolean 
 }
 
 // ---------------------------------------------------------------------------
+// AVATAR BAS HARFLERI
+//
+// Avatar dairesinin boyutu dp ile SABIT; icindeki baş harf metni ise sistem
+// yazi olcegiyle buyur. font_scale 2.0'da "MK" 36dp dairede "M"ye kirpiliyor ve
+// soldan tasiyordu. Baş harfler daireyle birlikte ölçeklenmez: çarpan 1.2 ile
+// sınırlanır, tek satır kalır ve sığmazsa küçülür. Okunurluk kaybı yok — daire
+// metin için zaten dp boyutundan büyüktür; kullanıcı asıl bilgiyi (ad)
+// erişilebilirlik etiketinden ve yanındaki metinden alır.
+// ---------------------------------------------------------------------------
+
+/** Avatar baş harflerinde sistem yazı ölçeği tavanı. */
+export const AVATAR_MAX_FONT_SIZE_MULTIPLIER = 1.2;
+
+/** Baş harf avatarda sığmadığında en fazla bu orana kadar küçülür. */
+export const AVATAR_MIN_FONT_SCALE = 0.7;
+
+/**
+ * Avatar içindeki baş harf `Text`'ine yayılacak ortak özellikler: ölçek tavanı,
+ * tek satır ve sığdırma. Ortalama için kap `alignItems/justifyContent: center`
+ * olmalı (mevcut avatarlarda öyle).
+ */
+export const AVATAR_INITIALS_TEXT_PROPS = {
+  maxFontSizeMultiplier: AVATAR_MAX_FONT_SIZE_MULTIPLIER,
+  numberOfLines: 1,
+  adjustsFontSizeToFit: true,
+  minimumFontScale: AVATAR_MIN_FONT_SCALE,
+} as const;
+
+// ---------------------------------------------------------------------------
 // KOLAY MOD (seniorModeEnabled) — yalnız bayrak AÇIKKEN devreye giren ölçek.
 //
 // Neden yalnız bayrakla: Kolay Mod kapalıyken (varsayılan) hiçbir çıktı

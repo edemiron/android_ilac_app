@@ -6,6 +6,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { pickOnColor } from '../../theme/contrast';
 import { getInitials } from './getInitials';
+import { AVATAR_INITIALS_TEXT_PROPS } from '../../theme/a11y';
 
 /** Premium üyelik rozeti: Teal 700 zemin (beyaz yazıyla 5,47:1); palet/temadan bağımsız. */
 const PREMIUM_BADGE_BG = '#0F766E';
@@ -71,7 +72,7 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
               end={{ x: 1, y: 1 }}
               style={styles.avatarPlaceholder}
             >
-              <Text style={styles.avatarInitials}>{initials}</Text>
+              <Text style={styles.avatarInitials} {...AVATAR_INITIALS_TEXT_PROPS}>{initials}</Text>
             </LinearGradient>
           )}
 

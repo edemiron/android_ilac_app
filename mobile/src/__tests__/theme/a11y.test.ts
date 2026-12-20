@@ -25,6 +25,9 @@ import {
   SENIOR_MIN_FONT_SIZE,
   SENIOR_TOUCH_TARGET,
   TARGET_BODY_FONT_SIZE,
+  AVATAR_INITIALS_TEXT_PROPS,
+  AVATAR_MAX_FONT_SIZE_MULTIPLIER,
+  AVATAR_MIN_FONT_SCALE,
   TARGET_TOUCH_TARGET,
   clampFontSize,
   isLargeFontScale,
@@ -257,5 +260,28 @@ describe('alarm/doz yolu yazi boyutu kapisi', () => {
     }
 
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('AVATAR_INITIALS_TEXT_PROPS', () => {
+  it('baş harf ölçeği tavanlı (1.2–1.3), tek satır ve sığdırmalı', () => {
+    expect(AVATAR_MAX_FONT_SIZE_MULTIPLIER).toBeGreaterThanOrEqual(1.2);
+    expect(AVATAR_MAX_FONT_SIZE_MULTIPLIER).toBeLessThanOrEqual(1.3);
+    expect(AVATAR_MIN_FONT_SCALE).toBeGreaterThan(0);
+    expect(AVATAR_MIN_FONT_SCALE).toBeLessThan(1);
+    expect(AVATAR_INITIALS_TEXT_PROPS).toEqual({
+      maxFontSizeMultiplier: AVATAR_MAX_FONT_SIZE_MULTIPLIER,
+      numberOfLines: 1,
+      adjustsFontSizeToFit: true,
+      minimumFontScale: AVATAR_MIN_FONT_SCALE,
+    });
+  });
+
+  it('font_scale 2.0 da etkin ölçek 1.2 yi aşmaz: 36dp avatarda MK taşmaz', () => {
+    const size = 36;
+    const fontSize = Math.round(size * 0.4);
+    const effective = fontSize * Math.min(2.0, AVATAR_MAX_FONT_SIZE_MULTIPLIER);
+    // En geniş iki büyük harf (M ≈ 0.9em, kalın) iç çapa (36 - 2*1.5 border) sığmalı.
+    expect(effective * 0.9 * 2).toBeLessThanOrEqual(size - 3);
   });
 });

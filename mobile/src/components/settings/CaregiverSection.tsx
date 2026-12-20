@@ -29,6 +29,7 @@ import { useCaregiver } from '../../hooks/useCaregiver';
 import { useAlert } from '../../contexts/AlertContext';
 import { createScopedLogger } from '../../utils/logger';
 import { getInitials } from './getInitials';
+import { AVATAR_INITIALS_TEXT_PROPS } from '../../theme/a11y';
 
 const log = createScopedLogger('CaregiverSection');
 
@@ -285,7 +286,9 @@ export const CaregiverSection: React.FC<CaregiverSectionProps> = ({ onOpenInvite
           return (
             <View key={cg.id} style={[styles.row, index === 0 && { borderTopWidth: 0 }]}>
               <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{getInitials(displayName)}</Text>
+                <Text style={styles.avatarText} {...AVATAR_INITIALS_TEXT_PROPS}>
+                  {getInitials(displayName)}
+                </Text>
               </View>
               <View style={styles.info}>
                 <Text style={styles.name}>{displayName}</Text>
@@ -315,7 +318,10 @@ export const CaregiverSection: React.FC<CaregiverSectionProps> = ({ onOpenInvite
             ]}
           >
             <View style={[styles.avatar, { backgroundColor: colors.warning + '20' }]}>
-              <Text style={[styles.avatarText, { color: colors.warning }]}>
+              <Text
+                {...AVATAR_INITIALS_TEXT_PROPS}
+                style={[styles.avatarText, { color: colors.warning }]}
+              >
                 {getInitials(invite.caregiverEmail)}
               </Text>
             </View>

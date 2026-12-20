@@ -28,6 +28,7 @@ import {
 import { getPatientPhoneNumber } from '../../../services/caregiverService';
 import { getTelUri } from '../../../utils/phoneHelpers';
 import { useHaptics } from '../../../hooks/useHaptics';
+import { AVATAR_INITIALS_TEXT_PROPS } from '../../../theme/a11y';
 
 export function CaregiverFullScreenAlertModal() {
   const [alertData, setAlertData] = useState<LiveCaregiverAlertData | null>(
@@ -230,7 +231,10 @@ export function CaregiverFullScreenAlertModal() {
             <View
               style={[styles.patientAvatar, isSos && { backgroundColor: 'rgba(239, 68, 68, 0.4)' }]}
             >
-              <Text style={[styles.patientAvatarText, isSos && { color: '#FFFFFF' }]}>
+              <Text
+                {...AVATAR_INITIALS_TEXT_PROPS}
+                style={[styles.patientAvatarText, isSos && { color: '#FFFFFF' }]}
+              >
                 {getInitials(alertData.patientName)}
               </Text>
             </View>

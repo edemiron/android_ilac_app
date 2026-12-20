@@ -4,10 +4,13 @@ import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { formatTimeDisplay } from '../../utils/timeCalculator';
 import { TimePickerState } from '../../types/addMedicine.types';
 import { ThemeColors } from '../../contexts/ThemeContext';
-import { touchTargetHitSlop, TARGET_TOUCH_TARGET } from '../../theme/a11y';
+import { TARGET_TOUCH_TARGET } from '../../theme/a11y';
 import { WheelTimePickerModal } from '../common/WheelTimePickerModal';
 
-/** Silme düğmesinin görünür çapı; dokunma alanı hitSlop ile 48dp'ye tamamlanır. */
+/**
+ * Silme düğmesinin GÖRÜNÜR çapı. Dokunma alanı gerçek kap olarak 48dp'dir
+ * (hitSlop ölçümde/erişilebilirlik ağacında sayılmaz, kap boyutu sayılır).
+ */
 const TIME_CHIP_DELETE_SIZE = 30;
 
 interface PreviewTime {
@@ -99,19 +102,17 @@ export function ReminderTimes({
               </TouchableOpacity>
               {useCustomTimes && (
                 <TouchableOpacity
-                  style={[styles.timeChipDelete, { backgroundColor: selectedColor + '30' }]}
+                  style={styles.timeChipDeleteTarget}
                   onPress={() => onDeleteTime(index)}
-                  hitSlop={touchTargetHitSlop(TIME_CHIP_DELETE_SIZE, TARGET_TOUCH_TARGET)}
                   accessibilityRole="button"
                   accessibilityLabel={`${language === 'tr' ? 'Saati sil' : 'Delete time'} ${formatTimeDisplay(time)}`}
                 >
-                  <Text
-                    style={[styles.timeChipDeleteText, { color: selectedColor }]}
-                    accessibilityElementsHidden
-                    importantForAccessibility="no"
+                  <View
+                    style={[styles.timeChipDelete, { backgroundColor: selectedColor + '30' }]}
+                    importantForAccessibility="no-hide-descendants"
                   >
-                    ✕
-                  </Text>
+                    <Text style={[styles.timeChipDeleteText, { color: selectedColor }]}>✕</Text>
+                  </View>
                 </TouchableOpacity>
               )}
             </View>
@@ -202,21 +203,26 @@ const createStyles = (colors: ThemeColors) =>
       flexDirection: 'row',
       alignItems: 'center',
       paddingLeft: 14,
-      paddingRight: 8,
-      paddingVertical: 4,
-      borderRadius: 20,
-      minHeight: 44,
+      paddingRight: 2,
+      borderRadius: 24,
+      minHeight: TARGET_TOUCH_TARGET,
     },
     timeChipMain: {
       justifyContent: 'center',
-      minHeight: 36,
+      minHeight: TARGET_TOUCH_TARGET,
     },
     timeChipText: {
       fontSize: 14,
       fontWeight: '600',
     },
+    // Gerçek dokunma hedefi: görsel daire küçük kalır, kap en az 48x48dp.
+    timeChipDeleteTarget: {
+      minWidth: TARGET_TOUCH_TARGET,
+      minHeight: TARGET_TOUCH_TARGET,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     timeChipDelete: {
-      marginLeft: 6,
       width: TIME_CHIP_DELETE_SIZE,
       height: TIME_CHIP_DELETE_SIZE,
       borderRadius: TIME_CHIP_DELETE_SIZE / 2,
