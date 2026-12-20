@@ -10,7 +10,8 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useUserProfile } from '../../hooks/useUserProfile';
 import { useHaptics } from '../../hooks/useHaptics';
-import { MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { pickOnColor } from '../../theme/contrast';
 import { ACCENT_LIST, AccentId } from '../../theme/palettes';
 
 export function AccentColorSection() {
@@ -51,7 +52,7 @@ export function AccentColorSection() {
                 accessibilityState={{ selected: isSelected }}
                 activeOpacity={0.8}
               >
-                {isSelected && <Ionicons name="checkmark" size={18} color="#FFFFFF" />}
+                {isSelected && <Ionicons name="checkmark" size={18} color={pickOnColor(palette.preview)} />}
               </TouchableOpacity>
             );
           })}
@@ -121,7 +122,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   hint: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
 });

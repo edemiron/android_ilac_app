@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { ThemeColors } from '../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 
 /** SettingIcon genisligi (38) + sag boslugu (14): alttaki deger bu kadar iceri girer. */
 const SETTING_ICON_INSET = 52;
@@ -47,10 +48,10 @@ export const createSettingsStyles = (colors: ThemeColors, isDark: boolean) =>
       letterSpacing: -0.2,
     },
     sectionDescription: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
       color: isDark ? '#94A3B8' : '#64748B',
       marginTop: 2,
-      lineHeight: 16,
+      lineHeight: 20,
     },
     settingRow: {
       flexDirection: 'row',
@@ -95,10 +96,10 @@ export const createSettingsStyles = (colors: ThemeColors, isDark: boolean) =>
       letterSpacing: -0.2,
     },
     settingDescription: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
       color: colors.textMuted,
       marginTop: 2,
-      lineHeight: 16,
+      lineHeight: 20,
     },
     settingValueContainer: {
       flexDirection: 'row',

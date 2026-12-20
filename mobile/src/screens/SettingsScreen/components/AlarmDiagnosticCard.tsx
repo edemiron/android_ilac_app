@@ -24,6 +24,8 @@ import { useOemShieldStatus } from '../../../hooks/useOemShieldStatus';
 import { useLockScreenAlarmTest } from '../../../hooks/useLockScreenAlarmTest';
 import { useAlert } from '../../../contexts/AlertContext';
 import { formatTimeDisplay } from '../../../utils/timeCalculator';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
 import type { Medicine, ReminderTime } from '../../../types';
 
 interface AlarmDiagnosticCardProps {
@@ -216,6 +218,11 @@ export function AlarmDiagnosticCard({
     if (status === 'warn') return { icon: 'alert-circle', color: '#F59E0B' };
     return { icon: 'close-circle', color: '#EF4444' };
   };
+
+  // Test düğmesi dolgusu duruma göre değişir (Yeşil #10B981 / Teal 700 / Teal 600);
+  // üstündeki yazı/ikon hesaplanmış kontrastla seçilir (beyaz Yeşil'de 2,5:1, Teal 600'de 3,7:1 kalırdı).
+  const testButtonFill = alarmTest.isArmed ? '#10B981' : isDark ? '#0F766E' : '#0D9488';
+  const onTestButton = pickOnColor(testButtonFill);
 
   return (
     <View
@@ -442,7 +449,7 @@ export function AlarmDiagnosticCard({
         style={[
           styles.testButton,
           {
-            backgroundColor: alarmTest.isArmed ? '#10B981' : isDark ? '#0F766E' : '#0D9488',
+            backgroundColor: testButtonFill,
             opacity: alarmTest.isRunning ? 0.7 : 1,
           },
         ]}
@@ -453,9 +460,9 @@ export function AlarmDiagnosticCard({
         <Ionicons
           name={alarmTest.isArmed ? 'checkmark-circle' : 'flash'}
           size={15}
-          color="#FFFFFF"
+          color={onTestButton}
         />
-        <Text style={styles.testButtonText}>
+        <Text style={[styles.testButtonText, { color: onTestButton }]}>
           {alarmTest.isRunning
             ? isTr
               ? 'İzinler kontrol ediliyor…'
@@ -552,18 +559,19 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   subtitle: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 1,
   },
   durationRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    flexWrap: 'wrap',
     marginTop: 14,
     marginBottom: 8,
   },
   durationLabel: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     marginRight: 2,
   },
@@ -574,7 +582,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
   },
   durationChipText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   stepsBox: {
@@ -594,21 +602,24 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   stepTitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   stepDetail: {
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     marginTop: 1,
   },
   badgeGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 12,
   },
   badge: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 140,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -619,7 +630,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   badgeText: {
-    fontSize: 10.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     flexShrink: 1,
   },
@@ -635,7 +646,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   lockscreenBadgeText: {
-    fontSize: 11.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     flexShrink: 1,
   },
@@ -662,7 +673,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   statLabel: {
-    fontSize: 10.5,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
     textAlign: 'center',
   },
@@ -682,7 +693,8 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(150, 150, 150, 0.2)',
   },
   nextDoseText: {
-    fontSize: 11.5,
+    fontSize: MIN_FONT_SIZE,
+    flexShrink: 1,
   },
   testButton: {
     flexDirection: 'row',
@@ -693,8 +705,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   testButtonText: {
-    color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
+    flexShrink: 1,
+    textAlign: 'center',
   },
 });
