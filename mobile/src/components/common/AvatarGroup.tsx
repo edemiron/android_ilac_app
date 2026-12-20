@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { useTheme } from '../../contexts/ThemeContext';
 import { withAlpha, ALPHA } from '../../utils/colors';
+import { primaryInkOnTint } from '../../theme/primaryTint';
 import { pickOnColor } from '../../theme/contrast';
 import { getInitials } from '../settings/getInitials';
 import { AVATAR_INITIALS_TEXT_PROPS } from '../../theme/a11y';
@@ -56,6 +57,8 @@ export function AvatarGroup({
 }: AvatarGroupProps) {
   const { colors } = useTheme();
   const { dim, font, border, overlap } = SIZE_MAP[size];
+  // "+N" rozeti: primary tonlu zeminde yazı AA (4,5:1) olacak şekilde türetilir.
+  const overflowInk = primaryInkOnTint(colors, ALPHA.veil, colors.card);
 
   const visibleItems = items.slice(0, maxVisible);
   const overflowCount = items.length - visibleItems.length;
@@ -127,7 +130,7 @@ export function AvatarGroup({
         >
           <Text
             {...AVATAR_INITIALS_TEXT_PROPS}
-            style={[styles.initials, { color: colors.primary, fontSize: font }]}
+            style={[styles.initials, { color: overflowInk, fontSize: font }]}
           >
             +{overflowCount}
           </Text>

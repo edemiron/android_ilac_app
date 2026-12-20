@@ -6,6 +6,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { withAlpha, ALPHA } from '../../../utils/colors';
+import { primaryInkOnTint } from '../../../theme/primaryTint';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
@@ -34,6 +35,8 @@ export function PermissionItemRow({
   disabled = false,
   colors,
 }: PermissionItemRowProps) {
+  // İsteğe bağlı düğme: primary tonlu zeminde yazı AA (4,5:1) olacak şekilde türetilir.
+  const optionalInk = primaryInkOnTint(colors, ALPHA.fill, colors.card, colors.background);
   return (
     <View style={[styles.permissionItem, { borderBottomColor: colors.divider }]}>
       <View style={styles.permissionInfo}>
@@ -65,7 +68,7 @@ export function PermissionItemRow({
           <Text
             style={[
               styles.permissionButtonText,
-              { color: isOptional ? colors.primary : colors.textOnPrimary },
+              { color: isOptional ? optionalInk : colors.textOnPrimary },
             ]}
           >
             {actionText}

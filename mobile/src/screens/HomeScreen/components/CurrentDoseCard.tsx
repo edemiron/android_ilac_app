@@ -14,7 +14,11 @@ import { ThemeColors } from '../../../contexts/ThemeContext';
 import { ModalSheet } from '../../../components/common/ModalSheet';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { MIN_TOUCH_TARGET } from '../../../theme/a11y';
-import { DOSE_CARD_SURFACE, getSkipButtonColors } from '../../../theme/skipButton';
+import {
+  DOSE_CARD_SURFACE,
+  getSkipButtonColors,
+  getSnoozeButtonColors,
+} from '../../../theme/skipButton';
 import { SNOOZE_OPTIONS, type TodayReminder } from '../types';
 import { getRelativeTimeText } from '../helpers';
 import { MedicineAvatar } from './MedicineAvatar';
@@ -127,6 +131,7 @@ export const CurrentDoseCard: React.FC<CurrentDoseCardProps> = ({
 
   // "Atla" yazısı: kırmızı tonu düğmenin görünen zemininde AA olacak şekilde türetilir.
   const skipColors = getSkipButtonColors(isDark);
+  const snoozeColors = getSnoozeButtonColors(isDark);
 
   const handleTakePress = () => {
     if (isTooEarly) {
@@ -306,18 +311,15 @@ export const CurrentDoseCard: React.FC<CurrentDoseCardProps> = ({
               style={[
                 styles.actionBtn,
                 styles.snoozeBtn,
-                {
-                  borderColor: isDark ? 'rgba(245, 158, 11, 0.35)' : '#FDE68A',
-                  backgroundColor: isDark ? 'rgba(245, 158, 11, 0.12)' : '#FFFBEB',
-                },
+                { borderColor: snoozeColors.border, backgroundColor: snoozeColors.surface },
               ]}
               onPress={() => setShowSnoozeOptions(true)}
               activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityLabel={language === 'tr' ? 'Ertele' : 'Snooze'}
             >
-              <Ionicons name="time-outline" size={16} color={isDark ? '#F59E0B' : '#D97706'} />
-              <Text style={[styles.snoozeBtnText, { color: isDark ? '#F59E0B' : '#D97706' }]}>
+              <Ionicons name="time-outline" size={16} color={snoozeColors.ink} />
+              <Text style={[styles.snoozeBtnText, { color: snoozeColors.ink }]}>
                 {language === 'tr' ? 'Ertele' : 'Snooze'}
               </Text>
             </TouchableOpacity>

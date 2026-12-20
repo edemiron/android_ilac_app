@@ -30,6 +30,9 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
 }) => {
   const { colors } = useTheme();
   const { language } = useLanguage();
+  // Tehlike tonu tema token'ından: sabit #DC2626 koyu kartta 3,03:1 kalıyordu
+  // (açık #B91C1C / koyu #FCA5A5 kart yüzeyinde >= 4,5:1).
+  const danger = colors.error;
 
   return (
     <SettingsSection icon="person-outline" title={language === 'tr' ? 'Hesap' : 'Account'}>
@@ -54,13 +57,13 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
       />
 
       <SettingRow
-        icon={{ name: 'log-out-outline', color: '#EF4444' }}
+        icon={{ name: 'log-out-outline', color: danger }}
         label={language === 'tr' ? 'Çıkış Yap' : 'Logout'}
         description={language === 'tr' ? 'Hesabınızdan çıkış yapın' : 'Sign out of your account'}
-        labelColor={colors.error || '#EF4444'}
+        labelColor={danger}
         onPress={onLogoutPress}
         showChevron
-        chevronColor={colors.error || '#EF4444'}
+        chevronColor={danger}
       />
 
       {/*
@@ -73,15 +76,15 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
       */}
       {onDeleteAccountPress ? (
         <SettingRow
-          icon={{ name: 'trash-outline', color: '#DC2626' }}
+          icon={{ name: 'trash-outline', color: danger }}
           label={language === 'tr' ? 'Hesabımı ve Verilerimi Sil' : 'Delete My Account and Data'}
           description={
             language === 'tr' ? 'Kalıcı olarak siler, geri alınamaz' : 'Permanent, cannot be undone'
           }
-          labelColor="#DC2626"
+          labelColor={danger}
           onPress={onDeleteAccountPress}
           showChevron
-          chevronColor="#DC2626"
+          chevronColor={danger}
         />
       ) : null}
     </SettingsSection>
