@@ -78,25 +78,37 @@ const TAKE_BUTTON = {
   elevation: 6,
 };
 const TAKE_TEXT = { fontSize: 22, fontWeight: 'bold', color: '#1A1A2E' };
+// Tasarim duzeltmesi (alarm kontrasti): ikincil eylemler opak koyu yuzeye tasindi;
+// asagidaki renk literalleri bilincli olarak guncellendi (bkz. a11y.test.ts oranlari).
 const SNOOZE_BUTTON = {
-  backgroundColor: 'rgba(255,255,255,0.2)',
+  backgroundColor: '#1A1A2E',
   paddingVertical: 16,
   borderRadius: 12,
   alignItems: 'center',
 };
-const SNOOZE_DISABLED = { backgroundColor: 'rgba(100,100,100,0.3)' };
+const SNOOZE_DISABLED = { backgroundColor: '#3F3F52' };
 const SNOOZE_TEXT = { fontSize: 16, fontWeight: '600', color: '#FFFFFF' };
-const SNOOZE_TEXT_DISABLED = { color: 'rgba(255,255,255,0.5)' };
-const SKIP_BUTTON = { marginTop: 12, paddingVertical: 12, alignItems: 'center' };
+const SNOOZE_TEXT_DISABLED = { color: '#D1D5DB' };
+const SKIP_BUTTON = {
+  marginTop: 12,
+  paddingVertical: 12,
+  minHeight: 48,
+  justifyContent: 'center',
+  alignItems: 'center',
+  borderRadius: 12,
+  backgroundColor: '#1A1A2E',
+};
 const SKIP_TEXT = {
   fontSize: 15,
-  color: 'rgba(255,255,255,0.7)',
+  color: '#FFFFFF',
   textDecorationLine: 'underline',
 };
 const MISSED_BUTTON = {
   flexDirection: 'row',
   alignItems: 'center',
-  backgroundColor: 'rgba(255,255,255,0.25)',
+  justifyContent: 'center',
+  minHeight: 48,
+  backgroundColor: '#1A1A2E',
   paddingHorizontal: 16,
   paddingVertical: 8,
   borderRadius: 20,
@@ -227,11 +239,11 @@ describe('AlarmActionButtons - Kolay Mod KAPALI (karakterizasyon)', () => {
 describe('AlarmMedicineCard - Kolay Mod KAPALI (karakterizasyon)', () => {
   beforeEach(() => mockUseSeniorMode.mockReturnValue(false));
 
-  it('Gec mi Kaldim dugmesi ve metni bugunku literal, minHeight yok', () => {
+  it('Gec mi Kaldim dugmesi ve metni bugunku literal, minHeight 48 (MIN_TOUCH_TARGET)', () => {
     const { missed, textStyleOf, onOpenMissedDoseGuide } = renderCard();
     expect(missed.props.style).toEqual(MISSED_BUTTON);
     expect(Array.isArray(missed.props.style)).toBe(false);
-    expect(flat(missed.props.style).minHeight).toBeUndefined();
+    expect(flat(missed.props.style).minHeight).toBe(48);
     expect(textStyleOf('Geç mi Kaldım? Ne Yapmalıyım?')).toEqual(MISSED_TEXT);
     fireEvent.press(missed);
     expect(onOpenMissedDoseGuide).toHaveBeenCalledTimes(1);
@@ -289,12 +301,12 @@ describe('Alarm ekrani - Kolay Mod ACIK', () => {
 
   it('erteleme bitince devre disi arka plan ve renk korunur', () => {
     const { snooze, getByText } = renderButtons({ canSnooze: false, remainingSnoozes: 0 });
-    expect(flat(snooze.props.style).backgroundColor).toBe('rgba(100,100,100,0.3)');
+    expect(flat(snooze.props.style).backgroundColor).toBe('#3F3F52');
     expect(flat(snooze.props.style).minHeight).toBeGreaterThanOrEqual(SENIOR_TOUCH_TARGET);
     const text = flat(
       getByText('Erteleme hakkın bitti — "Aldım" ya da "İlacı Atla" seç').props.style
     );
-    expect(text.color).toBe('rgba(255,255,255,0.5)');
+    expect(text.color).toBe('#D1D5DB');
     expect(text.fontSize).toBe(19);
   });
 

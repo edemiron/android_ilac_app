@@ -177,3 +177,25 @@ export function seniorLineHeight(
 export function withSeniorStyle<B, E>(base: B, extra: E, enabled: boolean): B | [B, E] {
   return enabled ? [base, extra] : base;
 }
+
+// ---------------------------------------------------------------------------
+// ALARM EKRANI — ikincil eylem yüzeyleri.
+//
+// Alarm ekranının zemini ilacın kendi rengidir (rastgele bir renk); beyaz yarı
+// saydam katmanlar ve %70 beyaz yazı bu zeminde AA'yı geçemiyordu (kırmızıda
+// 2,0–2,5:1). Ertele / Atla / "Geç mi Kaldım?" / doz etiketi artık zeminden
+// BAĞIMSIZ, opak koyu yüzey + beyaz yazı kullanır. Oranlar a11y testinde
+// `contrastRatio` ile doğrulanır.
+// ---------------------------------------------------------------------------
+
+/** Alarm ikincil eylem yüzeyi (opak koyu lacivert). */
+export const ALARM_ACTION_SURFACE = '#1A1A2E';
+
+/** Alarm ikincil eylem yazısı. ALARM_ACTION_SURFACE üzerinde >= 4,5:1. */
+export const ALARM_ACTION_TEXT = '#FFFFFF';
+
+/** Devre dışı (hak bitti) erteleme yüzeyi: koyu ama eylem yüzeyinden ayırt edilir. */
+export const ALARM_ACTION_DISABLED_SURFACE = '#3F3F52';
+
+/** Devre dışı erteleme yazısı; WCAG devre dışı için şart koşmasa da okunur kalır. */
+export const ALARM_ACTION_DISABLED_TEXT = '#D1D5DB';

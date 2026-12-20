@@ -7,7 +7,16 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { TranslationKey } from '../../../contexts/LanguageContext';
 import { useSeniorMode } from '../../../hooks/useSeniorMode';
-import { SENIOR_TOUCH_TARGET, seniorFontSize, withSeniorStyle } from '../../../theme/a11y';
+import {
+  ALARM_ACTION_DISABLED_SURFACE,
+  ALARM_ACTION_DISABLED_TEXT,
+  ALARM_ACTION_SURFACE,
+  ALARM_ACTION_TEXT,
+  MIN_TOUCH_TARGET,
+  SENIOR_TOUCH_TARGET,
+  seniorFontSize,
+  withSeniorStyle,
+} from '../../../theme/a11y';
 
 interface AlarmActionButtonsProps {
   canSnooze: boolean;
@@ -166,30 +175,34 @@ const styles = StyleSheet.create({
     color: '#1A1A2E',
   },
   snoozeButton: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: ALARM_ACTION_SURFACE,
     paddingVertical: 16,
     borderRadius: 12,
     alignItems: 'center',
   },
   snoozeButtonDisabled: {
-    backgroundColor: 'rgba(100,100,100,0.3)',
+    backgroundColor: ALARM_ACTION_DISABLED_SURFACE,
   },
   snoozeButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: ALARM_ACTION_TEXT,
   },
   snoozeButtonTextDisabled: {
-    color: 'rgba(255,255,255,0.5)',
+    color: ALARM_ACTION_DISABLED_TEXT,
   },
   skipButton: {
     marginTop: 12,
     paddingVertical: 12,
+    minHeight: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
     alignItems: 'center',
+    borderRadius: 12,
+    backgroundColor: ALARM_ACTION_SURFACE,
   },
   skipButtonText: {
     fontSize: 15,
-    color: 'rgba(255,255,255,0.7)',
+    color: ALARM_ACTION_TEXT,
     textDecorationLine: 'underline',
   },
   voiceButton: {
@@ -215,7 +228,7 @@ const styles = StyleSheet.create({
 /**
  * Kolay Mod (seniorModeEnabled): dokunma hedefi >= 56dp, ertele/atla metni
  * büyür. "Şimdi Al" metni zaten 22 (>= 16); büyütmek taşma riski getirir.
- * Yalnız boyut taşır, renk taşımaz (devre dışı rengi korunur).
+ * Yalnız boyut taşır, renk taşımaz.
  */
 const seniorStyles = StyleSheet.create({
   takeButton: {
@@ -230,7 +243,6 @@ const seniorStyles = StyleSheet.create({
   },
   skipButton: {
     minHeight: SENIOR_TOUCH_TARGET,
-    justifyContent: 'center',
   },
   skipButtonText: {
     fontSize: seniorFontSize(styles.skipButtonText.fontSize, true),
