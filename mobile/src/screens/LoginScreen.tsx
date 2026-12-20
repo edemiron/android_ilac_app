@@ -114,9 +114,11 @@ export default function LoginScreen() {
               activeOpacity={0.8}
             >
               {isLoading ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={colors.textOnPrimary} />
               ) : (
-                <Text style={styles.loginButtonText}>{t.login}</Text>
+                <Text style={[styles.loginButtonText, { color: colors.textOnPrimary }]}>
+                  {t.login}
+                </Text>
               )}
             </TouchableOpacity>
 
@@ -178,7 +180,6 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   loginButtonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: 'bold',
   },

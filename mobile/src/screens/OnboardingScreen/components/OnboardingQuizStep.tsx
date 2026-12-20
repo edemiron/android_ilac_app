@@ -1,6 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+
+/** Büyük harfli adım rozeti — rozet için 12–13sp aralığı. */
+const BADGE_FONT_SIZE = 13;
 
 export interface QuizOption {
   id: string;
@@ -141,7 +145,9 @@ export function OnboardingQuizStep({
                   },
                 ]}
               >
-                {isSelected && <Text style={styles.checkMark}>✓</Text>}
+                {isSelected && (
+                  <Text style={[styles.checkMark, { color: colors.textOnPrimary }]}>✓</Text>
+                )}
               </View>
             </TouchableOpacity>
           );
@@ -167,7 +173,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   badgeText: {
-    fontSize: 13,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
@@ -190,6 +196,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
+    minHeight: 72,
     borderRadius: 16,
     elevation: 2,
     shadowOffset: { width: 0, height: 2 },
@@ -214,8 +221,8 @@ const styles = StyleSheet.create({
     marginBottom: 3,
   },
   optionDesc: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
   radioCircle: {
     width: 24,
@@ -227,8 +234,8 @@ const styles = StyleSheet.create({
     marginLeft: 10,
   },
   checkMark: {
-    color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 18,
     fontWeight: 'bold',
   },
 });

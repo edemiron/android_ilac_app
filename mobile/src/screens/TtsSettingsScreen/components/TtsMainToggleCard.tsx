@@ -5,6 +5,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Switch } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface TtsMainToggleCardProps {
   ttsEnabled: boolean;
@@ -58,7 +59,8 @@ export function TtsMainToggleCard({
           value={ttsEnabled}
           onValueChange={onToggleTts}
           trackColor={{ false: colors.border, true: colors.primary }}
-          thumbColor="#FFFFFF"
+          // Açıkken iz rengi colors.primary: düğme onun üstünde okunur kalsın (koyu temada koyu mürekkep).
+          thumbColor={ttsEnabled ? colors.textOnPrimary : '#FFFFFF'}
         />
       </View>
     </View>
@@ -103,7 +105,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   cardSubtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
     fontWeight: '500',
   },

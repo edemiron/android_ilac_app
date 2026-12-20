@@ -6,6 +6,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { pickOnColor } from '../../../theme/contrast';
 
 interface PermissionsActionButtonsProps {
   allPermissionsGranted: boolean;
@@ -20,6 +21,9 @@ export function PermissionsActionButtons({
   colors,
   language,
 }: PermissionsActionButtonsProps) {
+  // Etkinken colors.primary, pasifken colors.textMuted dolgusu: yazı/ikon dolguya göre seçilir.
+  const onButton = allPermissionsGranted ? colors.textOnPrimary : pickOnColor(colors.textMuted);
+
   return (
     <View style={styles.container}>
       {/* Continue Button */}
@@ -34,7 +38,7 @@ export function PermissionsActionButtons({
         disabled={!allPermissionsGranted}
         activeOpacity={0.8}
       >
-        <Text style={styles.continueButtonText}>
+        <Text style={[styles.continueButtonText, { color: onButton }]}>
           {allPermissionsGranted
             ? language === 'tr'
               ? 'Devam Et'
@@ -43,7 +47,7 @@ export function PermissionsActionButtons({
               ? 'Lütfen izinleri verin'
               : 'Please grant permissions'}
         </Text>
-        <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
+        <Ionicons name="arrow-forward" size={20} color={onButton} />
       </TouchableOpacity>
 
       {/* Skip Option */}
@@ -65,13 +69,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 16,
+    minHeight: 52,
     borderRadius: 12,
     marginBottom: 12,
   },
   continueButtonText: {
     fontSize: 17,
     fontWeight: '600',
-    color: '#FFFFFF',
+    flexShrink: 1,
+    textAlign: 'center',
     marginRight: 8,
   },
   skipButton: {
