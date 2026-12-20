@@ -8,6 +8,8 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-20 03:45** | v2.5.1 — Tasarım sprinti: palet AA, tipografi/tablet, Kolay Mod yayılımı ve emülatör görsel doğrulama düzeltmeleri | [`v2.5.1_2026-12-20_03-45_tasarim-sprinti-gorsel-dogrulama-ve-duzeltmeler.md`](./v2.5.1_2026-12-20_03-45_tasarim-sprinti-gorsel-dogrulama-ve-duzeltmeler.md) | Tasarım / erişilebilirlik |
+| `v2.5.1` | **2026-12-20 02:22** | v2.5.1 — Tipografi tabanı (14sp), tablet tespiti ve okunur içerik genişliği | [`v2.5.1_2026-12-20_02-22_tipografi-tabani-tablet-okunur-genislik.md`](./v2.5.1_2026-12-20_02-22_tipografi-tabani-tablet-okunur-genislik.md) | Tasarım / tipografi |
 | `v2.5.1` | **2026-12-20 01:40** | v2.5.1 — Açık işlerin kapatılması: ürün kararları (Opus paneli) ve uygulama | [`v2.5.1_2026-12-20_01-40_acik-isler-karar-ve-uygulama.md`](./v2.5.1_2026-12-20_01-40_acik-isler-karar-ve-uygulama.md) | Konsolidasyon / ürün kararları + a11y |
 | `v2.5.1` | **2026-12-19 23:13** | v2.5.1 — `master` push'u, uzak dal temizliği ve gereksiz dosya temizliği | [`v2.5.1_2026-12-19_23-13_yayin-push-uzak-dal-ve-dosya-temizligi.md`](./v2.5.1_2026-12-19_23-13_yayin-push-uzak-dal-ve-dosya-temizligi.md) | Konsolidasyon / depo hijyeni |
 | `v2.5.1` | **2026-12-19 23:40** | v2.5.1 — Widget [Alındı] tolerans sıfır, bayat gün ve boş planlanan zaman kuralları | [`v2.5.1_2026-12-19_23-40_widget-tolerans-sifir.md`](./v2.5.1_2026-12-19_23-40_widget-tolerans-sifir.md) | Konsolidasyon / kritik düzeltmeler |

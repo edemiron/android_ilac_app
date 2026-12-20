@@ -19,6 +19,14 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - App Check istemci kurulumu (izleme modu; zorunlu değil): `@react-native-firebase/app-check` + Play Integrity; sunucuda `[appCheck]` logu. Release'te `EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN` boş olmalı.
 - Kaldırıldı: `seedMedicines.js`, `addTestMedicine.js`; `importTITCK.js --upload-firebase`.
 
+### Changed (2026-12-20 tasarım sprinti, yayınlanmadı)
+- Palet AA: açık tema vurgu renkleri beyaz yazıyla ≥4,5:1; koyu temada birincil dolgu üstü yazı `textOnPrimary` (koyu) — birincil düğme/rozet/segmentlerde 1,9–2,7:1 sorunu giderildi; metin amaçlı `primaryText` token'ı.
+- Tipografi tabanı 14sp, tablet tespiti (`min(w,h) >= 600`) ve 640dp okunur içerik genişliği; ThemedText ölçek tavanları.
+- Kolay Mod alarm ekranı, ilaç satırı ve Tedavi Özeti'ne yayıldı (56dp hedef); kapalıyken görünüm aynı.
+- %130/%200 yazıda Ayarlar satırları, bölüm başlıkları, teşhis kartı, Ana ekran başlığı/zaman dilimleri/gün şeridi ve Takvim Vital Bulgular kartı taşma/kırpılma düzeltmeleri; 48dp dokunma hedefleri.
+- Alarm ekranı ikincil eylemleri (Ertele/Atla/Geç mi Kaldım) opak koyu yüzeyle AA; 'Doz eklendi' penceresi düğmeleri Türkçe erişilebilirlik etiketi.
+- Ana ekran: ilk alınmamış doz Sabah dilimi kartında gizleniyordu; düzeltildi.
+
 ### Fixed (2026-12-19 konsolidasyon, yayınlanmadı)
 - **Widget [Alındı]:** kalıcı aksiyon kuyruğuna bağlandı; yalnız saati gelmiş dozlar, bayat gün ve boş planlanan zaman kuralları, yarışsız kuyruk temizleme.
 - **Hasta güvenliği:** SOS'ta hasta adı sunucudan (Auth profili); hasta kendi kendine bakıcı atayamaz (ilişki/davet kuralları + taşıma kanıtı); bakıcı SOS'u yalnız kendi `patientId`'siyle yazabilir.
