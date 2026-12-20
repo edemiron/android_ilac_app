@@ -133,26 +133,25 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
           </View>
 
           {/* Premium Plan Badge */}
+          {/* Dokunma hedefi 48dp şeffaf kap; görsel hap (27dp) içinde küçük kalır. */}
           <TouchableOpacity
-            style={[
-              styles.planBadge,
-              {
-                backgroundColor: planBadgeBg,
-              },
-            ]}
+            style={styles.planBadgeTarget}
             onPress={onPremiumPress}
             activeOpacity={0.85}
+            accessibilityRole="button"
           >
-            <Ionicons name={isPremium ? 'star' : 'sparkles'} size={13} color={planBadgeFg} />
-            <Text style={[styles.planBadgeText, { color: planBadgeFg }]}>
-              {isPremium
-                ? language === 'tr'
-                  ? 'Premium Plan'
-                  : 'Premium Plan'
-                : language === 'tr'
-                  ? 'Premium Plan'
-                  : 'Go Premium'}
-            </Text>
+            <View style={[styles.planBadge, { backgroundColor: planBadgeBg }]}>
+              <Ionicons name={isPremium ? 'star' : 'sparkles'} size={13} color={planBadgeFg} />
+              <Text style={[styles.planBadgeText, { color: planBadgeFg }]}>
+                {isPremium
+                  ? language === 'tr'
+                    ? 'Premium Plan'
+                    : 'Premium Plan'
+                  : language === 'tr'
+                    ? 'Premium Plan'
+                    : 'Go Premium'}
+              </Text>
+            </View>
           </TouchableOpacity>
         </View>
       </LinearGradient>
@@ -260,6 +259,10 @@ const styles = StyleSheet.create({
     fontSize: MIN_FONT_SIZE,
     flexShrink: 1,
     fontWeight: '700',
+  },
+  planBadgeTarget: {
+    minHeight: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
   },
   planBadge: {
     flexDirection: 'row',

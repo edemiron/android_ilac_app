@@ -44,6 +44,11 @@ const TARGETS: Target[] = [
   { file: 'screens/StatisticsScreen/components/MonthCalendarView.tsx', key: 'dayCell' },
   { file: 'screens/StatisticsScreen/components/MonthCalendarView.tsx', key: 'emptyDayCell' },
   { file: 'components/medicalId/MedicalIdModal.tsx', key: 'closeButton', square: true },
+  { file: 'components/medicalId/MedicalIdModal.tsx', key: 'bloodOption', square: true },
+  { file: 'components/settings/ProfileHeaderCard.tsx', key: 'planBadgeTarget' },
+  { file: 'components/common/ModalSheet.tsx', key: 'closeButton', square: true },
+  { file: 'components/common/ActionSheetMenu.tsx', key: 'action' },
+  { file: 'components/common/ConfirmDialog.tsx', key: 'button' },
   {
     file: 'screens/SettingsScreen/components/BatteryOptimizationModal.tsx',
     key: 'closeBtn',

@@ -19,6 +19,7 @@
  */
 
 import React from 'react';
+import { MIN_TOUCH_TARGET } from '../../theme/a11y';
 import {
   Modal,
   View,
@@ -114,7 +115,7 @@ export function ModalSheet({
                 {showCloseButton && (
                   <TouchableOpacity
                     onPress={onClose}
-                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                    style={styles.closeButton}
                     accessibilityLabel="Kapat"
                     accessibilityRole="button"
                   >
@@ -147,6 +148,14 @@ export function ModalSheet({
 }
 
 const styles = StyleSheet.create({
+  // Görsel ikon 24dp; gerçek dokunma kutusu 48dp (negatif kenar boşluğu başlık hizasını korur).
+  closeButton: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    margin: -12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   flex: {
     flex: 1,
   },

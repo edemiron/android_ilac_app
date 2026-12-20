@@ -60,13 +60,14 @@ export function ColorPicker({ value, onSelect, category, onCategorySelect, label
 
       <Text style={[styles.label, { marginTop: 16 }]}>{label}</Text>
       <View style={styles.colorContainer}>
-        {MEDICINE_COLORS.map(color => (
+        {MEDICINE_COLORS.map((color, index) => (
           // Dokunma hedefi 48x48dp şeffaf kap; görsel daire (34dp) içinde küçük kalır.
           <TouchableOpacity
             key={color}
             style={styles.colorTarget}
             onPress={() => onSelect(color)}
             accessibilityRole="button"
+            accessibilityLabel={`${label} ${index + 1}`}
             accessibilityState={{ selected: value === color }}
           >
             <View

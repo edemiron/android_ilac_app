@@ -10,15 +10,11 @@
  */
 
 import React from 'react';
-import {
-  TouchableOpacity,
-  Text,
-  View,
-  StyleSheet,
-} from 'react-native';
+import { TouchableOpacity, Text, View, StyleSheet } from 'react-native';
 import { useTheme } from '../../contexts/ThemeContext';
 import { withAlpha, ALPHA } from '../../utils/colors';
 import { spacing, radius } from '../../theme/tokens';
+import { MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { ModalSheet } from './ModalSheet';
 
 export interface ConfirmDialogProps {
@@ -67,11 +63,7 @@ export function ConfirmDialog({
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel={cancelLabel}
-              style={[
-                styles.button,
-                styles.cancelButton,
-                { borderColor: colors.border },
-              ]}
+              style={[styles.button, styles.cancelButton, { borderColor: colors.border }]}
             >
               <Text style={[styles.buttonLabel, { color: colors.text }]}>{cancelLabel}</Text>
             </TouchableOpacity>
@@ -85,9 +77,7 @@ export function ConfirmDialog({
               styles.confirmButton,
               hideCancel && styles.buttonFull,
               {
-                backgroundColor: destructive
-                  ? withAlpha(colors.error, ALPHA.over)
-                  : colors.primary,
+                backgroundColor: destructive ? withAlpha(colors.error, ALPHA.over) : colors.primary,
               },
             ]}
           >
@@ -124,6 +114,7 @@ const styles = StyleSheet.create({
   button: {
     flex: 1,
     paddingVertical: spacing.md,
+    minHeight: MIN_TOUCH_TARGET,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',

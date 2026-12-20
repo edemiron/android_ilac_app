@@ -25,7 +25,12 @@ import { useLockScreenAlarmTest } from '../../../hooks/useLockScreenAlarmTest';
 import { useAlert } from '../../../contexts/AlertContext';
 import { formatTimeDisplay } from '../../../utils/timeCalculator';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
-import { pickOnColor } from '../../../theme/contrast';
+import {
+  MIN_TEXT_CONTRAST,
+  compositeOver,
+  ensureContrast,
+  pickOnColor,
+} from '../../../theme/contrast';
 import type { Medicine, ReminderTime } from '../../../types';
 
 interface AlarmDiagnosticCardProps {
@@ -121,22 +126,32 @@ export function AlarmDiagnosticCard({
   const showLockScreenPermissionRow =
     isShieldResolved && (isXiaomi || fullScreenIntentGranted === false);
 
+  // Rozet yazısı, yarı saydam tonun kartla karışmış GÖRÜNEN zemininde AA (4,5:1) olacak
+  // şekilde türetilir (eski sabit yeşil/turuncu yazı açık temada AA altındaydı).
   const badgeTone = (granted: boolean | null) => {
-    if (granted === null) {
-      return {
-        bg: isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(100, 116, 139, 0.08)',
-        fg: isDark ? '#94A3B8' : '#64748B',
-      };
-    }
-    if (granted) {
-      return {
-        bg: isDark ? 'rgba(16, 185, 129, 0.12)' : 'rgba(16, 185, 129, 0.08)',
-        fg: isDark ? '#34D399' : '#059669',
-      };
-    }
+    const tone =
+      granted === null
+        ? {
+            base: isDark ? '#94A3B8' : '#64748B',
+            alpha: isDark ? 0.12 : 0.08,
+            ink: colors.textMuted,
+          }
+        : granted
+          ? { base: '#10B981', alpha: isDark ? 0.12 : 0.08, ink: colors.successText }
+          : { base: '#F59E0B', alpha: isDark ? 0.15 : 0.1, ink: colors.warningText };
+    const rgb = tone.base
+      .slice(1)
+      .match(/../g)!
+      .map(h => parseInt(h, 16))
+      .join(', ');
+    const surfaces = [colors.card, colors.background];
     return {
-      bg: isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.1)',
-      fg: '#D97706',
+      bg: `rgba(${rgb}, ${tone.alpha})`,
+      fg: surfaces.reduce(
+        (ink, surface) =>
+          ensureContrast(ink, compositeOver(tone.base, tone.alpha, surface), MIN_TEXT_CONTRAST),
+        tone.ink
+      ),
     };
   };
 
