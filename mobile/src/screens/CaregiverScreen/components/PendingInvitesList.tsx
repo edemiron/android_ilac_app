@@ -7,6 +7,10 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { CaregiverInvite } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+
+// "N Bekliyor" rozeti (kısa etiket) için en küçük yazı boyutu.
+const BADGE_FONT_SIZE = 12;
 
 interface PendingInvitesListProps {
   pendingInvites: CaregiverInvite[];
@@ -186,7 +190,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   badgeText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   card: {
@@ -221,6 +225,7 @@ const styles = StyleSheet.create({
   codeRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 6,
     marginTop: 4,
   },
@@ -230,12 +235,13 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   codeText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   expiresText: {
-    fontSize: 11,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
   },
   inviteActions: {
     flexDirection: 'row',

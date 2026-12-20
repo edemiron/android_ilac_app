@@ -22,6 +22,7 @@ import {
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { CaregiverRelationship } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface CaregiverPermissionsModalProps {
   visible: boolean;
@@ -258,7 +259,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   subtitle: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   permissionsContainer: {
@@ -289,9 +290,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   permDesc: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
-    lineHeight: 16,
+    lineHeight: 20,
   },
   actionsRow: {
     flexDirection: 'row',

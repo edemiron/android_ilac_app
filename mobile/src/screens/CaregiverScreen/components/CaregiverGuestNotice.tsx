@@ -9,6 +9,8 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
 
 interface CaregiverGuestNoticeProps {
   colors: ThemeColors;
@@ -28,6 +30,9 @@ export function CaregiverGuestNotice({
   isGoogleAvailable = true,
 }: CaregiverGuestNoticeProps) {
   const isTr = language === 'tr';
+  // Amber dolgu üstünde beyaz 1,9–3,2:1 kalır; yazı/ikon rengini dolgudan türet.
+  const primaryFill = isDark ? '#EAB308' : '#CA8A04';
+  const primaryOnColor = pickOnColor(primaryFill);
 
   return (
     <View
@@ -63,12 +68,17 @@ export function CaregiverGuestNotice({
       <View style={styles.buttonRow}>
         {onGoogleSignIn && isGoogleAvailable && (
           <TouchableOpacity
-            style={[styles.primaryButton, { backgroundColor: isDark ? '#EAB308' : '#CA8A04' }]}
+            style={[styles.primaryButton, { backgroundColor: primaryFill }]}
             onPress={onGoogleSignIn}
             activeOpacity={0.8}
           >
-            <Ionicons name="logo-google" size={17} color="#FFFFFF" style={styles.buttonIcon} />
-            <Text style={styles.primaryButtonText}>
+            <Ionicons
+              name="logo-google"
+              size={17}
+              color={primaryOnColor}
+              style={styles.buttonIcon}
+            />
+            <Text style={[styles.primaryButtonText, { color: primaryOnColor }]}>
               {isTr ? 'Google ile Giriş Yap' : 'Sign in with Google'}
             </Text>
           </TouchableOpacity>
@@ -132,12 +142,12 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   description: {
-    fontSize: 12.5,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
   buttonRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'stretch',
     gap: 8,
     marginTop: 12,
   },
@@ -146,13 +156,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: 48,
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 12,
   },
   primaryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 13,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   secondaryButton: {
@@ -160,13 +171,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: 48,
     paddingVertical: 9,
     paddingHorizontal: 12,
     borderRadius: 12,
     borderWidth: 1,
   },
   secondaryButtonText: {
-    fontSize: 13,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   buttonIcon: {

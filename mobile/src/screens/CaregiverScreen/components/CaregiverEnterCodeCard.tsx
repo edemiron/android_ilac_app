@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface CaregiverEnterCodeCardProps {
   code: string;
@@ -148,20 +149,26 @@ export function CaregiverEnterCodeCard({
             activeOpacity={0.8}
           >
             {isLoading ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={colors.textOnPrimary} />
             ) : (
               <>
                 <Ionicons
                   name="checkmark-circle"
                   size={19}
-                  color={isEnabled ? '#FFFFFF' : isDark ? 'rgba(255, 255, 255, 0.35)' : '#94A3B8'}
+                  color={
+                    isEnabled
+                      ? colors.textOnPrimary
+                      : isDark
+                        ? 'rgba(255, 255, 255, 0.35)'
+                        : '#94A3B8'
+                  }
                 />
                 <Text
                   style={[
                     styles.submitButtonText,
                     {
                       color: isEnabled
-                        ? '#FFFFFF'
+                        ? colors.textOnPrimary
                         : isDark
                           ? 'rgba(255, 255, 255, 0.35)'
                           : '#94A3B8',
@@ -235,8 +242,8 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   cardSubtitle: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     marginBottom: 14,
   },
   inputRow: {
@@ -271,7 +278,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    height: 48,
+    minHeight: 48,
+    paddingHorizontal: 8,
     borderRadius: 14,
     gap: 8,
     overflow: 'hidden',
@@ -280,7 +288,8 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
   },
   submitButtonText: {
-    fontSize: 14,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     backgroundColor: 'transparent',
     letterSpacing: -0.1,
@@ -290,13 +299,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    height: 48,
+    minHeight: 48,
+    paddingHorizontal: 8,
     borderRadius: 14,
     borderWidth: 1,
     gap: 6,
   },
   qrScanButtonText: {
-    fontSize: 13.5,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   infoBox: {
@@ -309,8 +320,8 @@ const styles = StyleSheet.create({
   },
   infoText: {
     flex: 1,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '500',
   },
 });

@@ -71,9 +71,11 @@ export default function CaregiverInviteScreen({ route }: CaregiverInviteScreenPr
           activeOpacity={0.8}
         >
           {isLoading ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
+            <ActivityIndicator size="small" color={colors.textOnPrimary} />
           ) : (
-            <Text style={styles.acceptButtonText}>{t.accept}</Text>
+            <Text style={[styles.acceptButtonText, { color: colors.textOnPrimary }]}>
+              {t.accept}
+            </Text>
           )}
         </TouchableOpacity>
 
@@ -106,6 +108,5 @@ const styles = StyleSheet.create({
   acceptButtonText: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#FFFFFF',
   },
 });
