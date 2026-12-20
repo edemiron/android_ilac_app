@@ -25,6 +25,7 @@ const {
   getPatientIdentity,
   sanitizeAlertNote,
   buildMapsUrl,
+  buildDoseActionData,
   isActiveAlertRecipient,
   sendToTokens,
 } = require('./notify');
@@ -378,6 +379,8 @@ exports.onMedicineLogCreated = onDocumentCreated('users/{userId}/medicineLogs/{l
       medicineName,
       status,
       scheduledTime,
+      // "Hasta Aldı" eylemi için: günlü doz zamanı + ilaç/hatırlatma kimliği.
+      ...buildDoseActionData(logData),
     };
 
     const collapseKey = `patient_${userId}_${time || 'log'}_${status}`;

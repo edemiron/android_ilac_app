@@ -26,6 +26,7 @@ import { db, auth } from '../config/firebase';
 import {
   useCaregiverEventHandler,
   CaregiverEventCallbacks,
+  CaregiverTakenPayload,
 } from '../services/caregiverEventHandler';
 import {
   logMedicineTakenByCaregiver,
@@ -549,15 +550,31 @@ export function CaregiverEventBridge() {
   }, [effectivePatientId, showAlert]);
 
   const handlePatientTook = useCallback(
-    async (medicineName: string, doseTime: string) => {
-      log.info('onPatientTook tetiklendi', { medicineName, doseTime, activePatientId });
+    async (payload: CaregiverTakenPayload) => {
+      const { medicineName, doseTime, medicineId, reminderTimeId } = payload;
+      // Bildirim hangi hastaya aitse ona yazılır (bakıcı birden çok hastayı izleyebilir; aktif
+      // hasta başkası olabilir). Eski yükte hasta kimliği yoksa aktif hastaya düşer.
+      const targetPatientId = payload.patientId || activePatientId;
+      log.info('onPatientTook tetiklendi', {
+        medicineName,
+        doseTime,
+        medicineId,
+        reminderTimeId,
+        targetPatientId,
+      });
 
-      if (!activePatientId) {
+      if (!targetPatientId) {
         log.warn('Aktif hasta yok, log yazilamadi');
         return;
       }
 
-      const result = await logMedicineTakenByCaregiver(activePatientId, medicineName, doseTime);
+      const result = await logMedicineTakenByCaregiver(
+        targetPatientId,
+        medicineName,
+        doseTime,
+        medicineId,
+        reminderTimeId
+      );
 
       if (!result.success) {
         log.error('caregiver log yazilamadi', result.error);
