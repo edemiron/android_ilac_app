@@ -7,6 +7,9 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Changed (2026-12-21 emülatör doğrulaması bulguları, yayınlanmadı)
+- Alarm Teşhisi rozetleri AA; ModalSheet Kapat, eylem/onay satırları, kan grubu çipleri, Premium Plan rozeti 48dp.
+
 ### Changed (2026-12-20 kalan kod işleri, yayınlanmadı)
 - Hero kartı boş durumu nötr; kalan ikon düğmeleri 48dp; bakıcı bildirimi doz verisi (`doseTime/medicineId/reminderTimeId`); hasta saat dilimi `users/{uid}.timeZone` ve bakıcı ekranlarında hasta gününe göre 'bugün'.
 
