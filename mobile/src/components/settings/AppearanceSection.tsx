@@ -1,10 +1,15 @@
 import React from 'react';
-import { LayoutAnimation, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SettingsSection } from './SettingsSection';
 import { SettingRow } from './SettingRow';
 import { useTheme, ThemeMode } from '../../contexts/ThemeContext';
 import { useLanguage, Language } from '../../contexts/LanguageContext';
+import { configureLayoutAnimation } from '../../utils/reduceMotion';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
+
+/** Büyük harfli kısa başlık/rozet metni için en küçük boyut. */
+const BADGE_FONT_SIZE = 12;
 
 interface AppearanceSectionProps {
   showThemePicker: boolean;
@@ -52,12 +57,12 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
   const isTr = language === 'tr';
 
   const handleLanguagePress = () => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    configureLayoutAnimation();
     onLanguagePress();
   };
 
   const handleThemeSelect = (themeValue: ThemeMode) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    configureLayoutAnimation();
     setTheme(themeValue);
     if (onThemeSelect) {
       onThemeSelect(themeValue);
@@ -65,7 +70,7 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
   };
 
   const handleLanguageSelect = (lang: Language) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    configureLayoutAnimation();
     onLanguageSelect(lang);
   };
 
@@ -114,7 +119,6 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
                   ]}
                   onPress={() => handleThemeSelect(opt.value)}
                   activeOpacity={0.8}
-                  hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
                 >
@@ -122,7 +126,11 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
                     style={[
                       styles.segmentText,
                       {
-                        color: isSelected ? (isDark ? '#FFFFFF' : colors.text) : colors.textMuted,
+                        color: isSelected
+                          ? isDark
+                            ? colors.textOnPrimary
+                            : colors.text
+                          : colors.textMuted,
                         fontWeight: isSelected ? '700' : '500',
                       },
                     ]}
@@ -210,11 +218,7 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
                     style={[
                       styles.itemTitle,
                       {
-                        color: isSelected
-                          ? isDark
-                            ? '#FFFFFF'
-                            : colors.text
-                          : colors.textSecondary,
+                        color: isSelected ? colors.text : colors.textSecondary,
                         fontWeight: isSelected ? '700' : '600',
                       },
                     ]}
@@ -245,7 +249,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   segmentButton: {
-    minHeight: 40,
+    minHeight: MIN_TOUCH_TARGET,
     minWidth: 52,
     paddingVertical: 8,
     paddingHorizontal: 14,
@@ -261,7 +265,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   segmentText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
   },
   drawerContainer: {
     marginHorizontal: 12,
@@ -278,7 +282,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   drawerHeaderText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '800',
     letterSpacing: 0.3,
   },
@@ -306,7 +310,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   itemDesc: {
-    fontSize: 11.5,
-    lineHeight: 15,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
 });

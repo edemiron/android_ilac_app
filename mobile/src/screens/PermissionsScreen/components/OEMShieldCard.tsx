@@ -6,6 +6,15 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { OEMShieldGuide, OEMShieldStatus } from '../../../utils/oemShieldEngine';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
+
+/** Rozet (işletim sistemi adı / adım numarası) — rozet için 12sp taban. */
+const BADGE_FONT_SIZE = 12;
+/** Sabit dolgular; üstündeki yazı/ikon pickOnColor ile hesaplanır (beyaz 4,5:1 vermiyor). */
+const STEP_BADGE_FILL = '#3B82F6';
+const TEST_FILL = '#3B82F6';
+const TEST_DONE_FILL = '#10B981';
 
 interface OEMShieldCardProps {
   oemShieldStatus: OEMShieldStatus | null;
@@ -33,6 +42,10 @@ export const OEMShieldCard: React.FC<OEMShieldCardProps> = ({
   const isTr = language === 'tr';
 
   if (!oemGuide) return null;
+
+  const testFill = testAlarmScheduled ? TEST_DONE_FILL : TEST_FILL;
+  const onTestFill = pickOnColor(testFill);
+  const onStepBadge = pickOnColor(STEP_BADGE_FILL);
 
   return (
     <View
@@ -84,7 +97,9 @@ export const OEMShieldCard: React.FC<OEMShieldCardProps> = ({
           >
             <View style={styles.stepHeader}>
               <View style={styles.stepNumberBadge}>
-                <Text style={styles.stepNumberText}>{step.stepNumber}</Text>
+                <Text style={[styles.stepNumberText, { color: onStepBadge }]}>
+                  {step.stepNumber}
+                </Text>
               </View>
               <Text style={[styles.stepTitle, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
                 {step.title}
@@ -103,10 +118,12 @@ export const OEMShieldCard: React.FC<OEMShieldCardProps> = ({
               <Ionicons
                 name="settings-outline"
                 size={16}
-                color="#FFFFFF"
+                color={colors.textOnPrimary}
                 style={{ marginRight: 6 }}
               />
-              <Text style={styles.stepButtonText}>{step.actionText}</Text>
+              <Text style={[styles.stepButtonText, { color: colors.textOnPrimary }]}>
+                {step.actionText}
+              </Text>
             </TouchableOpacity>
           </View>
         ))}
@@ -140,25 +157,22 @@ export const OEMShieldCard: React.FC<OEMShieldCardProps> = ({
         </Text>
 
         <TouchableOpacity
-          style={[
-            styles.testButton,
-            { backgroundColor: testAlarmScheduled ? '#10B981' : '#3B82F6' },
-          ]}
+          style={[styles.testButton, { backgroundColor: testFill }]}
           onPress={onStartAlarmTest}
           disabled={isTestingAlarm}
           activeOpacity={0.8}
         >
           {isTestingAlarm ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
+            <ActivityIndicator size="small" color={onTestFill} />
           ) : (
             <>
               <Ionicons
                 name={testAlarmScheduled ? 'checkmark-circle' : 'play-circle'}
                 size={18}
-                color="#FFFFFF"
+                color={onTestFill}
                 style={{ marginRight: 6 }}
               />
-              <Text style={styles.testButtonText}>
+              <Text style={[styles.testButtonText, { color: onTestFill }]}>
                 {testAlarmScheduled
                   ? isTr
                     ? 'Yeniden Test Et'
@@ -200,7 +214,9 @@ const styles = StyleSheet.create({
   },
   titleBadgeRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
+    rowGap: 4,
   },
   title: {
     fontSize: 17,
@@ -214,12 +230,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   badgeText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
     color: '#10B981',
   },
   subtitle: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   summaryText: {
@@ -245,14 +261,13 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#3B82F6',
+    backgroundColor: STEP_BADGE_FILL,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 8,
   },
   stepNumberText: {
-    color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   stepTitle: {
@@ -261,8 +276,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   stepDesc: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     marginBottom: 10,
     marginLeft: 30,
   },
@@ -272,13 +287,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 8,
     paddingHorizontal: 14,
+    minHeight: MIN_TOUCH_TARGET,
     borderRadius: 8,
     alignSelf: 'flex-start',
     marginLeft: 30,
   },
   stepButtonText: {
-    color: '#FFFFFF',
-    fontSize: 13,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   testPanel: {
@@ -292,13 +308,14 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   testTitle: {
+    flex: 1,
     fontSize: 15,
     fontWeight: '700',
     marginLeft: 8,
   },
   testDesc: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     marginBottom: 12,
   },
   testButton: {
@@ -306,10 +323,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
+    minHeight: MIN_TOUCH_TARGET,
     borderRadius: 10,
   },
   testButtonText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
+    textAlign: 'center',
     fontSize: 14,
     fontWeight: '700',
   },

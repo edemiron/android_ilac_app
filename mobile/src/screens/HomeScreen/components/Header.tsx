@@ -4,6 +4,7 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
+  useWindowDimensions,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -12,6 +13,7 @@ import { MotiView } from 'moti';
 import { useTheme, type ThemeColors } from '../../../contexts/ThemeContext';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { motiTransitions } from '../../../theme/moti-config';
+import { MIN_TOUCH_TARGET } from '../../../theme/a11y';
 import { CircularProgress } from '../../../components/common/CircularProgress';
 import { UserAvatar } from './UserAvatar';
 
@@ -42,6 +44,26 @@ export interface HeaderProps {
   style?: StyleProp<ViewStyle>;
 }
 
+/** Selamlamanın (ör. "İyi akşamlar,") 1.0 ölçekte en az gereken genişliği (dp). */
+const GREETING_MIN_TEXT_WIDTH = 105;
+/** Yan dolgu (2 x 16) + aralık (8) + avatar (42) + avatar boşluğu (10). */
+const HEADER_FIXED_WIDTH = 16 * 2 + 8 + 42 + 10;
+
+/**
+ * Üst bardaki eylem düğmeleri (her biri 48dp) selamlamayla aynı satırda yeterli
+ * metin alanı bırakmazsa (büyük yazı ya da dar pencere) alt satıra inmeli; yoksa
+ * kullanıcı adı kesilir ve avatar düğmelerin üstüne biner. Eşik, gerçekten kalan
+ * metin alanına bağlıdır (360dp telefonda 1.0 ölçekte bile 76dp kalır).
+ */
+export function shouldStackHeaderActions(
+  fontScale: number,
+  windowWidth: number,
+  actionCount = 4
+): boolean {
+  const textSpace = windowWidth - HEADER_FIXED_WIDTH - actionCount * MIN_TOUCH_TARGET;
+  return textSpace < GREETING_MIN_TEXT_WIDTH * fontScale;
+}
+
 export function Header({
   greeting,
   dynamicDate,
@@ -58,6 +80,8 @@ export function Header({
 }: HeaderProps) {
   const { colors, isDark } = useTheme();
   const { language } = useLanguage();
+  const { fontScale, width } = useWindowDimensions();
+  const stackActions = shouldStackHeaderActions(fontScale, width, onSosPress ? 4 : 3);
 
   const progressPercent =
     totalDoses > 0 ? Math.min(100, Math.round((completedCount / totalDoses) * 100)) : 0;
@@ -88,72 +112,78 @@ export function Header({
       style={[styles.container, style]}
     >
       {/* 1. Top Bar: Avatar + Greeting + Action Buttons (SOS + Caregiver + Bell + Settings) */}
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, stackActions && styles.topBarStacked]}>
         <TouchableOpacity
-          style={styles.topLeft}
+          style={[styles.topLeft, stackActions && styles.topLeftStacked]}
           onPress={onAvatarPress || onSettingsPress}
           activeOpacity={0.75}
           accessibilityRole="button"
           accessibilityLabel={language === 'tr' ? 'Profil' : 'Profile'}
         >
           <UserAvatar displayName={displayName || 'Sarah'} size={42} />
-          <Text style={styles.greetingTitle} numberOfLines={1}>
+          <Text style={styles.greetingTitle} numberOfLines={2}>
             {greetingText}
           </Text>
         </TouchableOpacity>
 
-        <View style={styles.topRightActions}>
+        <View style={[styles.topRightActions, stackActions && styles.topRightActionsStacked]}>
           {onSosPress && (
             <TouchableOpacity
-              style={[
-                styles.actionButton,
-                { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2' },
-              ]}
+              style={styles.actionTouch}
               onPress={onSosPress}
               activeOpacity={0.7}
-              hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
               accessibilityRole="button"
               accessibilityLabel={language === 'tr' ? 'Acil Durum SOS' : 'Emergency SOS'}
             >
-              <Ionicons name="alert-circle" size={21} color="#DC2626" />
+              <View
+                style={[
+                  styles.actionButton,
+                  { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2' },
+                ]}
+              >
+                <Ionicons name="alert-circle" size={21} color={colors.error} />
+              </View>
             </TouchableOpacity>
           )}
 
           <TouchableOpacity
-            style={styles.actionButton}
+            style={styles.actionTouch}
             onPress={onCaregiverPress}
             activeOpacity={0.7}
-            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
             accessibilityRole="button"
             accessibilityLabel={language === 'tr' ? 'Bakıcı Takibi' : 'Caregiver'}
           >
-            <Ionicons name="people-outline" size={21} color={colors.primary} />
+            <View style={styles.actionButton}>
+              <Ionicons name="people-outline" size={21} color={colors.primary} />
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.actionButton}
+            style={styles.actionTouch}
             onPress={onNotificationPress}
             activeOpacity={0.7}
-            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
             accessibilityRole="button"
             accessibilityLabel={language === 'tr' ? 'Bildirimler' : 'Notifications'}
           >
-            <Ionicons
-              name="notifications-outline"
-              size={22}
-              color={isDark ? '#F8FAFC' : '#1E293B'}
-            />
+            <View style={styles.actionButton}>
+              <Ionicons
+                name="notifications-outline"
+                size={22}
+                color={isDark ? '#F8FAFC' : '#1E293B'}
+              />
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.actionButton}
+            style={styles.actionTouch}
             onPress={onSettingsPress || onAvatarPress}
             activeOpacity={0.7}
-            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
             accessibilityRole="button"
             accessibilityLabel={language === 'tr' ? 'Ayarlar' : 'Settings'}
           >
-            <Ionicons name="settings-outline" size={22} color={isDark ? '#F8FAFC' : '#1E293B'} />
+            <View style={styles.actionButton}>
+              <Ionicons name="settings-outline" size={22} color={isDark ? '#F8FAFC' : '#1E293B'} />
+            </View>
           </TouchableOpacity>
         </View>
       </View>
@@ -207,12 +237,25 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
       justifyContent: 'space-between',
       marginBottom: 10,
     },
+    // Büyük yazı / dar pencere: eylem düğmeleri ikinci satıra iner.
+    topBarStacked: {
+      flexWrap: 'wrap',
+      rowGap: 4,
+    },
     topLeft: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
       flex: 1,
       marginRight: 8,
+      // Avatar (42dp) dokunma hedefini 48dp'ye tamamlar.
+      minHeight: MIN_TOUCH_TARGET,
+    },
+    topLeftStacked: {
+      flexGrow: 0,
+      flexShrink: 1,
+      flexBasis: '100%',
+      marginRight: 0,
     },
     greetingTitle: {
       fontSize: 18,
@@ -224,9 +267,19 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     topRightActions: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
+      // Her dugme 48dp dokunma kabi tasir (36dp gorsel + 6dp pay); gorsel aralik 12dp
+      gap: 0,
       zIndex: 10,
       elevation: 5,
+    },
+    topRightActionsStacked: {
+      marginLeft: 'auto',
+    },
+    actionTouch: {
+      width: 48,
+      height: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     actionButton: {
       width: 36,
@@ -281,7 +334,7 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     streakText: {
       fontSize: 14,
       fontWeight: '700',
-      color: '#D97706',
+      color: colors.warningText,
     },
     progressSubtitle: {
       fontSize: 14,

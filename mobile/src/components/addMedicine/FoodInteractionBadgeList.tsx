@@ -11,6 +11,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { FoodInteractionType } from '../../types';
 import { FOOD_INTERACTION_DETAILS } from '../../utils/clinicalSafetyEngine';
 import type { ThemeColors } from '../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 
 interface FoodInteractionBadgeListProps {
   interactions: FoodInteractionType[];
@@ -100,7 +101,7 @@ export function FoodInteractionBadgeList({
                   style={[styles.modalButton, { backgroundColor: colors.primary }]}
                   onPress={() => setSelectedType(null)}
                 >
-                  <Text style={styles.modalButtonText}>
+                  <Text style={[styles.modalButtonText, { color: colors.textOnPrimary }]}>
                     {language === 'tr' ? 'Anladım' : 'Got it'}
                   </Text>
                 </TouchableOpacity>
@@ -119,7 +120,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   sectionTitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     marginBottom: 6,
   },
@@ -131,6 +132,7 @@ const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
+    maxWidth: '100%',
     paddingVertical: 5,
     paddingHorizontal: 8,
     borderRadius: 8,
@@ -141,7 +143,8 @@ const styles = StyleSheet.create({
     marginRight: 4,
   },
   badgeText: {
-    fontSize: 11,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   modalOverlay: {
@@ -172,8 +175,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   modalBody: {
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 21,
     marginBottom: 18,
   },
   modalButton: {
@@ -182,7 +185,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modalButtonText: {
-    color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 14,
   },

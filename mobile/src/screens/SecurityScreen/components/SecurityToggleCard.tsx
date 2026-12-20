@@ -3,9 +3,14 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, Switch } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { ToggleRow } from '../../../components/common/ToggleRow';
+
+/** Büyük harfli bölüm başlığı (overline) — 12sp taban. */
+const OVERLINE_FONT_SIZE = 12;
 
 interface SecurityToggleCardProps {
   securityEnabled: boolean;
@@ -51,7 +56,19 @@ export function SecurityToggleCard({
         ]}
       >
         {/* Güvenlik Aktif Switch Satırı */}
-        <View style={styles.row}>
+        <ToggleRow
+          style={styles.row}
+          value={securityEnabled}
+          onValueChange={onToggleSecurity}
+          label={isTr ? 'Uygulama Kilidi' : 'App Security Lock'}
+          hint={
+            isTr
+              ? 'Uygulamayı açarken PIN veya biyometrik iste'
+              : 'Require PIN or biometrics to open'
+          }
+          trackColor={{ false: isDark ? '#334155' : '#CBD5E1', true: '#0D9488' }}
+          thumbColor={securityEnabled ? '#FFFFFF' : '#F8FAFC'}
+        >
           <View
             style={[
               styles.iconContainer,
@@ -73,17 +90,11 @@ export function SecurityToggleCard({
                 : 'Require PIN or biometrics to open'}
             </Text>
           </View>
-          <Switch
-            value={securityEnabled}
-            onValueChange={onToggleSecurity}
-            trackColor={{ false: isDark ? '#334155' : '#CBD5E1', true: '#0D9488' }}
-            thumbColor={securityEnabled ? '#FFFFFF' : '#F8FAFC'}
-          />
-        </View>
+        </ToggleRow>
 
         {/* Biyometrik Doğrulama Satırı */}
         {biometricAvailable && (
-          <View
+          <ToggleRow
             style={[
               styles.row,
               {
@@ -91,6 +102,12 @@ export function SecurityToggleCard({
                 borderTopColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
               },
             ]}
+            value={biometricsEnabled}
+            onValueChange={onToggleBiometric}
+            label={isTr ? `Biyometrik Giriş (${biometricType})` : `Biometrics (${biometricType})`}
+            hint={isTr ? 'Parmak izi veya yüz tanıma ile anında aç' : 'Fast unlock with biometrics'}
+            trackColor={{ false: isDark ? '#334155' : '#CBD5E1', true: '#6366F1' }}
+            thumbColor={biometricsEnabled ? '#FFFFFF' : '#F8FAFC'}
           >
             <View
               style={[
@@ -111,13 +128,7 @@ export function SecurityToggleCard({
                 {isTr ? 'Parmak izi veya yüz tanıma ile anında aç' : 'Fast unlock with biometrics'}
               </Text>
             </View>
-            <Switch
-              value={biometricsEnabled}
-              onValueChange={onToggleBiometric}
-              trackColor={{ false: isDark ? '#334155' : '#CBD5E1', true: '#6366F1' }}
-              thumbColor={biometricsEnabled ? '#FFFFFF' : '#F8FAFC'}
-            />
-          </View>
+          </ToggleRow>
         )}
       </View>
     </View>
@@ -137,7 +148,8 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
   },
   sectionTitle: {
-    fontSize: 11.5,
+    flexShrink: 1,
+    fontSize: OVERLINE_FONT_SIZE,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
@@ -157,6 +169,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 14,
+    minHeight: 56,
   },
   iconContainer: {
     width: 38,
@@ -178,7 +191,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   subtitle: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
 });

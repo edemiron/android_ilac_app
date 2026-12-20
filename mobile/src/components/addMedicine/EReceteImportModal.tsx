@@ -30,6 +30,11 @@ import { useMedicineStore } from '../../stores/medicineStore';
 import { MEDICINE_COLORS } from '../../constants';
 import { scheduleMedicineNotification } from '../../utils/notifications/schedule';
 import { checkInteractionLocal } from '../../services/drugInteraction';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { primaryTintInk } from '../../theme/primaryTint';
+
+/** Kısa rozet/çip metni için en küçük boyut (gövde metni MIN_FONT_SIZE'dır). */
+const BADGE_FONT_SIZE = 12;
 
 const FORM_BADGES: Record<MedicineForm, { labelTr: string; labelEn: string; icon: string }> = {
   tablet: { labelTr: 'Tablet', labelEn: 'Tablet', icon: 'tablet-portrait-outline' },
@@ -76,7 +81,11 @@ interface EReceteImportModalProps {
   visible: boolean;
   onClose: () => void;
   onSelectMedicine: (item: EReceteItem, recipeNo: string) => void;
-  onBatchSuccess?: (count: number) => void;
+  /**
+   * Toplu ekleme tamamlandı. `remainingCount` > 0 ise doz kontrolü gerektiren ilaçlar
+   * modalda kalmıştır; çağıran taraf modalı/ekranı kapatmamalıdır.
+   */
+  onBatchSuccess?: (count: number, remainingCount?: number) => void;
   colors: ThemeColors;
   language: 'tr' | 'en';
 }
@@ -150,11 +159,15 @@ export function EReceteImportModal({
   const handleBatchAddAll = async () => {
     if (!parsedData || parsedData.medicines.length === 0) return;
 
-    const medicinesToSave = parsedData.medicines;
     const isTr = language === 'tr';
 
-    // 1. İlaç-İlaç Etkileşimi Denetimi
-    const names = medicinesToSave.map(m => m.name);
+    // Doz kapsam dışı/belirsiz (needsDoseReview) ilaçlar toplu kaydedilmez; tek tek,
+    // form üzerinden doğrulanarak eklenir. Sessiz varsayılan doz ile alarm kurmak tehlikelidir.
+    const reviewItems = parsedData.medicines.filter(m => m.needsDoseReview);
+    const medicinesToSave = parsedData.medicines.filter(m => !m.needsDoseReview);
+
+    // 1. İlaç-İlaç Etkileşimi Denetimi (kaydedilmeyenler dahil TÜM ilaçların adlarıyla)
+    const names = parsedData.medicines.map(m => m.name);
     const foundInteractions: {
       drug1: string;
       drug2: string;
@@ -174,6 +187,19 @@ export function EReceteImportModal({
           });
         }
       }
+    }
+
+    if (medicinesToSave.length === 0) {
+      Alert.alert(
+        isTr ? 'Doz kontrolü gerekli' : 'Dose check required',
+        `${reviewItems.map(m => `• ${m.name}: ${m.doseReviewNote ?? ''}`).join('\n')}\n\n${
+          isTr
+            ? 'Bu ilaçlara dokunup formda dozu doğrulayarak tek tek ekleyin.'
+            : 'Tap each medicine and add it one by one after verifying the dose in the form.'
+        }`,
+        [{ text: isTr ? 'Tamam' : 'OK' }]
+      );
+      return;
     }
 
     const saveMedicinesDirectly = async () => {
@@ -229,12 +255,26 @@ export function EReceteImportModal({
         Alert.alert(
           isTr ? '🎉 Başarılı!' : '🎉 Success!',
           isTr
-            ? `${medicinesToSave.length} ilaç başarıyla eklendi ve tüm alarmları kuruldu!`
-            : `Successfully added ${medicinesToSave.length} medicines and scheduled alarms!`,
+            ? `${medicinesToSave.length} ilaç başarıyla eklendi ve tüm alarmları kuruldu!${
+                reviewItems.length > 0
+                  ? `\n\n${reviewItems.length} ilacın dozu kontrol gerektiriyor; bunları tek tek ekleyin.`
+                  : ''
+              }`
+            : `Successfully added ${medicinesToSave.length} medicines and scheduled alarms!${
+                reviewItems.length > 0
+                  ? `\n\n${reviewItems.length} medicine(s) need a dose check; add them one by one.`
+                  : ''
+              }`,
           [
             {
               text: isTr ? 'Tamam' : 'OK',
               onPress: () => {
+                if (reviewItems.length > 0) {
+                  // Doz kontrolü gereken ilaçlar listede kalır; modal açık kalır.
+                  setParsedData({ ...parsedData, medicines: reviewItems });
+                  if (onBatchSuccess) onBatchSuccess(medicinesToSave.length, reviewItems.length);
+                  return;
+                }
                 setInputText('');
                 setParsedData(null);
                 onClose();
@@ -347,10 +387,10 @@ export function EReceteImportModal({
                 <Ionicons
                   name="clipboard-outline"
                   size={14}
-                  color={colors.primary}
+                  color={primaryTintInk(colors)}
                   style={{ marginRight: 4 }}
                 />
-                <Text style={[styles.pasteChipText, { color: colors.primary }]}>
+                <Text style={[styles.pasteChipText, { color: primaryTintInk(colors) }]}>
                   {language === 'tr' ? 'Panodan Yapıştır' : 'Paste'}
                 </Text>
               </TouchableOpacity>
@@ -382,8 +422,13 @@ export function EReceteImportModal({
               onPress={handleParse}
               activeOpacity={0.8}
             >
-              <Ionicons name="flash" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
-              <Text style={styles.parseButtonText}>
+              <Ionicons
+                name="flash"
+                size={18}
+                color={colors.textOnPrimary}
+                style={{ marginRight: 6 }}
+              />
+              <Text style={[styles.parseButtonText, { color: colors.textOnPrimary }]}>
                 {language === 'tr' ? 'Reçeteyi Çözümle' : 'Parse Prescription'}
               </Text>
             </TouchableOpacity>
@@ -407,6 +452,7 @@ export function EReceteImportModal({
                   <>
                     {parsedData.medicines.map((med, idx) => {
                       const badge = getFormBadge(med.form, language);
+                      const doseNote = med.needsDoseReview ? med.doseReviewNote : undefined;
                       return (
                         <TouchableOpacity
                           key={idx}
@@ -416,6 +462,11 @@ export function EReceteImportModal({
                           ]}
                           onPress={() => handleApply(med)}
                           activeOpacity={0.7}
+                          accessibilityLabel={
+                            doseNote
+                              ? `${med.name}. ${med.dosage ? `${med.dosage}. ` : ''}${doseNote}`
+                              : undefined
+                          }
                         >
                           <View style={styles.medInfo}>
                             <Text style={[styles.medName, { color: colors.text }]}>{med.name}</Text>
@@ -429,10 +480,12 @@ export function EReceteImportModal({
                                 <Ionicons
                                   name={badge.icon as any}
                                   size={12}
-                                  color={colors.primary}
+                                  color={primaryTintInk(colors)}
                                   style={{ marginRight: 4 }}
                                 />
-                                <Text style={[styles.formBadgeText, { color: colors.primary }]}>
+                                <Text
+                                  style={[styles.formBadgeText, { color: primaryTintInk(colors) }]}
+                                >
                                   {badge.label}
                                 </Text>
                               </View>
@@ -441,9 +494,22 @@ export function EReceteImportModal({
                                 {getInstructionLabel(med.instructions, language)})
                               </Text>
                             </View>
+                            {doseNote ? (
+                              <View style={styles.doseReviewRow}>
+                                <Ionicons
+                                  name="warning-outline"
+                                  size={14}
+                                  color="#FF9800"
+                                  style={{ marginRight: 4, marginTop: 1 }}
+                                />
+                                <Text style={[styles.doseReviewText, { color: colors.text }]}>
+                                  {doseNote}
+                                </Text>
+                              </View>
+                            ) : null}
                           </View>
                           <View style={[styles.applyChip, { backgroundColor: colors.primary }]}>
-                            <Text style={styles.applyChipText}>
+                            <Text style={[styles.applyChipText, { color: colors.textOnPrimary }]}>
                               {language === 'tr' ? 'Forma Ekle' : 'Add to Form'}
                             </Text>
                           </View>
@@ -459,16 +525,18 @@ export function EReceteImportModal({
                         disabled={isSaving}
                       >
                         {isSaving ? (
-                          <ActivityIndicator size="small" color="#FFFFFF" />
+                          <ActivityIndicator size="small" color={colors.textOnPrimary} />
                         ) : (
                           <>
                             <Ionicons
                               name="sparkles"
                               size={18}
-                              color="#FFFFFF"
+                              color={colors.textOnPrimary}
                               style={{ marginRight: 8 }}
                             />
-                            <Text style={styles.batchAddButtonText}>
+                            <Text
+                              style={[styles.batchAddButtonText, { color: colors.textOnPrimary }]}
+                            >
                               {language === 'tr'
                                 ? `⚡ Reçetedeki Tüm İlaçları Toplu Ekle (${parsedData.medicines.length} İlaç)`
                                 : `⚡ Add All in Batch (${parsedData.medicines.length} Medicines)`}
@@ -545,7 +613,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   subtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     flex: 1,
     marginRight: 8,
   },
@@ -558,7 +626,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   pasteChipText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   input: {
@@ -580,7 +648,6 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   parseButtonText: {
-    color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 14,
   },
@@ -598,10 +665,10 @@ const styles = StyleSheet.create({
   recipeBadgeText: {
     color: '#1D4ED8',
     fontWeight: '600',
-    fontSize: 12,
+    fontSize: BADGE_FONT_SIZE,
   },
   emptyText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     textAlign: 'center',
     marginVertical: 10,
   },
@@ -624,7 +691,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   medDosage: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   applyChip: {
@@ -633,9 +700,18 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   applyChipText: {
-    color: '#FFFFFF',
     fontWeight: '700',
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
+  },
+  doseReviewRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginTop: 6,
+  },
+  doseReviewText: {
+    flex: 1,
+    fontSize: MIN_FONT_SIZE,
+    fontWeight: '600',
   },
   badgeRow: {
     flexDirection: 'row',
@@ -652,7 +728,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   formBadgeText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   batchAddButton: {
@@ -670,7 +746,7 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
   },
   batchAddButtonText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
     fontWeight: '700',
     fontSize: 14,
   },

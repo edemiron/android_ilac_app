@@ -7,6 +7,10 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { CaregiverInvite } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+
+// "N Bekliyor" rozeti (kısa etiket) için en küçük yazı boyutu.
+const BADGE_FONT_SIZE = 12;
 
 interface PendingInvitesListProps {
   pendingInvites: CaregiverInvite[];
@@ -40,7 +44,7 @@ export function PendingInvitesList({
       <View style={styles.titleRow}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>{title}</Text>
         <View style={[styles.badge, { backgroundColor: '#FEF3C7' }]}>
-          <Text style={[styles.badgeText, { color: '#D97706' }]}>
+          <Text style={[styles.badgeText, { color: '#92400E' }]}>
             {pendingInvites.length} {isTr ? 'Bekliyor' : 'Pending'}
           </Text>
         </View>
@@ -95,7 +99,10 @@ export function PendingInvitesList({
                     ]}
                   >
                     <Text
-                      style={[styles.codeText, { color: isExpired ? '#DC2626' : colors.primary }]}
+                      style={[
+                        styles.codeText,
+                        { color: isExpired ? colors.error : colors.primaryText },
+                      ]}
                     >
                       {invite.id}
                     </Text>
@@ -103,7 +110,7 @@ export function PendingInvitesList({
                   <Text
                     style={[
                       styles.expiresText,
-                      { color: isExpired ? '#DC2626' : colors.textSecondary },
+                      { color: isExpired ? colors.error : colors.textSecondary },
                     ]}
                   >
                     {isExpired
@@ -186,7 +193,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   badgeText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   card: {
@@ -221,6 +228,7 @@ const styles = StyleSheet.create({
   codeRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 6,
     marginTop: 4,
   },
@@ -230,12 +238,13 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   codeText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   expiresText: {
-    fontSize: 11,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
   },
   inviteActions: {
     flexDirection: 'row',

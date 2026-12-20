@@ -4,7 +4,11 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useHaptics } from '../../../hooks/useHaptics';
 import { ThemeColors } from '../../../contexts/ThemeContext';
 import { withAlpha } from '../../../utils/colors';
+import { primaryInkOnTint } from '../../../theme/primaryTint';
 import { TodayReminder } from '../types';
+
+/** "Aktif" rozetinin primary ton opaklığı. */
+const ACTIVE_BADGE_ALPHA = 0.15;
 
 export interface TimeSlotGroupData {
   key: 'morning' | 'noon' | 'evening' | 'night';
@@ -31,6 +35,13 @@ export const TimeSlotGrid: React.FC<TimeSlotGridProps> = ({
   language,
 }) => {
   const haptics = useHaptics();
+
+  // "Aktif" rozeti: primary tonlu zeminde yazı AA (4,5:1) olacak şekilde türetilir.
+  const activeBadgeInk = primaryInkOnTint(
+    colors,
+    ACTIVE_BADGE_ALPHA,
+    isDark ? '#1E293B' : '#FFFFFF'
+  );
 
   const handlePress = (slotKey: 'morning' | 'noon' | 'evening' | 'night') => {
     haptics.trigger('selection');
@@ -89,10 +100,10 @@ export const TimeSlotGrid: React.FC<TimeSlotGridProps> = ({
                   <View
                     style={[
                       styles.activeBadge,
-                      { backgroundColor: withAlpha(colors.primary, 0.15) },
+                      { backgroundColor: withAlpha(colors.primary, ACTIVE_BADGE_ALPHA) },
                     ]}
                   >
-                    <Text style={[styles.activeBadgeText, { color: colors.primary }]}>
+                    <Text style={[styles.activeBadgeText, { color: activeBadgeInk }]}>
                       {language === 'tr' ? 'Aktif' : 'Active'}
                     </Text>
                   </View>
@@ -160,12 +171,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    columnGap: 8,
+    rowGap: 2,
     marginBottom: 10,
   },
   sectionTitle: {
     fontSize: 17,
     fontWeight: '700',
     letterSpacing: -0.3,
+    flexShrink: 1,
   },
   sectionHint: {
     fontSize: 14,
@@ -193,11 +208,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    // Büyük yazıda "Aktif" rozeti kart kenarında kesilmesin: başlığın altına sarsın.
+    flexWrap: 'wrap',
+    columnGap: 6,
+    rowGap: 4,
   },
   slotTitleGroup: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flexShrink: 1,
   },
   slotEmoji: {
     fontSize: 16,

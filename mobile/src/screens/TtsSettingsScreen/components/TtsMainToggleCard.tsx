@@ -3,8 +3,10 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, Switch } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { ToggleRow } from '../../../components/common/ToggleRow';
 
 interface TtsMainToggleCardProps {
   ttsEnabled: boolean;
@@ -23,7 +25,24 @@ export function TtsMainToggleCard({
 
   return (
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <View style={styles.cardHeader}>
+      <ToggleRow
+        style={styles.cardHeader}
+        value={ttsEnabled}
+        onValueChange={onToggleTts}
+        label={isTr ? 'Sesli Hatırlatıcı (TTS)' : 'Voice Reminder (TTS)'}
+        hint={
+          ttsEnabled
+            ? isTr
+              ? 'Alarmlarda sesli duyuru yapılacak'
+              : 'Voice announcements enabled'
+            : isTr
+              ? 'Sadece standart alarm çalacak'
+              : 'Standard alarms only'
+        }
+        trackColor={{ false: colors.border, true: colors.primary }}
+        // Açıkken iz rengi colors.primary: düğme onun üstünde okunur kalsın (koyu temada koyu mürekkep).
+        thumbColor={ttsEnabled ? colors.textOnPrimary : '#FFFFFF'}
+      >
         <View
           style={[
             styles.iconBg,
@@ -42,7 +61,10 @@ export function TtsMainToggleCard({
             {isTr ? 'Sesli Hatırlatıcı (TTS)' : 'Voice Reminder (TTS)'}
           </Text>
           <Text
-            style={[styles.cardSubtitle, { color: ttsEnabled ? '#10B981' : colors.textSecondary }]}
+            style={[
+              styles.cardSubtitle,
+              { color: ttsEnabled ? colors.successText : colors.textSecondary },
+            ]}
           >
             {ttsEnabled
               ? isTr
@@ -53,14 +75,7 @@ export function TtsMainToggleCard({
                 : '○ Disabled — Standard alarms only'}
           </Text>
         </View>
-
-        <Switch
-          value={ttsEnabled}
-          onValueChange={onToggleTts}
-          trackColor={{ false: colors.border, true: colors.primary }}
-          thumbColor="#FFFFFF"
-        />
-      </View>
+      </ToggleRow>
     </View>
   );
 }
@@ -81,6 +96,8 @@ const styles = StyleSheet.create({
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    // Tüm satır dokunulabilir (ToggleRow); satır 48dp altında kalmasın.
+    minHeight: MIN_TOUCH_TARGET,
   },
   iconBg: {
     width: 44,
@@ -103,7 +120,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   cardSubtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
     fontWeight: '500',
   },

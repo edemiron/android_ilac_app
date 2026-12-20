@@ -5,6 +5,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
 
 interface PremiumActionButtonsProps {
   isLoading: boolean;
@@ -31,9 +32,9 @@ export function PremiumActionButtons({
         activeOpacity={0.8}
       >
         {isLoading ? (
-          <ActivityIndicator color="#FFFFFF" />
+          <ActivityIndicator color={colors.textOnPrimary} />
         ) : (
-          <Text style={styles.purchaseButtonText}>
+          <Text style={[styles.purchaseButtonText, { color: colors.textOnPrimary }]}>
             {language === 'tr' ? "Premium'a Geç" : 'Go Premium'}
           </Text>
         )}
@@ -72,22 +73,23 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   purchaseButtonText: {
-    color: '#FFFFFF',
     fontSize: 18,
     fontWeight: 'bold',
   },
   restoreButton: {
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET,
     paddingVertical: 12,
   },
   restoreButtonText: {
-    fontSize: 14,
+    fontSize: MIN_FONT_SIZE,
   },
   terms: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     textAlign: 'center',
     marginTop: 16,
     paddingHorizontal: 20,
-    lineHeight: 18,
+    lineHeight: 20,
   },
 });

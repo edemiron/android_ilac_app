@@ -76,7 +76,9 @@ export function HomeScreenLayoutA({
             accessibilityRole="button"
             accessibilityLabel={language === 'tr' ? 'Yeni ilaç ekle' : 'Add new medicine'}
           >
-            <Text style={styles.addBtnText}>+ {language === 'tr' ? 'İlaç Ekle' : 'Add'}</Text>
+            <Text style={[styles.addBtnText, { color: colors.textOnPrimary }]}>
+              + {language === 'tr' ? 'İlaç Ekle' : 'Add'}
+            </Text>
           </TouchableOpacity>
         )}
       </View>
@@ -316,7 +318,6 @@ const styles = StyleSheet.create({
     borderRadius: 24,
   },
   addBtnText: {
-    color: '#FFFFFF',
     fontWeight: '600',
   },
 });

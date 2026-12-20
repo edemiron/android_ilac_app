@@ -8,11 +8,24 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { ThemedText } from '../../../components/common/ThemedText';
+import { useSeniorMode } from '../../../hooks/useSeniorMode';
+import {
+  MIN_TOUCH_TARGET,
+  SENIOR_TOUCH_TARGET,
+  seniorFontSize,
+  seniorLineHeight,
+} from '../../../theme/a11y';
+import { primaryTintInk } from '../../../theme/primaryTint';
+
+/** Metrik etiketi ve alt başlık tabanı (sp): 10sp'ten yükseltildi, gövde 14sp ThemedText'ten gelir. */
+const METRIC_LABEL_FONT_SIZE = 12;
+const METRIC_LABEL_LINE_HEIGHT = 16;
 
 interface MedicineSummaryCardProps {
   totalCount: number;
@@ -36,6 +49,14 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
   language,
 }) => {
   const tr = language === 'tr';
+  // Kolay Mod kapalıyken çıktı değişmez; açıkken etiket ve düğme büyür.
+  const senior = useSeniorMode();
+  const labelFontSize = seniorFontSize(METRIC_LABEL_FONT_SIZE, senior);
+  const labelStyle = {
+    fontSize: labelFontSize,
+    lineHeight: seniorLineHeight(METRIC_LABEL_LINE_HEIGHT, METRIC_LABEL_FONT_SIZE, labelFontSize),
+    color: colors.textSecondary,
+  };
 
   const gradientColors = isDark
     ? ([`${colors.primary}25`, `${colors.surfaceContainerHighest || '#1E293B'}99`] as const)
@@ -59,31 +80,35 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
         <View style={styles.topRow}>
           <View style={styles.titleContainer}>
             <View style={[styles.pulseIconContainer, { backgroundColor: `${colors.primary}22` }]}>
-              <MaterialCommunityIcons name="heart-pulse" size={20} color={colors.primary} />
+              <MaterialCommunityIcons name="heart-pulse" size={20} color={primaryTintInk(colors)} />
             </View>
-            <View>
-              <Text style={[styles.titleText, { color: colors.text }]}>
+            <View style={styles.titleTextBlock}>
+              <ThemedText variant="bodyLg" color={colors.text} style={styles.titleText}>
                 {tr ? 'İlaçlarım & Tedavi Özeti' : 'Medication Snapshot'}
-              </Text>
-              <Text style={[styles.subtitleText, { color: colors.textMuted }]}>
+              </ThemedText>
+              <ThemedText variant="bodyMd" color={colors.textSecondary} style={styles.subtitleText}>
                 {tr
                   ? `${activeCount} aktif tedavi takip ediliyor`
                   : `${activeCount} active treatments tracked`}
-              </Text>
+              </ThemedText>
             </View>
           </View>
 
           <TouchableOpacity
-            style={[styles.addPillButton, { backgroundColor: colors.primary }]}
+            style={[
+              styles.addPillButton,
+              { backgroundColor: colors.primary },
+              senior && styles.addPillButtonSenior,
+            ]}
             onPress={onAddMedicine}
             activeOpacity={0.8}
             accessibilityRole="button"
             accessibilityLabel={tr ? 'İlaç Ekle' : 'Add Medicine'}
           >
-            <Ionicons name="add" size={18} color={colors.textOnPrimary || '#FFFFFF'} />
-            <Text style={[styles.addPillText, { color: colors.textOnPrimary || '#FFFFFF' }]}>
+            <Ionicons name="add" size={18} color={colors.textOnPrimary} />
+            <ThemedText variant="labelMd" color={colors.textOnPrimary} style={styles.addPillText}>
               {tr ? 'Ekle' : 'Add'}
-            </Text>
+            </ThemedText>
           </TouchableOpacity>
         </View>
 
@@ -99,13 +124,15 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
               },
             ]}
           >
-            <View style={[styles.metricDot, { backgroundColor: colors.success || '#10B981' }]} />
-            <View>
-              <Text style={[styles.metricValue, { color: colors.text }]}>{activeCount}</Text>
-              <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
-                {tr ? 'Aktif İlaç' : 'Active'}
-              </Text>
+            <View style={styles.metricValueRow}>
+              <View style={[styles.metricDot, { backgroundColor: colors.success || '#10B981' }]} />
+              <ThemedText variant="labelMd" color={colors.text} style={styles.metricValue}>
+                {activeCount}
+              </ThemedText>
             </View>
+            <ThemedText variant="labelSm" style={[styles.metricLabel, labelStyle]}>
+              {tr ? 'Aktif İlaç' : 'Active'}
+            </ThemedText>
           </View>
 
           {/* Metrik 2: Stok Durumu */}
@@ -118,28 +145,27 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
               },
             ]}
           >
-            <Ionicons
-              name={lowStockCount > 0 ? 'alert-circle' : 'cube-outline'}
-              size={15}
-              color={lowStockCount > 0 ? colors.error || '#EF4444' : colors.primary}
-            />
-            <View>
-              <Text
-                style={[
-                  styles.metricValue,
-                  { color: lowStockCount > 0 ? colors.error || '#EF4444' : colors.text },
-                ]}
+            <View style={styles.metricValueRow}>
+              <Ionicons
+                name={lowStockCount > 0 ? 'alert-circle' : 'cube-outline'}
+                size={15}
+                color={lowStockCount > 0 ? colors.error || '#EF4444' : colors.primary}
+              />
+              <ThemedText
+                variant="labelMd"
+                color={lowStockCount > 0 ? colors.error || '#EF4444' : colors.text}
+                style={styles.metricValue}
               >
                 {lowStockCount > 0
                   ? `${lowStockCount} ${tr ? 'Kritik' : 'Low'}`
                   : tr
                     ? 'Tam'
                     : 'OK'}
-              </Text>
-              <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
-                {tr ? 'Stok Durumu' : 'Stock'}
-              </Text>
+              </ThemedText>
             </View>
+            <ThemedText variant="labelSm" style={[styles.metricLabel, labelStyle]}>
+              {tr ? 'Stok Durumu' : 'Stock'}
+            </ThemedText>
           </View>
 
           {/* Metrik 3: Yaklaşan Doz */}
@@ -152,15 +178,15 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
               },
             ]}
           >
-            <Ionicons name="time-outline" size={15} color={colors.primary} />
-            <View>
-              <Text style={[styles.metricValue, { color: colors.text }]}>
+            <View style={styles.metricValueRow}>
+              <Ionicons name="time-outline" size={15} color={colors.primary} />
+              <ThemedText variant="labelMd" color={colors.text} style={styles.metricValue}>
                 {nextUpcomingTime || (tr ? 'Bitti' : 'Done')}
-              </Text>
-              <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
-                {tr ? 'Sıradaki Doz' : 'Next Dose'}
-              </Text>
+              </ThemedText>
             </View>
+            <ThemedText variant="labelSm" style={[styles.metricLabel, labelStyle]}>
+              {tr ? 'Sıradaki Doz' : 'Next Dose'}
+            </ThemedText>
           </View>
         </View>
       </LinearGradient>
@@ -202,18 +228,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  titleTextBlock: {
+    flexShrink: 1,
+  },
   titleText: {
-    fontSize: 15,
     fontWeight: '700',
     letterSpacing: -0.2,
   },
   subtitleText: {
-    fontSize: 12,
     marginTop: 1,
   },
   addPillButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    // Dokunma hedefi >= 48dp (Android kılavuzu); görsel kapsül aynı kutuda.
+    minHeight: MIN_TOUCH_TARGET,
+    minWidth: MIN_TOUCH_TARGET,
     paddingVertical: 7,
     paddingHorizontal: 13,
     borderRadius: 20,
@@ -224,8 +255,11 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 2,
   },
+  addPillButtonSenior: {
+    minHeight: SENIOR_TOUCH_TARGET,
+    minWidth: SENIOR_TOUCH_TARGET,
+  },
   addPillText: {
-    fontSize: 13,
     fontWeight: '700',
   },
   metricsRow: {
@@ -234,9 +268,11 @@ const styles = StyleSheet.create({
   },
   metricPill: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+    // Etiket kapsül genişliğine sığmazsa alt satıra sarar; kutu kenarına taşmaz.
+    minWidth: 0,
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 2,
     paddingVertical: 9,
     paddingHorizontal: 10,
     borderRadius: 14,
@@ -247,14 +283,19 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
   },
+  metricValueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    maxWidth: '100%',
+  },
   metricValue: {
-    fontSize: 13,
+    flexShrink: 1,
     fontWeight: '700',
     letterSpacing: -0.2,
   },
   metricLabel: {
-    fontSize: 10,
+    flexShrink: 1,
     fontWeight: '500',
-    marginTop: 1,
   },
 });

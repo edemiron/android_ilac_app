@@ -49,6 +49,10 @@ Kullanıcılarımız diledikleri zaman:
 * Uygulama ayarlarından tüm verilerini **JSON olarak dışa aktarabilir (Yedekleme)**,
 * Uygulamayı cihazdan kaldırarak veya "Verileri Sıfırla" seçeneğini kullanarak **tüm kayıtlarını anında ve kalıcı olarak silebilir**.
 
+Bakıcı hesabını silerse, hastaya gönderdiği uzaktan hatırlatmalar da silinir; bakıcının hasta adına işaretlediği doz kayıtları hastanın sağlık kaydı olarak hastada kalır.
+
+*If a caregiver deletes their account, the remote reminders they sent to patients are also deleted; dose records the caregiver marked on a patient's behalf remain with the patient as part of the patient's health record.*
+
 ---
 
 ## 6. İletişim

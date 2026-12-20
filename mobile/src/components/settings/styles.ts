@@ -1,5 +1,10 @@
 import { StyleSheet } from 'react-native';
 import { ThemeColors } from '../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { primaryTintInk } from '../../theme/primaryTint';
+
+/** SettingIcon genisligi (38) + sag boslugu (14): alttaki deger bu kadar iceri girer. */
+const SETTING_ICON_INSET = 52;
 
 export const createSettingsStyles = (colors: ThemeColors, isDark: boolean) =>
   StyleSheet.create({
@@ -44,10 +49,10 @@ export const createSettingsStyles = (colors: ThemeColors, isDark: boolean) =>
       letterSpacing: -0.2,
     },
     sectionDescription: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
       color: isDark ? '#94A3B8' : '#64748B',
       marginTop: 2,
-      lineHeight: 16,
+      lineHeight: 20,
     },
     settingRow: {
       flexDirection: 'row',
@@ -63,6 +68,24 @@ export const createSettingsStyles = (colors: ThemeColors, isDark: boolean) =>
       flexDirection: 'row',
       alignItems: 'center',
       flex: 1,
+      // Sagdaki deger/secici genisligi tuketse bile baslik hece hece kirilmaz.
+      minWidth: 120,
+    },
+    // Buyuk sistem yazisinda: etiket ustte, deger/secici altta (tam genislik).
+    settingRowStacked: {
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      justifyContent: 'flex-start',
+    },
+    settingInfoStacked: {
+      flex: 0,
+      minWidth: 0,
+    },
+    settingRightStacked: {
+      marginTop: 10,
+      marginLeft: SETTING_ICON_INSET,
+      alignSelf: 'flex-start',
+      maxWidth: '100%',
     },
     settingTextContainer: {
       flex: 1,
@@ -74,17 +97,19 @@ export const createSettingsStyles = (colors: ThemeColors, isDark: boolean) =>
       letterSpacing: -0.2,
     },
     settingDescription: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
       color: colors.textMuted,
       marginTop: 2,
-      lineHeight: 16,
+      lineHeight: 20,
     },
     settingValueContainer: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
+      flexShrink: 1,
     },
     settingValue: {
+      flexShrink: 1,
       fontSize: 14,
       fontWeight: '500',
       color: isDark ? '#94A3B8' : '#64748B',
@@ -124,7 +149,7 @@ export const createSettingsStyles = (colors: ThemeColors, isDark: boolean) =>
       color: colors.text,
     },
     pickerOptionTextActive: {
-      color: colors.primary,
+      color: primaryTintInk(colors),
       fontWeight: '600',
     },
     premiumCard: {

@@ -6,7 +6,8 @@
  * uygulamayı telefona yüklediğinde (örn. aile bireyi) çalışır.
  *
  * Action button'lar:
- *   - "Hasta aldı" → sadece dismiss (log)
+ *   - "Hasta aldı" → hastanın medicineLogs'una bakıcı kaydı yazar (hasta/ilaç/hatırlatma/doz
+ *     zamanı `data`dan okunur, bkz. caregiverEventHandler.parseCaregiverTakenPayload)
  *   - "Ara" → telefon arama intent'i (ileride)
  *
  * Production'da: Cloud Functions üzerinden FCM push notification
@@ -57,6 +58,12 @@ export async function notifyCaregiverLocally(params: {
   type: CaregiverNotificationType;
   medicineName: string;
   language?: 'tr' | 'en';
+  /** "Hasta Aldı" eyleminin doz kaydını doğru hasta/doz/güne yazması için (hepsi opsiyonel). */
+  patientId?: string;
+  medicineId?: string;
+  reminderTimeId?: string;
+  /** Günlü yerel doz zamanı (`yyyy-MM-ddTHH:mm:00`). */
+  doseTime?: string;
 }): Promise<string | null> {
   try {
     await createCaregiverLocalChannel();
@@ -97,9 +104,15 @@ export async function notifyCaregiverLocally(params: {
         categoryId: 'caregiver_alert',
         sound: 'default',
       },
+      // notifee `data` değerleri metin olmalı: tanımsız alan HİÇ yazılmaz (yoksa doğrulama
+      // hatası bildirimi düşürür). Eksik alan, işleyicide eski davranışa düşer.
       data: {
         type: content.type,
         medicineName: params.medicineName,
+        ...(params.patientId ? { patientId: params.patientId } : {}),
+        ...(params.medicineId ? { medicineId: params.medicineId } : {}),
+        ...(params.reminderTimeId ? { reminderTimeId: params.reminderTimeId } : {}),
+        ...(params.doseTime ? { doseTime: params.doseTime } : {}),
       },
     });
 

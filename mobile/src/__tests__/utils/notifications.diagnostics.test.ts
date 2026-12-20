@@ -631,6 +631,23 @@ describe('resolveReminderTriggerDate (Sprint 95 — kök neden fix)', () => {
       expect(result!.getTime()).toBe(new Date('2026-07-31T08:00:00').getTime());
     });
 
+    it("endDate date-only anahtar ('2026-12-27') son gunu YEREL gun olarak kapsar", () => {
+      const kur = (ref: Date) =>
+        resolveReminderTriggerDate(
+          stubReminder('21:00'),
+          false,
+          ref,
+          false,
+          med({ endDate: '2026-12-27' })
+        );
+      // 27 Aralik 21:00 hatirlatmasi kurulmali (son gun dahil)
+      const sonGun = kur(new Date(2026, 11, 27, 6, 0));
+      expect(sonGun).not.toBeNull();
+      expect(sonGun!.getTime()).toBe(new Date(2026, 11, 27, 21, 0).getTime());
+      // 28 Aralik'a dusen hedef kurulmamali
+      expect(kur(new Date(2026, 11, 28, 6, 0))).toBeNull();
+    });
+
     it('endDate, atlanacak gun onu gecirecekse null doner', () => {
       // Pazartesi ilaci ama tedavi Cumartesi bitiyor -> sonraki Pazartesi yok.
       const result = resolveReminderTriggerDate(

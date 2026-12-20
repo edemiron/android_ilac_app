@@ -20,6 +20,7 @@ import type { Prescription, PrescriptionInput } from '../../../types/prescriptio
 import type { Medicine } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { getLocalDateKey } from '../../../domain/doseLog';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface AddPrescriptionModalProps {
   visible: boolean;
@@ -408,10 +409,10 @@ export function AddPrescriptionModal({
               <Ionicons
                 name="checkmark-circle"
                 size={20}
-                color="#FFFFFF"
+                color={colors.textOnPrimary}
                 style={{ marginRight: 6 }}
               />
-              <Text style={styles.saveBtnText}>
+              <Text style={[styles.saveBtnText, { color: colors.textOnPrimary }]}>
                 {saving
                   ? isTr
                     ? 'Kaydediliyor...'
@@ -464,7 +465,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   inputLabel: {
-    fontSize: 12.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     marginBottom: 6,
   },
@@ -485,20 +486,23 @@ const styles = StyleSheet.create({
   },
   quickDateRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
     marginBottom: 14,
   },
   quickDateLabel: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
   },
   quickDateChip: {
+    minHeight: 36,
+    justifyContent: 'center',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
   },
   quickDateText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   medicineList: {
@@ -513,7 +517,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   medNameText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   saveBtn: {
@@ -525,7 +529,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   saveBtnText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '700',
   },

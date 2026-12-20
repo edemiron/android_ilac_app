@@ -4,6 +4,9 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import { MedicineForm } from '../../types';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { ensureContrast } from '../../theme/contrast';
+import { hexAlpha, inkOnTint } from '../../theme/primaryTint';
 
 interface FormOption {
   value: MedicineForm;
@@ -43,6 +46,9 @@ const FORM_OPTIONS: FormOption[] = [
   { value: 'inhaler', labelTr: 'İnhaler', labelEn: 'Inhaler', icon: 'lungs', color: '#6366F1' },
   { value: 'other', labelTr: 'Diğer', labelEn: 'Other', icon: 'medical-bag', color: '#F59E0B' },
 ];
+
+/** Seçili form düğmesi zemin tonu (opt.color + hex alfa). */
+const ACTIVE_TINT = '18';
 
 interface Props {
   dosageAmount: string;
@@ -92,6 +98,10 @@ export function DosageInput({
         <View style={styles.formGrid}>
           {FORM_OPTIONS.map(opt => {
             const isActive = medicineForm === opt.value;
+            // Sabit form renkleri (mavi #3B82F6 3,3:1, mor/turkuaz/amber 1,4-2,5:1) kart zemininde AA'yı
+            // geçmiyordu: seçili metin/ikon tonlu zemine, pasif ikon karta göre türetilir (ton korunur).
+            const activeInk = inkOnTint(opt.color, hexAlpha(ACTIVE_TINT), colors.card);
+            const idleIcon = ensureContrast(opt.color, colors.card);
             return (
               <TouchableOpacity
                 key={opt.value}
@@ -100,7 +110,7 @@ export function DosageInput({
                   isTablet && styles.formBtnTablet,
                   {
                     borderColor: isActive ? opt.color : colors.border,
-                    backgroundColor: isActive ? opt.color + '18' : 'transparent',
+                    backgroundColor: isActive ? opt.color + ACTIVE_TINT : 'transparent',
                   },
                 ]}
                 onPress={() => onFormChange(opt.value)}
@@ -112,13 +122,13 @@ export function DosageInput({
                 <MaterialCommunityIcons
                   name={opt.icon}
                   size={20}
-                  color={isActive ? opt.color : opt.color + '70'}
+                  color={isActive ? activeInk : idleIcon}
                 />
                 <Text
                   numberOfLines={1}
                   style={[
                     styles.formBtnText,
-                    { color: isActive ? opt.color : colors.textMuted },
+                    { color: isActive ? activeInk : colors.textMuted },
                     isActive && { fontWeight: '700' },
                   ]}
                 >
@@ -146,7 +156,7 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 8,
     },
     subLabel: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
       fontWeight: '500',
       color: colors.textMuted,
       marginBottom: 6,
@@ -194,7 +204,8 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 12,
     },
     formBtnText: {
-      fontSize: 12,
+      flexShrink: 1,
+      fontSize: MIN_FONT_SIZE,
       fontWeight: '600',
     },
   });

@@ -15,6 +15,7 @@ import { CircularProgress } from '../../../components/common/CircularProgress';
 import { getAdherenceColor, type Period } from '../helpers';
 import type { OverallStats } from '../hooks/useStatisticsController';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface HeroAdherenceCardProps {
   overallStats: OverallStats;
@@ -35,13 +36,19 @@ export function HeroAdherenceCard({
 }: HeroAdherenceCardProps) {
   const isTr = language === 'tr';
   const rate = overallStats.adherenceRate;
+  // Planlanan doz yokken oran anlamsız: kırmızı "Geliştirilmesi Gereken Uyum" ve %0 gösterilmez.
+  const isEmpty = overallStats.total === 0;
 
   // Başarı derecesi
   let gradeText = isTr ? 'Mükemmel Tedavi Uyumu' : 'Excellent Adherence';
   let gradeIcon = 'shield-checkmark';
   let gradeColor = colors.success || '#10B981';
 
-  if (rate < 75) {
+  if (isEmpty) {
+    gradeText = isTr ? 'Henüz veri yok' : 'No data yet';
+    gradeIcon = 'information-circle';
+    gradeColor = colors.textMuted;
+  } else if (rate < 75) {
     gradeText = isTr ? 'Geliştirilmesi Gereken Uyum' : 'Needs Attention';
     gradeIcon = 'alert-circle';
     gradeColor = colors.error || '#EF4444';
@@ -74,10 +81,13 @@ export function HeroAdherenceCard({
           <View style={styles.circularContainer}>
             <CircularProgress
               percentage={rate}
+              empty={isEmpty}
               size={76}
               strokeWidth={8}
               progressColor={getAdherenceColor(rate, colors)}
-              textColor={isDark ? '#F8FAFC' : getAdherenceColor(rate, colors)}
+              textColor={
+                isEmpty ? colors.textMuted : isDark ? '#F8FAFC' : getAdherenceColor(rate, colors)
+              }
               trackColor={isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 118, 110, 0.12)'}
             />
           </View>
@@ -98,7 +108,15 @@ export function HeroAdherenceCard({
             </View>
 
             <Text style={[styles.heroTitle, { color: colors.text }]}>
-              {overallStats.taken}/{overallStats.total} {isTr ? 'doz alındı' : 'doses taken'}
+              {isEmpty
+                ? overallStats.pendingToday > 0
+                  ? isTr
+                    ? `Bugün ${overallStats.pendingToday} doz planlı, henüz alınan yok`
+                    : `${overallStats.pendingToday} doses scheduled today, none taken yet`
+                  : isTr
+                    ? 'Bu dönemde kayıtlı doz yok'
+                    : 'No logged doses in this period'
+                : `${overallStats.taken}/${overallStats.total} ${isTr ? 'doz alındı' : 'doses taken'}`}
             </Text>
 
             <View style={styles.heroStatsRow}>
@@ -163,6 +181,9 @@ export function HeroAdherenceCard({
   );
 }
 
+/** Rozet/çip/overline metinleri için taban: 12sp (gövde metni MIN_FONT_SIZE = 14). */
+const BADGE_FONT_SIZE = 12;
+
 const styles = StyleSheet.create({
   heroCardWrapper: {
     paddingHorizontal: 16,
@@ -188,11 +209,13 @@ const styles = StyleSheet.create({
   },
   heroText: {
     flex: 1,
+    minWidth: 0,
   },
   gradeBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
+    maxWidth: '100%',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
@@ -201,7 +224,8 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   gradeText: {
-    fontSize: 11,
+    flexShrink: 1,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
     letterSpacing: -0.1,
   },
@@ -227,7 +251,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   heroStatText: {
-    fontSize: 11.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   insightBox: {
@@ -244,8 +268,8 @@ const styles = StyleSheet.create({
   },
   insightText: {
     flex: 1,
-    fontSize: 12.5,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '500',
   },
 });

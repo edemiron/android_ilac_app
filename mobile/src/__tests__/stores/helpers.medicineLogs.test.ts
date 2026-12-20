@@ -31,10 +31,19 @@ const baseReminder: ReminderTime = {
 };
 
 describe('buildMedicineLogSlotKey', () => {
-  it('combines reminderTimeId + scheduledTime with double underscore', () => {
-    expect(buildMedicineLogSlotKey('rt-1', '2024-06-25T08:00:00Z')).toBe(
-      'rt-1__2024-06-25T08:00:00Z'
+  it('reminderTimeId + YEREL planlanan dakika (çift alt çizgi ile)', () => {
+    expect(buildMedicineLogSlotKey('rt-1', '2024-06-25T08:00:00')).toBe('rt-1__2024-06-25T08:00');
+  });
+
+  it('aynı anın UTC-Z yazımı yerel yazımla AYNI anahtarı verir', () => {
+    const local = new Date(2024, 5, 25, 8, 0, 0, 0);
+    expect(buildMedicineLogSlotKey('rt-1', local.toISOString())).toBe(
+      buildMedicineLogSlotKey('rt-1', '2024-06-25T08:00:00')
     );
+  });
+
+  it('ayrıştırılamayan değer ham kalır', () => {
+    expect(buildMedicineLogSlotKey('rt-1', 'bozuk')).toBe('rt-1__bozuk');
   });
 });
 

@@ -6,6 +6,13 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
+
+/** Rozet / büyük harfli küçük başlık — rozet için 12sp taban. */
+const BADGE_FONT_SIZE = 12;
+/** Durdur durumundaki düğme dolgusu; üstündeki yazı/ikon pickOnColor ile seçilir. */
+const STOP_FILL = '#EF4444';
 
 interface TtsPreviewCardProps {
   ttsSpeakMedicineName: boolean;
@@ -31,6 +38,7 @@ export function TtsPreviewCard({
   language,
 }: TtsPreviewCardProps) {
   const isTr = language === 'tr';
+  const playOnColor = isTesting ? pickOnColor(STOP_FILL) : colors.textOnPrimary;
 
   const getSpeedLabel = (rate: number) => {
     if (rate <= 0.98) return isTr ? '🐢 Sakin' : '🐢 Calm';
@@ -61,7 +69,12 @@ export function TtsPreviewCard({
           <View
             style={[styles.statusDot, { backgroundColor: isTesting ? '#10B981' : colors.primary }]}
           />
-          <Text style={[styles.statusText, { color: isTesting ? '#10B981' : colors.primary }]}>
+          <Text
+            style={[
+              styles.statusText,
+              { color: isTesting ? colors.successText : colors.primaryText },
+            ]}
+          >
             {isTesting
               ? isTr
                 ? 'Canlı Ses Çalıyor...'
@@ -133,14 +146,14 @@ export function TtsPreviewCard({
         style={[
           styles.playButton,
           {
-            backgroundColor: isTesting ? '#EF4444' : colors.primary,
+            backgroundColor: isTesting ? STOP_FILL : colors.primary,
           },
         ]}
         onPress={onTestVoice}
         activeOpacity={0.85}
       >
-        <Icon name={isTesting ? 'stop-circle' : 'play-circle'} size={22} color="#FFFFFF" />
-        <Text style={styles.playButtonText}>
+        <Icon name={isTesting ? 'stop-circle' : 'play-circle'} size={22} color={playOnColor} />
+        <Text style={[styles.playButtonText, { color: playOnColor }]}>
           {isTesting
             ? isTr
               ? 'Seslendirmeyi Durdur'
@@ -182,6 +195,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 12,
     gap: 6,
+    flexShrink: 1,
   },
   statusDot: {
     width: 7,
@@ -189,11 +203,13 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   statusText: {
-    fontSize: 12,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   metaBadges: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 6,
   },
   badgePill: {
@@ -202,7 +218,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   badgeText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '600',
   },
   waveformContainer: {
@@ -223,7 +239,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   quoteLabel: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
     marginBottom: 4,
     textTransform: 'uppercase',
@@ -240,6 +256,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 14,
+    minHeight: 52,
     borderRadius: 14,
     gap: 8,
     shadowColor: '#000',
@@ -249,7 +266,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   playButtonText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '700',
     letterSpacing: -0.2,

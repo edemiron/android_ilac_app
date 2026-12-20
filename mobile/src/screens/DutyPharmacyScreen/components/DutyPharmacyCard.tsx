@@ -7,6 +7,14 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { formatDistance, type DutyPharmacy } from '../../../services/pharmacyService';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
+
+/** Sabit dolgulu eylem düğmeleri; yazı/ikon rengi kontrasta göre seçilir (yeşilde beyaz 2,5:1 → koyu 7,0:1; teal'de beyaz 5,5:1). */
+const CALL_BTN_BG = '#10B981';
+const CALL_BTN_FG = pickOnColor(CALL_BTN_BG);
+const DIRECTIONS_BTN_BG = '#0F766E';
+const DIRECTIONS_BTN_FG = pickOnColor(DIRECTIONS_BTN_BG);
 
 interface DutyPharmacyCardProps {
   item: DutyPharmacy;
@@ -94,26 +102,38 @@ export function DutyPharmacyCard({
       {/* Action Buttons: Hemen Ara & Yol Tarifi */}
       <View style={styles.actionRow}>
         <TouchableOpacity
-          style={[styles.actionBtn, { backgroundColor: '#10B981' }]}
+          style={[styles.actionBtn, { backgroundColor: CALL_BTN_BG }]}
           onPress={() => onCall(item.phone)}
           activeOpacity={0.8}
         >
-          <Ionicons name="call" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
-          <Text style={styles.actionBtnText}>{isTr ? 'Hemen Ara' : 'Call'}</Text>
+          <Ionicons name="call" size={16} color={CALL_BTN_FG} style={{ marginRight: 6 }} />
+          <Text style={[styles.actionBtnText, { color: CALL_BTN_FG }]}>
+            {isTr ? 'Hemen Ara' : 'Call'}
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.actionBtn, { backgroundColor: '#0F766E' }]}
+          style={[styles.actionBtn, { backgroundColor: DIRECTIONS_BTN_BG }]}
           onPress={() => onOpenMap(item)}
           activeOpacity={0.8}
         >
-          <Ionicons name="navigate" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
-          <Text style={styles.actionBtnText}>{isTr ? 'Yol Tarifi' : 'Directions'}</Text>
+          <Ionicons
+            name="navigate"
+            size={16}
+            color={DIRECTIONS_BTN_FG}
+            style={{ marginRight: 6 }}
+          />
+          <Text style={[styles.actionBtnText, { color: DIRECTIONS_BTN_FG }]}>
+            {isTr ? 'Yol Tarifi' : 'Directions'}
+          </Text>
         </TouchableOpacity>
       </View>
     </View>
   );
 }
+
+/** Rozet/çip/overline metinleri için taban: 12sp (gövde metni MIN_FONT_SIZE = 14). */
+const BADGE_FONT_SIZE = 12;
 
 const styles = StyleSheet.create({
   card: {
@@ -148,7 +168,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   districtBadge: {
-    fontSize: 12,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '600',
   },
   distanceBadge: {
@@ -159,7 +179,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   distanceBadgeText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   dutyBadge: {
@@ -169,13 +189,13 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   dutyBadgeText: {
-    fontSize: 10,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '800',
     letterSpacing: 0.2,
   },
   addressText: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 19,
     marginTop: 4,
     marginBottom: 8,
   },
@@ -186,7 +206,8 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   hoursText: {
-    fontSize: 12,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
   },
   actionRow: {
     flexDirection: 'row',
@@ -197,13 +218,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET,
     paddingVertical: 11,
     borderRadius: 14,
     elevation: 1,
   },
   actionBtnText: {
-    color: '#FFFFFF',
-    fontSize: 13,
+    flexShrink: 1,
+    textAlign: 'center',
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
 });

@@ -6,6 +6,16 @@ import { useTheme } from '../../../contexts/ThemeContext';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { useHaptics } from '../../../hooks/useHaptics';
 import { withAlpha } from '../../../utils/colors';
+import { primaryInkOnTint } from '../../../theme/primaryTint';
+
+/**
+ * 7 sütunlu şeritte gün kısaltması ve rakam sistem yazı ölçeğini en çok bu kata kadar izler;
+ * %200'de "Per Cum Cts" yan yana bitişiyor, "20" daireye sığmıyordu. Şeridin dışındaki
+ * metinler tam ölçeklenmeye devam eder.
+ */
+const STRIP_MAX_FONT_SCALE = 1.5;
+/** "Bugün" dairesinin primary ton opaklığı. */
+const TODAY_TINT_ALPHA = 0.15;
 
 interface DayStatus {
   date: Date;
@@ -26,6 +36,8 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
   medicineLogsSummary = {},
 }) => {
   const { colors, isDark } = useTheme();
+  // "Bugün" günü: primary tonlu daire içindeki rakam AA (4,5:1) olacak şekilde türetilir.
+  const todayInk = primaryInkOnTint(colors, TODAY_TINT_ALPHA, colors.background, colors.card);
   const { language } = useLanguage();
   const haptics = useHaptics();
   const locale = language === 'tr' ? tr : enUS;
@@ -83,14 +95,15 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
             activeOpacity={0.7}
           >
             <Text
-              maxFontSizeMultiplier={1.3}
+              numberOfLines={1}
+              maxFontSizeMultiplier={STRIP_MAX_FONT_SCALE}
               style={[
                 styles.dayName,
                 {
                   color: item.isSelected
-                    ? colors.primary
+                    ? colors.primaryText
                     : item.isToday
-                      ? colors.primary
+                      ? colors.primaryText
                       : isDark
                         ? '#94A3B8'
                         : '#64748B',
@@ -112,7 +125,7 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
                     ? {
                         borderWidth: 1.5,
                         borderColor: colors.primary,
-                        backgroundColor: withAlpha(colors.primary, 0.15),
+                        backgroundColor: withAlpha(colors.primary, TODAY_TINT_ALPHA),
                       }
                     : {
                         backgroundColor: 'transparent',
@@ -120,14 +133,14 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
               ]}
             >
               <Text
-                maxFontSizeMultiplier={1.3}
+                maxFontSizeMultiplier={STRIP_MAX_FONT_SCALE}
                 style={[
                   styles.dayNumber,
                   {
                     color: item.isSelected
-                      ? '#FFFFFF'
+                      ? colors.textOnPrimary
                       : item.isToday
-                        ? colors.primary
+                        ? todayInk
                         : isDark
                           ? '#F8FAFC'
                           : '#0F172A',
@@ -179,14 +192,18 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    // Komşu gün etiketleri arasında nefes payı.
+    paddingHorizontal: 2,
   },
   dayName: {
     fontSize: 14,
     marginBottom: 3,
   },
   dayNumberCircle: {
-    width: 32,
-    height: 32,
+    // Sabit boyut yerine alt sınır: büyük rakam daireyi büyütür, taşmaz.
+    minWidth: 32,
+    minHeight: 32,
+    paddingHorizontal: 2,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',

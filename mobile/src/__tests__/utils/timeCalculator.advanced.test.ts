@@ -34,6 +34,32 @@ describe('isMedicineScheduledForDate Advanced Scheduling', () => {
     expect(isMedicineScheduledForDate(med, new Date('2026-08-09T12:00:00Z'))).toBe(true);
   });
 
+  describe('endDate yerel gün olarak okunur (date-only UTC sayılmaz)', () => {
+    const daily = (endDate: string): Medicine => ({
+      ...baseMedicine,
+      scheduleType: 'daily',
+      startDate: '2026-12-01T00:00:00',
+      endDate,
+    });
+
+    it("endDate '2026-12-27': 27 Aralık 23:00 dahil, 28 Aralık 00:30 hariç", () => {
+      const med = daily('2026-12-27');
+      expect(isMedicineScheduledForDate(med, new Date(2026, 11, 27, 23, 0))).toBe(true);
+      expect(isMedicineScheduledForDate(med, new Date(2026, 11, 28, 0, 30))).toBe(false);
+    });
+
+    it('eski ISO endDate için de aynı sonuç', () => {
+      const med = daily(new Date(2026, 11, 27, 1, 30).toISOString());
+      expect(isMedicineScheduledForDate(med, new Date(2026, 11, 27, 23, 0))).toBe(true);
+      expect(isMedicineScheduledForDate(med, new Date(2026, 11, 28, 0, 30))).toBe(false);
+    });
+
+    it('ayrıştırılamayan endDate yok sayılır (alarm susturulmaz)', () => {
+      const med = daily('abc');
+      expect(isMedicineScheduledForDate(med, new Date(2027, 5, 1, 12, 0))).toBe(true);
+    });
+  });
+
   it('should return false for inactive medicines', () => {
     const med: Medicine = { ...baseMedicine, isActive: false };
     expect(isMedicineScheduledForDate(med, new Date('2026-08-10T12:00:00Z'))).toBe(false);

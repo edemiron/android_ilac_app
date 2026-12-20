@@ -51,6 +51,7 @@ export function ClinicalBadge({
           },
           text: {
             color: isDark ? '#34D399' : '#065F46', // Emerald 800
+            flexShrink: 1,
           },
           iconColor: isDark ? '#34D399' : '#065F46',
         };
@@ -159,6 +160,10 @@ export function ClinicalBadge({
   );
 }
 
+// Rozet metni: kısa etiketler için 12–13sp izinli; gövde metni değil.
+const BADGE_FONT_SIZE_SM = 12;
+const BADGE_FONT_SIZE_MD = 13;
+
 const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
@@ -182,11 +187,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   textSm: {
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: BADGE_FONT_SIZE_SM,
+    lineHeight: 16,
   },
   textMd: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: BADGE_FONT_SIZE_MD,
+    lineHeight: 18,
   },
 });

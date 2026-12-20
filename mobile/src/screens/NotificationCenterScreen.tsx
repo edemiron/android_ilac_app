@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../contexts/ThemeContext';
+import { touchTargetHitSlop, TARGET_TOUCH_TARGET, MIN_FONT_SIZE } from '../theme/a11y';
 import { useNotificationCenterController } from './NotificationCenterScreen/hooks/useNotificationCenterController';
 import { NotificationShieldCard } from './NotificationCenterScreen/components/NotificationShieldCard';
 import { NotificationSegmentControl } from './NotificationCenterScreen/components/NotificationSegmentControl';
@@ -47,7 +48,9 @@ export function NotificationCenterScreen() {
         <TouchableOpacity
           style={[styles.backButton, { backgroundColor: isDark ? '#1E293B' : '#F1F5F9' }]}
           onPress={() => navigation.goBack()}
+          hitSlop={touchTargetHitSlop(38, TARGET_TOUCH_TARGET)}
           activeOpacity={0.7}
+          accessibilityRole="button"
           accessibilityLabel="Geri Dön"
         >
           <Ionicons name="chevron-back" size={22} color={isDark ? '#F8FAFC' : '#0F172A'} />
@@ -133,7 +136,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   headerSubtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 1,
   },
   scrollView: {

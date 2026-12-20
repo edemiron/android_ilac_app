@@ -11,6 +11,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useHaptics } from '../../hooks/useHaptics';
 
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 interface ErrorStateProps {
   title: string;
   message?: string;
@@ -78,8 +79,13 @@ export function ErrorState({
           accessibilityRole="button"
           accessibilityLabel={retry}
         >
-          <Ionicons name="refresh" size={18} color="#FFFFFF" style={styles.retryIcon} />
-          <Text style={styles.retryText}>{retry}</Text>
+          <Ionicons
+            name="refresh"
+            size={18}
+            color={colors.textOnPrimary}
+            style={styles.retryIcon}
+          />
+          <Text style={[styles.retryText, { color: colors.textOnPrimary }]}>{retry}</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -122,9 +128,10 @@ const styles = StyleSheet.create({
     maxWidth: 320,
   },
   code: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontFamily: 'monospace',
     marginBottom: 16,
+    textAlign: 'center',
   },
   retry: {
     flexDirection: 'row',
@@ -138,7 +145,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   retryText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
     fontSize: 16,
     fontWeight: '700',
   },

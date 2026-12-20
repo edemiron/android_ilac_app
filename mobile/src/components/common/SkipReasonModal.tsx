@@ -12,6 +12,10 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 
+import { pickOnColor } from '../../theme/contrast';
+
+// 'Atla ve Kaydet' dolgusu; yazı rengi dolgudan kontrastla türetilir (beyaz bu kırmızıda 3,76:1).
+const CONFIRM_FILL = '#EF4444';
 export interface SkipReasonOption {
   key: string;
   icon: string;
@@ -97,7 +101,7 @@ export function SkipReasonModal({
           {/* Header */}
           <View style={styles.header}>
             <View style={[styles.iconCircle, { backgroundColor: isDark ? '#332020' : '#FEE2E2' }]}>
-              <Ionicons name="alert-circle" size={24} color="#EF4444" />
+              <Ionicons name="alert-circle" size={24} color={colors.error} />
             </View>
             <View style={styles.titleContainer}>
               <Text style={[styles.title, { color: colors.text }]}>
@@ -204,7 +208,7 @@ export function SkipReasonModal({
             <TouchableOpacity
               activeOpacity={0.7}
               onPress={handleConfirm}
-              style={[styles.button, styles.confirmButton, { backgroundColor: '#EF4444' }]}
+              style={[styles.button, styles.confirmButton, { backgroundColor: CONFIRM_FILL }]}
             >
               <Text style={[styles.buttonText, styles.confirmButtonText]}>
                 {isTr ? 'Atla ve Kaydet' : 'Skip & Save'}
@@ -320,6 +324,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   confirmButtonText: {
-    color: '#FFFFFF',
+    color: pickOnColor(CONFIRM_FILL),
   },
 });

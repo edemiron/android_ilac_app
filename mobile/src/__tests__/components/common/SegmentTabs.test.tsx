@@ -43,9 +43,7 @@ describe('SegmentTabs', () => {
   ];
 
   it('renders all items', () => {
-    const { getByText } = render(
-      <SegmentTabs items={items} value="all" onChange={jest.fn()} />,
-    );
+    const { getByText } = render(<SegmentTabs items={items} value="all" onChange={jest.fn()} />);
     expect(getByText('Tümü')).toBeTruthy();
     expect(getByText('Bekleyen')).toBeTruthy();
     expect(getByText('Tamamlanan')).toBeTruthy();
@@ -53,9 +51,7 @@ describe('SegmentTabs', () => {
 
   it('calls onChange with correct key on press', () => {
     const onChange = jest.fn();
-    const { UNSAFE_root } = render(
-      <SegmentTabs items={items} value="all" onChange={onChange} />,
-    );
+    const { UNSAFE_root } = render(<SegmentTabs items={items} value="all" onChange={onChange} />);
     const tab = UNSAFE_root.findByProps({ accessibilityLabel: 'Bekleyen' });
     fireEvent.press(tab);
     expect(onChange).toHaveBeenCalledWith('pending');
@@ -67,7 +63,7 @@ describe('SegmentTabs', () => {
       { key: 'pending', label: 'Bekleyen', count: 3 },
     ];
     const { getByText } = render(
-      <SegmentTabs items={itemsWithCount} value="all" onChange={jest.fn()} />,
+      <SegmentTabs items={itemsWithCount} value="all" onChange={jest.fn()} />
     );
     expect(getByText(/12/)).toBeTruthy();
     expect(getByText(/3/)).toBeTruthy();
@@ -75,23 +71,21 @@ describe('SegmentTabs', () => {
 
   it('marks active tab with selected state', () => {
     const { UNSAFE_root } = render(
-      <SegmentTabs items={items} value="pending" onChange={jest.fn()} />,
+      <SegmentTabs items={items} value="pending" onChange={jest.fn()} />
     );
     const activeTab = UNSAFE_root.findByProps({ accessibilityLabel: 'Bekleyen' });
     expect(activeTab.props.accessibilityState.selected).toBe(true);
   });
 
   it('marks inactive tab with selected=false', () => {
-    const { UNSAFE_root } = render(
-      <SegmentTabs items={items} value="all" onChange={jest.fn()} />,
-    );
+    const { UNSAFE_root } = render(<SegmentTabs items={items} value="all" onChange={jest.fn()} />);
     const inactiveTab = UNSAFE_root.findByProps({ accessibilityLabel: 'Bekleyen' });
     expect(inactiveTab.props.accessibilityState.selected).toBe(false);
   });
 
   it('renders underline variant', () => {
     const { UNSAFE_root } = render(
-      <SegmentTabs items={items} value="all" onChange={jest.fn()} variant="underline" />,
+      <SegmentTabs items={items} value="all" onChange={jest.fn()} variant="underline" />
     );
     expect(UNSAFE_root).toBeTruthy();
   });
@@ -102,19 +96,51 @@ describe('SegmentTabs', () => {
       { key: 'grid', label: 'Izgara', icon: 'grid' },
     ];
     const { UNSAFE_root } = render(
-      <SegmentTabs items={itemsWithIcons} value="list" onChange={jest.fn()} />,
+      <SegmentTabs items={itemsWithIcons} value="list" onChange={jest.fn()} />
     );
     expect(UNSAFE_root).toBeTruthy();
   });
 
+  describe('tipografi ve dokunma hedefi', () => {
+    const flat = (style: unknown): Record<string, any> =>
+      Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
+
+    it.each(['segmented', 'underline'] as const)(
+      '%s: sekme minHeight 48, etiket >= 14sp ve sarilabilir',
+      variant => {
+        const { UNSAFE_root } = render(
+          <SegmentTabs items={items} value="all" onChange={jest.fn()} variant={variant} />
+        );
+        const tab = UNSAFE_root.findByProps({ accessibilityLabel: 'Bekleyen' });
+        expect(flat(tab.props.style).minHeight).toBe(48);
+        const label = UNSAFE_root.findAllByType('Text').find(
+          (t: { props: { children?: unknown } }) => {
+            const c = t.props.children;
+            return [c].flat(Infinity).join('').includes('Bekleyen');
+          }
+        )!;
+        const style = flat(label.props.style);
+        expect(style.fontSize).toBeGreaterThanOrEqual(14);
+        expect(style.flexShrink).toBe(1);
+        expect(style.textAlign).toBe('center');
+      }
+    );
+
+    it('kaydirmasiz: etiket 2 satira izin verir; kaydirmali: tek satir', () => {
+      const labelLines = (scrollable: boolean) => {
+        const { UNSAFE_root } = render(
+          <SegmentTabs items={items} value="all" onChange={jest.fn()} scrollable={scrollable} />
+        );
+        return UNSAFE_root.findAllByType('Text')[0].props.numberOfLines;
+      };
+      expect(labelLines(false)).toBe(2);
+      expect(labelLines(true)).toBe(1);
+    });
+  });
+
   it('scrollable variant uses ScrollView wrapper', () => {
     const { UNSAFE_root } = render(
-      <SegmentTabs
-        items={items}
-        value="all"
-        onChange={jest.fn()}
-        scrollable
-      />,
+      <SegmentTabs items={items} value="all" onChange={jest.fn()} scrollable />
     );
     expect(UNSAFE_root).toBeTruthy();
   });

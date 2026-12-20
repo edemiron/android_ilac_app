@@ -24,6 +24,9 @@ import {
 } from '../../utils/voiceMedicineParser';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import type { ThemeColors } from '../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { pickOnColor } from '../../theme/contrast';
+import { primaryTintInk } from '../../theme/primaryTint';
 
 interface Props {
   visible: boolean;
@@ -103,6 +106,12 @@ export function VoiceAddMedicineModal({
 
   if (!visible) return null;
 
+  // Düğme dolgusu etkin durumda birincil renk, pasif durumda kenarlık rengi: yazı/ikon
+  // rengi dolguya göre seçilir (sabit beyaz pasif dolguda okunmuyordu).
+  const canApply = Boolean(parsedResult && parsedResult.name);
+  const applyBtnBackground = canApply ? colors.primary : colors.border;
+  const applyBtnTextColor = canApply ? colors.textOnPrimary : pickOnColor(colors.border);
+
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
@@ -136,7 +145,7 @@ export function VoiceAddMedicineModal({
             {/* Mikrofon ikonu ve pulse animasyonu kaldırıldı (bkz. yukarıdaki not) */}
             <View style={styles.micWrapper}>
               <View style={[styles.micCenter, { backgroundColor: colors.primary }]}>
-                <Ionicons name="create-outline" size={36} color="#FFFFFF" />
+                <Ionicons name="create-outline" size={36} color={colors.textOnPrimary} />
               </View>
             </View>
 
@@ -175,7 +184,7 @@ export function VoiceAddMedicineModal({
                   { backgroundColor: colors.primary + '10', borderColor: colors.primary + '30' },
                 ]}
               >
-                <Text style={[styles.previewTitle, { color: colors.primary }]}>
+                <Text style={[styles.previewTitle, { color: primaryTintInk(colors) }]}>
                   {isTr ? '✓ Algılanan Reçete Bilgileri:' : '✓ Extracted Prescription Details:'}
                 </Text>
                 <View style={styles.tagWrap}>
@@ -248,19 +257,18 @@ export function VoiceAddMedicineModal({
           {/* Aksiyon Butonları */}
           <View style={styles.footer}>
             <TouchableOpacity
-              style={[
-                styles.applyBtn,
-                {
-                  backgroundColor:
-                    parsedResult && parsedResult.name ? colors.primary : colors.border,
-                },
-              ]}
+              style={[styles.applyBtn, { backgroundColor: applyBtnBackground }]}
               disabled={!parsedResult || !parsedResult.name}
               onPress={handleApply}
               activeOpacity={0.8}
             >
-              <Ionicons name="checkmark" size={20} color="#FFFFFF" style={{ marginRight: 6 }} />
-              <Text style={styles.applyBtnText}>
+              <Ionicons
+                name="checkmark"
+                size={20}
+                color={applyBtnTextColor}
+                style={{ marginRight: 6 }}
+              />
+              <Text style={[styles.applyBtnText, { color: applyBtnTextColor }]}>
                 {isTr ? 'Forma Otomatik Aktar' : 'Auto-fill Form'}
               </Text>
             </TouchableOpacity>
@@ -322,10 +330,10 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   hint: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     textAlign: 'center',
     marginBottom: 12,
-    lineHeight: 18,
+    lineHeight: 20,
   },
   inputBox: {
     borderRadius: 16,
@@ -346,7 +354,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   previewTitle: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     marginBottom: 8,
   },
@@ -362,11 +370,12 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   tagText: {
-    fontSize: 12,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   sampleTitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     marginBottom: 8,
   },
@@ -383,7 +392,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   sampleText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
     flex: 1,
   },
@@ -398,7 +407,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   applyBtnText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
     fontSize: 16,
     fontWeight: '700',
   },

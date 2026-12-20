@@ -43,7 +43,8 @@
  * kullandığı kaynak (v1.7.4). Bir bakıcı bildirim alır ancak ve ancak:
  *   - `patientId` eşleşiyorsa,
  *   - `status === 'active'` ise (yetkisi kaldırılan bakıcı almaz),
- *   - ilgili izin bayrağı açıksa (`canReceiveAlerts`),
+ *   - ilgili izin bayrağı açıksa (`canReceiveAlerts`) (SOS hariç: SOS bayraktan
+ *     bağımsız, tüm AKTİF bakıcılara gider — bkz. `getAuthorizedCaregiverTokens`),
  *   - ve kayıtlı bir `caregiverFcmToken`'ı varsa.
  *
  * Gönderim `sendEachForMulticast` ile token'lara yapılıyor. Geçersiz
@@ -70,7 +71,8 @@ const DEAD_TOKEN_ERRORS = new Set([
  * İki şema var (Y4): hasta arayüzü ÜST DÜZEY `canReceiveAlerts` yazar,
  * sunucudaki davet kabulü iç içe `permissions.canReceiveAlerts` taşır. Üst
  * düzey boolean varsa o (hastanın son tercihi), yoksa iç içe değer. İkisi de
- * yoksa `false`: bildirim yolu fail-closed (kapalı izinle SOS gönderilmez).
+ * yoksa `false`: doz bildirimi yolu fail-closed. (SOS bu bayrağa bakmaz:
+ * `requireAlertsPermission: false` ile çağrılır.)
  */
 function resolveCanReceiveAlerts(data) {
   if (!data || typeof data !== 'object') return false;
@@ -90,9 +92,15 @@ function resolveCanReceiveAlerts(data) {
  * girdi ve her tür okuma hatası `false` (fail-closed) — hata çağırana
  * fırlar, tetikleyici zaten try/catch içinde ve push GÖNDERMEZ.
  *
+ * @param {object} [options]
+ * @param {boolean} [options.requireAlertsPermission=true]
+ *   `canReceiveAlerts` bayrağı zorunlu mu. SOS için `false` geçilir (ÜRÜN
+ *   KARARI 2026-12-20: SOS bayraktan bağımsız). İlişkinin varlığı, kimlik
+ *   eşleşmesi, `status === 'active'` ve self-check her durumda zorunlu kalır.
  * @returns {Promise<boolean>}
  */
-async function isActiveAlertRecipient(db, patientId, caregiverId) {
+async function isActiveAlertRecipient(db, patientId, caregiverId, options = {}) {
+  const { requireAlertsPermission = true } = options;
   if (typeof patientId !== 'string' || !patientId) return false;
   if (typeof caregiverId !== 'string' || !caregiverId) return false;
   if (patientId === caregiverId) return false; // kendi kendinin bakıcısı olamaz
@@ -108,7 +116,7 @@ async function isActiveAlertRecipient(db, patientId, caregiverId) {
     data.patientId === patientId &&
     data.caregiverId === caregiverId &&
     data.status === 'active' &&
-    resolveCanReceiveAlerts(data)
+    (requireAlertsPermission ? resolveCanReceiveAlerts(data) : true)
   );
 }
 
@@ -119,9 +127,10 @@ async function isActiveAlertRecipient(db, patientId, caregiverId) {
  * @param {string} patientId
  * @param {object} [options]
  * @param {boolean} [options.requireAlertsPermission=true]
- *   `canReceiveAlerts` bayrağı zorunlu mu. SOS için `false` geçilebilir mi?
- *   HAYIR — bkz. aşağıdaki nota. Bayrak her durumda zorunlu; parametre
- *   yalnızca ileride izin türü ayrışırsa diye var.
+ *   `canReceiveAlerts` bayrağı zorunlu mu. ÜRÜN KARARI 2026-12-20: SOS
+ *   bayraktan bağımsız; tüm AKTİF bakıcılara gider. Bayrak yalnız doz
+ *   uyarıları içindir. SOS için `requireAlertsPermission: false` geçilir.
+ *   Varsayılan `true` kalır (doz yolu fail-closed).
  * @returns {Promise<{ tokens: string[], relationshipRefs: Map<string, string[]> }>}
  *   `relationshipRefs`: token -> onu taşıyan ilişki dokümanı kimlikleri
  *   (ölü token temizliği için).
@@ -141,10 +150,11 @@ async function getAuthorizedCaregiverTokens(db, patientId, options = {}) {
   for (const doc of snapshot.docs) {
     const data = doc.data();
 
-    // NOT: `canReceiveAlerts` SOS'ta da zorunlu. "Acil durum" gerekçesiyle
-    // izni yok sayan bir yol, kullanicinin kapattigi bir bildirimi
-    // sunucunun geri acmasi demek olurdu; ustelik izni kapali bir bakiciya
-    // hastanin TELEFONU ve KONUMU gonderilirdi.
+    // ÜRÜN KARARI 2026-12-20: SOS bayraktan bagimsiz; tum AKTIF bakicilara
+    // gider (sorgu zaten status == 'active' ile sinirli). `canReceiveAlerts`
+    // yalniz doz uyarilari icin: SOS cagrisi `requireAlertsPermission: false`
+    // gecer, varsayilan (true) doz yolunda fail-closed kalir. SOS'u bir
+    // bakiciya kapatmanin tek yolu iliskiyi duraklatmak/kaldirmaktir.
     if (requireAlertsPermission && !resolveCanReceiveAlerts(data)) continue;
 
     const token = data.caregiverFcmToken;
@@ -343,8 +353,38 @@ async function pruneDeadCaregiverTokens(db, deadTokens, relationshipRefs) {
   }
 }
 
+/** FCM `data` kimlik/zaman alanları için üst sınır (hasta yazımı alan; şişirilemez). */
+const DOSE_FIELD_MAX_LENGTH = 128;
+
+/**
+ * Bakıcı bildirimindeki "Hasta Aldı" eyleminin doz kaydını DOĞRU hastaya, doza ve
+ * güne yazabilmesi için `medicineLogs` kaydından türetilen FCM `data` alanları.
+ *
+ *   - `doseTime`       → kaydın `scheduledTime` değeri (günlü yerel metin
+ *                        `yyyy-MM-ddTHH:mm:00`; eski kayıtlarda yalnız `HH:mm` olabilir,
+ *                        olduğu gibi aktarılır, mobil işleyici ikisini de çözer).
+ *   - `medicineId`     → ilaç kimliği (yoksa '').
+ *   - `reminderTimeId` → hatırlatma kimliği (yoksa ''; eski kayıtlarda yok).
+ *
+ * FCM `data` değerleri YALNIZ metin olabilir: eksik/geçersiz alan '' olur, `null`/sayı
+ * göndermek tüm mesajı reddettirir. Alan eksikliği mobilde çökme değil, eski davranışa
+ * (ilaç adı + saat ile eşleme) düşme demektir.
+ */
+function buildDoseActionData(logData) {
+  const pick = (value) =>
+    typeof value === 'string' ? value.trim().slice(0, DOSE_FIELD_MAX_LENGTH) : '';
+  const log = logData && typeof logData === 'object' ? logData : {};
+  return {
+    doseTime: pick(log.scheduledTime),
+    medicineId: pick(log.medicineId),
+    reminderTimeId: pick(log.reminderTimeId),
+  };
+}
+
 module.exports = {
   MULTICAST_BATCH,
+  DOSE_FIELD_MAX_LENGTH,
+  buildDoseActionData,
   DEAD_TOKEN_ERRORS,
   resolveCanReceiveAlerts,
   isActiveAlertRecipient,

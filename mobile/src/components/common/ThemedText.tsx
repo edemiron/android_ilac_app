@@ -13,6 +13,12 @@ import React from 'react';
 import { Text, StyleSheet, type TextStyle, type StyleProp } from 'react-native';
 import * as ThemeContextModule from '../../contexts/ThemeContext';
 import * as ResponsiveLayoutModule from '../../hooks/useResponsiveLayout';
+import { useSeniorMode } from '../../hooks/useSeniorMode';
+import {
+  SENIOR_MAX_FONT_SIZE_MULTIPLIER,
+  seniorFontSize,
+  seniorLineHeight,
+} from '../../theme/a11y';
 
 function useThemeSafeFallback() {
   const mod = ThemeContextModule as any;
@@ -35,7 +41,7 @@ export type ThemedTextVariant =
   | 'bodyLg' // 16/400 — medication instructions
   | 'bodyMd' // 14/400 — secondary metadata
   | 'labelMd' // 14/500 — input labels
-  | 'labelSm'; // 12/500 — timestamps, dosage units
+  | 'labelSm'; // 14/500 — timestamps, dosage units
 
 interface ThemedTextProps {
   variant: ThemedTextVariant;
@@ -43,6 +49,8 @@ interface ThemedTextProps {
   color?: string;
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
+  /** Varsayılan tavanı yalnız DÜŞÜREBİLİR (ör. ikincil alt başlıklar); yükseltmez. */
+  maxFontSizeMultiplier?: number;
 }
 
 const VARIANT_STYLES: Record<ThemedTextVariant, TextStyle> = {
@@ -81,12 +89,34 @@ const VARIANT_STYLES: Record<ThemedTextVariant, TextStyle> = {
   },
   labelSm: {
     fontFamily: 'InterMedium',
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '500',
-    lineHeight: 16,
+    lineHeight: 20,
     letterSpacing: 0.1,
   },
 };
+
+/**
+ * Kolay Mod'da büyüyen varyantlar. Başlıklar BİLEREK hariç: Kolay Mod'da başlık
+ * ölçeği sabit tutulur (ScreenHeader artık 2 satıra izin veriyor ama bu karar bilerek
+ * korunuyor; başlık zaten 28sp ve sistem yazı boyutuyla 1.5 tavanına kadar büyür).
+ */
+const SENIOR_SCALED_VARIANTS: ReadonlySet<ThemedTextVariant> = new Set<ThemedTextVariant>([
+  'bodyLg',
+  'bodyMd',
+  'labelMd',
+  'labelSm',
+]);
+
+/** Başlıklar: 28sp x 1.5 = 42sp zaten büyük; daha fazlası satır sayısını patlatır. */
+const HEADLINE_VARIANTS: ReadonlySet<ThemedTextVariant> = new Set<ThemedTextVariant>([
+  'headlineLg',
+  'headlineMd',
+]);
+
+/** Sistem yazı boyutu tavanları (Kolay Mod kapalıyken). Gövde/etiket %200 (WCAG 1.4.4). */
+export const HEADLINE_MAX_FONT_SIZE_MULTIPLIER = 1.5;
+export const BODY_MAX_FONT_SIZE_MULTIPLIER = 2;
 
 function useResponsiveMultiplier(): number {
   try {
@@ -103,13 +133,22 @@ function useResponsiveMultiplier(): number {
   return 1.0;
 }
 
-export function ThemedText({ variant, children, color, style, numberOfLines }: ThemedTextProps) {
+export function ThemedText({
+  variant,
+  children,
+  color,
+  style,
+  numberOfLines,
+  maxFontSizeMultiplier,
+}: ThemedTextProps) {
   const theme = useThemeSafeFallback();
   const textColor = color ?? theme?.colors?.text ?? '#0F172A';
   const multiplier = useResponsiveMultiplier();
+  // Hook koşulsuz çağrılmalı (rules-of-hooks); bayrak kapalıyken çıktı değişmez.
+  const senior = useSeniorMode();
 
   const baseStyle = VARIANT_STYLES[variant];
-  const scaledStyle =
+  let scaledStyle: TextStyle | null =
     multiplier > 1 && baseStyle.fontSize
       ? {
           fontSize: Math.round(baseStyle.fontSize * multiplier),
@@ -119,12 +158,33 @@ export function ThemedText({ variant, children, color, style, numberOfLines }: T
         }
       : null;
 
+  // Tavan yalnız ölçeklenen varyantlara bağlı: başlıklar 1.5 tavanını korur, gövde/etiket 2.0.
+  const seniorScaled = senior && SENIOR_SCALED_VARIANTS.has(variant);
+
+  if (seniorScaled && baseStyle.fontSize) {
+    // Mevcut responsive ölçeğin ÜZERİNE uygulanır; yalnız boyut değiştiğinde stil eklenir.
+    const size0 = scaledStyle?.fontSize ?? baseStyle.fontSize;
+    const line0 = scaledStyle ? scaledStyle.lineHeight : baseStyle.lineHeight;
+    const size1 = seniorFontSize(size0, true);
+    scaledStyle = { fontSize: size1, lineHeight: seniorLineHeight(line0, size0, size1) };
+  }
+
+  const defaultCap = seniorScaled
+    ? SENIOR_MAX_FONT_SIZE_MULTIPLIER
+    : HEADLINE_VARIANTS.has(variant)
+      ? HEADLINE_MAX_FONT_SIZE_MULTIPLIER
+      : BODY_MAX_FONT_SIZE_MULTIPLIER;
+
   return (
     <Text
       style={[baseStyle, scaledStyle, { color: textColor }, style]}
       numberOfLines={numberOfLines}
       allowFontScaling
-      maxFontSizeMultiplier={1.5}
+      maxFontSizeMultiplier={
+        maxFontSizeMultiplier === undefined
+          ? defaultCap
+          : Math.min(defaultCap, maxFontSizeMultiplier)
+      }
     >
       {children}
     </Text>

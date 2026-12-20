@@ -171,6 +171,21 @@ describe('firestore.rules — yapısal değişmezler', () => {
     }
   });
 
+  it('kullanıcı belgesi: hasta `timeZone` alanını KENDİ belgesine yazar, bakıcı yalnız okur', () => {
+    // Hasta uygulaması IANA saat dilimini `users/{uid}.timeZone`a yazar; bakıcı ekranları
+    // "bugün"ü bundan hesaplar (services/userTimeZoneSync.ts). Bu alan için ayrı kural YOK:
+    // belge yazımı zaten yalnız sahibine açık, okuma sahibi + AKTİF bakıcıya.
+    const userBlock = /match \/users\/\{userId\}\s*\{([\s\S]*?)match \//.exec(code);
+    expect(userBlock).toBeTruthy();
+    const rootRules = userBlock?.[1] ?? '';
+    expect(rootRules).toMatch(
+      /allow read: if isOwner\(userId\) \|\| isActiveCaregiverOf\(userId\)/
+    );
+    expect(rootRules).toMatch(/allow write: if isOwner\(userId\);/);
+    // Bakıcı (ya da başkası) bu belgeye yazamaz: yazma kuralı yalnız sahip.
+    expect(rootRules).not.toMatch(/allow (write|update|create)[^;]*isActiveCaregiverOf/);
+  });
+
   // ────────────────────────────────────────────────────────────────────────
   // K1 / K2 / K3 sertleştirmesi + abonelik catch-all düzeltmesi
   //

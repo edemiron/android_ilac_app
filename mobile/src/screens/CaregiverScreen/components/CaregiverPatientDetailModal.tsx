@@ -37,7 +37,19 @@ import {
 import { getTelUri, formatPhoneNumber } from '../../../utils/phoneHelpers';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useHaptics } from '../../../hooks/useHaptics';
-import { getLocalDateKey } from '../../../domain/doseLog';
+import { findDoseLogOnLocalDate, getDateKeyInFrame } from '../../../domain/doseLog';
+import { getDeviceTimeZone } from '../../../domain/timeZone';
+import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
+import { primaryTintInk } from '../../../theme/primaryTint';
+
+// Rozet (CANLI / ALINDI / ATLANDI gibi kısa etiket) için en küçük yazı boyutu.
+const BADGE_FONT_SIZE = 12;
+
+// Hatırlatma gönder düğmesinin dolgusu; beyaz yazı bu nane tonunda 3,7:1 kalır,
+// bu yüzden yazı/ikon rengi dolgudan türetilir (koyu mürekkep >= 4,5:1).
+const NUDGE_FILL = '#0D9488';
+const NUDGE_ON_COLOR = pickOnColor(NUDGE_FILL);
 
 interface CaregiverPatientDetailModalProps {
   visible: boolean;
@@ -70,6 +82,8 @@ export function CaregiverPatientDetailModal({
     todayCompletedCount: number;
     todayTotalCount: number;
     todayPercent: number;
+    /** Hastanın IANA saat dilimi; bilinmiyorsa `null` (gün bakıcının saat dilimine göre). */
+    patientTimeZone: string | null;
   }>({
     medicines: [],
     reminderTimes: [],
@@ -77,6 +91,7 @@ export function CaregiverPatientDetailModal({
     todayCompletedCount: 0,
     todayTotalCount: 0,
     todayPercent: 0,
+    patientTimeZone: null,
   });
 
   // Hatırlatma (Nudge) Gönderme Modalı State'leri
@@ -146,9 +161,22 @@ export function CaregiverPatientDetailModal({
     }
   };
 
-  const handleMarkAsTaken = async (medicineName: string, time: string) => {
+  const handleMarkAsTaken = async (dose: {
+    medicineName: string;
+    time: string;
+    medicineId?: string;
+    reminderTimeId?: string;
+  }) => {
     haptics.trigger('medium');
-    await logMedicineTakenByCaregiver(patient.id, medicineName, time);
+    // İlaç ve hatırlatma kimliği de yazılır: yalnız ad + saat taşıyan kayıt hastanın
+    // cihazında hiçbir doza eşlenemiyordu (bkz. domain/caregiverLog.ts).
+    await logMedicineTakenByCaregiver(
+      patient.id,
+      dose.medicineName,
+      dose.time,
+      dose.medicineId,
+      dose.reminderTimeId
+    );
     const updated = await getPatientFullSchedule(patient.id);
     setScheduleData(updated);
   };
@@ -191,6 +219,7 @@ export function CaregiverPatientDetailModal({
       medicineId: selectedDoseForNudge.medicineId,
       medicineName: selectedDoseForNudge.medicineName,
       scheduledTime: selectedDoseForNudge.time,
+      reminderTimeId: selectedDoseForNudge.reminderTimeId,
       doseStatus: selectedDoseForNudge.status,
       customMessage: finalMessage,
     });
@@ -212,8 +241,14 @@ export function CaregiverPatientDetailModal({
     }
   };
 
-  // ⚠️ v1.7.10 — YEREL gun (bkz. domain/doseLog.ts).
-  const todayStr = getLocalDateKey(new Date());
+  // ⚠️ v1.7.10 — YEREL gun (bkz. domain/doseLog.ts). "Bugün" HASTANIN saat diliminde
+  // hesaplanır; saat dilimi bilinmiyorsa bakıcının cihaz saat dilimine düşer.
+  const patientTimeZone = scheduleData.patientTimeZone;
+  const todayStr = getDateKeyInFrame(new Date(), patientTimeZone);
+  // Saatler hastanın duvar saatidir; bakıcı başka saat dilimindeyse bunu söyle.
+  const deviceTimeZone = getDeviceTimeZone();
+  const showPatientZoneNote =
+    !!patientTimeZone && !!deviceTimeZone && patientTimeZone !== deviceTimeZone;
 
   const todayDoses = scheduleData.reminderTimes
     .map(rt => {
@@ -223,11 +258,13 @@ export function CaregiverPatientDetailModal({
         dosage: '',
       };
 
-      const matchingLog = scheduleData.logs.find(
-        l =>
-          l.medicineId === rt.medicineId &&
-          ((l.scheduledTime && l.scheduledTime.includes(rt.time)) ||
-            (l.takenAt && l.takenAt.startsWith(todayStr)))
+      // Aynı ilaç + aynı YEREL gün + aynı hatırlatma/saat (eski eşleme günü
+      // kontrol etmiyordu; dünkü kayıt bugünkü dozu "alındı" gösteriyordu).
+      const matchingLog = findDoseLogOnLocalDate(
+        scheduleData.logs,
+        { medicineId: rt.medicineId, reminderTimeId: rt.id, time: rt.time, medicineName: med.name },
+        todayStr,
+        patientTimeZone
       );
 
       return {
@@ -277,7 +314,10 @@ export function CaregiverPatientDetailModal({
           <View style={styles.modalHeader}>
             <View style={styles.headerLeft}>
               <View style={[styles.avatar, { backgroundColor: `${colors.primary}20` }]}>
-                <Text style={[styles.avatarText, { color: colors.primary }]}>
+                <Text
+                  {...AVATAR_INITIALS_TEXT_PROPS}
+                  style={[styles.avatarText, { color: primaryTintInk(colors) }]}
+                >
                   {getInitials(patientName)}
                 </Text>
               </View>
@@ -302,7 +342,7 @@ export function CaregiverPatientDetailModal({
                         { backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#DCFCE7' },
                       ]}
                     >
-                      <Ionicons name="call" size={10} color="#16A34A" />
+                      <Ionicons name="call" size={12} color="#16A34A" />
                       <Text style={styles.phoneBadgeText}>{formatPhoneNumber(phoneNumber)}</Text>
                     </View>
                   ) : null}
@@ -363,12 +403,12 @@ export function CaregiverPatientDetailModal({
               <Ionicons
                 name="calendar"
                 size={14}
-                color={activeTab === 'today' ? '#FFFFFF' : colors.textSecondary}
+                color={activeTab === 'today' ? colors.textOnPrimary : colors.textSecondary}
               />
               <Text
                 style={[
                   styles.tabText,
-                  { color: activeTab === 'today' ? '#FFFFFF' : colors.textSecondary },
+                  { color: activeTab === 'today' ? colors.textOnPrimary : colors.textSecondary },
                 ]}
               >
                 {isTr ? 'Bugünkü Dozlar' : "Today's Doses"}
@@ -390,12 +430,12 @@ export function CaregiverPatientDetailModal({
               <Ionicons
                 name="time"
                 size={14}
-                color={activeTab === 'history' ? '#FFFFFF' : colors.textSecondary}
+                color={activeTab === 'history' ? colors.textOnPrimary : colors.textSecondary}
               />
               <Text
                 style={[
                   styles.tabText,
-                  { color: activeTab === 'history' ? '#FFFFFF' : colors.textSecondary },
+                  { color: activeTab === 'history' ? colors.textOnPrimary : colors.textSecondary },
                 ]}
               >
                 {isTr ? 'İlaç Geçmişi' : 'History'}
@@ -417,12 +457,14 @@ export function CaregiverPatientDetailModal({
               <Ionicons
                 name="medkit"
                 size={14}
-                color={activeTab === 'medicines' ? '#FFFFFF' : colors.textSecondary}
+                color={activeTab === 'medicines' ? colors.textOnPrimary : colors.textSecondary}
               />
               <Text
                 style={[
                   styles.tabText,
-                  { color: activeTab === 'medicines' ? '#FFFFFF' : colors.textSecondary },
+                  {
+                    color: activeTab === 'medicines' ? colors.textOnPrimary : colors.textSecondary,
+                  },
                 ]}
               >
                 {isTr ? 'Tüm İlaçları' : 'Medicines'}
@@ -494,6 +536,13 @@ export function CaregiverPatientDetailModal({
                   <Text style={[styles.sectionHeading, { color: colors.text }]}>
                     {isTr ? 'Günün İlaç Saatleri' : 'Scheduled Doses Today'}
                   </Text>
+                  {showPatientZoneNote && (
+                    <Text style={[styles.zoneNote, { color: colors.textSecondary }]}>
+                      {isTr
+                        ? `Gün ve saatler hastanın saat dilimine göredir (${patientTimeZone}).`
+                        : `Day and times follow the patient's time zone (${patientTimeZone}).`}
+                    </Text>
+                  )}
 
                   {todayDoses.length === 0 ? (
                     <View style={styles.emptyDoseBox}>
@@ -572,7 +621,7 @@ export function CaregiverPatientDetailModal({
                                         : 'time-outline'
                                   }
                                   size={13}
-                                  color={isTaken ? '#10B981' : isSkipped ? '#EF4444' : '#F59E0B'}
+                                  color={isTaken ? '#10B981' : isSkipped ? colors.error : '#F59E0B'}
                                 />
                                 <Text
                                   style={[
@@ -581,7 +630,7 @@ export function CaregiverPatientDetailModal({
                                       color: isTaken
                                         ? '#10B981'
                                         : isSkipped
-                                          ? '#EF4444'
+                                          ? colors.error
                                           : '#F59E0B',
                                     },
                                   ]}
@@ -615,16 +664,19 @@ export function CaregiverPatientDetailModal({
                                     ]}
                                     onPress={() => handleOpenNudgeModal(dose)}
                                     activeOpacity={0.7}
+                                    hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
                                   >
                                     <Ionicons
                                       name="notifications"
                                       size={12}
-                                      color={isSkipped ? '#EF4444' : colors.primary}
+                                      color={isSkipped ? colors.error : primaryTintInk(colors)}
                                     />
                                     <Text
                                       style={[
                                         styles.nudgeBtnText,
-                                        { color: isSkipped ? '#EF4444' : colors.primary },
+                                        {
+                                          color: isSkipped ? colors.error : primaryTintInk(colors),
+                                        },
                                       ]}
                                     >
                                       {isTr ? 'Hatırlat' : 'Remind'}
@@ -637,11 +689,21 @@ export function CaregiverPatientDetailModal({
                                       styles.markTakenBtn,
                                       { backgroundColor: `${colors.primary}18` },
                                     ]}
-                                    onPress={() => handleMarkAsTaken(dose.medicineName, dose.time)}
+                                    onPress={() => handleMarkAsTaken(dose)}
                                     activeOpacity={0.7}
+                                    hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
                                   >
-                                    <Ionicons name="checkmark" size={13} color={colors.primary} />
-                                    <Text style={[styles.markTakenText, { color: colors.primary }]}>
+                                    <Ionicons
+                                      name="checkmark"
+                                      size={13}
+                                      color={primaryTintInk(colors)}
+                                    />
+                                    <Text
+                                      style={[
+                                        styles.markTakenText,
+                                        { color: primaryTintInk(colors) },
+                                      ]}
+                                    >
                                       {isTr ? 'Aldı' : 'Taken'}
                                     </Text>
                                   </TouchableOpacity>
@@ -679,13 +741,18 @@ export function CaregiverPatientDetailModal({
                       const isTaken = logItem.status === 'taken';
                       const dateDisplay = logItem.takenAt || logItem.scheduledTime || '';
                       const dateObj = dateDisplay ? new Date(dateDisplay) : new Date();
+                      // Banner "saatler hastanın saat dilimine göre" dediği için geçmiş satırları da
+                      // hastanın dilimiyle biçimlenir (alan yoksa cihaz dilimi; eski davranış).
+                      const tzOption = patientTimeZone ? { timeZone: patientTimeZone } : {};
                       const timeStr = dateObj.toLocaleTimeString('tr-TR', {
                         hour: '2-digit',
                         minute: '2-digit',
+                        ...tzOption,
                       });
                       const dateStr = dateObj.toLocaleDateString('tr-TR', {
                         day: 'numeric',
                         month: 'short',
+                        ...tzOption,
                       });
 
                       return (
@@ -712,7 +779,7 @@ export function CaregiverPatientDetailModal({
                             <Ionicons
                               name={isTaken ? 'checkmark-sharp' : 'close-sharp'}
                               size={18}
-                              color={isTaken ? '#10B981' : '#EF4444'}
+                              color={isTaken ? '#10B981' : colors.error}
                             />
                           </View>
 
@@ -738,7 +805,7 @@ export function CaregiverPatientDetailModal({
                             <Text
                               style={[
                                 styles.historyBadgeText,
-                                { color: isTaken ? '#10B981' : '#EF4444' },
+                                { color: isTaken ? colors.successText : colors.error },
                               ]}
                             >
                               {isTaken ? (isTr ? 'ALINDI' : 'TAKEN') : isTr ? 'ATLANDI' : 'SKIPPED'}
@@ -932,17 +999,17 @@ export function CaregiverPatientDetailModal({
 
               {/* Gönder Butonu */}
               <TouchableOpacity
-                style={[styles.sendNudgeBtn, { backgroundColor: '#0D9488' }]}
+                style={[styles.sendNudgeBtn, { backgroundColor: NUDGE_FILL }]}
                 onPress={handleSendNudge}
                 disabled={isSendingNudge}
                 activeOpacity={0.85}
               >
                 {isSendingNudge ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color={NUDGE_ON_COLOR} />
                 ) : (
                   <>
-                    <Ionicons name="paper-plane" size={17} color="#FFFFFF" />
-                    <Text style={styles.sendNudgeBtnText}>
+                    <Ionicons name="paper-plane" size={17} color={NUDGE_ON_COLOR} />
+                    <Text style={[styles.sendNudgeBtnText, { color: NUDGE_ON_COLOR }]}>
                       {isTr ? 'Hastanın Ekranına Gönder' : 'Send to Patient'}
                     </Text>
                   </>
@@ -1031,12 +1098,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#10B981',
   },
   liveBadgeText: {
-    fontSize: 10,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
     color: '#10B981',
   },
   patientEmail: {
-    fontSize: 12.5,
+    fontSize: MIN_FONT_SIZE,
   },
   contactRow: {
     flexDirection: 'row',
@@ -1054,7 +1121,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   phoneBadgeText: {
-    fontSize: 10.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     color: '#16A34A',
   },
@@ -1090,11 +1157,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
+    minHeight: 48,
     paddingVertical: 8,
+    paddingHorizontal: 4,
     borderRadius: 10,
   },
   tabText: {
-    fontSize: 12.5,
+    flexShrink: 1,
+    textAlign: 'center',
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   loadingBox: {
@@ -1104,7 +1175,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   loadingText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
   },
   scrollBody: {
@@ -1141,12 +1212,17 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   adherenceSubtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
   },
   sectionHeading: {
     fontSize: 15,
     fontWeight: '700',
+    marginBottom: 12,
+  },
+  zoneNote: {
+    fontSize: MIN_FONT_SIZE,
+    marginTop: -6,
     marginBottom: 12,
   },
   emptyDoseBox: {
@@ -1191,22 +1267,25 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   doseTimeText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     marginLeft: 8,
   },
   doseDosageText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginBottom: 6,
   },
   statusRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginTop: 4,
   },
   actionsRightRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
   },
@@ -1219,31 +1298,31 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   doseStatusText: {
-    fontSize: 11.5,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   nudgeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3.5,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 8,
   },
   nudgeBtnText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   markTakenBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3.5,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 8,
   },
   markTakenText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   historyRow: {
@@ -1270,7 +1349,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   historySubText: {
-    fontSize: 11.5,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   historyBadge: {
@@ -1279,7 +1358,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   historyBadgeText: {
-    fontSize: 10,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '800',
   },
   medListCard: {
@@ -1291,7 +1370,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   stockText: {
-    fontSize: 11.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     marginTop: 3,
   },
@@ -1330,14 +1409,14 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   nudgeSubTitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   nudgeCloseBtn: {
     padding: 4,
   },
   nudgeSectionLabel: {
-    fontSize: 12.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     marginBottom: 8,
   },
@@ -1351,17 +1430,18 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   presetText: {
-    fontSize: 12.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     flex: 1,
-    lineHeight: 17,
+    lineHeight: 20,
   },
   customInput: {
     borderWidth: 1,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 13,
+    minHeight: 48,
+    fontSize: MIN_FONT_SIZE,
     marginBottom: 16,
   },
   sendNudgeBtn: {
@@ -1373,7 +1453,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sendNudgeBtnText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: '800',
   },

@@ -1,50 +1,31 @@
 /**
  * TİTCK (Türkiye İlaç ve Tıbbi Cihaz Kurumu) Otomatik İlaç Listesi İndirici,
- * Ayrıştırıcı, Çevrimdışı JSON Üretici ve Firestore Veritabanı Güncelleyici.
+ * Ayrıştırıcı ve Çevrimdışı JSON Üretici.
  *
  * Kaynak: https://www.titck.gov.tr/dinamikmodul/43 (E-Reçete İlaç ve Diğer Farmasötik Ürünler)
  *
  * Kullanım:
- *   node scripts/importTITCK.js [--download] [--dry-run] [--limit=100] [--upload-firebase]
+ *   node scripts/importTITCK.js [--download] [--dry-run] [--limit=100] [dosya.xlsx]
  *
- * UYARI (2026-12-19) — `--upload-firebase` GÜNCEL firestore.rules İLE ÇALIŞMAZ:
- *   `globalMedicines` için kural `allow write: if false` (yalnız Admin SDK yazar) ve
- *   bu betik istemci SDK'sıyla, oturum açmadan yazar; toplu yazım PERMISSION_DENIED
- *   alır. İndirme / ayrıştırma / çevrimdışı JSON üretimi (src/assets/data/
- *   titck_medicines.json) etkilenmez, yalnız Firestore yükleme adımı bozuktur.
- *   Admin SDK'ya taşıma veya adımı kaldırma kararı proje sahibine aittir
- *   (bkz. docs/tasks/todo.md).
+ * Not: globalMedicines Firestore koleksiyonu bu betikle yazılmaz (istemci yazımı kurallarca kapalı).
  */
+
+// Parametreler
+const args = process.argv.slice(2);
+
+// Kaldırılan yükleme kolu: sessizce yok sayma YOK, açıkça hata. Bu kontrol
+// ağır bağımlılıkları (xlsx) yüklemeden ve indirmeden ÖNCE çalışır.
+if (args.includes('--upload-firebase')) {
+  console.error('--upload-firebase kaldirildi: globalMedicines istemciden yazilamaz (firestore.rules: allow write: if false). Katalog yuklemesi gerekiyorsa server/ altinda Admin SDK ile yapilmali.');
+  process.exit(1);
+}
 
 const XLSX = require('xlsx');
 const path = require('path');
 const fs = require('fs');
 const https = require('https');
-const { initializeApp } = require('firebase/app');
-const { getFirestore, collection, doc, writeBatch, getDocs } = require('firebase/firestore');
 
-// Firebase Yapılandırması
-const firebaseConfig = {
-  // Anahtar depoya gomulmez: FIREBASE_API_KEY ortam degiskeninden okunur.
-  apiKey: process.env.FIREBASE_API_KEY,
-  authDomain: "ilacantiv1.firebaseapp.com",
-  projectId: "ilacantiv1",
-  storageBucket: "ilacantiv1.firebasestorage.app",
-  messagingSenderId: "708668760763",
-  appId: "1:708668760763:android:2fb620035e210d5ca3ff9e",
-};
-
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-
-// Parametreler
-const args = process.argv.slice(2);
 const shouldDownload = args.includes('--download');
-const uploadFirebase = args.includes('--upload-firebase');
-if (uploadFirebase && !firebaseConfig.apiKey) {
-  console.error('--upload-firebase icin FIREBASE_API_KEY ortam degiskeni gerekli (bkz. mobile/.env.example).');
-  process.exit(1);
-}
 const dryRun = args.includes('--dry-run');
 const limitArg = args.find(a => a.startsWith('--limit='));
 const limit = limitArg ? parseInt(limitArg.split('=')[1], 10) : null;
@@ -269,50 +250,6 @@ function parseExcel(excelFilePath) {
   return medicines;
 }
 
-function sanitizeForFirestore(obj) {
-  const clean = {};
-  Object.keys(obj).forEach(key => {
-    if (obj[key] !== undefined && obj[key] !== null) {
-      clean[key] = obj[key];
-    }
-  });
-  return clean;
-}
-
-async function uploadToFirebase(medicines) {
-  console.log(`\n☁️  Firebase Firestore'a ${medicines.length} ilaç yükleniyor...\n`);
-
-  const collectionRef = collection(db, 'globalMedicines');
-  let successCount = 0;
-  let errorCount = 0;
-  const batchSize = 500;
-
-  for (let i = 0; i < medicines.length; i += batchSize) {
-    const batch = writeBatch(db);
-    const chunk = medicines.slice(i, i + batchSize);
-
-    for (const medicine of chunk) {
-      const docRef = doc(collectionRef, medicine.barcode);
-      const dataToSave = sanitizeForFirestore({
-        ...medicine,
-        updatedAt: new Date().toISOString(),
-      });
-      batch.set(docRef, dataToSave, { merge: true });
-    }
-
-    try {
-      await batch.commit();
-      successCount += chunk.length;
-      console.log(`Batch ${Math.floor(i / batchSize) + 1}: ${chunk.length} kayıt yazıldı (Toplam: ${successCount})`);
-    } catch (error) {
-      errorCount += chunk.length;
-      console.error(`Batch hatası: ${error.message}`);
-    }
-  }
-
-  console.log(`\n🎉 Firestore Güncellemesi Tamamlandı: ${successCount} başarılı, ${errorCount} hata.`);
-}
-
 async function main() {
   console.log('🚀 TİTCK İlaç Veritabanı Entegrasyon Aracı Başlatılıyor...\n');
 
@@ -341,15 +278,12 @@ async function main() {
 
   const jsonDir = path.dirname(defaultJsonPath);
   if (!fs.existsSync(jsonDir)) fs.mkdirSync(jsonDir, { recursive: true });
-  fs.writeFileSync(defaultJsonPath, JSON.stringify(jsonMap));
-  const jsonStats = fs.statSync(defaultJsonPath);
-  console.log(`💾 Gömülü Çevrimdışı Veri Tabanı (${defaultJsonPath}) güncellendi (${(jsonStats.size / 1024 / 1024).toFixed(2)} MB).`);
-
-  // 2. Firebase Firestore Yükleme
-  if (uploadFirebase && !dryRun) {
-    await uploadToFirebase(medicines);
+  if (dryRun) {
+    console.log(`ℹ️  (dry-run) JSON yazılmadı, ${Object.keys(jsonMap).length} kayıt.`);
   } else {
-    console.log(`ℹ️  Firebase yüklemesi atlandı. (Yüklemek için '--upload-firebase' parametresi ekleyin).`);
+    fs.writeFileSync(defaultJsonPath, JSON.stringify(jsonMap));
+    const jsonStats = fs.statSync(defaultJsonPath);
+    console.log(`💾 Gömülü Çevrimdışı Veri Tabanı (${defaultJsonPath}) güncellendi (${(jsonStats.size / 1024 / 1024).toFixed(2)} MB).`);
   }
 
   console.log('\n✨ İşlem başarıyla tamamlandı!');

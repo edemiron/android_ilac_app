@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 jest.mock('react-native', () => ({
@@ -257,6 +257,87 @@ describe('EReceteImportModal', () => {
     expect(saved.find(m => /PAROL/.test(m.name))).toMatchObject({
       dosageAmount: '1',
       frequency: 3,
+    });
+  });
+
+  describe('doz kontrolü gereken (needsDoseReview) ilaçlar', () => {
+    const renderAndParse = async (sms: string, onBatchSuccess = jest.fn()) => {
+      const utils = render(
+        <EReceteImportModal
+          visible={true}
+          onClose={mockOnClose}
+          onSelectMedicine={mockOnSelectMedicine}
+          onBatchSuccess={onBatchSuccess}
+          colors={mockColors}
+          language="tr"
+        />
+      );
+      fireEvent.changeText(utils.getByPlaceholderText(/Sn. Hasta, 9AB87C/i), sms);
+      fireEvent.press(utils.getByText('Reçeteyi Çözümle'));
+      await waitFor(() => {
+        expect(utils.getByText(/Reçetedeki Tüm İlaçları Toplu Ekle/)).toBeTruthy();
+      });
+      return { ...utils, onBatchSuccess };
+    };
+
+    it('işaretli ilaç kartında uyarı notu gösterilir', async () => {
+      const { getByText } = await renderAndParse(
+        'NUMARANIZ: 2QJQRFP - ILACLARINIZ: 1 ADET MAJEZIK (1x2), 1 ADET PAROL 500 MG TABLET (1x12) - ACIL SIFALAR DILERIZ B002'
+      );
+      expect(getByText(/"1x12" yazıyor; tek seferde kaç adet/)).toBeTruthy();
+    });
+
+    it('toplu ekleme işaretli ilacı KAYDETMEZ, modalı açık tutar ve kalanları listede bırakır', async () => {
+      const { getByText, queryByText, onBatchSuccess } = await renderAndParse(
+        'NUMARANIZ: 2QJQRFP - ILACLARINIZ: 1 ADET MAJEZIK (1x2), 1 ADET PAROL 500 MG TABLET (1x12) - ACIL SIFALAR DILERIZ B002'
+      );
+      fireEvent.press(getByText(/Reçetedeki Tüm İlaçları Toplu Ekle/));
+
+      await waitFor(() => {
+        expect(Alert.alert).toHaveBeenCalled();
+      });
+      for (const call of (Alert.alert as jest.Mock).mock.calls) {
+        const buttons = call[2];
+        if (buttons && buttons.length > 1 && buttons[1].onPress) buttons[1].onPress();
+      }
+      await waitFor(() => {
+        expect(mockAddMedicine).toHaveBeenCalledTimes(1);
+      });
+      const saved = (mockAddMedicine.mock.calls as unknown as Array<[any]>).map(c => c[0]);
+      expect(saved[0].name).toMatch(/MAJEZIK/);
+      expect(saved.some(m => /PAROL/.test(m.name))).toBe(false);
+
+      const successCall = (Alert.alert as jest.Mock).mock.calls.find(c =>
+        String(c[1]).includes('1 ilacın dozu kontrol gerektiriyor')
+      );
+      expect(successCall).toBeDefined();
+      act(() => {
+        successCall![2][0].onPress();
+      });
+
+      expect(mockOnClose).not.toHaveBeenCalled();
+      expect(onBatchSuccess).toHaveBeenCalledWith(1, 1);
+      await waitFor(() => {
+        expect(queryByText(/MAJEZIK/)).toBeNull();
+        expect(getByText(/PAROL 500 MG/)).toBeTruthy();
+      });
+    });
+
+    it('hepsi işaretliyse hiçbir şey kaydedilmez ve "Doz kontrolü gerekli" uyarısı çıkar', async () => {
+      const { getByText, onBatchSuccess } = await renderAndParse(
+        'NUMARANIZ: 2QJQRFP - ILACLARINIZ: 1 ADET PAROL 500 MG TABLET (1x12), 1 ADET MAJEZIK (12x1) - ACIL SIFALAR DILERIZ B002'
+      );
+      fireEvent.press(getByText(/Reçetedeki Tüm İlaçları Toplu Ekle/));
+
+      await waitFor(() => {
+        expect(Alert.alert).toHaveBeenCalledWith(
+          'Doz kontrolü gerekli',
+          expect.stringContaining('tek tek ekleyin'),
+          [{ text: 'Tamam' }]
+        );
+      });
+      expect(mockAddMedicine).not.toHaveBeenCalled();
+      expect(onBatchSuccess).not.toHaveBeenCalled();
     });
   });
 });

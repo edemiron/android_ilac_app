@@ -7,6 +7,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { withAlpha, ALPHA } from '../../../utils/colors';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { touchTargetHitSlop, TARGET_TOUCH_TARGET } from '../../../theme/a11y';
 
 interface PermissionsHeaderProps {
   colors: ThemeColors;
@@ -21,7 +22,9 @@ export function PermissionsHeader({ colors, language, onBack }: PermissionsHeade
         <TouchableOpacity
           style={[styles.backButton, { backgroundColor: colors.card }]}
           onPress={onBack}
+          hitSlop={touchTargetHitSlop(38, TARGET_TOUCH_TARGET)}
           activeOpacity={0.7}
+          accessibilityRole="button"
           accessibilityLabel="Geri Dön"
         >
           <Ionicons name="chevron-back" size={22} color={colors.text} />

@@ -86,7 +86,7 @@ describe('EmergencySosModal', () => {
 
     expect(getByText('Acil Durum & SOS Merkezi')).toBeTruthy();
     expect(getByText('112 Acil Çağrı Merkezi')).toBeTruthy();
-    expect(getByText('Bakıcılara Acil Alarm Gönder')).toBeTruthy();
+    expect(getByText('Yakınlarıma Acil Bildirim Gönder')).toBeTruthy();
     expect(getByText('Kayıtlı Yakınını / Bakıcıyı Ara')).toBeTruthy();
     expect(getByText('Nöbetçi Eczane')).toBeTruthy();
     expect(getByText('Sesli Siren Çal')).toBeTruthy();
@@ -147,7 +147,7 @@ describe('EmergencySosModal', () => {
       />
     );
 
-    const sendSosBtn = getByText('Bakıcılara Acil Alarm Gönder');
+    const sendSosBtn = getByText('Yakınlarıma Acil Bildirim Gönder');
     fireEvent.press(sendSosBtn);
 
     await waitFor(() => {
@@ -161,6 +161,7 @@ describe('EmergencySosModal', () => {
         expect.stringContaining('SOS Bildirimi İletildi'),
         expect.stringContaining('2 bağlı bakıcınıza')
       );
+      expect(getByText('✅ Yakınlarınıza Acil Bildirim İletildi')).toBeTruthy();
     });
   });
 
@@ -233,7 +234,9 @@ describe('EmergencySosModal', () => {
       const { getByRole, getByLabelText } = renderModal();
       expect(getByRole('header')).toBeTruthy();
       expect(getByLabelText('112 Acil Çağrı Merkezini ara').props.accessibilityRole).toBe('button');
-      expect(getByLabelText('Bakıcılara acil alarm gönder').props.accessibilityRole).toBe('button');
+      expect(getByLabelText('Yakınlarıma acil bildirim gönder').props.accessibilityRole).toBe(
+        'button'
+      );
       expect(getByLabelText('Sesli siren çal').props.accessibilityRole).toBe('button');
     });
 
@@ -268,6 +271,44 @@ describe('EmergencySosModal', () => {
       expect(Alert.alert).not.toHaveBeenCalled();
     });
 
+    const flat = (style: unknown): Record<string, any> =>
+      Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
+
+    it('küçük yükseklikte kaydırılabilir: kaydırma çubuğu görünür, kart yüksekliği sınırlı', () => {
+      const { UNSAFE_root } = renderModal();
+      const scroll = UNSAFE_root.findByType('ScrollView');
+      expect(scroll.props.showsVerticalScrollIndicator).toBe(true);
+      expect(scroll.props.persistentScrollbar).toBe(true);
+      const card = flat(scroll.props.style);
+      expect(card.flexGrow).toBe(0);
+      expect(card.maxHeight).toBe('92%');
+    });
+
+    it('kaplama güvenli alan boşluğunu üst/alt paddinge ekler', () => {
+      const { UNSAFE_root } = renderModal();
+      const modal = UNSAFE_root.findByType('Modal');
+      const overlay = modal.children[0] as any;
+      const style = flat(overlay.props.style);
+      // jest.setup safe-area mock'u insets = 0 -> 20 + 0
+      expect(style.paddingTop).toBe(20);
+      expect(style.paddingBottom).toBe(20);
+      expect(style.paddingHorizontal).toBe(20);
+    });
+
+    it('Kapat düğmesi >= 48dp ve tüm metinler >= 14sp', () => {
+      const { getByLabelText, UNSAFE_root } = renderModal();
+      const close = getByLabelText('Kapat, yanlışlıkla bastım');
+      expect(flat(close.props.style).minHeight).toBeGreaterThanOrEqual(48);
+      for (const t of UNSAFE_root.findAllByType('Text')) {
+        const s = flat(t.props.style);
+        if (typeof s.fontSize === 'number') {
+          expect(s.fontSize).toBeGreaterThanOrEqual(14);
+          if (typeof s.lineHeight === 'number')
+            expect(s.lineHeight).toBeGreaterThanOrEqual(s.fontSize);
+        }
+      }
+    });
+
     it('SOS gönderilirken düğme busy+disabled bildirir', async () => {
       let resolveSend: (v: unknown) => void = () => {};
       (sendEmergencySosToCaregivers as jest.Mock).mockImplementationOnce(
@@ -277,9 +318,9 @@ describe('EmergencySosModal', () => {
           })
       );
       const { getByLabelText } = renderModal();
-      fireEvent.press(getByLabelText('Bakıcılara acil alarm gönder'));
+      fireEvent.press(getByLabelText('Yakınlarıma acil bildirim gönder'));
       await waitFor(() => {
-        const btn = getByLabelText('Bakıcılara acil alarm gönderiliyor');
+        const btn = getByLabelText('Yakınlarıma acil bildirim gönderiliyor');
         expect(btn.props.accessibilityState).toEqual({ busy: true, disabled: true });
       });
       resolveSend({ success: true, sentCount: 1 });

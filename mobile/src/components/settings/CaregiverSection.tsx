@@ -29,6 +29,7 @@ import { useCaregiver } from '../../hooks/useCaregiver';
 import { useAlert } from '../../contexts/AlertContext';
 import { createScopedLogger } from '../../utils/logger';
 import { getInitials } from './getInitials';
+import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 
 const log = createScopedLogger('CaregiverSection');
 
@@ -73,18 +74,21 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.text,
     },
     email: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
+      flexShrink: 1,
       color: colors.textSecondary,
       marginTop: 1,
     },
     removeBtn: {
+      minHeight: MIN_TOUCH_TARGET,
+      justifyContent: 'center',
       paddingHorizontal: 10,
       paddingVertical: 6,
       borderRadius: 8,
       backgroundColor: colors.error + '15',
     },
     removeBtnText: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
       fontWeight: '600',
       color: colors.error,
     },
@@ -118,7 +122,7 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
     },
     emptyText: {
-      fontSize: 13,
+      fontSize: MIN_FONT_SIZE,
       color: colors.textMuted,
       textAlign: 'center',
     },
@@ -285,7 +289,9 @@ export const CaregiverSection: React.FC<CaregiverSectionProps> = ({ onOpenInvite
           return (
             <View key={cg.id} style={[styles.row, index === 0 && { borderTopWidth: 0 }]}>
               <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{getInitials(displayName)}</Text>
+                <Text style={styles.avatarText} {...AVATAR_INITIALS_TEXT_PROPS}>
+                  {getInitials(displayName)}
+                </Text>
               </View>
               <View style={styles.info}>
                 <Text style={styles.name}>{displayName}</Text>
@@ -315,7 +321,10 @@ export const CaregiverSection: React.FC<CaregiverSectionProps> = ({ onOpenInvite
             ]}
           >
             <View style={[styles.avatar, { backgroundColor: colors.warning + '20' }]}>
-              <Text style={[styles.avatarText, { color: colors.warning }]}>
+              <Text
+                {...AVATAR_INITIALS_TEXT_PROPS}
+                style={[styles.avatarText, { color: colors.warningText }]}
+              >
                 {getInitials(invite.caregiverEmail)}
               </Text>
             </View>
@@ -391,7 +400,7 @@ export const CaregiverSection: React.FC<CaregiverSectionProps> = ({ onOpenInvite
           >
             <Text
               style={{
-                fontSize: 13,
+                fontSize: MIN_FONT_SIZE,
                 color: colors.primary,
                 textAlign: 'center',
                 paddingVertical: 4,

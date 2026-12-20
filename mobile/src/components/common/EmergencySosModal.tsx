@@ -22,10 +22,19 @@ import {
   findNodeHandle,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sendEmergencySosToCaregivers } from '../../services/caregiverService';
 import { playAlarmSound, stopAlarmSound } from '../../utils/alarmSoundManager';
 import { getTelUri } from '../../utils/phoneHelpers';
 import type { ThemeColors } from '../../contexts/ThemeContext';
+import { pickOnColor } from '../../theme/contrast';
+
+// SOS kırmızı dolgusu ve 'gönderildi' yeşil dolgusu; üstlerindeki yazı/ikon
+// rengi dolgudan kontrastla türetilir (kırmızıda beyaz 4,83:1, yeşilde koyu mürekkep).
+const SOS_RED = '#DC2626';
+const ON_SOS_RED = pickOnColor(SOS_RED);
+const SOS_SENT_GREEN = '#10B981';
+const ON_SOS_SENT_GREEN = pickOnColor(SOS_SENT_GREEN);
 
 interface EmergencySosModalProps {
   visible: boolean;
@@ -48,6 +57,9 @@ export function EmergencySosModal({
   colors,
   language,
 }: EmergencySosModalProps) {
+  // Modal statusBarTranslucent: kart kısa pencerede durum/gezinme çubuğunun altına
+  // girmesin diye üst/alt boşluğa güvenli alan eklenir.
+  const insets = useSafeAreaInsets();
   const [sendingSos, setSendingSos] = useState(false);
   const [sosSent, setSosSent] = useState(false);
   const [sirenActive, setSirenActive] = useState(false);
@@ -219,20 +231,27 @@ export function EmergencySosModal({
       onShow={focusTitle}
       statusBarTranslucent
     >
-      <View style={styles.overlay}>
+      <View
+        style={[styles.overlay, { paddingTop: 20 + insets.top, paddingBottom: 20 + insets.bottom }]}
+      >
         <ScrollView
           style={[styles.card, { backgroundColor: colors.card, borderColor: '#EF4444' }]}
           contentContainerStyle={styles.cardContent}
           bounces={false}
-          showsVerticalScrollIndicator={false}
+          showsVerticalScrollIndicator
+          persistentScrollbar
         >
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.badge}>
-              <Ionicons name="warning" size={24} color="#FFFFFF" />
+              <Ionicons name="warning" size={24} color={ON_SOS_RED} />
             </View>
             <View style={styles.headerTextContainer}>
-              <Text ref={titleRef} style={styles.title} accessibilityRole="header">
+              <Text
+                ref={titleRef}
+                style={[styles.title, { color: colors.error }]}
+                accessibilityRole="header"
+              >
                 {isTr ? 'Acil Durum & SOS Merkezi' : 'Emergency SOS Center'}
               </Text>
               <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
@@ -254,7 +273,7 @@ export function EmergencySosModal({
             }
           >
             <View style={styles.btn112IconWrapper}>
-              <Ionicons name="call" size={28} color="#FFFFFF" />
+              <Ionicons name="call" size={28} color={ON_SOS_RED} />
             </View>
             <View style={styles.btn112Content}>
               <Text style={styles.btn112Title}>
@@ -266,7 +285,7 @@ export function EmergencySosModal({
                   : 'Direct emergency dispatch call'}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />
+            <Ionicons name="chevron-forward" size={24} color={ON_SOS_RED} />
           </TouchableOpacity>
 
           {/* 2. Bakıcılara Canlı SOS Bildirimi Gönder */}
@@ -286,19 +305,22 @@ export function EmergencySosModal({
             accessibilityLabel={
               sendingSos
                 ? isTr
-                  ? 'Bakıcılara acil alarm gönderiliyor'
+                  ? 'Yakınlarıma acil bildirim gönderiliyor'
                   : 'Sending SOS to caregivers'
                 : sosSent
                   ? isTr
-                    ? 'Bakıcılara SOS iletildi'
+                    ? 'Yakınlarınıza acil bildirim iletildi'
                     : 'SOS sent to caregivers'
                   : isTr
-                    ? 'Bakıcılara acil alarm gönder'
+                    ? 'Yakınlarıma acil bildirim gönder'
                     : 'Broadcast SOS to caregivers'
             }
           >
             <View
-              style={[styles.actionIconBadge, { backgroundColor: sosSent ? '#10B981' : '#FEE2E2' }]}
+              style={[
+                styles.actionIconBadge,
+                { backgroundColor: sosSent ? SOS_SENT_GREEN : '#FEE2E2' },
+              ]}
             >
               {sendingSos ? (
                 <ActivityIndicator size="small" color="#DC2626" />
@@ -306,7 +328,7 @@ export function EmergencySosModal({
                 <Ionicons
                   name={sosSent ? 'checkmark-circle' : 'radio-outline'}
                   size={24}
-                  color={sosSent ? '#FFFFFF' : '#DC2626'}
+                  color={sosSent ? ON_SOS_SENT_GREEN : SOS_RED}
                 />
               )}
             </View>
@@ -314,10 +336,10 @@ export function EmergencySosModal({
               <Text style={[styles.actionTitle, { color: colors.text }]}>
                 {sosSent
                   ? isTr
-                    ? '✅ Bakıcılara SOS İletildi'
+                    ? '✅ Yakınlarınıza Acil Bildirim İletildi'
                     : '✅ SOS Sent to Caregivers'
                   : isTr
-                    ? 'Bakıcılara Acil Alarm Gönder'
+                    ? 'Yakınlarıma Acil Bildirim Gönder'
                     : 'Broadcast SOS to Caregivers'}
               </Text>
               <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>
@@ -443,7 +465,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.75)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    paddingHorizontal: 20,
   },
   card: {
     width: '100%',
@@ -477,7 +499,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#DC2626',
+    backgroundColor: SOS_RED,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
@@ -488,17 +510,16 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#EF4444',
     marginBottom: 2,
   },
   subtitle: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 14,
+    lineHeight: 20,
   },
   btn112: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#DC2626',
+    backgroundColor: SOS_RED,
     borderRadius: 16,
     padding: 16,
     marginBottom: 12,
@@ -516,14 +537,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   btn112Title: {
-    color: '#FFFFFF',
+    color: ON_SOS_RED,
     fontSize: 16,
     fontWeight: '800',
     marginBottom: 2,
   },
   btn112Subtitle: {
-    color: 'rgba(255, 255, 255, 0.85)',
-    fontSize: 11,
+    color: ON_SOS_RED,
+    fontSize: 14,
     fontWeight: '500',
   },
   actionBtn: {
@@ -551,8 +572,8 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   actionSubtitle: {
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 14,
+    lineHeight: 18,
   },
   quickActionsRow: {
     flexDirection: 'row',
@@ -581,6 +602,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   closeBtn: {
+    minHeight: 48,
     paddingVertical: 12,
     borderRadius: 12,
     borderWidth: 1,
@@ -588,7 +610,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   closeBtnText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
   },
 });

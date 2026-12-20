@@ -66,7 +66,14 @@ async function callGeminiGenerate(params: {
     const text = response.data?.result;
     return typeof text === 'string' && text.trim().length > 0 ? text : null;
   } catch (error) {
-    log.error('geminiGenerate cagrisi basarisiz', error);
+    // Günlük AI kotası (sunucu: aiGuard.AI_DAILY_LIMIT) dolduysa bu beklenen bir
+    // durumdur, hata değil: warn seviyesi. Her iki durumda da çağıranlar null'da
+    // mevcut genel hata akışını gösterir.
+    if ((error as { code?: string } | null)?.code === 'functions/resource-exhausted') {
+      log.warn('geminiGenerate gunluk AI kotasi doldu');
+    } else {
+      log.error('geminiGenerate cagrisi basarisiz', error);
+    }
     return null;
   }
 }

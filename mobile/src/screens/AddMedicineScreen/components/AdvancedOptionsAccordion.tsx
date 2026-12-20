@@ -7,17 +7,14 @@
  */
 
 import React, { useState, useMemo } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  LayoutAnimation,
-  Platform,
-  UIManager,
-} from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Platform, UIManager } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { configureLayoutAnimation } from '../../../utils/reduceMotion';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+
+/** Kısa rozet metni için en küçük boyut. */
+const BADGE_FONT_SIZE = 12;
 import type { MedicineCategory, ScheduleType } from '../../../types';
 import type { AddMedicineFormState } from '../../../types/addMedicine.types';
 import {
@@ -28,6 +25,7 @@ import {
   StockSection,
   ExpirySection,
 } from '../../../components/addMedicine';
+import { primaryTintInk } from '../../../theme/primaryTint';
 
 if (
   Platform?.OS === 'android' &&
@@ -139,9 +137,7 @@ export function AdvancedOptionsAccordion({
 
   const toggleAccordion = () => {
     try {
-      if (LayoutAnimation && typeof LayoutAnimation.configureNext === 'function') {
-        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-      }
+      configureLayoutAnimation();
     } catch {
       // Ignore animation errors in testing environments
     }
@@ -155,7 +151,7 @@ export function AdvancedOptionsAccordion({
       {/* Akordiyon Başlığı / Tetikleyici Buton */}
       <TouchableOpacity style={styles.headerButton} onPress={toggleAccordion} activeOpacity={0.7}>
         <View style={[styles.iconBox, { backgroundColor: colors.primary + '15' }]}>
-          <Icon name="options-outline" size={20} color={colors.primary} />
+          <Icon name="options-outline" size={20} color={primaryTintInk(colors)} />
         </View>
 
         <View style={styles.titleContainer}>
@@ -165,7 +161,7 @@ export function AdvancedOptionsAccordion({
             </Text>
             {activeCount > 0 && (
               <View style={[styles.badge, { backgroundColor: colors.primary + '20' }]}>
-                <Text style={[styles.badgeText, { color: colors.primary }]}>
+                <Text style={[styles.badgeText, { color: primaryTintInk(colors) }]}>
                   {activeCount} {isTr ? 'Aktif' : 'Active'}
                 </Text>
               </View>
@@ -308,6 +304,7 @@ const styles = StyleSheet.create({
   },
   titleRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
   },
@@ -321,11 +318,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   badgeText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   subtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   chevronBox: {

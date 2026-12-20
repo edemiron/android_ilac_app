@@ -158,6 +158,9 @@ export const WheelDatePickerModal = React.memo(function WheelDatePickerModal({
   );
 });
 
+// Yaş rozeti (kısa, tek satır) — 13sp izinli.
+const AGE_BADGE_FONT_SIZE = 13;
+
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
@@ -199,7 +202,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   ageBadgeText: {
-    fontSize: 13,
+    fontSize: AGE_BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   pickerWrapper: {

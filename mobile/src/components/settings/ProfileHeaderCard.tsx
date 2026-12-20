@@ -4,7 +4,16 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { compositeOver, pickOnColor } from '../../theme/contrast';
 import { getInitials } from './getInitials';
+import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
+
+/** Premium üyelik rozeti: Teal 700 zemin (beyaz yazıyla 5,47:1); palet/temadan bağımsız. */
+const PREMIUM_BADGE_BG = '#0F766E';
+const PREMIUM_BADGE_FG = pickOnColor(PREMIUM_BADGE_BG);
+
+/** Plan rozeti (kısa etiket) için en küçük boyut. */
+const BADGE_FONT_SIZE = 12;
 
 interface ProfileHeaderCardProps {
   displayName?: string | null;
@@ -32,6 +41,14 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
     displayName || (email ? email.split('@')[0] : language === 'tr' ? 'Kullanıcı' : 'User');
 
   const initials = getInitials(userName);
+
+  // Rozet dolgusu üstündeki yazı/ikon: koyu temada parlak primary üstünde beyaz AA'yı geçmez.
+  const planBadgeBg = isPremium ? PREMIUM_BADGE_BG : colors.primary;
+  const planBadgeFg = isPremium ? PREMIUM_BADGE_FG : colors.textOnPrimary;
+
+  // Avatar yer tutucusu %25–50 primary tonlu bir gradyan; baş harfler görünen ortalama tona göre okunur seçilir.
+  const avatarFill = compositeOver(colors.primary, 0.4, isDark ? '#1E293B' : '#FFFFFF');
+  const avatarInitialsColor = pickOnColor(avatarFill);
 
   const gradientColors = isDark
     ? ([`${colors.primary}22`, `${colors.surfaceContainerHighest || '#1E293B'}90`] as const)
@@ -62,23 +79,34 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
               end={{ x: 1, y: 1 }}
               style={styles.avatarPlaceholder}
             >
-              <Text style={styles.avatarInitials}>{initials}</Text>
+              <Text
+                style={[styles.avatarInitials, { color: avatarInitialsColor }]}
+                {...AVATAR_INITIALS_TEXT_PROPS}
+              >
+                {initials}
+              </Text>
             </LinearGradient>
           )}
 
+          {/* Dokunma kutusu 48dp; görünen rozet (editBadgeCircle) 26dp kalır. */}
           <TouchableOpacity
-            style={[
-              styles.editBadge,
-              {
-                backgroundColor: colors.primary,
-                borderColor: isDark ? '#1E293B' : '#FFFFFF',
-              },
-            ]}
+            style={styles.editBadge}
             onPress={onEditPress}
             activeOpacity={0.8}
+            accessibilityRole="button"
             accessibilityLabel={language === 'tr' ? 'Profili Düzenle' : 'Edit Profile'}
           >
-            <Ionicons name="camera-outline" size={13} color="#FFFFFF" />
+            <View
+              style={[
+                styles.editBadgeCircle,
+                {
+                  backgroundColor: colors.primary,
+                  borderColor: isDark ? '#1E293B' : '#FFFFFF',
+                },
+              ]}
+            >
+              <Ionicons name="camera-outline" size={13} color={colors.textOnPrimary} />
+            </View>
           </TouchableOpacity>
         </View>
 
@@ -99,7 +127,7 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
             ]}
           >
             <View style={styles.syncDot} />
-            <Text style={[styles.syncText, { color: colors.success || '#10B981' }]}>
+            <Text style={[styles.syncText, { color: colors.successText }]}>
               {language === 'tr' ? 'Bulut Eşitlemesi Aktif' : 'Cloud Synced'}
             </Text>
           </View>
@@ -109,14 +137,14 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
             style={[
               styles.planBadge,
               {
-                backgroundColor: isPremium ? '#0F766E' : colors.primary,
+                backgroundColor: planBadgeBg,
               },
             ]}
             onPress={onPremiumPress}
             activeOpacity={0.85}
           >
-            <Ionicons name={isPremium ? 'star' : 'sparkles'} size={13} color="#FFFFFF" />
-            <Text style={styles.planBadgeText}>
+            <Ionicons name={isPremium ? 'star' : 'sparkles'} size={13} color={planBadgeFg} />
+            <Text style={[styles.planBadgeText, { color: planBadgeFg }]}>
               {isPremium
                 ? language === 'tr'
                   ? 'Premium Plan'
@@ -174,13 +202,18 @@ const styles = StyleSheet.create({
   avatarInitials: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#FFFFFF',
     letterSpacing: 0.5,
   },
   editBadge: {
     position: 'absolute',
     bottom: 0,
     right: 0,
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    alignItems: 'flex-end',
+    justifyContent: 'flex-end',
+  },
+  editBadgeCircle: {
     width: 26,
     height: 26,
     borderRadius: 13,
@@ -196,9 +229,10 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   userEmail: {
-    fontSize: 12.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
     marginBottom: 10,
+    textAlign: 'center',
   },
   badgeRow: {
     flexDirection: 'row',
@@ -223,7 +257,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#10B981',
   },
   syncText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
+    flexShrink: 1,
     fontWeight: '700',
   },
   planBadge: {
@@ -236,8 +271,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   planBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 11.5,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
     letterSpacing: 0.1,
   },

@@ -3,11 +3,7 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import { bottomButtonStyles } from './styles';
 import { ScannerBottomButtonsProps } from './types';
 
-export function ScannerBottomButtons({
-  scanned,
-  onRescan,
-  onGoHome,
-}: ScannerBottomButtonsProps) {
+export function ScannerBottomButtons({ scanned, onRescan, onGoHome }: ScannerBottomButtonsProps) {
   return (
     <View style={bottomButtonStyles.container}>
       {scanned && (
@@ -20,7 +16,9 @@ export function ScannerBottomButtons({
         style={[bottomButtonStyles.button, bottomButtonStyles.homeButton]}
         onPress={onGoHome}
       >
-        <Text style={bottomButtonStyles.buttonText}>Ana Sayfaya Git</Text>
+        <Text style={[bottomButtonStyles.buttonText, bottomButtonStyles.homeButtonText]}>
+          Ana Sayfaya Git
+        </Text>
       </TouchableOpacity>
     </View>
   );

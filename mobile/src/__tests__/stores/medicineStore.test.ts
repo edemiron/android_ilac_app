@@ -1045,6 +1045,86 @@ describe('MedicineStore', () => {
       expect(settings.wakeUpTime).toBe('07:00');
     });
 
+    /**
+     * Bakıcı kayıtlarının gün bilgisi (domain/caregiverLog.ts). Eski bakıcı kaydı
+     * (`scheduledTime: '23:30'`, `reminderTimeId` yok, `medicineId` boş) hiçbir
+     * güne/doza eşlenmiyordu; köprünün ürettiği hasta kaydıyla birlikte de aynı doz
+     * iki kayıt oluyordu.
+     */
+    describe('bakıcı kayıtları — gün çözümü ve çift sayım', () => {
+      const medicine = {
+        id: 'med-cg',
+        name: 'Aspirin',
+        dosage: '100mg',
+        frequency: 1,
+        color: '#FF0000',
+        startDate: '2026-12-01',
+        isActive: true,
+        createdAt: '2026-12-01T00:00:00Z',
+        updatedAt: '2026-12-01T00:00:00Z',
+      };
+      const nightRt = { id: 'rt-cg-night', medicineId: 'med-cg', time: '23:30', isEnabled: true };
+      // Yerel 20 Aralık 00:05'te onaylanan 23:30 dozu → 19 Aralık'ın dozu.
+      const legacyCaregiverLog = {
+        id: 'cg-legacy',
+        medicineId: '',
+        medicineName: 'Aspirin',
+        scheduledTime: '23:30',
+        status: 'taken' as const,
+        takenAt: new Date(2026, 11, 20, 0, 5).toISOString(),
+        source: 'caregiver_action',
+        actorUid: 'bakici-uid',
+      };
+      const cloudWith = (logs: unknown[]) => ({
+        medicines: [medicine],
+        reminderTimes: [nightRt],
+        medicineLogs: logs,
+        settings: {},
+      });
+
+      it('eski günsüz kayıt hastanın gününe ve dozuna çözülür', async () => {
+        mockDownloadAllDataFromCloud.mockResolvedValue(cloudWith([legacyCaregiverLog]));
+        const store = useMedicineStore.getState();
+        store.setUserId('test-user-123');
+
+        await store.syncFromCloud();
+
+        const log = useMedicineStore.getState().medicineLogs.find(l => l.id === 'cg-legacy');
+        expect(log).toMatchObject({
+          scheduledTime: '2026-12-19T23:30:00',
+          reminderTimeId: 'rt-cg-night',
+          medicineId: 'med-cg',
+          source: 'caregiver_action',
+        });
+      });
+
+      it('köprünün ürettiği hasta kaydı varsa aynı doz TEK kayıt kalır (hastanınki)', async () => {
+        useMedicineStore.setState({
+          medicineLogs: [
+            {
+              id: 'own-mirror',
+              medicineId: 'med-cg',
+              reminderTimeId: 'rt-cg-night',
+              scheduledTime: '2026-12-19T23:30:00',
+              takenAt: legacyCaregiverLog.takenAt,
+              status: 'taken',
+              note: 'Bakıcınız tarafından işaretlendi',
+            },
+          ],
+        });
+        mockDownloadAllDataFromCloud.mockResolvedValue(cloudWith([legacyCaregiverLog]));
+        const store = useMedicineStore.getState();
+        store.setUserId('test-user-123');
+
+        await store.syncFromCloud();
+
+        const slotLogs = useMedicineStore
+          .getState()
+          .medicineLogs.filter(l => l.reminderTimeId === 'rt-cg-night');
+        expect(slotLogs.map(l => l.id)).toEqual(['own-mirror']);
+      });
+    });
+
     it('should upload local data when cloud is empty', async () => {
       mockDownloadAllDataFromCloud.mockResolvedValue(null);
 

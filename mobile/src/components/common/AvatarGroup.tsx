@@ -18,7 +18,10 @@ import {
 } from 'react-native';
 import { useTheme } from '../../contexts/ThemeContext';
 import { withAlpha, ALPHA } from '../../utils/colors';
+import { primaryInkOnTint } from '../../theme/primaryTint';
+import { pickOnColor } from '../../theme/contrast';
 import { getInitials } from '../settings/getInitials';
+import { AVATAR_INITIALS_TEXT_PROPS } from '../../theme/a11y';
 
 export interface AvatarGroupItem {
   id: string;
@@ -36,8 +39,11 @@ export interface AvatarGroupProps {
   style?: StyleProp<ViewStyle>;
 }
 
+// Avatar baş harfleri rozet sayılır: en küçük boyutta bile 12sp tabanı.
+const AVATAR_INITIALS_FONT_SIZE_SM = 12;
+
 const SIZE_MAP = {
-  sm: { dim: 28, font: 11, border: 2, overlap: -8 },
+  sm: { dim: 28, font: AVATAR_INITIALS_FONT_SIZE_SM, border: 2, overlap: -8 },
   md: { dim: 36, font: 13, border: 2, overlap: -10 },
   lg: { dim: 48, font: 16, border: 2, overlap: -14 },
 } as const;
@@ -51,6 +57,8 @@ export function AvatarGroup({
 }: AvatarGroupProps) {
   const { colors } = useTheme();
   const { dim, font, border, overlap } = SIZE_MAP[size];
+  // "+N" rozeti: primary tonlu zeminde yazı AA (4,5:1) olacak şekilde türetilir.
+  const overflowInk = primaryInkOnTint(colors, ALPHA.veil, colors.card);
 
   const visibleItems = items.slice(0, maxVisible);
   const overflowCount = items.length - visibleItems.length;
@@ -67,7 +75,7 @@ export function AvatarGroup({
       {visibleItems.map((item, index) => {
         const initials = item.initials ?? getInitials(item.name);
         const bg = item.color ?? colors.primaryContainer;
-        const fg = item.color ? '#FFFFFF' : colors.onPrimaryContainer;
+        const fg = item.color ? pickOnColor(item.color) : colors.onPrimaryContainer;
 
         const Wrapper = item.onPress ? TouchableOpacity : View;
         const wrapperProps = item.onPress
@@ -95,7 +103,10 @@ export function AvatarGroup({
               },
             ]}
           >
-            <Text style={[styles.initials, { color: fg, fontSize: font }]} numberOfLines={1}>
+            <Text
+              {...AVATAR_INITIALS_TEXT_PROPS}
+              style={[styles.initials, { color: fg, fontSize: font }]}
+            >
               {initials}
             </Text>
           </Wrapper>
@@ -117,7 +128,10 @@ export function AvatarGroup({
           ]}
           accessibilityLabel={`+${overflowCount} daha`}
         >
-          <Text style={[styles.initials, { color: colors.primary, fontSize: font }]}>
+          <Text
+            {...AVATAR_INITIALS_TEXT_PROPS}
+            style={[styles.initials, { color: overflowInk, fontSize: font }]}
+          >
             +{overflowCount}
           </Text>
         </View>

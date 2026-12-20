@@ -29,6 +29,7 @@ import { RecordSymptomModal } from '../components/common/RecordSymptomModal';
 // Presenter Hook
 import { useStatisticsController } from './StatisticsScreen/hooks/useStatisticsController';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
+import { MIN_FONT_SIZE } from '../theme/a11y';
 
 export default function StatisticsScreen() {
   const {
@@ -81,6 +82,7 @@ export default function StatisticsScreen() {
         {/* 2-Sekmeli Görünüm Seçici (Karnem & Analiz / Uyum Takvimi) */}
         <View style={styles.tabSwitcherWrapper}>
           <View
+            accessibilityRole="tablist"
             style={[
               styles.tabSwitcher,
               {
@@ -104,16 +106,19 @@ export default function StatisticsScreen() {
               <Ionicons
                 name="stats-chart"
                 size={16}
-                color={activeStatsTab === 'overview' ? '#FFFFFF' : colors.textSecondary}
+                color={activeStatsTab === 'overview' ? colors.textOnPrimary : colors.textSecondary}
               />
               <Text
                 style={[
                   styles.tabButtonText,
                   {
                     fontWeight: activeStatsTab === 'overview' ? '700' : '600',
-                    color: activeStatsTab === 'overview' ? '#FFFFFF' : colors.textSecondary,
+                    color:
+                      activeStatsTab === 'overview' ? colors.textOnPrimary : colors.textSecondary,
                   },
                 ]}
+                numberOfLines={2}
+                maxFontSizeMultiplier={1.6}
               >
                 {isTr ? 'Sağlık Karnem' : 'Scorecard'}
               </Text>
@@ -134,16 +139,19 @@ export default function StatisticsScreen() {
               <Ionicons
                 name="calendar"
                 size={16}
-                color={activeStatsTab === 'calendar' ? '#FFFFFF' : colors.textSecondary}
+                color={activeStatsTab === 'calendar' ? colors.textOnPrimary : colors.textSecondary}
               />
               <Text
                 style={[
                   styles.tabButtonText,
                   {
                     fontWeight: activeStatsTab === 'calendar' ? '700' : '600',
-                    color: activeStatsTab === 'calendar' ? '#FFFFFF' : colors.textSecondary,
+                    color:
+                      activeStatsTab === 'calendar' ? colors.textOnPrimary : colors.textSecondary,
                   },
                 ]}
+                numberOfLines={2}
+                maxFontSizeMultiplier={1.6}
               >
                 {isTr ? 'Uyum Takvimi' : 'Calendar'}
               </Text>
@@ -326,7 +334,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
+    minHeight: 48,
     paddingVertical: 10,
+    paddingHorizontal: 8,
     borderRadius: 10,
   },
   activeTabShadow: {
@@ -337,7 +347,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   tabButtonText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
+    flexShrink: 1,
+    textAlign: 'center',
   },
   suggestionRow: {
     flexDirection: 'row',
@@ -360,12 +372,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   suggestionText: {
-    fontSize: 13.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     marginBottom: 2,
   },
   suggestionHint: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
 });

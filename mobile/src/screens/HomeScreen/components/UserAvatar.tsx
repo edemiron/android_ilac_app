@@ -15,6 +15,8 @@ import { Text, StyleSheet } from 'react-native';
 import { MotiView } from 'moti';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { motiTransitions } from '../../../theme/moti-config';
+import { AVATAR_INITIALS_TEXT_PROPS } from '../../../theme/a11y';
+import { primaryTintInk } from '../../../theme/primaryTint';
 
 interface UserAvatarProps {
   displayName?: string;
@@ -51,10 +53,11 @@ export function UserAvatar({ displayName, size = 36 }: UserAvatarProps) {
       accessibilityLabel={`Profil avatar ${initials}`}
     >
       <Text
+        {...AVATAR_INITIALS_TEXT_PROPS}
         style={[
           styles.initials,
           {
-            color: isDark ? '#FFFFFF' : colors.primary,
+            color: isDark ? '#FFFFFF' : primaryTintInk(colors),
             fontSize: Math.round(size * 0.4),
           },
         ]}

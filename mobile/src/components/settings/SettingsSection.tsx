@@ -3,6 +3,10 @@ import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SettingsSectionProps } from './types';
 import { useTheme } from '../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+
+/** Büyük harfli kısa bölüm başlığı (overline) için en küçük boyut. */
+const OVERLINE_FONT_SIZE = 12;
 
 export const SettingsSection: React.FC<SettingsSectionProps> = ({
   icon,
@@ -59,17 +63,21 @@ const styles = StyleSheet.create({
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    // Uzun yardim metni ekran kenarinda kesilmesin: ikinci satira insin.
+    flexWrap: 'wrap',
     paddingHorizontal: 6,
     paddingBottom: 6,
   },
   sectionTitle: {
-    fontSize: 11.5,
+    flexShrink: 1,
+    fontSize: OVERLINE_FONT_SIZE,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
   sectionSubtitle: {
-    fontSize: 11,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
     marginLeft: 8,
   },
   sectionCard: {

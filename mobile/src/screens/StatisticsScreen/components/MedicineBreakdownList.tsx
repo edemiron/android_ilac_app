@@ -13,6 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { MedicineBreakdownItem } from '../hooks/useStatisticsController';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface MedicineBreakdownListProps {
   medicines: MedicineBreakdownItem[];
@@ -74,7 +75,7 @@ export function MedicineBreakdownList({
               rateBadgeText = colors.textMuted;
             } else if (rate < 75) {
               rateBadgeBg = isDark ? 'rgba(248, 113, 113, 0.22)' : `${colors.error}18`;
-              rateBadgeText = isDark ? '#F87171' : colors.error || '#EF4444';
+              rateBadgeText = colors.error;
             } else if (rate < 90) {
               rateBadgeBg = isDark ? 'rgba(251, 191, 36, 0.22)' : `${colors.warning}18`;
               rateBadgeText = isDark ? '#FBBF24' : colors.warning || '#F59E0B';
@@ -152,7 +153,7 @@ export function MedicineBreakdownList({
                           : 'No records in this period'}
                     </Text>
                     {item.skipped > 0 && (
-                      <Text style={[styles.skippedText, { color: colors.warning || '#F59E0B' }]}>
+                      <Text style={[styles.skippedText, { color: colors.warningText }]}>
                         {item.skipped} {isTr ? 'atlandı' : 'skipped'}
                       </Text>
                     )}
@@ -166,6 +167,9 @@ export function MedicineBreakdownList({
     </View>
   );
 }
+
+/** Rozet/çip/overline metinleri için taban: 12sp (gövde metni MIN_FONT_SIZE = 14). */
+const BADGE_FONT_SIZE = 12;
 
 const styles = StyleSheet.create({
   container: {
@@ -186,11 +190,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    // Buyuk yazi olceginde baslik kartin sagindan tasmasin: satir sarilir, baslik kuculur/kirilir.
+    flexWrap: 'wrap',
+    rowGap: 4,
+    columnGap: 8,
     marginBottom: 12,
   },
   titleGroup: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
+    minWidth: 0,
     gap: 8,
   },
   headerIconBg: {
@@ -201,12 +211,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: {
-    fontSize: 12.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     letterSpacing: 0.3,
+    flexShrink: 1,
   },
   subtitle: {
-    fontSize: 11.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   list: {
@@ -247,7 +258,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   rateBadgeText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   progressBarTrack: {
@@ -262,15 +273,17 @@ const styles = StyleSheet.create({
   },
   detailRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    columnGap: 8,
   },
   detailText: {
-    fontSize: 11.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
   },
   skippedText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
 });

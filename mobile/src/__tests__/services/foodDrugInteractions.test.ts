@@ -50,6 +50,13 @@ describe('foodDrugInteractions', () => {
     expect(vitK?.severity).toBe('high');
   });
 
+  it('should detect vitamin K interaction for Turkish warfarin spellings', () => {
+    for (const name of ['Varfarin', 'Kumadin 5 mg', 'Orfarin']) {
+      const results = checkFoodAndLifestyleInteractions([name], 'tr');
+      expect(results.find(r => r.category === 'vitamin_k')).toBeDefined();
+    }
+  });
+
   it('should return empty list for medicines with no food restrictions', () => {
     const results = checkFoodAndLifestyleInteractions(['Göz Damlası Saf'], 'tr');
     expect(results.length).toBe(0);

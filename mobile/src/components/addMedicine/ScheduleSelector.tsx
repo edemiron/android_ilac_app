@@ -5,6 +5,8 @@ import { ScheduleType } from '../../types';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { getCourseEndDateKey } from '../../utils/timeCalculator';
+import { endDateToLocalDateKey } from '../../domain/doseLog';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 
 interface ScheduleSelectorProps {
   scheduleType: ScheduleType;
@@ -65,6 +67,28 @@ export function ScheduleSelector({
     { type: 'interval_days', icon: 'hourglass', label: isTr ? 'Aralıklı' : 'Interval' },
     { type: 'cycle', icon: 'repeat', label: isTr ? 'Döngü (Kür)' : 'Cycle' },
   ];
+
+  const endDateOptions: { days: number | null; label: string }[] = [
+    { days: null, label: isTr ? 'Süresiz' : 'Ongoing' },
+    { days: 5, label: isTr ? '5 Gün' : '5 Days' },
+    { days: 7, label: isTr ? '7 Gün (Antibiyotik)' : '7 Days' },
+    { days: 14, label: isTr ? '14 Gün' : '14 Days' },
+    { days: 30, label: isTr ? '1 Ay' : '1 Month' },
+  ];
+
+  // endDate hem yeni yerel gün anahtarı hem eski ISO damgası olabilir; karşılaştırma yerel güne
+  // göre yapılır (slice(0, 10) UTC gününe kayardı).
+  const endKey = endDateToLocalDateKey(endDate);
+  const isEndDateOptionSelected = (days: number | null) =>
+    days === null ? endDate === null : endKey === getCourseEndDateKey(days);
+
+  // Çipler bugüne göre hesaplanır: hiçbiri eşleşmiyorsa (özel/eski tarih, ya da ertesi gün
+  // açılan düzenleme ekranı) kullanıcı bir bitiş tarihi olduğunu görebilsin.
+  let endDateCaption: string | null = null;
+  if (endDate !== null && endKey && !endDateOptions.some(o => isEndDateOptionSelected(o.days))) {
+    const [yyyy, mm, dd] = endKey.split('-');
+    endDateCaption = isTr ? `Bitiş: ${dd}.${mm}.${yyyy}` : `Ends: ${yyyy}-${mm}-${dd}`;
+  }
 
   return (
     <View style={styles.container}>
@@ -129,7 +153,7 @@ export function ScheduleSelector({
                     },
                   ]}
                 >
-                  <Text style={[styles.dayText, { color: isSelected ? '#FFFFFF' : colors.text }]}>
+                  <Text style={[styles.dayText, { color: isSelected ? colors.textOnPrimary : colors.text }]}>
                     {isTr ? d.labelTr : d.labelEn}
                   </Text>
                 </TouchableOpacity>
@@ -161,7 +185,7 @@ export function ScheduleSelector({
                   ]}
                 >
                   <Text
-                    style={[styles.presetText, { color: isSelected ? '#FFFFFF' : colors.text }]}
+                    style={[styles.presetText, { color: isSelected ? colors.textOnPrimary : colors.text }]}
                   >
                     {isTr ? `${preset} Günde 1` : `Every ${preset}d`}
                   </Text>
@@ -198,7 +222,7 @@ export function ScheduleSelector({
                   ]}
                 >
                   <Text
-                    style={[styles.presetText, { color: isSelected ? '#FFFFFF' : colors.text }]}
+                    style={[styles.presetText, { color: isSelected ? colors.textOnPrimary : colors.text }]}
                   >
                     {c.label}
                   </Text>
@@ -218,17 +242,8 @@ export function ScheduleSelector({
           </Text>
         </View>
         <View style={styles.endDatePresets}>
-          {[
-            { days: null, label: isTr ? 'Süresiz' : 'Ongoing' },
-            { days: 5, label: isTr ? '5 Gün' : '5 Days' },
-            { days: 7, label: isTr ? '7 Gün (Antibiyotik)' : '7 Days' },
-            { days: 14, label: isTr ? '14 Gün' : '14 Days' },
-            { days: 30, label: isTr ? '1 Ay' : '1 Month' },
-          ].map(opt => {
-            const isSelected =
-              opt.days === null
-                ? endDate === null
-                : !!endDate && endDate.slice(0, 10) === getCourseEndDateKey(opt.days);
+          {endDateOptions.map(opt => {
+            const isSelected = isEndDateOptionSelected(opt.days);
 
             return (
               <TouchableOpacity
@@ -251,7 +266,7 @@ export function ScheduleSelector({
                 ]}
               >
                 <Text
-                  style={[styles.endDateChipText, { color: isSelected ? '#FFFFFF' : colors.text }]}
+                  style={[styles.endDateChipText, { color: isSelected ? colors.textOnPrimary : colors.text }]}
                 >
                   {opt.label}
                 </Text>
@@ -259,6 +274,14 @@ export function ScheduleSelector({
             );
           })}
         </View>
+        {endDateCaption ? (
+          <Text
+            style={[styles.endDateCaption, { color: colors.textSecondary }]}
+            accessibilityLabel={endDateCaption}
+          >
+            {endDateCaption}
+          </Text>
+        ) : null}
       </View>
     </View>
   );
@@ -276,12 +299,16 @@ const styles = StyleSheet.create({
   },
   typeGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     borderRadius: 12,
     padding: 4,
     marginBottom: 12,
   },
   typeButton: {
-    flex: 1,
+    // 14sp etiketler tek satıra sığmaz: 2x2 ızgara (yazı ölçeği büyüdükçe sarar).
+    flexBasis: '45%',
+    flexGrow: 1,
+    minHeight: MIN_TOUCH_TARGET,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -297,14 +324,16 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   typeLabel: {
-    fontSize: 12,
+    flexShrink: 1,
+    textAlign: 'center',
+    fontSize: MIN_FONT_SIZE,
   },
   subOptionContainer: {
     marginTop: 6,
     marginBottom: 10,
   },
   subOptionTitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginBottom: 8,
   },
   daysRow: {
@@ -314,6 +343,7 @@ const styles = StyleSheet.create({
   },
   dayChip: {
     flex: 1,
+    minHeight: MIN_TOUCH_TARGET,
     paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 1,
@@ -321,7 +351,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   presetRow: {
@@ -330,16 +360,22 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   presetChip: {
+    minHeight: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 1,
   },
   presetText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   cycleChip: {
+    minHeight: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
@@ -358,7 +394,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   endDateTitle: {
-    fontSize: 13,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   endDatePresets: {
@@ -367,13 +404,20 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   endDateChip: {
+    minHeight: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
     borderWidth: 1,
   },
   endDateChipText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
+  },
+  endDateCaption: {
+    fontSize: MIN_FONT_SIZE,
+    marginTop: 8,
   },
 });

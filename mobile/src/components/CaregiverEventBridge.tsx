@@ -26,6 +26,7 @@ import { db, auth } from '../config/firebase';
 import {
   useCaregiverEventHandler,
   CaregiverEventCallbacks,
+  CaregiverTakenPayload,
 } from '../services/caregiverEventHandler';
 import {
   logMedicineTakenByCaregiver,
@@ -36,10 +37,13 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { useAlert } from '../contexts/AlertContext';
 import { useMedicineStore } from '../stores/medicineStore';
+import { parseScheduledTime } from '../domain/doseLog';
+import { CAREGIVER_ACTION_SOURCE, resolveCaregiverDoseForPatient } from '../domain/caregiverLog';
 import { dismissNotification } from '../utils/notifications';
 import { createScopedLogger } from '../utils/logger';
 import { useCaregiverRealtimeWatcher } from '../hooks/useCaregiverRealtimeWatcher';
 import { usePatientRemoteReminderWatcher } from '../hooks/usePatientRemoteReminderWatcher';
+import { useUserTimeZoneSync } from '../hooks/useUserTimeZoneSync';
 import {
   setupCaregiverNotifications,
   setupCaregiverMessageListener,
@@ -77,6 +81,8 @@ export function CaregiverEventBridge() {
   // Canlı Doz ve Uzaktan Hatırlatıcı Watcher'larını mount et
   useCaregiverRealtimeWatcher(patients, true);
   usePatientRemoteReminderWatcher(effectivePatientId, true);
+  // Hastanın saat dilimi bakıcı ekranlarında "bugün"ü belirler (users/{uid}.timeZone).
+  useUserTimeZoneSync(effectivePatientId);
 
   // Push token kurulumu (Arka plan bildirimleri için)
   useEffect(() => {
@@ -481,7 +487,7 @@ export function CaregiverEventBridge() {
             seenCaregiverActionLogIds.current.add(logId);
 
             // Bakıcı tarafından işaretlendiyse
-            if (data.source === 'caregiver_action' && data.status === 'taken') {
+            if (data.source === CAREGIVER_ACTION_SOURCE && data.status === 'taken') {
               log.info('Bakıcı tarafından ilaç alındı işareti yakalandı!', {
                 medicineName: data.medicineName,
                 scheduledTime: data.scheduledTime,
@@ -489,21 +495,35 @@ export function CaregiverEventBridge() {
 
               // Yerel store'u güncelle ve bildirimleri temizle
               const store = useMedicineStore.getState();
-              const med = store.medicines.find(
-                m => m.name.toLowerCase() === (data.medicineName || '').toLowerCase()
+              // Eşleme: `reminderTimeId` → `medicineId` → ilaç adı; saat YEREL duvar
+              // saatiyle. Gün, kayıttaki (bakıcının saat dilimine göre yazılmış) günden
+              // değil bakıcının işaretlediği ANDAN (`takenAt`) bu cihazın saat diliminde
+              // türetilir; eski günsüz `HH:mm` kayıtlar da böyle çözülür.
+              // Bkz. domain/caregiverLog.ts.
+              const takenAt = parseScheduledTime(
+                typeof data.takenAt === 'string' ? data.takenAt : null
               );
-              const rt = med
-                ? store.reminderTimes.find(
-                    r =>
-                      r.medicineId === med.id &&
-                      (r.time === data.scheduledTime || data.scheduledTime?.includes(r.time))
-                  )
-                : null;
+              const {
+                medicine: med,
+                reminderTime: rt,
+                scheduledTime,
+              } = resolveCaregiverDoseForPatient(
+                {
+                  medicineId: typeof data.medicineId === 'string' ? data.medicineId : null,
+                  medicineName: typeof data.medicineName === 'string' ? data.medicineName : null,
+                  reminderTimeId:
+                    typeof data.reminderTimeId === 'string' ? data.reminderTimeId : null,
+                  scheduledTime: typeof data.scheduledTime === 'string' ? data.scheduledTime : null,
+                },
+                store.medicines,
+                store.reminderTimes,
+                takenAt ?? new Date()
+              );
 
-              if (med && rt) {
+              if (med && rt && scheduledTime) {
                 store.logMedicineTaken(
                   rt.id,
-                  data.scheduledTime || rt.time,
+                  scheduledTime,
                   med.id,
                   'Bakıcınız tarafından işaretlendi'
                 );
@@ -533,15 +553,31 @@ export function CaregiverEventBridge() {
   }, [effectivePatientId, showAlert]);
 
   const handlePatientTook = useCallback(
-    async (medicineName: string, doseTime: string) => {
-      log.info('onPatientTook tetiklendi', { medicineName, doseTime, activePatientId });
+    async (payload: CaregiverTakenPayload) => {
+      const { medicineName, doseTime, medicineId, reminderTimeId } = payload;
+      // Bildirim hangi hastaya aitse ona yazılır (bakıcı birden çok hastayı izleyebilir; aktif
+      // hasta başkası olabilir). Eski yükte hasta kimliği yoksa aktif hastaya düşer.
+      const targetPatientId = payload.patientId || activePatientId;
+      log.info('onPatientTook tetiklendi', {
+        medicineName,
+        doseTime,
+        medicineId,
+        reminderTimeId,
+        targetPatientId,
+      });
 
-      if (!activePatientId) {
+      if (!targetPatientId) {
         log.warn('Aktif hasta yok, log yazilamadi');
         return;
       }
 
-      const result = await logMedicineTakenByCaregiver(activePatientId, medicineName, doseTime);
+      const result = await logMedicineTakenByCaregiver(
+        targetPatientId,
+        medicineName,
+        doseTime,
+        medicineId,
+        reminderTimeId
+      );
 
       if (!result.success) {
         log.error('caregiver log yazilamadi', result.error);

@@ -25,6 +25,8 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { PinMode } from '../hooks/useSecurityController';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { withAlpha, ALPHA } from '../../../utils/colors';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { primaryTintInk } from '../../../theme/primaryTint';
 
 const WEAK_PINS = [
   '123456',
@@ -230,8 +232,8 @@ export function PinFormView({
           {/* Göster / Gizle Butonu */}
           <View style={styles.cardTopRow}>
             <View style={styles.shieldBadge}>
-              <Ionicons name="shield-checkmark" size={16} color={colors.primary} />
-              <Text style={[styles.shieldBadgeText, { color: colors.primary }]}>
+              <Ionicons name="shield-checkmark" size={16} color={colors.primaryText} />
+              <Text style={[styles.shieldBadgeText, { color: colors.primaryText }]}>
                 {isTr ? 'Uçtan Uca Şifreli' : 'Encrypted'}
               </Text>
             </View>
@@ -244,9 +246,9 @@ export function PinFormView({
               <Ionicons
                 name={showPin ? 'eye-off-outline' : 'eye-outline'}
                 size={16}
-                color={colors.primary}
+                color={colors.primaryText}
               />
-              <Text style={[styles.toggleShowText, { color: colors.primary }]}>
+              <Text style={[styles.toggleShowText, { color: colors.primaryText }]}>
                 {showPin ? (isTr ? 'Gizle' : 'Hide') : isTr ? 'Göster' : 'Show'}
               </Text>
             </TouchableOpacity>
@@ -320,7 +322,7 @@ export function PinFormView({
                   style={[
                     styles.badgeText,
                     {
-                      color: isWeak ? colors.error || '#EF4444' : colors.success || '#10B981',
+                      color: isWeak ? colors.error : colors.successText,
                     },
                   ]}
                 >
@@ -383,7 +385,7 @@ export function PinFormView({
                       ? colors.success || '#10B981'
                       : isMismatch
                         ? colors.error || '#EF4444'
-                        : colors.primary
+                        : primaryTintInk(colors)
                   }
                 />
                 <Text
@@ -394,7 +396,7 @@ export function PinFormView({
                         ? colors.success || '#10B981'
                         : isMismatch
                           ? colors.error || '#EF4444'
-                          : colors.primary,
+                          : primaryTintInk(colors),
                     },
                   ]}
                 >
@@ -428,8 +430,13 @@ export function PinFormView({
           disabled={!canSave}
           activeOpacity={0.8}
         >
-          <Ionicons name="lock-closed" size={20} color="#FFFFFF" style={styles.buttonIcon} />
-          <Text style={styles.saveButtonText}>
+          <Ionicons
+            name="lock-closed"
+            size={20}
+            color={colors.textOnPrimary}
+            style={styles.buttonIcon}
+          />
+          <Text style={[styles.saveButtonText, { color: colors.textOnPrimary }]}>
             {pinMode === 'create'
               ? isTr
                 ? 'PIN’i Kaydet ve Kilidi Aç'
@@ -497,7 +504,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   headerSubtitle: {
-    fontSize: 12.5,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   scrollContent: {
@@ -518,15 +525,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
     marginBottom: 18,
   },
   shieldBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flexShrink: 1,
   },
   shieldBadgeText: {
-    fontSize: 12.5,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   toggleShowButton: {
@@ -535,10 +546,11 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 6,
+    minHeight: 40,
     borderRadius: 10,
   },
   toggleShowText: {
-    fontSize: 12.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   fieldSection: {
@@ -555,7 +567,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   counterText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
   },
   digitRowContainer: {
@@ -606,7 +618,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   badgeText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     flex: 1,
   },
@@ -625,7 +637,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   saveButtonText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
     fontSize: 15.5,
     fontWeight: '700',
   },

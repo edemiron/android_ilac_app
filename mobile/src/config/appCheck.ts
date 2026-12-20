@@ -18,7 +18,11 @@
  * 4. For debug builds: Enable debug provider in Firebase Console
  */
 
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
+import {
+  CustomProvider,
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider,
+} from 'firebase/app-check';
 import { FirebaseApp } from 'firebase/app';
 import { Platform } from 'react-native';
 import { createScopedLogger } from '../utils/logger';
@@ -53,12 +57,10 @@ const isDevelopment = typeof __DEV__ !== 'undefined' && __DEV__;
  *
  * App Check behavior varies by platform:
  * - Web: Uses reCAPTCHA Enterprise for attestation
- * - Android/iOS: Currently using debug provider in development
- *
- * Note: For production Android builds, consider migrating to
- * @react-native-firebase/app-check with Play Integrity provider
- * for stronger attestation. The Firebase JS SDK's App Check has
- * limited native mobile support.
+ * - Android: @react-native-firebase/app-check (Play Integrity; debug
+ *   provider in __DEV__) + a CustomProvider bridge so the Firebase JS SDK
+ *   (Firestore/Functions) attaches the native token. Monitoring mode only:
+ *   the backend does NOT enforce App Check, it only measures it.
  *
  * @param app - The initialized Firebase app instance
  */
@@ -101,45 +103,90 @@ function initializeWebAppCheck(app: FirebaseApp): void {
   log.debug('App Check initialized for web with reCAPTCHA Enterprise');
 }
 
+/** Fallback token lifetime when the JWT `exp` claim cannot be read. */
+const FALLBACK_TOKEN_TTL_MS = 5 * 60 * 1000;
+
 /**
- * Initializes App Check for mobile platforms (Android/iOS).
- *
- * IMPORTANT LIMITATION: Firebase JS SDK's App Check does not support
- * native mobile attestation providers (Play Integrity, DeviceCheck).
- * For production mobile apps, you should consider:
- *
- * 1. Using @react-native-firebase/app-check (requires ejecting from Expo)
- * 2. Implementing a custom attestation provider
- * 3. Relying on Firestore Security Rules for protection
- *
- * In development, we use debug tokens which must be registered in
- * Firebase Console.
+ * Reads the `exp` claim of a JWT (App Check token) and returns it in epoch
+ * milliseconds. Returns null for any malformed input; never throws.
  */
-function initializeMobileAppCheck(_app: FirebaseApp): void {
-  if (isDevelopment && DEBUG_TOKEN) {
-    // Debug provider for development builds
-    // The debug token must be registered in Firebase Console
-    log.debug('Mobile App Check: Using debug provider for development');
+export function jwtExpMs(token: unknown): number | null {
+  try {
+    if (typeof token !== 'string') return null;
+    const parts = token.split('.');
+    if (parts.length < 2 || !parts[1]) return null;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(globalThis.atob(padded)) as { exp?: unknown };
+    if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) return null;
+    return payload.exp * 1000;
+  } catch {
+    return null;
+  }
+}
 
-    // For React Native, we need to set the debug token globally
-    // This works with Firebase JS SDK in debug mode
-    if (typeof globalThis !== 'undefined') {
-      (globalThis as Record<string, unknown>).FIREBASE_APPCHECK_DEBUG_TOKEN = DEBUG_TOKEN;
-    }
-
-    // Note: Full App Check initialization for mobile with debug provider
-    // would require additional setup. For now, we log the limitation.
-    log.warn(
-      'Mobile App Check: Full attestation requires @react-native-firebase/app-check. ' +
-        'Currently relying on Firestore Security Rules for protection.'
-    );
+/**
+ * Initializes App Check for Android in MONITORING mode.
+ *
+ * 1. Native provider (@react-native-firebase/app-check): Play Integrity in
+ *    release builds, debug provider in __DEV__ (the debug token must be
+ *    registered in Firebase Console; value comes from
+ *    EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN or is generated and printed to logcat).
+ * 2. JS SDK bridge: a CustomProvider that returns the native token so
+ *    Firestore and Functions calls carry `X-Firebase-AppCheck`.
+ *
+ * Fire-and-forget: this never delays app startup and never throws. If the
+ * native module is missing (jest, Expo Go) or attestation fails, the error is
+ * only logged and requests simply go out without a token (the backend does not
+ * enforce App Check, so nothing is rejected).
+ */
+function initializeMobileAppCheck(app: FirebaseApp): void {
+  if (Platform.OS !== 'android') {
+    log.debug('Mobile App Check: native provider is only configured for Android');
     return;
   }
 
-  // Production mobile builds
-  log.warn(
-    'Mobile App Check: Native attestation not available with Firebase JS SDK. ' +
-      'Security relies on Firestore Rules and API key restrictions.'
+  void setupAndroidAppCheck(app).catch(error => {
+    log.warn('Mobile App Check setup failed; continuing without App Check', error);
+  });
+}
+
+async function setupAndroidAppCheck(app: FirebaseApp): Promise<void> {
+  // Lazy require: web bundles and native-less environments (jest, Expo Go)
+  // never touch the native module unless this Android path actually runs.
+  const rnfbAppCheck = (
+    require('@react-native-firebase/app-check') as typeof import('@react-native-firebase/app-check')
+  ).default;
+
+  const provider = rnfbAppCheck().newReactNativeFirebaseAppCheckProvider();
+  provider.configure({
+    android: {
+      provider: isDevelopment ? 'debug' : 'playIntegrity',
+      // Bos string ('.env.example' kopyalandiginda) undefined'a indirgenir: RNFB native
+      // tarafi yalniz `!= null` kontrol eder; '' bos secret'li DebugAppCheckProvider kurar.
+      debugToken: isDevelopment && DEBUG_TOKEN ? DEBUG_TOKEN : undefined,
+    },
+  });
+  await rnfbAppCheck().initializeAppCheck({ provider, isTokenAutoRefreshEnabled: true });
+
+  initializeAppCheck(app, {
+    provider: new CustomProvider({
+      getToken: async () => {
+        const { token } = await rnfbAppCheck().getToken(false);
+        if (!token) {
+          throw new Error('Native App Check returned an empty token');
+        }
+        return {
+          token,
+          expireTimeMillis: jwtExpMs(token) ?? Date.now() + FALLBACK_TOKEN_TTL_MS,
+        };
+      },
+    }),
+    isTokenAutoRefreshEnabled: true,
+  });
+
+  log.debug(
+    `Mobile App Check initialized (${isDevelopment ? 'debug' : 'playIntegrity'}), monitoring mode`
   );
 }
 
@@ -159,7 +206,8 @@ function initializeMobileAppCheck(_app: FirebaseApp): void {
  * 3. APP CHECK (Additional Layer)
  *    - Provides attestation that requests come from your app
  *    - Not a replacement for Security Rules
- *    - Limited mobile support with Firebase JS SDK
+ *    - Android: native Play Integrity token bridged into the JS SDK
+ *    - Monitoring only: enforcement stays OFF until field metrics are clean
  *
  * 4. MONITORING
  *    - Enable Firebase App Check metrics

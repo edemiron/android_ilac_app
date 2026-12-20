@@ -12,6 +12,8 @@ import {
 import { FREQUENCY_OPTIONS, MAX_FREQUENCY, MIN_FREQUENCY } from '../../types/addMedicine.types';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { primaryTintInk } from '../../theme/primaryTint';
 
 interface Props {
   value: number;
@@ -33,12 +35,14 @@ export function FrequencySelector({ value, onSelect, onAutoTimes, label, colors 
   // 08:00 - 21:00 arasına frekansa göre eşit aralıklı saatler üret
   const getAutoTimes = (count: number): string[] => {
     if (count <= 0) return [];
-    const startMinutes = 8 * 60;   // 08:00
-    const endMinutes = 21 * 60;  // 21:00
+    const startMinutes = 8 * 60; // 08:00
+    const endMinutes = 21 * 60; // 21:00
     const step = count === 1 ? 0 : (endMinutes - startMinutes) / (count - 1);
     return Array.from({ length: count }, (_, i) => {
       const totalMins = Math.round(startMinutes + step * i);
-      const h = Math.floor(totalMins / 60).toString().padStart(2, '0');
+      const h = Math.floor(totalMins / 60)
+        .toString()
+        .padStart(2, '0');
       const m = (totalMins % 60).toString().padStart(2, '0');
       return `${h}:${m}`;
     });
@@ -191,12 +195,15 @@ const createStyles = (colors: ThemeColors) =>
       gap: 8,
     },
     frequencyButton: {
-      minWidth: 48,
+      minWidth: MIN_TOUCH_TARGET,
+      // Gerçek kap >= 48dp (12+22+12+2 border = 46 idi).
+      minHeight: MIN_TOUCH_TARGET,
       backgroundColor: colors.card,
       borderRadius: 16,
       paddingVertical: 12,
       paddingHorizontal: 12,
       alignItems: 'center',
+      justifyContent: 'center',
       borderWidth: 1,
       borderColor: colors.border,
     },
@@ -215,7 +222,7 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.textSecondary,
     },
     frequencyTextActive: {
-      color: colors.primary,
+      color: primaryTintInk(colors),
     },
     modalOverlay: {
       flex: 1,
@@ -254,12 +261,12 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.error,
     },
     hintText: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
       color: colors.textSecondary,
       marginTop: 8,
     },
     errorText: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
       color: colors.error,
       marginTop: 8,
     },
@@ -291,6 +298,6 @@ const createStyles = (colors: ThemeColors) =>
     confirmButtonText: {
       fontSize: 16,
       fontWeight: '600',
-      color: '#FFFFFF',
+      color: colors.textOnPrimary,
     },
   });

@@ -5,6 +5,7 @@ import { checkInteractionLocal, DrugInteraction } from '../../services/drugInter
 import { Medicine } from '../../types';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useTheme } from '../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 
 interface DrugInteractionWarningBannerProps {
   currentName: string;
@@ -112,22 +113,24 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   title: {
-    fontSize: 12,
+    flex: 1,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
   conflictText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     marginBottom: 4,
   },
   description: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     marginBottom: 4,
   },
   recommendation: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontStyle: 'italic',
     fontWeight: '600',
     marginTop: 2,

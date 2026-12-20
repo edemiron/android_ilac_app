@@ -29,6 +29,15 @@ import {
   cleanPhoneNumber,
   isValidPhoneNumber,
 } from '../../../utils/phoneHelpers';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
+
+// Sabit renkli dolgular (tema paletinden bağımsız) ve üstlerindeki okunur yazı/ikon rengi.
+// Beyaz: Teal #0D9488 üstünde 3,74:1, Yeşil #10B981 üstünde 2,54:1 (AA altı) → koyu mürekkep seçilir.
+const TEAL_FILL = '#0D9488';
+const GREEN_FILL = '#10B981';
+const ON_TEAL = pickOnColor(TEAL_FILL);
+const ON_GREEN = pickOnColor(GREEN_FILL);
 
 interface AccountDetailsModalProps {
   visible: boolean;
@@ -291,7 +300,7 @@ export function AccountDetailsModal({
               {user?.photoURL ? (
                 <Image source={{ uri: user.photoURL }} style={styles.avatar} />
               ) : (
-                <View style={[styles.avatarPlaceholder, { backgroundColor: '#0D9488' }]}>
+                <View style={[styles.avatarPlaceholder, { backgroundColor: TEAL_FILL }]}>
                   <Text style={styles.avatarLetter}>
                     {(user?.displayName || user?.email || 'U').charAt(0).toUpperCase()}
                   </Text>
@@ -356,8 +365,8 @@ export function AccountDetailsModal({
 
                   {nameError ? (
                     <View style={styles.nameErrorRow}>
-                      <Ionicons name="alert-circle" size={13} color="#EF4444" />
-                      <Text style={styles.errorText}>{nameError}</Text>
+                      <Ionicons name="alert-circle" size={13} color={colors.error} />
+                      <Text style={[styles.errorText, { color: colors.error }]}>{nameError}</Text>
                     </View>
                   ) : null}
 
@@ -378,10 +387,10 @@ export function AccountDetailsModal({
                       disabled={isSavingName}
                     >
                       {isSavingName ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
+                        <ActivityIndicator size="small" color={ON_TEAL} />
                       ) : (
                         <>
-                          <Ionicons name="checkmark" size={15} color="#FFFFFF" />
+                          <Ionicons name="checkmark" size={15} color={ON_TEAL} />
                           <Text style={styles.saveNameButtonText}>{isTr ? 'Kaydet' : 'Save'}</Text>
                         </>
                       )}
@@ -431,7 +440,7 @@ export function AccountDetailsModal({
                             { color: formattedDisplayPhone ? colors.text : colors.textSecondary },
                             !formattedDisplayPhone && styles.italicText,
                           ]}
-                          numberOfLines={1}
+                          numberOfLines={formattedDisplayPhone ? 1 : 2}
                         >
                           {formattedDisplayPhone ||
                             (isTr
@@ -470,7 +479,7 @@ export function AccountDetailsModal({
                           style={styles.addPhoneButton}
                           accessibilityLabel="Numara Ekle"
                         >
-                          <Ionicons name="add" size={16} color="#FFFFFF" />
+                          <Ionicons name="add" size={16} color={ON_GREEN} />
                           <Text style={styles.addPhoneButtonText}>{isTr ? 'Ekle' : 'Add'}</Text>
                         </TouchableOpacity>
                       )}
@@ -526,8 +535,10 @@ export function AccountDetailsModal({
 
                     {phoneError ? (
                       <View style={styles.errorRow}>
-                        <Ionicons name="alert-circle" size={14} color="#EF4444" />
-                        <Text style={styles.errorText}>{phoneError}</Text>
+                        <Ionicons name="alert-circle" size={14} color={colors.error} />
+                        <Text style={[styles.errorText, { color: colors.error }]}>
+                          {phoneError}
+                        </Text>
                       </View>
                     ) : null}
 
@@ -551,10 +562,10 @@ export function AccountDetailsModal({
                         disabled={isSavingPhone}
                       >
                         {isSavingPhone ? (
-                          <ActivityIndicator size="small" color="#FFFFFF" />
+                          <ActivityIndicator size="small" color={ON_GREEN} />
                         ) : (
                           <>
-                            <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+                            <Ionicons name="checkmark" size={16} color={ON_GREEN} />
                             <Text style={styles.savePhoneButtonText}>
                               {isTr ? 'Kaydet' : 'Save'}
                             </Text>
@@ -654,10 +665,10 @@ export function AccountDetailsModal({
                 disabled={isSyncing}
               >
                 {isSyncing ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color={ON_TEAL} />
                 ) : (
                   <>
-                    <Ionicons name="cloud-upload-outline" size={20} color="#FFFFFF" />
+                    <Ionicons name="cloud-upload-outline" size={20} color={ON_TEAL} />
                     <Text style={styles.syncButtonText}>
                       {isTr ? 'Bulutla Şimdi Eşitle' : 'Sync to Cloud Now'}
                     </Text>
@@ -666,8 +677,10 @@ export function AccountDetailsModal({
               </TouchableOpacity>
 
               <TouchableOpacity style={styles.logoutRowButton} onPress={onLogout}>
-                <Ionicons name="log-out-outline" size={20} color="#EF4444" />
-                <Text style={styles.logoutText}>{isTr ? 'Oturumu Kapat' : 'Sign Out'}</Text>
+                <Ionicons name="log-out-outline" size={20} color={colors.error} />
+                <Text style={[styles.logoutText, { color: colors.error }]}>
+                  {isTr ? 'Oturumu Kapat' : 'Sign Out'}
+                </Text>
               </TouchableOpacity>
             </View>
           </ScrollView>
@@ -741,7 +754,7 @@ const styles = StyleSheet.create({
   avatarLetter: {
     fontSize: 32,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: ON_TEAL,
   },
   displayName: {
     fontSize: 20,
@@ -765,7 +778,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   nameEditLabel: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     marginBottom: 6,
     textAlign: 'center',
@@ -799,6 +812,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
     marginTop: 10,
+    flexWrap: 'wrap',
   },
   saveNameButton: {
     flexDirection: 'row',
@@ -806,13 +820,13 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    backgroundColor: '#0D9488',
+    backgroundColor: TEAL_FILL,
     borderRadius: 8,
   },
   saveNameButtonText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: ON_TEAL,
   },
   emailText: {
     fontSize: 14,
@@ -828,7 +842,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   verifiedText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
+    flexShrink: 1,
     fontWeight: '600',
     color: '#10B981',
   },
@@ -866,7 +881,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   editButtonText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     color: '#0D9488',
   },
@@ -876,13 +891,13 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    backgroundColor: '#10B981',
+    backgroundColor: GREEN_FILL,
     borderRadius: 8,
   },
   addPhoneButtonText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: ON_GREEN,
   },
   phoneEditForm: {
     padding: 16,
@@ -898,8 +913,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   phoneEditHint: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     marginBottom: 12,
   },
   inputWrapper: {
@@ -920,7 +935,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   previewFormattedText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     color: '#64748B',
     marginTop: 6,
   },
@@ -931,8 +946,8 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   errorText: {
-    fontSize: 12,
-    color: '#EF4444',
+    fontSize: MIN_FONT_SIZE,
+    flexShrink: 1,
     fontWeight: '500',
   },
   phoneEditActions: {
@@ -940,6 +955,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: 10,
     marginTop: 14,
+    flexWrap: 'wrap',
   },
   cancelButton: {
     paddingHorizontal: 14,
@@ -948,7 +964,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   cancelButtonText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   savePhoneButton: {
@@ -957,17 +973,17 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    backgroundColor: '#10B981',
+    backgroundColor: GREEN_FILL,
     borderRadius: 8,
   },
   savePhoneButtonText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: ON_GREEN,
   },
   italicText: {
     fontStyle: 'italic',
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
   },
   infoRow: {
     flexDirection: 'row',
@@ -993,7 +1009,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   infoLabel: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     textTransform: 'uppercase',
     marginBottom: 2,
@@ -1012,7 +1028,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   syncButton: {
-    backgroundColor: '#0D9488',
+    backgroundColor: TEAL_FILL,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1024,7 +1040,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   syncButtonText: {
-    color: '#FFFFFF',
+    color: ON_TEAL,
     fontSize: 15,
     fontWeight: '700',
   },
@@ -1040,7 +1056,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   logoutText: {
-    color: '#EF4444',
     fontSize: 14,
     fontWeight: '700',
   },

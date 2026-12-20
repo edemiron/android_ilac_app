@@ -1,13 +1,19 @@
 /**
  * useResponsiveLayout — Tablet (Samsung Tab S7 FE) ve Telefon (Xiaomi) Uyum Kancası
  *
- * Geniş ekranlarda (Tablet >= 600dp / 768dp) arayüzün aşırı yayılmasını ve kenarlarda
+ * Geniş ekranlarda (Tablet: kısa kenar >= 600dp) arayüzün aşırı yayılmasını ve kenarlarda
  * devasa ölü boşluklar oluşmasını engelleyerek merkezlenmiş ergonomik genişlik ve
  * adaptif ölçekleme sunar.
+ *
+ * Tablet tespiti YALNIZ kısa kenara bakar: kısa/yatay pencereler (ör. 844x390 yatay
+ * telefon, 900x500 freeform/DeX/bölünmüş ekran) tablet SAYILMAZ; çünkü 2 sütun + 1.15
+ * yazı çarpanı alçak pencerede taşar. Tablet olmayan pencerede içerik genişliği
+ * okunur tavanla (640dp) sınırlanır.
  */
 
 import { useMemo } from 'react';
 import * as RN from 'react-native';
+import { layout } from '../theme/tokens';
 
 export interface ResponsiveLayout {
   width: number;
@@ -52,10 +58,12 @@ export function useResponsiveLayout(): ResponsiveLayout {
   const minDimension = Math.min(width, height);
   const isLandscape = width > height;
 
-  // 600dp üzeri tablet (Samsung Tab S7 FE min 800-1000dp)
-  const isTablet = minDimension >= 600 || width >= 768;
+  // Kısa kenarı 600dp ve üzeri tablet (Samsung Tab S7 FE kısa kenar 800dp)
+  const isTablet = minDimension >= layout.tabletMinShortSide;
   const numColumns = isTablet ? 2 : 1;
-  const contentMaxWidth = isTablet ? 980 : width;
+  const contentMaxWidth = isTablet
+    ? layout.tabletContentMaxWidth
+    : Math.min(width, layout.readableContentMaxWidth);
   const horizontalPadding = isTablet ? 24 : 16;
   const fontSizeMultiplier = isTablet ? 1.15 : 1.0;
 

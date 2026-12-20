@@ -268,23 +268,73 @@ const TURKISH_TO_RXNORM_MAP: Record<string, string> = {
   katarin: 'paracetamol',
 };
 
+/**
+ * Türkçe harfleri ve aksanları katlar: 'MİNOSET' -> 'minoset', 'Aspırın' -> 'aspirin'.
+ * (toLowerCase 'İ' harfini 'i' + birleşik nokta yapar; NFD bu noktayı ayırıp siler,
+ * noktasız 'ı' ise NFD ile değişmediği için ayrıca 'i'ye çevrilir.)
+ */
+function foldDrugText(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/ı/g, 'i')
+    .trim();
+}
+
+// ==========================================
+// 1b. YAZIM EŞANLAMLILARI (Türkçe yazım / alternatif ad -> kanonik İngilizce ad)
+// ==========================================
+// KURAL: anahtar (katlanmış, küçük harf) en az 6 harf olmalı, TEK bir etken maddeye
+// karşılık gelmeli ve eşleşme yalnız KELİME BAŞINDA yapılır ('okumadin' ≠ 'kumadin').
+// Bilerek EKLENMEYENLER: 'omeprazol' (esomeprazol içinde zaten geçerli bir uyarı veriyor),
+// 6 harften kısa anahtarlar ve birden fazla etken maddeli markalar.
+const DRUG_SPELLING_SYNONYMS: Record<string, string> = {
+  varfarin: 'warfarin',
+  coumadin: 'warfarin',
+  kumadin: 'warfarin',
+  orfarin: 'warfarin',
+  parasetamol: 'paracetamol',
+  asetaminofen: 'paracetamol',
+  acetaminophen: 'paracetamol',
+  asetilsalisilik: 'aspirin',
+  acetylsalicylic: 'aspirin',
+  naproksen: 'naproxen',
+  klopidogrel: 'clopidogrel',
+  siprofloksasin: 'ciprofloxacin',
+  fluoksetin: 'fluoxetine',
+  metotreksat: 'methotrexate',
+  deksketoprofen: 'dexketoprofen',
+  greyfurt: 'grapefruit',
+  potasyum: 'potassium',
+};
+
+// Kelime başı kuralı için regex'ler modül yüklenirken bir kez derlenir.
+const DRUG_SPELLING_PATTERNS: Array<[RegExp, string]> = Object.entries(DRUG_SPELLING_SYNONYMS).map(
+  ([variant, canonical]) => [new RegExp('(^|[^a-z0-9])' + variant), canonical]
+);
+
 // İlaç adını normalize et ve etken maddeye çevir
 function normalizeDrugName(name: string): string {
   if (!name) return '';
-  const lowerName = name.toLowerCase().trim();
+  const folded = foldDrugText(name);
 
   // Önce map'te tam eşleşme ara
   for (const [tradeName, genericName] of Object.entries(TURKISH_TO_RXNORM_MAP)) {
-    if (lowerName.includes(tradeName)) {
+    if (folded.includes(tradeName)) {
       return genericName;
     }
   }
 
+  // Yazım eşanlamlıları (yalnız kelime başı): 'Coumadin 5 mg', 'Varfarin sodyum' -> warfarin
+  for (const [pattern, canonical] of DRUG_SPELLING_PATTERNS) {
+    if (pattern.test(folded)) {
+      return canonical;
+    }
+  }
+
   // Eşleşme yoksa standart temizleme yapıp bırak (belki kendisi etken maddedir)
-  return lowerName
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]/g, '');
+  return folded.replace(/[^a-z0-9]/g, '');
 }
 
 /**

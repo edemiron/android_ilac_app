@@ -16,6 +16,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { MIN_FONT_SIZE } from '../theme/a11y';
 
 // Alt Bileşenler (Modular UI)
 import { ProspectusHeader } from './MedicineProspectusScreen/components/ProspectusHeader';
@@ -178,7 +179,8 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   loadingSubtext: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
+    textAlign: 'center',
     marginTop: 4,
   },
 });

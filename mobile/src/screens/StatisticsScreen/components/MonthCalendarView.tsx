@@ -17,7 +17,9 @@ import { Medicine, MedicineLog, ReminderTime } from '../../../types';
 import { ThemeColors } from '../../../contexts/ThemeContext';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { isMedicineScheduledForDate } from '../../../utils/timeCalculator';
+import { isLogOnLocalDate } from '../../../domain/doseLog';
 import { useResponsiveLayout } from '../../../hooks/useResponsiveLayout';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
 
 interface MonthCalendarViewProps {
   medicines: Medicine[];
@@ -88,7 +90,7 @@ export function MonthCalendarView({
           totalScheduled += times.length;
         });
 
-      const dayLogs = medicineLogs.filter(l => l.scheduledTime.startsWith(dayStr));
+      const dayLogs = medicineLogs.filter(l => isLogOnLocalDate(l, dayStr));
       const taken = dayLogs.filter(l => l.status === 'taken').length;
       const skipped = dayLogs.filter(l => l.status === 'skipped').length;
       const missed = dayLogs.filter(l => l.status === 'missed').length;
@@ -121,7 +123,7 @@ export function MonthCalendarView({
           l =>
             l.medicineId === medicine.id &&
             l.reminderTimeId === rt.id &&
-            l.scheduledTime.startsWith(dayStr)
+            isLogOnLocalDate(l, dayStr)
         );
 
         doses.push({
@@ -154,11 +156,13 @@ export function MonthCalendarView({
     <View style={styles.header}>
       <TouchableOpacity
         onPress={handlePrevMonth}
-        style={[styles.navButton, { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }]}
+        style={styles.navButton}
         accessibilityRole="button"
         accessibilityLabel="Önceki ay"
       >
-        <Ionicons name="chevron-back" size={18} color={colors.text} />
+        <View style={[styles.navButtonCircle, { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }]}>
+          <Ionicons name="chevron-back" size={18} color={colors.text} />
+        </View>
       </TouchableOpacity>
 
       <Text style={[styles.monthTitle, { color: colors.text }]}>
@@ -167,11 +171,13 @@ export function MonthCalendarView({
 
       <TouchableOpacity
         onPress={handleNextMonth}
-        style={[styles.navButton, { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }]}
+        style={styles.navButton}
         accessibilityRole="button"
         accessibilityLabel="Sonraki ay"
       >
-        <Ionicons name="chevron-forward" size={18} color={colors.text} />
+        <View style={[styles.navButtonCircle, { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }]}>
+          <Ionicons name="chevron-forward" size={18} color={colors.text} />
+        </View>
       </TouchableOpacity>
     </View>
   );
@@ -224,7 +230,11 @@ export function MonthCalendarView({
               style={[
                 styles.dayNumber,
                 {
-                  color: isSelected ? '#FFFFFF' : isTodayDay ? colors.primary : colors.text,
+                  color: isSelected
+                    ? colors.textOnPrimary
+                    : isTodayDay
+                      ? colors.primaryText
+                      : colors.text,
                   fontWeight: isSelected || isTodayDay ? '700' : '500',
                 },
               ]}
@@ -244,7 +254,7 @@ export function MonthCalendarView({
                           : '#F59E0B',
                     }
                   : { backgroundColor: 'transparent' },
-                isSelected && hasData && { backgroundColor: '#FFFFFF' },
+                isSelected && hasData && { backgroundColor: colors.textOnPrimary },
               ]}
             />
           </TouchableOpacity>
@@ -303,7 +313,7 @@ export function MonthCalendarView({
               </Text>
             )}
             {dose.skipReason && (
-              <Text style={styles.skipReasonText}>
+              <Text style={[styles.skipReasonText, { color: colors.warningText }]}>
                 ⚠️ {isTr ? 'Atlama Nedeni: ' : 'Skip: '}
                 {dose.skipReasonNote
                   ? `${dose.skipReason}: ${dose.skipReasonNote}`
@@ -341,14 +351,14 @@ export function MonthCalendarView({
                 styles.statusText,
                 {
                   color: isTaken
-                    ? '#10B981'
+                    ? colors.successText
                     : isSkipped
-                      ? '#F59E0B'
+                      ? colors.warningText
                       : isMissed
-                        ? '#EF4444'
+                        ? colors.error
                         : isDark
                           ? '#38BDF8'
-                          : '#0284C7',
+                          : '#0369A1',
                 },
               ]}
             >
@@ -422,7 +432,7 @@ export function MonthCalendarView({
                       { backgroundColor: 'rgba(16, 185, 129, 0.15)', borderColor: '#10B981' },
                     ]}
                   >
-                    <Text style={[styles.miniPillText, { color: '#10B981' }]}>
+                    <Text style={[styles.miniPillText, { color: colors.successText }]}>
                       ✓ {takenCount} {isTr ? 'Alındı' : 'Taken'}
                     </Text>
                   </View>
@@ -437,7 +447,7 @@ export function MonthCalendarView({
                       },
                     ]}
                   >
-                    <Text style={[styles.miniPillText, { color: isDark ? '#38BDF8' : '#0284C7' }]}>
+                    <Text style={[styles.miniPillText, { color: isDark ? '#38BDF8' : '#0369A1' }]}>
                       ⏳ {pendingCount} {isTr ? 'Bekliyor' : 'Pending'}
                     </Text>
                   </View>
@@ -449,7 +459,7 @@ export function MonthCalendarView({
                       { backgroundColor: 'rgba(245, 158, 11, 0.15)', borderColor: '#F59E0B' },
                     ]}
                   >
-                    <Text style={[styles.miniPillText, { color: '#F59E0B' }]}>
+                    <Text style={[styles.miniPillText, { color: colors.warningText }]}>
                       ⊘ {skippedCount} {isTr ? 'Atlandı' : 'Skipped'}
                     </Text>
                   </View>
@@ -461,7 +471,7 @@ export function MonthCalendarView({
                       { backgroundColor: 'rgba(239, 68, 68, 0.15)', borderColor: '#EF4444' },
                     ]}
                   >
-                    <Text style={[styles.miniPillText, { color: '#EF4444' }]}>
+                    <Text style={[styles.miniPillText, { color: colors.error }]}>
                       ✗ {missedCount} {isTr ? 'Kaçırıldı' : 'Missed'}
                     </Text>
                   </View>
@@ -519,8 +529,10 @@ export function MonthCalendarView({
               style={[styles.inspectButton, { backgroundColor: colors.primary }]}
               activeOpacity={0.8}
             >
-              <Text style={styles.inspectButtonText}>{isTr ? 'Dozları Gör' : 'View Doses'}</Text>
-              <Ionicons name="chevron-forward" size={14} color="#FFFFFF" />
+              <Text style={[styles.inspectButtonText, { color: colors.textOnPrimary }]}>
+                {isTr ? 'Dozları Gör' : 'View Doses'}
+              </Text>
+              <Ionicons name="chevron-forward" size={14} color={colors.textOnPrimary} />
             </TouchableOpacity>
           )}
         </View>
@@ -568,7 +580,7 @@ export function MonthCalendarView({
                   { backgroundColor: 'rgba(16, 185, 129, 0.15)', borderColor: '#10B981' },
                 ]}
               >
-                <Text style={[styles.miniPillText, { color: '#10B981' }]}>
+                <Text style={[styles.miniPillText, { color: colors.successText }]}>
                   ✓ {takenCount} {isTr ? 'Alındı' : 'Taken'}
                 </Text>
               </View>
@@ -583,7 +595,7 @@ export function MonthCalendarView({
                   },
                 ]}
               >
-                <Text style={[styles.miniPillText, { color: isDark ? '#38BDF8' : '#0284C7' }]}>
+                <Text style={[styles.miniPillText, { color: isDark ? '#38BDF8' : '#0369A1' }]}>
                   ⏳ {pendingCount} {isTr ? 'Bekliyor' : 'Pending'}
                 </Text>
               </View>
@@ -595,7 +607,7 @@ export function MonthCalendarView({
                   { backgroundColor: 'rgba(245, 158, 11, 0.15)', borderColor: '#F59E0B' },
                 ]}
               >
-                <Text style={[styles.miniPillText, { color: '#F59E0B' }]}>
+                <Text style={[styles.miniPillText, { color: colors.warningText }]}>
                   ⊘ {skippedCount} {isTr ? 'Atlandı' : 'Skipped'}
                 </Text>
               </View>
@@ -607,7 +619,7 @@ export function MonthCalendarView({
                   { backgroundColor: 'rgba(239, 68, 68, 0.15)', borderColor: '#EF4444' },
                 ]}
               >
-                <Text style={[styles.miniPillText, { color: '#EF4444' }]}>
+                <Text style={[styles.miniPillText, { color: colors.error }]}>
                   ✗ {missedCount} {isTr ? 'Kaçırıldı' : 'Missed'}
                 </Text>
               </View>
@@ -699,7 +711,7 @@ export function MonthCalendarView({
                         </Text>
                       )}
                       {dose.skipReason && (
-                        <Text style={styles.skipReasonText}>
+                        <Text style={[styles.skipReasonText, { color: colors.warningText }]}>
                           ⚠️ {isTr ? 'Atlama Nedeni: ' : 'Skip: '}
                           {dose.skipReasonNote
                             ? `${dose.skipReason}: ${dose.skipReasonNote}`
@@ -741,7 +753,7 @@ export function MonthCalendarView({
                               : isSkipped
                                 ? '#F59E0B'
                                 : isMissed
-                                  ? '#EF4444'
+                                  ? colors.error
                                   : isDark
                                     ? '#38BDF8'
                                     : '#0284C7',
@@ -776,6 +788,9 @@ export function MonthCalendarView({
   );
 }
 
+/** Rozet/çip/overline metinleri için taban: 12sp (gövde metni MIN_FONT_SIZE = 14). */
+const BADGE_FONT_SIZE = 12;
+
 const styles = StyleSheet.create({
   container: {
     borderRadius: 16,
@@ -789,7 +804,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 12,
   },
+  // Dokunma alanı 48x48 (şeffaf); görünen daire 32x32 kalır.
   navButton: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navButtonCircle: {
     width: 32,
     height: 32,
     borderRadius: 16,
@@ -807,9 +829,9 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   weekdayText: {
-    width: 36,
+    minWidth: 36,
     textAlign: 'center',
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '600',
   },
   calendarGrid: {
@@ -818,12 +840,12 @@ const styles = StyleSheet.create({
   },
   emptyDayCell: {
     width: '14.28%',
-    aspectRatio: 1,
+    height: MIN_TOUCH_TARGET,
     marginVertical: 2,
   },
   dayCell: {
     width: '14.28%',
-    aspectRatio: 1,
+    height: MIN_TOUCH_TARGET,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 10,
@@ -840,7 +862,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   dayNumber: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
   },
   dotIndicator: {
     width: 5,
@@ -849,9 +871,9 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   weekdayLabel: {
-    width: 36,
+    minWidth: 36,
     textAlign: 'center',
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '600',
   },
   summaryCard: {
@@ -870,20 +892,21 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   summarySubtitleText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   inspectButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET,
     gap: 4,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 10,
   },
   inspectButtonText: {
-    color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   pillsRow: {
@@ -902,7 +925,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   miniPillText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   modalSheet: {
@@ -931,7 +954,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   modalSubtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   closeButton: {
@@ -951,7 +974,8 @@ const styles = StyleSheet.create({
   },
   medicineColorIndicator: {
     width: 6,
-    height: 34,
+    alignSelf: 'stretch',
+    minHeight: 34,
     borderRadius: 3,
     marginRight: 10,
   },
@@ -963,16 +987,16 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   doseDetailsText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   snoozeNoteText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 3,
     fontWeight: '500',
   },
   skipReasonText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     color: '#D97706',
     marginTop: 3,
     fontWeight: '500',
@@ -983,7 +1007,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   statusText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   tabletSplitContainer: {
@@ -1013,7 +1037,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   emptyDosesText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
     textAlign: 'center',
   },

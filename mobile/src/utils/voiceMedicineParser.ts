@@ -145,6 +145,17 @@ export function parseVoiceMedicinePrescription(transcript: string): ParsedVoiceM
     cleanedForNumbers = cleanedForNumbers.replace(/(günde\s*)?6\s*(kez|defa|kere)/g, ' ');
   }
 
+  // 2b. "NxM" ifadesi ("Parol 3x1", "3 çarpı 1"): N günlük sıklık, M tek seferdeki adettir.
+  // M ASLA güç (mg) olarak okunmaz; ifade dozaj eşlemesinden her zaman çıkarılır.
+  const nxm = lower.match(/(\d+)\s*(?:x|×|\*|çarpı|carpi)\s*(\d+(?:[.,]\d+)?)(?!\d)/);
+  if (nxm) {
+    cleanedForNumbers = cleanedForNumbers.replace(nxm[0], ' ');
+    const timesPerDay = parseInt(nxm[1], 10);
+    if (result.frequency === undefined && timesPerDay >= 1 && timesPerDay <= 6) {
+      result.frequency = timesPerDay;
+    }
+  }
+
   // 3. Kullanım Talimatı (Aç / Tok / Yemekle / Yatmadan)
   if (
     lower.includes('aç karnına') ||
@@ -261,6 +272,9 @@ export function parseVoiceMedicinePrescription(transcript: string): ParsedVoiceM
     'damla',
     'iğne',
     'igne',
+    'x',
+    'çarpı',
+    'carpi',
     'mg',
     'ml',
     'mcg',
@@ -298,6 +312,7 @@ export function parseVoiceMedicinePrescription(transcript: string): ParsedVoiceM
     const wLower = w.toLowerCase().replace(/[^a-z0-9çğıöşü]/g, '');
     if (!wLower) return false;
     if (/^\d+$/.test(wLower)) return false; // Sadece sayı ise atla
+    if (/^\d+x\d+$/.test(wLower)) return false; // "3x1" (sıklık x adet)
     if (/^\d+(?:[.,]\d+)?(?:mikrogram|miligram|mcg|µg|μg|mg|ml|gram|gr|g|iu)$/i.test(w))
       return false; // "500mg", "0,5mg"
     if (stopWords.includes(wLower)) return false;

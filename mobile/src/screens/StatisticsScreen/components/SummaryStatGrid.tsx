@@ -9,6 +9,7 @@ import { withAlpha, ALPHA } from '../../../utils/colors';
 import type { OverallStats } from '../hooks/useStatisticsController';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { TranslationKey } from '../../../contexts/LanguageContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface SummaryStatGridProps {
   overallStats: OverallStats;
@@ -24,9 +25,11 @@ export function SummaryStatGrid({ overallStats, colors, t, language }: SummarySt
         <View
           style={[styles.statTileIcon, { backgroundColor: withAlpha(colors.success, ALPHA.fill) }]}
         >
-          <Ionicons name="checkmark-circle" size={20} color={colors.success} />
+          <Ionicons name="checkmark-circle" size={20} color={colors.successText} />
         </View>
-        <Text style={[styles.statTileValue, { color: colors.success }]}>{overallStats.taken}</Text>
+        <Text style={[styles.statTileValue, { color: colors.successText }]}>
+          {overallStats.taken}
+        </Text>
         <Text style={[styles.statTileLabel, { color: colors.textSecondary }]}>
           {t('home_taken')}
         </Text>
@@ -36,9 +39,9 @@ export function SummaryStatGrid({ overallStats, colors, t, language }: SummarySt
         <View
           style={[styles.statTileIcon, { backgroundColor: withAlpha(colors.warning, ALPHA.fill) }]}
         >
-          <Ionicons name="play-skip-forward" size={20} color={colors.warning} />
+          <Ionicons name="play-skip-forward" size={20} color={colors.warningText} />
         </View>
-        <Text style={[styles.statTileValue, { color: colors.warning }]}>
+        <Text style={[styles.statTileValue, { color: colors.warningText }]}>
           {overallStats.skipped}
         </Text>
         <Text style={[styles.statTileLabel, { color: colors.textSecondary }]}>
@@ -102,8 +105,9 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
   },
   statTileLabel: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
     marginTop: 2,
+    textAlign: 'center',
   },
 });

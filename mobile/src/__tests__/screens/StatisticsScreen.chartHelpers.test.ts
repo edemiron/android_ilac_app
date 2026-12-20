@@ -74,13 +74,15 @@ describe('buildPieData', () => {
 });
 
 describe('findTopMissedTimes', () => {
+  // Dilim YEREL saattir; fixture yerel (ofsetsiz) biçimde. UTC-Z yazımının da yerel
+  // saate düştüğü `domain/doseLogTimezone.test.ts`te sınanıyor.
   const logs = [
-    { status: 'missed', scheduledTime: '2026-07-01T08:00:00Z' },
-    { status: 'missed', scheduledTime: '2026-07-01T08:00:00Z' },
-    { status: 'missed', scheduledTime: '2026-07-01T08:00:00Z' },
-    { status: 'skipped', scheduledTime: '2026-07-01T20:00:00Z' },
-    { status: 'skipped', scheduledTime: '2026-07-01T20:00:00Z' },
-    { status: 'taken', scheduledTime: '2026-07-01T12:00:00Z' },
+    { status: 'missed', scheduledTime: '2026-07-01T08:00:00' },
+    { status: 'missed', scheduledTime: '2026-07-01T08:00:00' },
+    { status: 'missed', scheduledTime: '2026-07-01T08:00:00' },
+    { status: 'skipped', scheduledTime: '2026-07-01T20:00:00' },
+    { status: 'skipped', scheduledTime: '2026-07-01T20:00:00' },
+    { status: 'taken', scheduledTime: '2026-07-01T12:00:00' },
   ];
 
   it('groups by time slot', () => {

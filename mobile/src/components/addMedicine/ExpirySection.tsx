@@ -5,6 +5,7 @@ import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/dat
 import { format, parse } from 'date-fns';
 import { tr, enUS } from 'date-fns/locale';
 import { ThemeColors } from '../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 
 interface ExpirySectionProps {
   expiryDate: string | null;
@@ -165,7 +166,7 @@ export function ExpirySection({
                     style={[
                       styles.reminderOptionText,
                       { color: colors.text },
-                      expiryReminderDays === option.value && { color: '#FFFFFF' },
+                      expiryReminderDays === option.value && { color: colors.textOnPrimary },
                     ]}
                   >
                     {language === 'tr' ? option.labelTr : option.labelEn}
@@ -215,15 +216,17 @@ const createStyles = (colors: ThemeColors) =>
     headerLeft: {
       flexDirection: 'row',
       alignItems: 'center',
+      flexShrink: 1,
       gap: 8,
     },
     label: {
+      flexShrink: 1,
       fontSize: 17,
       fontWeight: '700',
       color: colors.text,
     },
     optionalText: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
       fontWeight: '500',
     },
     content: {
@@ -291,8 +294,8 @@ const createStyles = (colors: ThemeColors) =>
       fontWeight: '600',
     },
     reminderHint: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
       marginTop: 12,
-      lineHeight: 16,
+      lineHeight: 20,
     },
   });

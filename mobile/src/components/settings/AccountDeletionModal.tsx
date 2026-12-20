@@ -34,6 +34,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { DELETED_DATA_ITEMS, DELETION_CONFIRMATION_WORD } from '../../domain/accountDeletion';
 import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { pickOnColor } from '../../theme/contrast';
 import type { AccountDeletionPhase } from '../../hooks/useAccountDeletion';
 
 interface AccountDeletionModalProps {
@@ -101,6 +102,8 @@ const AccountDeletionSheet: React.FC<SheetProps> = ({
   const word = DELETION_CONFIRMATION_WORD[isTr ? 'tr' : 'en'];
   const items = DELETED_DATA_ITEMS[isTr ? 'tr' : 'en'];
   const danger = colors.error || '#DC2626';
+  // Silme düğmesi dolgusu (colors.error) üstündeki yazı/yükleme göstergesi: temaya göre okunur renk.
+  const onDanger = pickOnColor(danger);
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
@@ -184,9 +187,9 @@ const AccountDeletionSheet: React.FC<SheetProps> = ({
               ]}
             >
               {isDeleting ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
+                <ActivityIndicator size="small" color={onDanger} />
               ) : (
-                <Text style={[styles.buttonText, styles.dangerText]}>
+                <Text style={[styles.buttonText, { color: onDanger }]}>
                   {isTr ? 'Kalıcı Olarak Sil' : 'Delete Permanently'}
                 </Text>
               )}
@@ -293,8 +296,5 @@ const styles = StyleSheet.create({
   buttonText: {
     fontSize: MIN_FONT_SIZE + 1,
     fontWeight: '700',
-  },
-  dangerText: {
-    color: '#FFFFFF',
   },
 });

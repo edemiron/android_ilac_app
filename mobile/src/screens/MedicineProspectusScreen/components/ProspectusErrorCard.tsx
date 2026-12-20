@@ -31,7 +31,7 @@ export function ProspectusErrorCard({
         onPress={onRetry}
         activeOpacity={0.8}
       >
-        <Text style={styles.retryButtonText}>
+        <Text style={[styles.retryButtonText, { color: colors.textOnPrimary }]}>
           {language === 'tr' ? 'Tekrar Dene' : 'Try Again'}
         </Text>
       </TouchableOpacity>
@@ -67,7 +67,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   retryButtonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
   },

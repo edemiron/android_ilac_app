@@ -12,6 +12,11 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { MedicineAutocompleteResult } from '../../types';
 import { AutocompleteState } from '../../types/addMedicine.types';
 import { ThemeColors } from '../../contexts/ThemeContext';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { primaryTintInk } from '../../theme/primaryTint';
+
+/** Kısa rozet metni için en küçük boyut. */
+const BADGE_FONT_SIZE = 12;
 
 interface Props {
   value: string;
@@ -110,7 +115,9 @@ export function MedicineNameInput({
           ) : null}
         </View>
         <View style={[styles.matchBadge, { backgroundColor: colors.primary + '15' }]}>
-          <Text style={[styles.matchBadgeText, { color: colors.primary }]}>{item.matchScore}%</Text>
+          <Text style={[styles.matchBadgeText, { color: primaryTintInk(colors) }]}>
+            {item.matchScore}%
+          </Text>
         </View>
       </TouchableOpacity>
     );
@@ -162,7 +169,7 @@ export function MedicineNameInput({
             >
               {/* v1.7.4: mikrofon ikonu → kalem. Konuşma tanıma yok; bu buton
                   "cümleyle yazarak ekle" modalını açıyor. */}
-              <Ionicons name="create-outline" size={22} color={colors.primary} />
+              <Ionicons name="create-outline" size={22} color={primaryTintInk(colors)} />
             </TouchableOpacity>
           )}
           {showPhotoIcon && onPhotoScanPress && (
@@ -177,7 +184,7 @@ export function MedicineNameInput({
               {isAnalyzingPhoto ? (
                 <ActivityIndicator size="small" color={colors.primary} />
               ) : (
-                <Ionicons name="camera-outline" size={22} color={colors.primary} />
+                <Ionicons name="camera-outline" size={22} color={primaryTintInk(colors)} />
               )}
             </TouchableOpacity>
           )}
@@ -195,7 +202,7 @@ export function MedicineNameInput({
               <Ionicons
                 name={barcodeScanned ? 'checkmark-circle' : 'barcode-outline'}
                 size={22}
-                color={barcodeScanned ? '#10B981' : colors.primary}
+                color={barcodeScanned ? '#10B981' : primaryTintInk(colors)}
               />
             </TouchableOpacity>
           )}
@@ -210,7 +217,7 @@ export function MedicineNameInput({
         {autocompleteState.showAutocomplete && autocompleteState.results.length > 0 && (
           <View style={styles.autocompleteDropdown}>
             <View style={styles.autocompleteHeader}>
-              <Ionicons name="sparkles" size={14} color={colors.primary} />
+              <Ionicons name="sparkles" size={14} color={primaryTintInk(colors)} />
               <Text style={[styles.autocompleteHeaderText, { color: colors.textSecondary }]}>
                 TİTCK İlaç Önerileri
               </Text>
@@ -263,13 +270,14 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.border,
     },
     inputWithClear: {
-      paddingRight: 38,
+      paddingRight: MIN_TOUCH_TARGET,
     },
+    // Gerçek kap 48x48dp (28x40 idi); ikon (20dp) ortada, eski konumunda kalır.
     clearBtn: {
       position: 'absolute',
-      right: 10,
-      height: 40,
-      width: 28,
+      right: 0,
+      height: MIN_TOUCH_TARGET,
+      width: MIN_TOUCH_TARGET,
       alignItems: 'center',
       justifyContent: 'center',
       zIndex: 2,
@@ -314,7 +322,7 @@ const createStyles = (colors: ThemeColors) =>
       borderBottomColor: colors.divider,
     },
     autocompleteHeaderText: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
       fontWeight: '600',
     },
     autocompleteList: {
@@ -338,7 +346,7 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.text,
     },
     autocompleteItemDosage: {
-      fontSize: 13,
+      fontSize: MIN_FONT_SIZE,
       marginTop: 2,
       color: colors.textSecondary,
     },
@@ -350,8 +358,8 @@ const createStyles = (colors: ThemeColors) =>
       backgroundColor: colors.primary + '20',
     },
     matchBadgeText: {
-      fontSize: 11,
+      fontSize: BADGE_FONT_SIZE,
       fontWeight: '600',
-      color: colors.primary,
+      color: primaryTintInk(colors),
     },
   });

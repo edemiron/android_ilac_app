@@ -9,6 +9,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { type FeedItem } from '../hooks/useNotificationCenterController';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface NotificationFeedListProps {
   items: FeedItem[];
@@ -89,6 +90,9 @@ export function NotificationFeedList({ items }: NotificationFeedListProps) {
   );
 }
 
+/** Rozet/çip/overline metinleri için taban: 12sp (gövde metni MIN_FONT_SIZE = 14). */
+const BADGE_FONT_SIZE = 12;
+
 const styles = StyleSheet.create({
   listContainer: {
     paddingHorizontal: 16,
@@ -136,16 +140,16 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   badgeText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   itemSubtitle: {
-    fontSize: 12.5,
-    lineHeight: 17,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 19,
     marginBottom: 4,
   },
   itemTime: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
   },
   emptyContainer: {
@@ -163,8 +167,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   emptySubtitle: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     textAlign: 'center',
-    lineHeight: 18,
+    lineHeight: 19,
   },
 });
