@@ -7,6 +7,9 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Changed (2026-12-20 kalan kod işleri, yayınlanmadı)
+- Hero kartı boş durumu nötr; kalan ikon düğmeleri 48dp; bakıcı bildirimi doz verisi (`doseTime/medicineId/reminderTimeId`); hasta saat dilimi `users/{uid}.timeZone` ve bakıcı ekranlarında hasta gününe göre 'bugün'.
+
 ### Changed (2026-12-20 son emülatör bulguları, yayınlanmadı)
 - Saat çipleri/form düğmeleri/Aktif yeşil-amber metinler/Takvim rozetleri AA; Switch satırlarının tamamı dokunulabilir (`ToggleRow`); İlaç Ekle ve diğer ekranlarda 48dp hedefler.
 
