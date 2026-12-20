@@ -157,6 +157,9 @@ export async function schedulePatientDoseWatches(
             medicineId: dose.medicineId,
             medicineName: dose.medicineName,
             scheduledTime: dose.scheduledTime,
+            // "Hasta Aldı" işleyicisinin okuduğu adlarla aynı veri (günlü yerel doz zamanı).
+            doseTime: dose.scheduledTime,
+            reminderTimeId: dose.reminderTimeId,
           },
         },
         trigger

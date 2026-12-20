@@ -353,8 +353,38 @@ async function pruneDeadCaregiverTokens(db, deadTokens, relationshipRefs) {
   }
 }
 
+/** FCM `data` kimlik/zaman alanları için üst sınır (hasta yazımı alan; şişirilemez). */
+const DOSE_FIELD_MAX_LENGTH = 128;
+
+/**
+ * Bakıcı bildirimindeki "Hasta Aldı" eyleminin doz kaydını DOĞRU hastaya, doza ve
+ * güne yazabilmesi için `medicineLogs` kaydından türetilen FCM `data` alanları.
+ *
+ *   - `doseTime`       → kaydın `scheduledTime` değeri (günlü yerel metin
+ *                        `yyyy-MM-ddTHH:mm:00`; eski kayıtlarda yalnız `HH:mm` olabilir,
+ *                        olduğu gibi aktarılır, mobil işleyici ikisini de çözer).
+ *   - `medicineId`     → ilaç kimliği (yoksa '').
+ *   - `reminderTimeId` → hatırlatma kimliği (yoksa ''; eski kayıtlarda yok).
+ *
+ * FCM `data` değerleri YALNIZ metin olabilir: eksik/geçersiz alan '' olur, `null`/sayı
+ * göndermek tüm mesajı reddettirir. Alan eksikliği mobilde çökme değil, eski davranışa
+ * (ilaç adı + saat ile eşleme) düşme demektir.
+ */
+function buildDoseActionData(logData) {
+  const pick = (value) =>
+    typeof value === 'string' ? value.trim().slice(0, DOSE_FIELD_MAX_LENGTH) : '';
+  const log = logData && typeof logData === 'object' ? logData : {};
+  return {
+    doseTime: pick(log.scheduledTime),
+    medicineId: pick(log.medicineId),
+    reminderTimeId: pick(log.reminderTimeId),
+  };
+}
+
 module.exports = {
   MULTICAST_BATCH,
+  DOSE_FIELD_MAX_LENGTH,
+  buildDoseActionData,
   DEAD_TOKEN_ERRORS,
   resolveCanReceiveAlerts,
   isActiveAlertRecipient,
