@@ -14,6 +14,7 @@ import { ThemeColors } from '../../../contexts/ThemeContext';
 import { ModalSheet } from '../../../components/common/ModalSheet';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { DOSE_CARD_SURFACE, getSkipButtonColors } from '../../../theme/skipButton';
 import { SNOOZE_OPTIONS, type TodayReminder } from '../types';
 import { getRelativeTimeText } from '../helpers';
 import { MedicineAvatar } from './MedicineAvatar';
@@ -92,7 +93,7 @@ export const CurrentDoseCard: React.FC<CurrentDoseCardProps> = ({
         style={[
           styles.celebrateCard,
           {
-            backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
+            backgroundColor: isDark ? DOSE_CARD_SURFACE.dark : DOSE_CARD_SURFACE.light,
             borderColor: isDark ? '#334155' : '#E2E8F0',
           },
         ]}
@@ -123,6 +124,9 @@ export const CurrentDoseCard: React.FC<CurrentDoseCardProps> = ({
 
   // Klinik Güvenlik: İlaç saatine 45 dakikadan fazla varsa erken alım güvenlik kilidi devreye girer
   const isTooEarly = !isPast && !isNow && minutesDiff > 45;
+
+  // "Atla" yazısı: kırmızı tonu düğmenin görünen zemininde AA olacak şekilde türetilir.
+  const skipColors = getSkipButtonColors(isDark);
 
   const handleTakePress = () => {
     if (isTooEarly) {
@@ -323,18 +327,15 @@ export const CurrentDoseCard: React.FC<CurrentDoseCardProps> = ({
             style={[
               styles.actionBtn,
               styles.skipBtn,
-              {
-                borderColor: isDark ? 'rgba(239, 68, 68, 0.35)' : '#FECACA',
-                backgroundColor: isDark ? 'rgba(239, 68, 68, 0.1)' : '#FEF2F2',
-              },
+              { borderColor: skipColors.border, backgroundColor: skipColors.surface },
             ]}
             onPress={onSkip}
             activeOpacity={0.8}
             accessibilityRole="button"
             accessibilityLabel={language === 'tr' ? 'Atla' : 'Skip'}
           >
-            <Ionicons name="play-skip-forward" size={14} color={isDark ? '#EF4444' : '#DC2626'} />
-            <Text style={[styles.skipBtnText, { color: isDark ? '#EF4444' : '#DC2626' }]}>
+            <Ionicons name="play-skip-forward" size={14} color={skipColors.ink} />
+            <Text style={[styles.skipBtnText, { color: skipColors.ink }]}>
               {language === 'tr' ? 'Atla' : 'Skip'}
             </Text>
           </TouchableOpacity>

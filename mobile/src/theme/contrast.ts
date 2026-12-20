@@ -107,6 +107,23 @@ export function hexToHsl(hex: string): { h: number; s: number; l: number } | nul
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 
+/** Bileşen değerini 0..255 tamsayıya yuvarlayıp iki haneli hex yapar. */
+const toHexByte = (v: number): string => Math.round(v).toString(16).padStart(2, '0');
+
+/**
+ * `alpha` (0..1) opaklıkta `foreground` rengini opak `background` üzerine bindirip
+ * ortaya çıkan GÖRÜNEN opak rengi (`#RRGGBB`) döndürür. Yarı saydam katmanların
+ * (çip zemini, düğme tonu) gerçek kontrastını ölçmek içindir. Çözülemezse `background`.
+ */
+export function compositeOver(foreground: string, alpha: number, background: string): string {
+  const fg = parseHex(foreground);
+  const bg = parseHex(background);
+  if (fg === null || bg === null) return background;
+  const a = clamp01(alpha);
+  const mixed = fg.map((v, i) => v * a + bg[i] * (1 - a));
+  return `#${mixed.map(toHexByte).join('')}`.toUpperCase();
+}
+
 /** HSL → büyük harfli `#RRGGBB`. s ve l 0..1 aralığına kısılır; h modüler alınır. */
 export function hslToHex(h: number, s: number, l: number): string {
   const sat = clamp01(s);

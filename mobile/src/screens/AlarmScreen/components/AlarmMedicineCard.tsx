@@ -17,6 +17,7 @@ import {
   seniorFontSize,
   withSeniorStyle,
 } from '../../../theme/a11y';
+import { getAlarmInk, type AlarmInk } from '../../../theme/alarmInk';
 
 interface AlarmMedicineCardProps {
   medicine: Medicine;
@@ -32,6 +33,8 @@ interface AlarmMedicineCardProps {
    */
   concealed?: boolean;
   language?: string;
+  /** Zemine (ilaç rengi) göre okunur mürekkep. Verilmezse `medicine.color`'dan türetilir. */
+  ink?: AlarmInk;
 }
 
 export function AlarmMedicineCard({
@@ -43,8 +46,10 @@ export function AlarmMedicineCard({
   onOpenMissedDoseGuide,
   concealed = false,
   language = 'tr',
+  ink: inkProp,
 }: AlarmMedicineCardProps) {
   const senior = useSeniorMode();
+  const ink = inkProp ?? getAlarmInk(medicine.color);
   const foodInteractions = concealed
     ? []
     : medicine.foodInteractions ||
@@ -52,7 +57,12 @@ export function AlarmMedicineCard({
 
   return (
     <View style={styles.medicineSection}>
-      <Animated.View style={[styles.iconContainer, { transform: [{ scale: pulseAnim }] }]}>
+      <Animated.View
+        style={[
+          styles.iconContainer,
+          { backgroundColor: ink.iconDisc, transform: [{ scale: pulseAnim }] },
+        ]}
+      >
         {/*
           v1.8.7: hero gorseli bir emoji karakteriydi (U+1F48A). Emoji
           render'i cihazin emoji fontuna bagli — eksikse bos kutu cizilir ve
@@ -63,13 +73,13 @@ export function AlarmMedicineCard({
         <MaterialCommunityIcons
           name="pill"
           size={72}
-          color="#FFFFFF"
+          color={ink.text}
           accessibilityElementsHidden
           importantForAccessibility="no"
         />
       </Animated.View>
 
-      <Text style={styles.alarmTitle}>{t('alarm_time_to_take')}</Text>
+      <Text style={[styles.alarmTitle, { color: ink.text }]}>{t('alarm_time_to_take')}</Text>
       {concealed ? (
         <Text style={styles.dosageText}>
           {language === 'tr'
@@ -78,7 +88,7 @@ export function AlarmMedicineCard({
         </Text>
       ) : (
         <>
-          <Text style={styles.medicineName}>{medicine.name}</Text>
+          <Text style={[styles.medicineName, { color: ink.text }]}>{medicine.name}</Text>
           {medicine.dosage?.trim() ? (
             <Text style={styles.dosageText}>{medicine.dosage}</Text>
           ) : null}
@@ -97,18 +107,20 @@ export function AlarmMedicineCard({
 
       <View style={styles.badgesWrapper}>
         {instructionDisplayText && (
-          <View style={styles.instructionBadge}>
+          <View style={[styles.instructionBadge, { backgroundColor: ink.chipSurface }]}>
             {instructionIconName ? (
               <Ionicons
                 name={instructionIconName}
                 size={14}
-                color="#FFFFFF"
+                color={ink.text}
                 style={{ marginRight: 6 }}
                 accessibilityElementsHidden
                 importantForAccessibility="no"
               />
             ) : null}
-            <Text style={styles.instructionText}>{instructionDisplayText}</Text>
+            <Text style={[styles.instructionText, { color: ink.text }]}>
+              {instructionDisplayText}
+            </Text>
           </View>
         )}
 
@@ -117,8 +129,14 @@ export function AlarmMedicineCard({
           const info = FOOD_INTERACTION_DETAILS[type];
           if (!info) return null;
           return (
-            <View key={type} style={styles.foodBadge}>
-              <Text style={styles.foodBadgeText}>
+            <View
+              key={type}
+              style={[
+                styles.foodBadge,
+                { backgroundColor: ink.chipSurface, borderColor: ink.chipBorder },
+              ]}
+            >
+              <Text style={[styles.foodBadgeText, { color: ink.text }]}>
                 {info.icon} {info.titleTr}
               </Text>
             </View>
@@ -163,7 +181,6 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 60,
-    backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 30,
@@ -171,13 +188,11 @@ const styles = StyleSheet.create({
   alarmTitle: {
     fontSize: 24,
     fontWeight: '300',
-    color: 'rgba(255,255,255,0.9)',
     marginBottom: 16,
   },
   medicineName: {
     fontSize: 36,
     fontWeight: 'bold',
-    color: '#FFFFFF',
     textAlign: 'center',
     marginBottom: 8,
   },
@@ -198,13 +213,11 @@ const styles = StyleSheet.create({
     // v1.8.7: rozet artik ikon + metin tasiyor.
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.2)',
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
   },
   instructionText: {
-    color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '600',
   },
@@ -216,15 +229,12 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   foodBadge: {
-    backgroundColor: 'rgba(0,0,0,0.3)',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.3)',
   },
   foodBadgeText: {
-    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '700',
   },
