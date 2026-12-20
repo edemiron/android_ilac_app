@@ -14,6 +14,7 @@ import {
   countDoseOutcomes,
   adherenceRate as adherenceRateFromCounts,
 } from '../../domain/adherence';
+import { getScheduledLocalDateKey } from '../../domain/doseLog';
 import type { Medicine, MedicineLog, ReminderTime } from '../../types';
 
 // =====================================================================
@@ -136,7 +137,9 @@ export function calculateCurrentStreak(
   const logsByDate = new Map<string, MedicineLog[]>();
   for (const log of normalizedLogs) {
     if (!activeIds.has(log.medicineId)) continue;
-    const dateStr = log.scheduledTime.slice(0, 10);
+    // YEREL gün — `slice(0, 10)` UTC-Z kayıtta 00:00–03:00 dozunu önceki güne atıyordu.
+    const dateStr = getScheduledLocalDateKey(log.scheduledTime);
+    if (!dateStr) continue;
     const list = logsByDate.get(dateStr);
     if (list) {
       list.push(log);

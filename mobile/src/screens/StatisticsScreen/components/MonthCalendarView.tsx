@@ -17,6 +17,7 @@ import { Medicine, MedicineLog, ReminderTime } from '../../../types';
 import { ThemeColors } from '../../../contexts/ThemeContext';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { isMedicineScheduledForDate } from '../../../utils/timeCalculator';
+import { isLogOnLocalDate } from '../../../domain/doseLog';
 import { useResponsiveLayout } from '../../../hooks/useResponsiveLayout';
 
 interface MonthCalendarViewProps {
@@ -88,7 +89,7 @@ export function MonthCalendarView({
           totalScheduled += times.length;
         });
 
-      const dayLogs = medicineLogs.filter(l => l.scheduledTime.startsWith(dayStr));
+      const dayLogs = medicineLogs.filter(l => isLogOnLocalDate(l, dayStr));
       const taken = dayLogs.filter(l => l.status === 'taken').length;
       const skipped = dayLogs.filter(l => l.status === 'skipped').length;
       const missed = dayLogs.filter(l => l.status === 'missed').length;
@@ -121,7 +122,7 @@ export function MonthCalendarView({
           l =>
             l.medicineId === medicine.id &&
             l.reminderTimeId === rt.id &&
-            l.scheduledTime.startsWith(dayStr)
+            isLogOnLocalDate(l, dayStr)
         );
 
         doses.push({

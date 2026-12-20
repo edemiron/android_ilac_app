@@ -3,6 +3,7 @@ import { Medicine, MedicineLog, UserSettings } from '../types';
 import { format, subDays, startOfDay, endOfDay } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import { createScopedLogger } from '../utils/logger';
+import { isLogOnLocalDate } from '../domain/doseLog';
 // Sprint 9.4: Pure helper'lar ./pdfReportHelpers.ts'e tasindi.
 // I/O bagimliligi olmadan test edilebilir.
 import { fixTurkishCharacters, escapeHtml, escapeSvgText } from './pdfReportHelpers';
@@ -135,7 +136,7 @@ function generateHTMLReport(data: ReportData, options: ReportOptions): string {
   for (let i = dayCount - 1; i >= 0; i--) {
     const day = subDays(new Date(), i);
     const dayStr = format(day, 'yyyy-MM-dd');
-    const dayLogs = filteredLogs.filter(l => l.scheduledTime.startsWith(dayStr));
+    const dayLogs = filteredLogs.filter(l => isLogOnLocalDate(l, dayStr));
     const dayTaken = dayLogs.filter(l => l.status === 'taken').length;
     const dayTotal = dayLogs.filter(
       l => l.status === 'taken' || l.status === 'skipped' || l.status === 'missed'

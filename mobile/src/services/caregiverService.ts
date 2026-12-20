@@ -42,7 +42,11 @@ import {
 } from './caregiverHelpers';
 export { generateInviteCode, isValidInviteCode };
 import type { CaregiverRelationship, CaregiverInvite, PatientInfo } from '../types';
-import { getLocalDateKey } from '../domain/doseLog';
+import {
+  getLocalDateKey,
+  getRemoteLogLocalDateKey,
+  getScheduledLocalDateKey,
+} from '../domain/doseLog';
 
 const log = createScopedLogger('CaregiverService');
 
@@ -1272,10 +1276,13 @@ export async function getPatientFullSchedule(patientId: string): Promise<{
 
     // ⚠️ v1.7.10 — YEREL gun (bkz. domain/doseLog.ts: UTC/yerel karisikligi).
     const todayStr = getLocalDateKey(new Date());
+    // Önek değil YEREL gün: `takenAt` her zaman UTC-Z yazılıyor, önek 00:00–03:00
+    // arasında alınan dozu dünün sayıyordu. Bakıcı kaydında `scheduledTime` yalnız
+    // `HH:mm` olabilir; gün o durumda `takenAt`tan gelir.
     const todayLogs = logs.filter(
       (l: any) =>
-        (l.scheduledTime && l.scheduledTime.startsWith(todayStr)) ||
-        (l.takenAt && l.takenAt.startsWith(todayStr))
+        getRemoteLogLocalDateKey(l) === todayStr ||
+        getScheduledLocalDateKey(l?.takenAt) === todayStr
     );
 
     const todayCompleted = todayLogs.filter((l: any) => l.status === 'taken').length;

@@ -864,6 +864,8 @@ export function useAlarmController() {
     dismissAlarm,
     reminderTimeId,
     scheduledTime,
+    originalScheduledTime: routeOriginalScheduledTime,
+    reminderClockTime: currentReminderTime?.time,
     medicineId,
   };
   const autoSnoozeRef = useRef(autoSnoozeState);
@@ -890,6 +892,8 @@ export function useAlarmController() {
         dismissAlarm: dismiss,
         reminderTimeId: rtId,
         scheduledTime: schedTime,
+        originalScheduledTime: origSchedTime,
+        reminderClockTime,
         medicineId: medId,
       } = autoSnoozeRef.current;
 
@@ -922,7 +926,18 @@ export function useAlarmController() {
       // ve bu kod tabaninda zaten otomatik yaziliyor. Boylece ne sahte bir
       // klinik karar uretilir, ne doz kayitsiz kaybolur, ne bakici karanlikta
       // kalir, ne de pil tuketilir.
-      logMissed(rtId, schedTime, medId);
+      //
+      // Zaman, Al/Atla yollariyla AYNI slot zamanidir (`resolveDoseLogTime`):
+      // bu dal pratikte bir ERTELEME alarminda calisir ve route'taki
+      // `scheduledTime` erteleme anidir (UTC-Z). Ham yazilirsa kayit dozun
+      // slotuna (ornegin 08:00) degil 08:15'e duser: Ana ekran dozu "bekliyor"
+      // gosterir, sonradan "Aldim" denirse ayni doz hem missed hem taken sayilir.
+      const missedLogTime = resolveDoseLogTime({
+        originalScheduledTime: origSchedTime,
+        scheduledTime: schedTime,
+        reminderTime: reminderClockTime,
+      });
+      logMissed(rtId, missedLogTime, medId);
 
       stopAudio();
       // Temizlikten SONRA sonraki calmayi dogrula: yanitsiz kalan doz

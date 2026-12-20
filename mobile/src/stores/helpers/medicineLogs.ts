@@ -4,6 +4,7 @@
  * Sprint 4: Log normalizasyonu + slot-based deduplication.
  */
 
+import { toLocalSlotMinute } from '../../domain/doseLog';
 import type { Medicine, MedicineLog, ReminderTime } from '../../types';
 
 /**
@@ -43,11 +44,17 @@ export function resolveMedicineLogArgs(
 }
 
 /**
- * Slot bazli unique key: reminderTimeId + scheduledTime.
+ * Slot bazli unique key: reminderTimeId + YEREL planlanan dakika.
  * Ayni slot icin birden fazla log varsa bu key ile dedupe edilir.
+ *
+ * Zaman, ham dize yerine `toLocalSlotMinute` ile kanoniklestirilir: ayni doz
+ * `2026-09-02T08:00:00` (yerel) ve `2026-09-02T05:00:00.000Z` (UTC) olarak
+ * yazilmis olabilir; ham dize iki ayri slot sayip Ana ekranda dozu "bekliyor"
+ * gosteriyor ve istatistikte cift sayiyordu (bkz. domain/doseLog.ts Hata 2).
+ * Ayristirilamayan deger eski davranisla ham dize olarak kalir.
  */
 export function buildMedicineLogSlotKey(reminderTimeId: string, scheduledTime: string): string {
-  return `${reminderTimeId}__${scheduledTime}`;
+  return `${reminderTimeId}__${toLocalSlotMinute(scheduledTime) ?? scheduledTime}`;
 }
 
 /**
