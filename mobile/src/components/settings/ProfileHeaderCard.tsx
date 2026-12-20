@@ -121,7 +121,7 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
             ]}
           >
             <View style={styles.syncDot} />
-            <Text style={[styles.syncText, { color: colors.success || '#10B981' }]}>
+            <Text style={[styles.syncText, { color: colors.successText }]}>
               {language === 'tr' ? 'Bulut Eşitlemesi Aktif' : 'Cloud Synced'}
             </Text>
           </View>

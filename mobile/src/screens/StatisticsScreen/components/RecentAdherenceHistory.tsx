@@ -72,8 +72,8 @@ export function RecentAdherenceHistory({
                         { backgroundColor: withAlpha(colors.success, ALPHA.fill) },
                       ]}
                     >
-                      <Ionicons name="checkmark" size={11} color={colors.success} />
-                      <Text style={[styles.historyBadgeText, { color: colors.success }]}>
+                      <Ionicons name="checkmark" size={11} color={colors.successText} />
+                      <Text style={[styles.historyBadgeText, { color: colors.successText }]}>
                         {day.taken}
                       </Text>
                     </View>

@@ -5,6 +5,8 @@ import { formatTimeDisplay } from '../../utils/timeCalculator';
 import { TimePickerState } from '../../types/addMedicine.types';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { MIN_FONT_SIZE, TARGET_TOUCH_TARGET } from '../../theme/a11y';
+import { compositeOver } from '../../theme/contrast';
+import { hexAlpha, inkOnTint } from '../../theme/primaryTint';
 import { WheelTimePickerModal } from '../common/WheelTimePickerModal';
 
 /**
@@ -12,6 +14,10 @@ import { WheelTimePickerModal } from '../common/WheelTimePickerModal';
  * (hitSlop ölçümde/erişilebilirlik ağacında sayılmaz, kap boyutu sayılır).
  */
 const TIME_CHIP_DELETE_SIZE = 30;
+
+/** Çip ve silme dairesi zemin tonları (selectedColor + hex alfa). */
+const CHIP_TINT = '20';
+const CHIP_DELETE_TINT = '30';
 
 interface PreviewTime {
   time: string;
@@ -57,6 +63,15 @@ export function ReminderTimes({
   language,
 }: Props) {
   const styles = createStyles(colors);
+  // Yazı/✕ rengi: ilaç rengi (örn. açık nane #4ECDC4) kendi tonlu zemini üstünde 1,8:1 kalıyordu.
+  // Zemin altındaki yüzeylerde (background/card) görünen opak tona göre AA'ya türetilir.
+  const surfaces = [colors.background, colors.card];
+  const chipInk = inkOnTint(selectedColor, hexAlpha(CHIP_TINT), ...surfaces);
+  const deleteInk = inkOnTint(
+    selectedColor,
+    hexAlpha(CHIP_DELETE_TINT),
+    ...surfaces.map(s => compositeOver(selectedColor, hexAlpha(CHIP_TINT), s))
+  );
   const displayTimes = useCustomTimes ? customTimes : previewTimes.map(t => t.time);
 
   return (
@@ -87,7 +102,7 @@ export function ReminderTimes({
               style={[
                 styles.timeChip,
                 !useCustomTimes && styles.timeChipStatic,
-                { backgroundColor: selectedColor + '20' },
+                { backgroundColor: selectedColor + CHIP_TINT },
               ]}
             >
               <TouchableOpacity
@@ -103,7 +118,7 @@ export function ReminderTimes({
                     : formatTimeDisplay(time)
                 }
               >
-                <Text style={[styles.timeChipText, { color: selectedColor }]}>
+                <Text style={[styles.timeChipText, { color: chipInk }]}>
                   {formatTimeDisplay(time)}
                 </Text>
               </TouchableOpacity>
@@ -115,10 +130,13 @@ export function ReminderTimes({
                   accessibilityLabel={`${language === 'tr' ? 'Saati sil' : 'Delete time'} ${formatTimeDisplay(time)}`}
                 >
                   <View
-                    style={[styles.timeChipDelete, { backgroundColor: selectedColor + '30' }]}
+                    style={[
+                      styles.timeChipDelete,
+                      { backgroundColor: selectedColor + CHIP_DELETE_TINT },
+                    ]}
                     importantForAccessibility="no-hide-descendants"
                   >
-                    <Text style={[styles.timeChipDeleteText, { color: selectedColor }]}>✕</Text>
+                    <Text style={[styles.timeChipDeleteText, { color: deleteInk }]}>✕</Text>
                   </View>
                 </TouchableOpacity>
               )}

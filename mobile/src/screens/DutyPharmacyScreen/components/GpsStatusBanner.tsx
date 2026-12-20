@@ -45,7 +45,7 @@ export function GpsStatusBanner({
                 ? '📍 GPS Aktif: En yakın eczaneler listelendi'
                 : '📍 GPS Active: Nearest pharmacies listed'}
           </Text>
-          <Text style={[styles.gpsSubText, { color: isDark ? '#A7F3D0' : '#059669' }]}>
+          <Text style={[styles.gpsSubText, { color: isDark ? '#A7F3D0' : '#047857' }]}>
             {isTr
               ? 'En yakından uzağa doğru sıralandı (Yenilemek için dokunun)'
               : 'Sorted by distance (Tap to refresh)'}

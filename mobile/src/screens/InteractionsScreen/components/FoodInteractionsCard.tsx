@@ -36,7 +36,7 @@ export const FoodInteractionsCard: React.FC<FoodInteractionsCardProps> = ({
       >
         <Text style={styles.emptyIcon}>🥗</Text>
         <View style={styles.emptyTextContainer}>
-          <Text style={[styles.emptyTitle, { color: colors.success }]}>
+          <Text style={[styles.emptyTitle, { color: colors.successText }]}>
             {isTr ? 'Gıda & Alkol Etkileşimi Bulunamadı' : 'No Food & Alcohol Interactions'}
           </Text>
           <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>

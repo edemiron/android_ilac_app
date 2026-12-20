@@ -247,8 +247,13 @@ export function MedicineAddedCelebrationModal({ data, onDismiss, colors, languag
                 isTr ? 'Aileye veya bakıcıya bildir' : 'Share with family or caregiver'
               }
             >
-              <Ionicons name="logo-whatsapp" size={18} color="#10B981" style={{ marginRight: 8 }} />
-              <Text style={[styles.shareBtnText, { color: '#10B981' }]}>
+              <Ionicons
+                name="logo-whatsapp"
+                size={18}
+                color={colors.successText}
+                style={{ marginRight: 8 }}
+              />
+              <Text style={[styles.shareBtnText, { color: colors.successText }]}>
                 {isTr ? 'Aileye / Bakıcıya Bildir' : 'Share with Family / Caregiver'}
               </Text>
             </TouchableOpacity>

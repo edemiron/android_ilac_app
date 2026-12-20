@@ -28,6 +28,36 @@ export function primaryInkOnTint(
 }
 
 /**
+ * `ink` yazı rengini, `tint` renginin `alpha` opaklıktaki zemini üstünde AA'ya (>= 4,5:1) getirir.
+ * Zemin her `surfaces` yüzeyi için ayrı görünen opak renk olarak hesaplanır; yazı HEPSİNDE okunur.
+ * Ton korunur, zaten yeterliyse `ink` aynen döner. (Ton ile yazı rengi farklıysa: gri ton / yeşil yazı.)
+ */
+export function inkOnComposite(
+  ink: string,
+  tint: string,
+  alpha: number,
+  ...surfaces: string[]
+): string {
+  return surfaces.reduce(
+    (acc, surface) => ensureContrast(acc, compositeOver(tint, alpha, surface), MIN_TEXT_CONTRAST),
+    ink
+  );
+}
+
+/**
+ * Herhangi bir sabit vurgu rengi (`color`) için "renkli yazı / `color + alfa` tonlu zemin"
+ * kalıbı: ilaç rengi, durum rengi (#10B981, #F59E0B, #3B82F6 …) gibi tema dışı renklerde
+ * yazı/ikon >= 4,5:1 olana dek koyulaşır/açılır. Ton korunur; zaten yeterliyse aynen döner.
+ * Dolgu/kenarlık `color` KALIR. `alpha` oranı için `hexAlpha('20')` kullan.
+ */
+export function inkOnTint(color: string, alpha: number, ...surfaces: string[]): string {
+  return inkOnComposite(color, color, alpha, ...surfaces);
+}
+
+/** `color + '20'` gibi 2 haneli hex alfa eklerinin oranı (ör. 0x20 → 0.1255). */
+export const hexAlpha = (hex2: string): number => parseInt(hex2, 16) / 255;
+
+/**
  * `colors.primary + '08'..'33'` (hex) tonlu zeminler için en koyu ton (0x33 = %20) esas alınır:
  * ton koyuldukça zemin `primary`ye yaklaşır, yani kontrast düşer; %20'de AA sağlayan yazı
  * daha açık tonlarda da sağlar. Böylece her kullanım yeri alfayı ayrı hesaplamaz.

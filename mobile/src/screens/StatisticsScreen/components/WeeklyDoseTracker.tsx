@@ -15,9 +15,23 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { DailyStatItem } from '../hooks/useStatisticsController';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { compositeOver, ensureContrast } from '../../../theme/contrast';
+import { inkOnComposite, primaryTintInk } from '../../../theme/primaryTint';
 
 // 7 sutunlu satirda 320dp'de bile sigmasi icin gun metinlerinin yazi olcegi tavani
 const DAY_TEXT_MAX_FONT_SCALE = 1.5;
+
+// Doz kapsulu ton renkleri (RGB) ve opakliklari: yazi/ikon bu tonlu zeminin GORUNEN rengine gore AA'ya turetilir.
+const PILL_TINT = {
+  neutral: '#94A3B8',
+  full: { dark: '#34D399', light: '#10B981' },
+  partial: { dark: '#FBBF24', light: '#F59E0B' },
+  zero: { dark: '#F87171', light: '#EF4444' },
+};
+const PILL_ALPHA_DARK = 0.25;
+const PILL_ALPHA_LIGHT = 0.15;
+const NEUTRAL_ALPHA_DARK = 0.15;
+const NEUTRAL_ALPHA_LIGHT = 0.1;
 
 // Seritte gosterilen gun sayisi (Haftalik/Aylik donemden bagimsiz)
 const VISIBLE_DAY_COUNT = 7;
@@ -44,6 +58,26 @@ export function WeeklyDoseTracker({
   const visibleDays = dailyStats.slice(-VISIBLE_DAY_COUNT);
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
 
+  // Secili gunun sutun zemini (isSelected) kapsulun altindaki yuzeyi acar/koyulastirir: yazilar
+  // hem duz kart hem secili sutun zemininde okunur olmali (secili 'PAZ' 4,27 / '0/3' 4,08 idi).
+  const selectedColumnBg = compositeOver(
+    isDark ? '#FFFFFF' : '#000000',
+    isDark ? 0.1 : 0.04,
+    colors.card
+  );
+  const pillSurfaces = [colors.card, selectedColumnBg];
+  const selectedNameInk = ensureContrast(colors.primaryText, selectedColumnBg);
+
+  // Oran rozeti: durum rengi + '20' zemin, altinda secili gun detay seridi (kart ustune %4-5 ton).
+  const detailBg = compositeOver(isDark ? '#FFFFFF' : '#0F172A', isDark ? 0.05 : 0.04, colors.card);
+  const rateSurfaces = [colors.card, detailBg];
+  const rateTone = (rate: number) =>
+    rate === 100
+      ? { tint: colors.success, ink: colors.successText }
+      : rate >= 75
+        ? { tint: colors.warning, ink: colors.warningText }
+        : { tint: colors.error, ink: colors.error };
+
   const selectedDay =
     visibleDays.find(d => d.date.toISOString() === selectedDayKey) ??
     visibleDays[visibleDays.length - 1] ??
@@ -64,7 +98,7 @@ export function WeeklyDoseTracker({
         <View style={styles.headerRow}>
           <View style={styles.titleGroup}>
             <View style={[styles.headerIconBg, { backgroundColor: `${colors.primary}20` }]}>
-              <Ionicons name="calendar-outline" size={16} color={colors.primary} />
+              <Ionicons name="calendar-outline" size={16} color={primaryTintInk(colors)} />
             </View>
             <Text style={[styles.title, { color: colors.text }]}>
               {isTr ? 'GÜNLÜK DOZ PERFORMANSI' : 'DAILY DOSE PERFORMANCE'}
@@ -89,29 +123,38 @@ export function WeeklyDoseTracker({
             const isZero = hasMeds && item.taken === 0;
             const hasPending = !hasMeds && item.pending > 0;
 
+            // Kapsul: [ton rengi, opaklik, yazi/ikon baslangic rengi]; yazi gorunen zemine gore turetilir.
             let pillBg = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(148, 163, 184, 0.10)';
             let pillBorder = isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(148, 163, 184, 0.20)';
             let iconName = 'ellipse-outline';
-            let iconColor = isDark ? '#CBD5E1' : colors.textMuted;
+            let pillTint = PILL_TINT.neutral;
+            let pillAlpha = isDark ? NEUTRAL_ALPHA_DARK : NEUTRAL_ALPHA_LIGHT;
+            let pillInk = isDark ? '#CBD5E1' : colors.textMuted;
             let statusText = '-';
 
             if (isFull) {
               pillBg = isDark ? 'rgba(52, 211, 153, 0.25)' : 'rgba(16, 185, 129, 0.15)';
               pillBorder = isDark ? '#34D399' : colors.success || '#10B981';
               iconName = 'checkmark-circle';
-              iconColor = isDark ? '#34D399' : colors.success || '#10B981';
+              pillTint = isDark ? PILL_TINT.full.dark : PILL_TINT.full.light;
+              pillAlpha = isDark ? PILL_ALPHA_DARK : PILL_ALPHA_LIGHT;
+              pillInk = isDark ? '#34D399' : colors.successText;
               statusText = `${item.taken}/${item.total}`;
             } else if (isPartial) {
               pillBg = isDark ? 'rgba(251, 191, 36, 0.25)' : 'rgba(245, 158, 11, 0.15)';
               pillBorder = isDark ? '#FBBF24' : colors.warning || '#F59E0B';
               iconName = 'alert-circle';
-              iconColor = isDark ? '#FBBF24' : colors.warning || '#F59E0B';
+              pillTint = isDark ? PILL_TINT.partial.dark : PILL_TINT.partial.light;
+              pillAlpha = isDark ? PILL_ALPHA_DARK : PILL_ALPHA_LIGHT;
+              pillInk = isDark ? '#FBBF24' : colors.warningText;
               statusText = `${item.taken}/${dayPlanned}`;
             } else if (isZero) {
               pillBg = isDark ? 'rgba(248, 113, 113, 0.25)' : 'rgba(239, 68, 68, 0.15)';
               pillBorder = isDark ? '#F87171' : colors.error || '#EF4444';
               iconName = 'close-circle';
-              iconColor = colors.error;
+              pillTint = isDark ? PILL_TINT.zero.dark : PILL_TINT.zero.light;
+              pillAlpha = isDark ? PILL_ALPHA_DARK : PILL_ALPHA_LIGHT;
+              pillInk = colors.error;
               statusText = `0/${dayPlanned}`;
             } else if (hasPending) {
               // Planli doz var ama henuz log'u yok (bugun): "Yok" demek yaniltici; notr "bekliyor".
@@ -120,6 +163,7 @@ export function WeeklyDoseTracker({
             } else {
               statusText = isTr ? 'Yok' : 'None';
             }
+            const iconColor = inkOnComposite(pillInk, pillTint, pillAlpha, ...pillSurfaces);
 
             const dayName = format(item.date, 'EEE', { locale });
             const dayNumber = format(item.date, 'd', { locale });
@@ -166,7 +210,7 @@ export function WeeklyDoseTracker({
                 <Text
                   style={[
                     styles.dayNameText,
-                    { color: isSelected ? colors.primary : colors.textMuted },
+                    { color: isSelected ? selectedNameInk : colors.textMuted },
                   ]}
                   numberOfLines={1}
                   maxFontSizeMultiplier={DAY_TEXT_MAX_FONT_SCALE}
@@ -249,12 +293,7 @@ export function WeeklyDoseTracker({
                 style={[
                   styles.rateBadge,
                   {
-                    backgroundColor:
-                      selectedDay.adherenceRate === 100
-                        ? `${colors.success}20`
-                        : selectedDay.adherenceRate >= 75
-                          ? `${colors.warning}20`
-                          : `${colors.error}20`,
+                    backgroundColor: `${rateTone(selectedDay.adherenceRate).tint}20`,
                   },
                 ]}
               >
@@ -262,12 +301,12 @@ export function WeeklyDoseTracker({
                   style={[
                     styles.rateBadgeText,
                     {
-                      color:
-                        selectedDay.adherenceRate === 100
-                          ? colors.success || '#10B981'
-                          : selectedDay.adherenceRate >= 75
-                            ? colors.warning || '#F59E0B'
-                            : colors.error || '#EF4444',
+                      color: inkOnComposite(
+                        rateTone(selectedDay.adherenceRate).ink,
+                        rateTone(selectedDay.adherenceRate).tint,
+                        0.125,
+                        ...rateSurfaces
+                      ),
                     },
                   ]}
                 >

@@ -321,7 +321,7 @@ export const CaregiverSection: React.FC<CaregiverSectionProps> = ({ onOpenInvite
             <View style={[styles.avatar, { backgroundColor: colors.warning + '20' }]}>
               <Text
                 {...AVATAR_INITIALS_TEXT_PROPS}
-                style={[styles.avatarText, { color: colors.warning }]}
+                style={[styles.avatarText, { color: colors.warningText }]}
               >
                 {getInitials(invite.caregiverEmail)}
               </Text>

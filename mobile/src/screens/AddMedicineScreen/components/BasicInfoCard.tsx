@@ -267,11 +267,11 @@ export function BasicInfoCard({
             <Ionicons
               name="document-text-outline"
               size={16}
-              color={colors.primary}
+              color={colors.primaryText}
               style={{ marginRight: 6 }}
             />
           )}
-          <Text style={[styles.titckButtonText, { color: colors.primary }]}>
+          <Text style={[styles.titckButtonText, { color: colors.primaryText }]}>
             {isLoadingPdf
               ? language === 'tr'
                 ? 'Resmi PDF Açılıyor...'
@@ -284,7 +284,7 @@ export function BasicInfoCard({
             <Ionicons
               name="open-outline"
               size={14}
-              color={colors.primary}
+              color={colors.primaryText}
               style={{ marginLeft: 4 }}
             />
           )}

@@ -44,7 +44,7 @@ export function PendingInvitesList({
       <View style={styles.titleRow}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>{title}</Text>
         <View style={[styles.badge, { backgroundColor: '#FEF3C7' }]}>
-          <Text style={[styles.badgeText, { color: '#D97706' }]}>
+          <Text style={[styles.badgeText, { color: '#92400E' }]}>
             {pendingInvites.length} {isTr ? 'Bekliyor' : 'Pending'}
           </Text>
         </View>

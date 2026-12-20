@@ -322,7 +322,7 @@ export function PinFormView({
                   style={[
                     styles.badgeText,
                     {
-                      color: isWeak ? colors.error || '#EF4444' : colors.success || '#10B981',
+                      color: isWeak ? colors.error : colors.successText,
                     },
                   ]}
                 >
