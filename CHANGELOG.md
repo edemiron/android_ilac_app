@@ -28,6 +28,8 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - Ana ekran: ilk alınmamış doz Sabah dilimi kartında gizleniyordu; düzeltildi.
 - ~170 sabit beyaz yazı/ikon rengi tema token'ına (textOnPrimary/pickOnColor) taşındı; 12sp altı yazı kalmadı; `error`/`textMuted` açık+koyu tema AA.
 - Kolay Mod büyük yazı başlığı, Premium rozeti, alarm tablet yerleşimi; açık tema Ertele/Atla kontrastı; 48dp altı kalan hedefler.
+- Bakıcı 'Hasta aldı' kaydı günlü yerel zamanla yazılır; eski günsüz kayıtlar hasta tarafında çözülür (Firestore kuralı değişmedi).
+- primary-tonlu zemin üstü primary metinler ve sabit kırmızı metin/ikonlar AA'lı token'lara taşındı.
 - Doz günü eşlemesi yerel saate göre (UTC-Z/ofsetli/yerel kayıtlar birlikte; TR 00:00–03:00 arası alınan dozlar bugüne sayılır); eski kayıtlar korunur.
 
 ### Fixed (2026-12-19 konsolidasyon, yayınlanmadı)

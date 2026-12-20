@@ -12,7 +12,8 @@ Ayrıntı: [docs/archive/v2.5.1_2026-12-20_01-40_acik-isler-karar-ve-uygulama.md
 - ✅ **Tasarım sprinti yapıldı** (palet AA, 14sp taban, tablet/640dp, Kolay Mod yayılımı) + emülatör görsel doğrulaması (23 bulgu + yeniden doğrulamadaki 5 yeni sorun) düzeltildi; ayrıntı: [docs/archive/v2.5.1_2026-12-20_03-45_tasarim-sprinti-gorsel-dogrulama-ve-duzeltmeler.md](../archive/v2.5.1_2026-12-20_03-45_tasarim-sprinti-gorsel-dogrulama-ve-duzeltmeler.md).
 - ✅ **Kod tarafı açık işleri kapatıldı (fix10):** sabit beyaz göçü, 12sp altı yazı kalmadı (depo kapısı), `error`/`textMuted` token kontrastı, doz günü yerel saat eşlemesi.
 - ✅ **Geniş emülatör taraması + fix11:** 8 bulgu giderildi (başlık/Premium/kontrast/48dp).
-- 🎨 **Tasarımda kalan:** bakıcı eski 'HH:mm' kayıtları (migrasyon), bakıcı kaydı kaynakta günsüz, 48dp altı birkaç ikon düğmesi, Hero kartı boş durum, gerçek cihaz (TalkBack, Xiaomi) doğrulaması.
+- ✅ **fix12:** primary-tint metin + sabit kırmızı token göçü, Switch satırları, bakıcı kayıtları günlü yazılır/eski 'HH:mm' okunur (kural değişmedi).
+- 🎨 **Kalan:** bakıcı ekranlarında hastanın saat dilimi (`users/{uid}`), bakıcı bildirimi 'Hasta Aldı' verisi, Hero kartı boş durum, yeşil/amber metin kontrastı, gerçek cihaz (TalkBack, Xiaomi) doğrulaması.
 - 🚀 **Deploy sırası:** `firestore:indexes` → `functions` → `firestore:rules` → uygulama (SOS için `functions` uygulamadan önce).
 
 ## 🔄 2026-12-19 Yayın takip düzeltmeleri (`fix2/yayin-takip`)
