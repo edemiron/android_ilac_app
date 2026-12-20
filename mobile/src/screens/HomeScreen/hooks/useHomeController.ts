@@ -26,7 +26,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { useUserProfile } from '../../../hooks/useUserProfile';
 import { useAlert } from '../../../contexts/AlertContext';
 import { scheduleSnoozeNotification } from '../../../utils/notifications';
-import { getRelativeTimeText } from '../helpers';
+import { getRelativeTimeText, getTimeSlotKey, groupRemindersBySlot } from '../helpers';
 import { isMedicineScheduledForDate } from '../../../utils/timeCalculator';
 import {
   checkAndShowPersistentNotifications,
@@ -393,13 +393,9 @@ export function useHomeController() {
   const dynamicDate = getDynamicDate();
   const greeting = firstName ? `${timeGreeting}, ${firstName}` : timeGreeting;
 
-  // Filter timeline based on active tab + deduplicate
+  // Sekme filtresi. Şu anki doz (hero kart) dilim özetinden DÜŞÜRÜLMEZ.
   const filteredTimeline = useMemo(() => {
     return todayReminders.filter(reminder => {
-      if (currentReminder && reminder.reminderTime.id === currentReminder.reminderTime.id) {
-        return false;
-      }
-
       if (activeTab === 'all') return true;
 
       const logStatus = reminder.log?.status;
@@ -421,35 +417,15 @@ export function useHomeController() {
       if (activeTab === 'pending') return !isCompleted && !isPastDue;
       return true;
     });
-  }, [todayReminders, activeTab, currentReminder]);
+  }, [todayReminders, activeTab]);
 
   // Zaman dilimlerine göre gruplandır
-  const groupedTimeline = useMemo((): TimeSlotGroupData[] => {
-    const slots: TimeSlotGroupData[] = [
-      { key: 'morning', emoji: '🌅', label: language === 'tr' ? 'Sabah' : 'Morning', items: [] },
-      { key: 'noon', emoji: '☀️', label: language === 'tr' ? 'Öğle' : 'Noon', items: [] },
-      { key: 'evening', emoji: '🌆', label: language === 'tr' ? 'Akşam' : 'Evening', items: [] },
-      { key: 'night', emoji: '🌙', label: language === 'tr' ? 'Gece' : 'Night', items: [] },
-    ];
+  const groupedTimeline = useMemo(
+    (): TimeSlotGroupData[] => groupRemindersBySlot(filteredTimeline, language),
+    [filteredTimeline, language]
+  );
 
-    filteredTimeline.forEach(reminder => {
-      const hour = parseInt(reminder.reminderTime.time.split(':')[0], 10);
-      if (hour < 12) slots[0].items.push(reminder);
-      else if (hour < 17) slots[1].items.push(reminder);
-      else if (hour < 21) slots[2].items.push(reminder);
-      else slots[3].items.push(reminder);
-    });
-
-    return slots;
-  }, [filteredTimeline, language]);
-
-  const activeSlotKey = useMemo(() => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'morning';
-    if (hour < 17) return 'noon';
-    if (hour < 21) return 'evening';
-    return 'night';
-  }, []);
+  const activeSlotKey = useMemo(() => getTimeSlotKey(new Date().getHours()), []);
 
   const selectedModalSlot = useMemo(() => {
     if (!activeModalSlotKey) return null;

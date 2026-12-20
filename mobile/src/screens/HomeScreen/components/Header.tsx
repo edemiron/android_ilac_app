@@ -4,6 +4,7 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
+  useWindowDimensions,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -12,6 +13,7 @@ import { MotiView } from 'moti';
 import { useTheme, type ThemeColors } from '../../../contexts/ThemeContext';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { motiTransitions } from '../../../theme/moti-config';
+import { MIN_TOUCH_TARGET } from '../../../theme/a11y';
 import { CircularProgress } from '../../../components/common/CircularProgress';
 import { UserAvatar } from './UserAvatar';
 
@@ -42,6 +44,20 @@ export interface HeaderProps {
   style?: StyleProp<ViewStyle>;
 }
 
+/** Bu yazı ölçeğinden itibaren eylem düğmeleri selamlamanın altına iner. */
+export const HEADER_STACK_FONT_SCALE = 1.3;
+/** Bu genişliğin (dp) altında 4 düğme + avatar + selamlama yan yana sığmaz. */
+export const HEADER_STACK_MAX_WIDTH = 360;
+
+/**
+ * Üst bardaki 4 eylem düğmesi (4 x 48dp) selamlamayla aynı satırda yer bulamazsa
+ * (büyük yazı ya da dar pencere) alt satıra inmeli; yoksa kullanıcı adı kesilir ve
+ * avatar düğmelerin üstüne biner.
+ */
+export function shouldStackHeaderActions(fontScale: number, windowWidth: number): boolean {
+  return fontScale >= HEADER_STACK_FONT_SCALE || windowWidth < HEADER_STACK_MAX_WIDTH;
+}
+
 export function Header({
   greeting,
   dynamicDate,
@@ -58,6 +74,8 @@ export function Header({
 }: HeaderProps) {
   const { colors, isDark } = useTheme();
   const { language } = useLanguage();
+  const { fontScale, width } = useWindowDimensions();
+  const stackActions = shouldStackHeaderActions(fontScale, width);
 
   const progressPercent =
     totalDoses > 0 ? Math.min(100, Math.round((completedCount / totalDoses) * 100)) : 0;
@@ -88,21 +106,21 @@ export function Header({
       style={[styles.container, style]}
     >
       {/* 1. Top Bar: Avatar + Greeting + Action Buttons (SOS + Caregiver + Bell + Settings) */}
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, stackActions && styles.topBarStacked]}>
         <TouchableOpacity
-          style={styles.topLeft}
+          style={[styles.topLeft, stackActions && styles.topLeftStacked]}
           onPress={onAvatarPress || onSettingsPress}
           activeOpacity={0.75}
           accessibilityRole="button"
           accessibilityLabel={language === 'tr' ? 'Profil' : 'Profile'}
         >
           <UserAvatar displayName={displayName || 'Sarah'} size={42} />
-          <Text style={styles.greetingTitle} numberOfLines={1}>
+          <Text style={styles.greetingTitle} numberOfLines={2}>
             {greetingText}
           </Text>
         </TouchableOpacity>
 
-        <View style={styles.topRightActions}>
+        <View style={[styles.topRightActions, stackActions && styles.topRightActionsStacked]}>
           {onSosPress && (
             <TouchableOpacity
               style={styles.actionTouch}
@@ -213,12 +231,25 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
       justifyContent: 'space-between',
       marginBottom: 10,
     },
+    // Büyük yazı / dar pencere: eylem düğmeleri ikinci satıra iner.
+    topBarStacked: {
+      flexWrap: 'wrap',
+      rowGap: 4,
+    },
     topLeft: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
       flex: 1,
       marginRight: 8,
+      // Avatar (42dp) dokunma hedefini 48dp'ye tamamlar.
+      minHeight: MIN_TOUCH_TARGET,
+    },
+    topLeftStacked: {
+      flexGrow: 0,
+      flexShrink: 1,
+      flexBasis: '100%',
+      marginRight: 0,
     },
     greetingTitle: {
       fontSize: 18,
@@ -234,6 +265,9 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
       gap: 0,
       zIndex: 10,
       elevation: 5,
+    },
+    topRightActionsStacked: {
+      marginLeft: 'auto',
     },
     actionTouch: {
       width: 48,

@@ -21,6 +21,7 @@ jest.mock('react-native', () => ({
   Text: 'Text',
   TouchableOpacity: 'TouchableOpacity',
   ScrollView: ({ children }: { children?: React.ReactNode }) => children,
+  useWindowDimensions: () => ({ width: 411, height: 800, scale: 2.6, fontScale: 1 }),
   StyleSheet: {
     create: <T,>(s: T): T => s,
     flatten: <T,>(s: T): T => s,

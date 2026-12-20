@@ -7,6 +7,13 @@ import { useLanguage } from '../../../contexts/LanguageContext';
 import { useHaptics } from '../../../hooks/useHaptics';
 import { withAlpha } from '../../../utils/colors';
 
+/**
+ * 7 sütunlu şeritte gün kısaltması ve rakam sistem yazı ölçeğini en çok bu kata kadar izler;
+ * %200'de "Per Cum Cts" yan yana bitişiyor, "20" daireye sığmıyordu. Şeridin dışındaki
+ * metinler tam ölçeklenmeye devam eder.
+ */
+const STRIP_MAX_FONT_SCALE = 1.5;
+
 interface DayStatus {
   date: Date;
   isToday: boolean;
@@ -83,6 +90,8 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
             activeOpacity={0.7}
           >
             <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={STRIP_MAX_FONT_SCALE}
               style={[
                 styles.dayName,
                 {
@@ -119,6 +128,7 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
               ]}
             >
               <Text
+                maxFontSizeMultiplier={STRIP_MAX_FONT_SCALE}
                 style={[
                   styles.dayNumber,
                   {
@@ -177,14 +187,18 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    // Komşu gün etiketleri arasında nefes payı.
+    paddingHorizontal: 2,
   },
   dayName: {
     fontSize: 14,
     marginBottom: 3,
   },
   dayNumberCircle: {
-    width: 32,
-    height: 32,
+    // Sabit boyut yerine alt sınır: büyük rakam daireyi büyütür, taşmaz.
+    minWidth: 32,
+    minHeight: 32,
+    paddingHorizontal: 2,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',

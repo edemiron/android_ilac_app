@@ -499,6 +499,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
     gap: 6,
+    // Kolay Mod'da "Standart Mod" ve SOS hapları en az 48dp.
+    minHeight: SENIOR_TOUCH_TARGET,
+    justifyContent: 'center',
   },
   modeToggleText: {
     fontSize: 14,

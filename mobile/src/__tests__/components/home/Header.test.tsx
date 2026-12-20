@@ -13,6 +13,7 @@ jest.mock('react-native', () => ({
   View: 'View',
   Text: 'Text',
   TouchableOpacity: 'TouchableOpacity',
+  useWindowDimensions: () => ({ width: 411, height: 800, scale: 2.6, fontScale: 1 }),
   StyleSheet: {
     create: <T,>(s: T): T => s,
     flatten: <T,>(s: T): T => s,
@@ -47,7 +48,24 @@ jest.mock('../../../contexts/ThemeContext', () => ({
   }),
 }));
 
-import { Header } from '../../../screens/HomeScreen/components/Header';
+import { Header, shouldStackHeaderActions } from '../../../screens/HomeScreen/components/Header';
+
+describe('shouldStackHeaderActions', () => {
+  it('normal yazı ve geniş pencerede eylemler selamlamayla aynı satırda kalır', () => {
+    expect(shouldStackHeaderActions(1, 411)).toBe(false);
+    expect(shouldStackHeaderActions(1.15, 411)).toBe(false);
+  });
+
+  it('büyük yazıda (>=1.3) eylemler alt satıra iner', () => {
+    expect(shouldStackHeaderActions(1.3, 411)).toBe(true);
+    expect(shouldStackHeaderActions(2, 411)).toBe(true);
+  });
+
+  it('dar pencerede (<360dp) eylemler alt satıra iner', () => {
+    expect(shouldStackHeaderActions(1, 320)).toBe(true);
+    expect(shouldStackHeaderActions(1, 360)).toBe(false);
+  });
+});
 
 describe('Header', () => {
   it('renders greeting and progress title', () => {
