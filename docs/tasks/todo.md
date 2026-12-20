@@ -10,7 +10,8 @@ Ayrıntı: [docs/archive/v2.5.1_2026-12-20_01-40_acik-isler-karar-ve-uygulama.md
 - ✅ **App Check istemci kurulumu yapıldı (S3b, izleme modu)**; cihazda doğrulanmadı.
 - ⏳ **Açık (kullanıcı/hesap/süre gerekir):** App Check Console kaydı + zorunlu kılma (S3c: ≥30 gün izleme, doğrulanmış oran ≥%98); anahtar rotasyonu; cihaz doğrulaması; Play Console/KVKK; gizlilik/KVKK taslak cümlelerinin hukuk incelemesi.
 - ✅ **Tasarım sprinti yapıldı** (palet AA, 14sp taban, tablet/640dp, Kolay Mod yayılımı) + emülatör görsel doğrulaması (23 bulgu + yeniden doğrulamadaki 5 yeni sorun) düzeltildi; ayrıntı: [docs/archive/v2.5.1_2026-12-20_03-45_tasarim-sprinti-gorsel-dogrulama-ve-duzeltmeler.md](../archive/v2.5.1_2026-12-20_03-45_tasarim-sprinti-gorsel-dogrulama-ve-duzeltmeler.md).
-- 🎨 **Tasarımda kalan:** ~170 sabit `#FFFFFF` → `colors.textOnPrimary`, ~399 ham `fontSize` (<14sp) → `ThemedText`, `error`/`textMuted` token kontrastı, alarm ekranı düz beyaz metinler, Kolay Mod + büyük yazı birlikte, tablette Takvim/İlaçlarım/alarm, gerçek cihaz (TalkBack, Xiaomi) doğrulaması.
+- ✅ **Kod tarafı açık işleri kapatıldı (fix10):** sabit beyaz göçü, 12sp altı yazı kalmadı (depo kapısı), `error`/`textMuted` token kontrastı, doz günü yerel saat eşlemesi.
+- 🎨 **Tasarımda kalan:** bakıcı eski 'HH:mm' kayıtları (migrasyon), bakıcı kaydı kaynakta günsüz, 48dp altı birkaç ikon düğmesi, Hero kartı boş durum, gerçek cihaz (TalkBack, Xiaomi) doğrulaması.
 - 🚀 **Deploy sırası:** `firestore:indexes` → `functions` → `firestore:rules` → uygulama (SOS için `functions` uygulamadan önce).
 
 ## 🔄 2026-12-19 Yayın takip düzeltmeleri (`fix2/yayin-takip`)

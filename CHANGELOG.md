@@ -26,6 +26,8 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - %130/%200 yazıda Ayarlar satırları, bölüm başlıkları, teşhis kartı, Ana ekran başlığı/zaman dilimleri/gün şeridi ve Takvim Vital Bulgular kartı taşma/kırpılma düzeltmeleri; 48dp dokunma hedefleri.
 - Alarm ekranı ikincil eylemleri (Ertele/Atla/Geç mi Kaldım) opak koyu yüzeyle AA; 'Doz eklendi' penceresi düğmeleri Türkçe erişilebilirlik etiketi.
 - Ana ekran: ilk alınmamış doz Sabah dilimi kartında gizleniyordu; düzeltildi.
+- ~170 sabit beyaz yazı/ikon rengi tema token'ına (textOnPrimary/pickOnColor) taşındı; 12sp altı yazı kalmadı; `error`/`textMuted` açık+koyu tema AA.
+- Doz günü eşlemesi yerel saate göre (UTC-Z/ofsetli/yerel kayıtlar birlikte; TR 00:00–03:00 arası alınan dozlar bugüne sayılır); eski kayıtlar korunur.
 
 ### Fixed (2026-12-19 konsolidasyon, yayınlanmadı)
 - **Widget [Alındı]:** kalıcı aksiyon kuyruğuna bağlandı; yalnız saati gelmiş dozlar, bayat gün ve boş planlanan zaman kuralları, yarışsız kuyruk temizleme.
