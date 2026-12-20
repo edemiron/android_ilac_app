@@ -188,11 +188,13 @@ const styles = StyleSheet.create({
   },
   heroText: {
     flex: 1,
+    minWidth: 0,
   },
   gradeBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
+    maxWidth: '100%',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
@@ -201,6 +203,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   gradeText: {
+    flexShrink: 1,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: -0.1,

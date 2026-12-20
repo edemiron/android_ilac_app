@@ -16,7 +16,7 @@ import type { DailyStatItem } from '../hooks/useStatisticsController';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 
 // 7 sutunlu satirda 320dp'de bile sigmasi icin gun metinlerinin yazi olcegi tavani
-const DAY_TEXT_MAX_FONT_SCALE = 1.3;
+const DAY_TEXT_MAX_FONT_SCALE = 1.5;
 
 // Seritte gosterilen gun sayisi (Haftalik/Aylik donemden bagimsiz)
 const VISIBLE_DAY_COUNT = 7;
@@ -152,6 +152,8 @@ export function WeeklyDoseTracker({
                   ]}
                   numberOfLines={1}
                   maxFontSizeMultiplier={DAY_TEXT_MAX_FONT_SCALE}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
                 >
                   {dayName}
                 </Text>
