@@ -261,6 +261,7 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
                 color={isFocused ? colors.primary : isDark ? '#94A3B8' : '#64748B'}
               />
               <Text
+                {...TAB_LABEL_PROPS}
                 style={[
                   tabBarStyles.label,
                   {
@@ -295,6 +296,7 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
             <Ionicons name="add" size={28} color="#FFFFFF" />
           </View>
           <Text
+            {...TAB_LABEL_PROPS}
             style={[
               tabBarStyles.centerLabel,
               {
@@ -327,6 +329,7 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
                 color={isFocused ? colors.primary : isDark ? '#94A3B8' : '#64748B'}
               />
               <Text
+                {...TAB_LABEL_PROPS}
                 style={[
                   tabBarStyles.label,
                   {
@@ -344,6 +347,19 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
     </View>
   );
 }
+
+/**
+ * Alt sekme etiketleri: sistem yazı ölçeği %200'de "İlaçlarım" iki satıra
+ * kırılıyor, "Takvim/Ayarlar" yan yana yapışıyordu (emülatör, 2026-12-19).
+ * Beş sekmeli çubukta etiket ölçeği 1.3'te sınırlanır (Material alt gezinti
+ * kılavuzu da böyle), tek satır kalır, gerekirse küçülür.
+ */
+const TAB_LABEL_PROPS = {
+  numberOfLines: 1,
+  maxFontSizeMultiplier: 1.3,
+  adjustsFontSizeToFit: true,
+  minimumFontScale: 0.8,
+} as const;
 
 const tabBarStyles = StyleSheet.create({
   container: {
@@ -370,7 +386,7 @@ const tabBarStyles = StyleSheet.create({
     paddingVertical: 4,
   },
   label: {
-    fontSize: 11.5,
+    fontSize: 12,
   },
   centerFabContainer: {
     flex: 1,
