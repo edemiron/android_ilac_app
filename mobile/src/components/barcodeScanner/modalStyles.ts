@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { SCANNER_COLORS } from './styles';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 
 export const modalStyles = StyleSheet.create({
   overlay: {
@@ -28,15 +29,16 @@ export const modalStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
   },
   sourceBadgeText: {
-    color: SCANNER_COLORS.white,
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
+    flexShrink: 1,
   },
   confidenceText: {
-    color: SCANNER_COLORS.confidenceText,
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
   },
   warningBanner: {
     flexDirection: 'row',
@@ -53,7 +55,7 @@ export const modalStyles = StyleSheet.create({
   warningBannerText: {
     flex: 1,
     color: SCANNER_COLORS.warningText,
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
   },
   medicineInfo: {
     maxHeight: 250,
@@ -82,7 +84,7 @@ export const modalStyles = StyleSheet.create({
     marginTop: 16,
   },
   sourceInfoText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     textAlign: 'center',
     fontStyle: 'italic',
   },
@@ -106,7 +108,6 @@ export const modalStyles = StyleSheet.create({
     fontWeight: '600',
   },
   confirmButtonText: {
-    color: SCANNER_COLORS.white,
     fontSize: 16,
     fontWeight: '600',
   },

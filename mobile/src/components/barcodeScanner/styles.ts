@@ -1,4 +1,6 @@
 import { StyleSheet } from 'react-native';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { pickOnColor } from '../../theme/contrast';
 
 export const SCANNER_COLORS = {
   primary: '#4ECDC4',
@@ -8,11 +10,18 @@ export const SCANNER_COLORS = {
   error: '#FF6B6B',
   warning: '#FFF3E0',
   warningText: '#E65100',
-  homeButton: '#607D8B',
+  // Blue Grey 600: üstünde beyaz yazı 5,4:1 (eski #607D8B'de 4,37:1 idi).
+  homeButton: '#546E7A',
   progressBackground: 'rgba(255, 255, 255, 0.3)',
   borderLight: 'rgba(128, 128, 128, 0.2)',
   confidenceText: 'rgba(255, 255, 255, 0.8)',
   grayText: '#AAAAAA',
+};
+
+// Dolgu üstü yazı renkleri dolgudan kontrastla türetilir (turkuazda koyu mürekkep 9,2:1).
+export const SCANNER_ON_COLORS = {
+  onPrimary: pickOnColor(SCANNER_COLORS.primary),
+  onHomeButton: pickOnColor(SCANNER_COLORS.homeButton),
 };
 
 export const scannerStyles = StyleSheet.create({
@@ -84,7 +93,7 @@ export const scannerStyles = StyleSheet.create({
   },
   headerSubtext: {
     color: SCANNER_COLORS.grayText,
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
   },
   instructionText: {
     color: SCANNER_COLORS.white,
@@ -96,9 +105,9 @@ export const scannerStyles = StyleSheet.create({
     position: 'absolute',
     top: 50,
     left: 20,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    borderRadius: MIN_TOUCH_TARGET / 2,
     backgroundColor: SCANNER_COLORS.overlay,
     justifyContent: 'center',
     alignItems: 'center',
@@ -132,9 +141,12 @@ export const bottomButtonStyles = StyleSheet.create({
     backgroundColor: SCANNER_COLORS.homeButton,
   },
   buttonText: {
-    color: SCANNER_COLORS.white,
+    color: SCANNER_ON_COLORS.onPrimary,
     fontSize: 16,
     fontWeight: '600',
+  },
+  homeButtonText: {
+    color: SCANNER_ON_COLORS.onHomeButton,
   },
 });
 
@@ -151,7 +163,6 @@ export const permissionStyles = StyleSheet.create({
     borderRadius: 10,
   },
   buttonText: {
-    color: SCANNER_COLORS.white,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -190,7 +201,7 @@ export const progressStyles = StyleSheet.create({
   },
   progressText: {
     color: SCANNER_COLORS.white,
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginLeft: 10,
   },
 });

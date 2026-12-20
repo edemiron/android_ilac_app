@@ -318,7 +318,6 @@ const styles = StyleSheet.create({
     borderRadius: 24,
   },
   addBtnText: {
-    color: '#FFFFFF',
     fontWeight: '600',
   },
 });

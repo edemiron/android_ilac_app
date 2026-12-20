@@ -134,7 +134,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   nextBtnText: {
-    color: '#fff',
     fontSize: 17,
     fontWeight: '700',
   },

@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, Modal, ScrollView } from 'react-native';
 import { useTheme } from '../../contexts/ThemeContext';
+import { pickOnColor } from '../../theme/contrast';
 import { getSourceInfo } from '../../services/medicineSearchOrchestrator';
 import { modalStyles } from './modalStyles';
 import { MedicineResultModalProps } from './types';
@@ -14,10 +15,13 @@ function SourceBadge({
 }) {
   const info = getSourceInfo(source);
 
+  // Rozet dolgusu kaynağa göre değişir; yazı rengi dolgudan kontrastla türetilir.
+  const onBadge = pickOnColor(info.color);
+
   return (
     <View style={[modalStyles.sourceBadge, { backgroundColor: info.color }]}>
-      <Text style={modalStyles.sourceBadgeText}>{info.name}</Text>
-      <Text style={modalStyles.confidenceText}>{confidence}% güven</Text>
+      <Text style={[modalStyles.sourceBadgeText, { color: onBadge }]}>{info.name}</Text>
+      <Text style={[modalStyles.confidenceText, { color: onBadge }]}>{confidence}% güven</Text>
     </View>
   );
 }
@@ -137,7 +141,9 @@ export function MedicineResultModal({
               style={[modalStyles.button, { backgroundColor: colors.primary }]}
               onPress={onConfirm}
             >
-              <Text style={modalStyles.confirmButtonText}>Onayla</Text>
+              <Text style={[modalStyles.confirmButtonText, { color: colors.textOnPrimary }]}>
+                Onayla
+              </Text>
             </TouchableOpacity>
           </View>
 
