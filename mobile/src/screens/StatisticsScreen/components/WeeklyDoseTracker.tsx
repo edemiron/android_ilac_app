@@ -7,7 +7,7 @@
  * - Seçilen güne göre interaktif detay vurgusu
  */
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { format } from 'date-fns';
 import { tr, enUS } from 'date-fns/locale';
@@ -31,6 +31,7 @@ export function WeeklyDoseTracker({
   const isTr = language === 'tr';
   const locale = isTr ? tr : enUS;
 
+  const scrollRef = useRef<ScrollView>(null);
   const [selectedDayIndex, setSelectedDayIndex] = useState<number | null>(
     dailyStats.length > 0 ? dailyStats.length - 1 : null
   );
@@ -55,7 +56,7 @@ export function WeeklyDoseTracker({
             <View style={[styles.headerIconBg, { backgroundColor: `${colors.primary}20` }]}>
               <Ionicons name="calendar-outline" size={16} color={colors.primary} />
             </View>
-            <Text style={[styles.title, { color: colors.text }]}>
+            <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>
               {isTr ? 'GÜNLÜK DOZ PERFORMANSI' : 'DAILY DOSE PERFORMANCE'}
             </Text>
           </View>
@@ -66,9 +67,13 @@ export function WeeklyDoseTracker({
 
         {/* 7 Günlük Doz Kapsülleri */}
         <ScrollView
+          ref={scrollRef}
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.daysScroll}
+          // En yeni gün (bugün) sağ uçta: şerit ekrana sığmazsa bugün ekran dışında
+          // kalıyordu (cihazda görüldü). İçerik ölçülünce sona kaydır.
+          onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
         >
           {dailyStats.map((item, index) => {
             const isSelected = selectedDayIndex === index;
@@ -127,6 +132,7 @@ export function WeeklyDoseTracker({
                 activeOpacity={0.7}
               >
                 <Text
+                  maxFontSizeMultiplier={1.3}
                   style={[
                     styles.dayNameText,
                     { color: isSelected ? colors.primary : colors.textMuted },
@@ -134,7 +140,12 @@ export function WeeklyDoseTracker({
                 >
                   {dayName}
                 </Text>
-                <Text style={[styles.dayNumberText, { color: colors.text }]}>{dayNumber}</Text>
+                <Text
+                  maxFontSizeMultiplier={1.3}
+                  style={[styles.dayNumberText, { color: colors.text }]}
+                >
+                  {dayNumber}
+                </Text>
 
                 {/* Doz Kapsülü */}
                 <View
@@ -235,13 +246,16 @@ const styles = StyleSheet.create({
   },
   headerRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 6,
     marginBottom: 14,
   },
   titleGroup: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
     gap: 8,
   },
   headerIconBg: {
@@ -252,7 +266,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: {
-    fontSize: 12.5,
+    flexShrink: 1,
+    fontSize: 13,
     fontWeight: '700',
     letterSpacing: 0.3,
   },

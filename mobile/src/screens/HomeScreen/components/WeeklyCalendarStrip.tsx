@@ -83,6 +83,7 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
             activeOpacity={0.7}
           >
             <Text
+              maxFontSizeMultiplier={1.3}
               style={[
                 styles.dayName,
                 {
@@ -119,6 +120,7 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
               ]}
             >
               <Text
+                maxFontSizeMultiplier={1.3}
                 style={[
                   styles.dayNumber,
                   {
