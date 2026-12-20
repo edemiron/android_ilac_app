@@ -26,6 +26,7 @@ import {
 } from '../services/patientRemoteReminderService';
 import { updateRemoteReminderStatus, type RemoteReminderData } from '../services/caregiverService';
 import { useMedicineStore } from '../stores/medicineStore';
+import { completeScheduledTime } from '../domain/doseLog';
 import { useHaptics } from '../hooks/useHaptics';
 import { AVATAR_INITIALS_TEXT_PROPS } from '../theme/a11y';
 
@@ -65,14 +66,19 @@ export function PatientFullScreenReminderModal() {
     try {
       const store = useMedicineStore.getState();
       const reminderTimes = store.reminderTimes;
-      const matchingRt = reminderTimes.find(
-        rt => rt.medicineId === reminderData.medicineId || rt.time === reminderData.scheduledTime
-      );
+      // Önce AYNI ilacın AYNI saatteki hatırlatması; yoksa ilacın herhangi biri.
+      // (Eski `medicineId || time` koşulu başka ilacın aynı saatteki dozunu da
+      // seçebiliyor, çok dozlu ilaçta hep ilk dozu işaretliyordu.)
+      const medicineTimes = reminderTimes.filter(rt => rt.medicineId === reminderData.medicineId);
+      const matchingRt =
+        medicineTimes.find(rt => rt.time === reminderData.scheduledTime) ?? medicineTimes[0];
 
       const reminderTimeId = matchingRt?.id || `manual_${Date.now()}`;
+      // Uzak hatırlatma `scheduledTime`ı yalnız `HH:mm` taşıyor; günsüz yazılan
+      // log hiçbir güne eşlenemiyor ve doz "bekliyor" kalıyordu.
       store.logMedicineTaken(
         reminderTimeId,
-        reminderData.scheduledTime || new Date().toISOString(),
+        completeScheduledTime(reminderData.scheduledTime, matchingRt?.time),
         reminderData.medicineId
       );
 

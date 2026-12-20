@@ -117,6 +117,7 @@ import { getAlarmNotificationId } from '../utils/notifications/ids';
 import { shouldForceNextDay } from '../utils/notifications/continuity';
 // Hangi ayarin buluta gidip gitmedigi TEK KAYNAK: domain/settingsScope.ts
 import { stripDeviceLocalSettings } from '../domain/settingsScope';
+import { isLogOnLocalDate } from '../domain/doseLog';
 import { createScopedLogger } from '../utils/logger';
 import { updateWidgetData } from '../services/widgetService';
 import {
@@ -2026,9 +2027,11 @@ export const useMedicineStore = create<MedicineState>()(
         const { medicines, reminderTimes, medicineLogs } = get();
         const today = format(new Date(), 'yyyy-MM-dd');
         const normalizedLogs = normalizeMedicineLogsBySlot(medicineLogs);
+        // Gün eşlemesi YEREL güne göre (UTC-Z kayıtlar 00:00–03:00'da önceki
+        // güne düşmesin); slot anahtarı biçimden bağımsız (bkz. domain/doseLog.ts).
         const todayLogMap = new Map(
           normalizedLogs
-            .filter(logEntry => logEntry.scheduledTime.startsWith(today))
+            .filter(logEntry => isLogOnLocalDate(logEntry, today))
             .map(logEntry => [
               buildMedicineLogSlotKey(logEntry.reminderTimeId, logEntry.scheduledTime),
               logEntry,

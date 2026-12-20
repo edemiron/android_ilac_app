@@ -21,6 +21,7 @@ import {
   ReportOptions,
 } from '../../../services/pdfReportService';
 import { createScopedLogger } from '../../../utils/logger';
+import { isLogOnLocalDate } from '../../../domain/doseLog';
 import {
   buildMedicineBreakdown,
   countPendingDosesForDay,
@@ -101,7 +102,7 @@ export function useStatisticsController() {
 
     return days.map(day => {
       const dayStr = format(day, 'yyyy-MM-dd');
-      const dayLogs = medicineLogs.filter(l => l.scheduledTime.startsWith(dayStr));
+      const dayLogs = medicineLogs.filter(l => isLogOnLocalDate(l, dayStr));
 
       // ⚠️ v1.7.7 — hesap `domain/adherence.ts`te (TEK KAYNAK).
       // Eskiden burada `total = dayLogs.length` ve

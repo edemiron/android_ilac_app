@@ -36,6 +36,13 @@
  * Bu modül gün karşılaştırmasını DİZE ÖNEKİ ile değil, zamanı `Date`e
  * çevirip YEREL gün anahtarını hesaplayarak yapar. Böylece üç formatın
  * hepsi doğru güne düşer.
+ *
+ * v2.5.1 — `startsWith(<gün>)` öneki Ana ekran (`getTodayReminders`), İstatistik,
+ * takvim, widget, PDF raporu, kaçırılan doz üretimi ve bakıcı ekranlarında
+ * HÂLÂ kullanılıyordu; hepsi `resolveLocalDoseMoment` türevlerine geçirildi.
+ * Slot eşleme (`buildMedicineLogSlotKey`) de ham dize yerine `toLocalSlotMinute`
+ * kullanır: aynı dozun UTC-Z ve yerel yazımı tek slot sayılır (kayıp doz / çift
+ * sayım yok). Var olan log'lar yeniden YAZILMAZ; eşleme okuma tarafında yapılır.
  */
 
 import type { MedicineLog } from '../types';
@@ -118,13 +125,187 @@ export function parseScheduledTime(scheduledTime?: string | null): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
+/**
+ * Saat dilimi bilgisi TAŞIMAYAN yerel "duvar saati" biçimi:
+ * `yyyy-MM-dd`, `yyyy-MM-ddTHH:mm`, `yyyy-MM-ddTHH:mm:ss(.sss)` (ayraç `T` ya da boşluk).
+ * `Z` ya da `+03:00` gibi bir ofset varsa bu desene UYMAZ; o metin `Date`e çevrilir.
+ */
+const LOCAL_WALL_CLOCK_RE =
+  /^(\d{4})-(\d{2})-(\d{2})(?:[T ]([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?)?$/;
+
+/** Yalnız saat (`HH:mm`) — bakıcı kayıtları `scheduledTime`ı bu biçimde yazıyor. */
+const TIME_ONLY_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+function pad2(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+/** Bir doz zamanının YEREL günü ve (varsa) YEREL saati. */
+export interface LocalDoseMoment {
+  /** Yerel gün anahtarı (`yyyy-MM-dd`). */
+  dateKey: string;
+  /** Yerel saat (`HH:mm`); metin yalnız gün içeriyorsa `null`. */
+  time: string | null;
+}
+
+/**
+ * `scheduledTime` metninin YEREL gününü ve saatini çıkarır — gün eşlemenin TEK KAYNAĞI.
+ *
+ *  - Ofsetsiz yerel biçim (`2026-09-02T08:00:00`, `2026-09-02`) OLDUĞU GİBİ okunur:
+ *    zaten yerel duvar saatidir. Date-only metin `new Date` ile ayrıştırılmaz (UTC gece
+ *    yarısı sayılıp UTC'nin gerisindeki dilimlerde bir önceki güne düşerdi).
+ *  - `Z`li / ofsetli ISO ve epoch-ms metni `Date`e çevrilip CİHAZIN yerel gün/saatine
+ *    dönüştürülür. TR'de `2026-09-01T21:30:00.000Z` → `2026-09-02` / `00:30`.
+ *  - Boş, yalnız saat (`08:00`) ya da ayrıştırılamayan değer → `null`. Uydurma bir gün
+ *    üretmek yanlış güne kaydetmekten iyi değildir.
+ *
+ * `utcOffsetMinutes` YALNIZ testler içindir: verilirse "yerel" saat, cihazın saat dilimi
+ * yerine bu sabit ofsetle hesaplanır (Europe/Istanbul = 180, UTC = 0). Jest'te
+ * `process.env.TZ` çalışma anında `Date`e yansımadığı için sınır senaryoları böyle
+ * makineden bağımsız sınanır. Uygulama kodu bu parametreyi GEÇMEZ.
+ */
+export function resolveLocalDoseMoment(
+  scheduledTime?: string | null,
+  utcOffsetMinutes?: number
+): LocalDoseMoment | null {
+  if (scheduledTime === null || scheduledTime === undefined) return null;
+  const trimmed = String(scheduledTime).trim();
+  if (trimmed.length === 0) return null;
+
+  const wall = LOCAL_WALL_CLOCK_RE.exec(trimmed);
+  if (wall) {
+    const [, y, mo, d, hh, mm] = wall;
+    // `2026-02-30` gibi takvimde olmayan günü reddet (Date onu Mart'a kaydırır).
+    const probe = new Date(Number(y), Number(mo) - 1, Number(d));
+    if (probe.getMonth() !== Number(mo) - 1 || probe.getDate() !== Number(d)) return null;
+    return { dateKey: `${y}-${mo}-${d}`, time: hh !== undefined ? `${hh}:${mm}` : null };
+  }
+
+  const when = parseScheduledTime(trimmed);
+  if (!when) return null;
+  if (typeof utcOffsetMinutes === 'number') {
+    const shifted = new Date(when.getTime() + utcOffsetMinutes * 60_000);
+    return {
+      dateKey: `${shifted.getUTCFullYear()}-${pad2(shifted.getUTCMonth() + 1)}-${pad2(shifted.getUTCDate())}`,
+      time: `${pad2(shifted.getUTCHours())}:${pad2(shifted.getUTCMinutes())}`,
+    };
+  }
+  return {
+    dateKey: getLocalDateKey(when),
+    time: `${pad2(when.getHours())}:${pad2(when.getMinutes())}`,
+  };
+}
+
+/** `scheduledTime`ın YEREL gün anahtarı; çıkarılamazsa `null`. Bkz. `resolveLocalDoseMoment`. */
+export function getScheduledLocalDateKey(scheduledTime?: string | null): string | null {
+  return resolveLocalDoseMoment(scheduledTime)?.dateKey ?? null;
+}
+
+/**
+ * Doz slotunun biçimden bağımsız kanonik anahtarı: YEREL `yyyy-MM-ddTHH:mm`.
+ *
+ * Aynı doz farklı yollarda farklı yazılabiliyor: alarm/ana ekran yerel
+ * `2026-09-02T08:00:00`, eski alarm yolu ve bildirim yükü UTC `2026-09-02T05:00:00.000Z`.
+ * Ham dize karşılaştırması bunları İKİ ayrı doz sayar (Ana ekranda "bekliyor",
+ * istatistikte çift sayım). Saniye ve milisaniye atılır: aynı hatırlatmanın aynı
+ * dakikası tek dozdur. Saat çıkarılamazsa `null` (çağıran ham dizeye geri düşer).
+ */
+export function toLocalSlotMinute(scheduledTime?: string | null): string | null {
+  const moment = resolveLocalDoseMoment(scheduledTime);
+  return moment?.time ? `${moment.dateKey}T${moment.time}` : null;
+}
+
 /** Bir log kaydı, verilen YEREL güne mi ait? */
 export function isLogOnLocalDate(
   log: Pick<MedicineLog, 'scheduledTime'>,
   localDate: string
 ): boolean {
-  const when = parseScheduledTime(log.scheduledTime);
-  return when !== null && getLocalDateKey(when) === localDate;
+  return getScheduledLocalDateKey(log.scheduledTime) === localDate;
+}
+
+/** Bakıcı/uzak kayıtlar için gün çözümlemesine yetecek alanlar. */
+type RemoteLogLike = { scheduledTime?: string | null; takenAt?: string | null };
+
+/**
+ * Log'un YEREL günü; `scheduledTime` yalnız saat (`08:00`) ise `takenAt`ın gününe düşer.
+ *
+ * Bakıcının "Hasta aldı" kaydı (`logMedicineTakenByCaregiver`) `scheduledTime`a yalnız
+ * `HH:mm` yazıyor; günü taşıyan tek alan `takenAt`. Hastanın kendi istatistiklerinde
+ * KULLANILMAZ (orada `isLogOnLocalDate`): bu geri düşüş eski yalnız-saat kayıtlarını
+ * birden sayıma sokup aynı dozun iki kez sayılmasına yol açabilirdi.
+ */
+export function getRemoteLogLocalDateKey(log: RemoteLogLike): string | null {
+  const scheduled = getScheduledLocalDateKey(log.scheduledTime);
+  if (scheduled) return scheduled;
+  const scheduledRaw = typeof log.scheduledTime === 'string' ? log.scheduledTime.trim() : '';
+  if (scheduledRaw && !TIME_ONLY_RE.test(scheduledRaw)) return null;
+  return getScheduledLocalDateKey(log.takenAt);
+}
+
+function getRemoteLogLocalTime(log: RemoteLogLike): string | null {
+  const moment = resolveLocalDoseMoment(log.scheduledTime);
+  if (moment) return moment.time;
+  const scheduledRaw = typeof log.scheduledTime === 'string' ? log.scheduledTime.trim() : '';
+  return TIME_ONLY_RE.test(scheduledRaw) ? scheduledRaw : null;
+}
+
+/**
+ * Bakıcı ekranları için: verilen dozun (ilaç + hatırlatma + saat) verilen YEREL
+ * gündeki kaydını bulur.
+ *
+ * Eski eşleme `scheduledTime.includes(rt.time) || takenAt.startsWith(bugün)` idi:
+ *  - ilk dal GÜN bakmıyordu → DÜNKÜ kayıt bugünkü dozu "alındı" gösteriyordu
+ *    (bakıcı kaçırılan dozdan habersiz kalıyordu);
+ *  - ikinci dal yalnız ilaca bakıyordu → sabah dozu akşam dozunu da kapatıyordu.
+ * Artık kayıt AYNI ilaç ve AYNI yerel günde olmalı; önce `reminderTimeId`, o yoksa
+ * aynı yerel saat eşleşir.
+ */
+export function findDoseLogOnLocalDate<
+  T extends RemoteLogLike & { medicineId?: string | null; reminderTimeId?: string | null },
+>(
+  logs: ReadonlyArray<T> | null | undefined,
+  dose: { medicineId: string; reminderTimeId?: string | null; time?: string | null },
+  localDate: string
+): T | undefined {
+  const sameDay = (logs || []).filter(
+    entry =>
+      !!entry &&
+      entry.medicineId === dose.medicineId &&
+      getRemoteLogLocalDateKey(entry) === localDate
+  );
+  if (dose.reminderTimeId) {
+    const byId = sameDay.find(entry => entry.reminderTimeId === dose.reminderTimeId);
+    if (byId) return byId;
+  }
+  if (!dose.time) return undefined;
+  return sameDay.find(entry => getRemoteLogLocalTime(entry) === dose.time);
+}
+
+/**
+ * Log'a yazılacak planlanan zamanı GÜN bilgisiyle tamamlar.
+ *
+ * Bakıcı/uzak hatırlatma yolları `scheduledTime`ı yalnız `HH:mm` (ya da boş) iletiyor;
+ * öyle yazılan log hiçbir güne eşlenemez ve doz Ana ekranda "bekliyor" kalır, istatistikte
+ * kaybolur. Gün+saat içeren değer AYNEN döner (biçimi ne olursa olsun — eşleme
+ * `resolveLocalDoseMoment` ile yapılır); aksi halde `anchor`ın yerel günü ile
+ * `yyyy-MM-ddTHH:mm:00` üretilir. Saat önceliği: metindeki `HH:mm` → `fallbackTime` →
+ * `anchor`ın saati.
+ */
+export function completeScheduledTime(
+  scheduledTime: string | null | undefined,
+  fallbackTime?: string | null,
+  anchor: Date = new Date()
+): string {
+  const moment = resolveLocalDoseMoment(scheduledTime);
+  if (moment?.time) return String(scheduledTime).trim();
+
+  const raw = typeof scheduledTime === 'string' ? scheduledTime.trim() : '';
+  const time = TIME_ONLY_RE.test(raw)
+    ? raw
+    : fallbackTime && TIME_ONLY_RE.test(fallbackTime)
+      ? fallbackTime
+      : `${pad2(anchor.getHours())}:${pad2(anchor.getMinutes())}`;
+  return `${moment?.dateKey ?? getLocalDateKey(anchor)}T${time}:00`;
 }
 
 export interface DoseIdentity {

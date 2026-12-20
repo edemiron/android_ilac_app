@@ -5,6 +5,7 @@
  */
 
 import { summarizeAdherence } from '../../domain/adherence';
+import { isLogOnLocalDate } from '../../domain/doseLog';
 import { format } from 'date-fns';
 import type { Medicine, MedicineLog, ReminderTime } from '../../types';
 import { isMedicineScheduledForDate } from '../../utils/timeCalculator';
@@ -175,7 +176,7 @@ export function countPendingDosesForDay(
   const dayStr = format(day, 'yyyy-MM-dd');
   const loggedSlots = new Set(
     medicineLogs
-      .filter(l => l.scheduledTime.startsWith(dayStr))
+      .filter(l => isLogOnLocalDate(l, dayStr))
       .map(l => `${l.medicineId}|${l.reminderTimeId}`)
   );
 

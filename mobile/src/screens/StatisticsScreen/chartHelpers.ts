@@ -5,6 +5,8 @@
  * olmadan unit test edilebilir.
  */
 
+import { resolveLocalDoseMoment } from '../../domain/doseLog';
+
 export type Period = 'weekly' | 'monthly';
 
 export interface DailyStat {
@@ -87,7 +89,8 @@ export function findTopMissedTimes(
   const timeStats: Record<string, { missed: number; total: number }> = {};
 
   for (const log of logs) {
-    const time = log.scheduledTime.split('T')[1]?.substring(0, 5) || '';
+    // YEREL saat — `split('T')` UTC-Z kayıtta 08:00 dozunu 05:00 diliminde gösteriyordu.
+    const time = resolveLocalDoseMoment(log.scheduledTime)?.time || '';
     if (!time) continue;
     if (!timeStats[time]) {
       timeStats[time] = { missed: 0, total: 0 };

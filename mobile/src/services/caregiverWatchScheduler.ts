@@ -22,7 +22,7 @@ import notifee, {
 import { createScopedLogger } from '../utils/logger';
 import { getPatientFullSchedule } from './caregiverService';
 import type { PatientInfo } from '../types';
-import { getLocalDateKey } from '../domain/doseLog';
+import { findDoseLogOnLocalDate, getLocalDateKey } from '../domain/doseLog';
 
 const log = createScopedLogger('CaregiverWatchScheduler');
 
@@ -77,11 +77,13 @@ export async function schedulePatientDoseWatches(
           dosage: '',
         };
 
-        const matchingLog = (fullSchedule.logs || []).find(
-          (l: any) =>
-            l.medicineId === rt.medicineId &&
-            ((l.scheduledTime && l.scheduledTime.includes(rt.time)) ||
-              (l.takenAt && l.takenAt.startsWith(todayStr)))
+        // Aynı ilaç + aynı YEREL gün + aynı hatırlatma/saat. Eski eşleme günü hiç
+        // kontrol etmiyordu (son 100 kayıttaki DÜNKÜ log bugünü "alındı" gösterip
+        // takibi susturuyordu). Bkz. domain/doseLog.ts findDoseLogOnLocalDate.
+        const matchingLog = findDoseLogOnLocalDate<any>(
+          fullSchedule.logs,
+          { medicineId: rt.medicineId, reminderTimeId: rt.id, time: rt.time },
+          todayStr
         );
 
         return {

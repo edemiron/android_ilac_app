@@ -14,6 +14,7 @@ import { ThemeColors } from '../../../contexts/ThemeContext';
 import { TimeSlotGroupData } from './TimeSlotGrid';
 import { TimelineItem } from './TimelineItem';
 import { withAlpha, ALPHA } from '../../../utils/colors';
+import { getScheduledLocalDateKey } from '../../../domain/doseLog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface TimeSlotModalProps {
@@ -118,7 +119,7 @@ export const TimeSlotModal: React.FC<TimeSlotModalProps> = ({
                         s.medicineId === reminder.medicine.id &&
                         s.reminderTimeId === reminder.reminderTime.id &&
                         s.isActive &&
-                        s.originalScheduledTime.startsWith(todayStr)
+                        getScheduledLocalDateKey(s.originalScheduledTime) === todayStr
                     );
 
                     return (

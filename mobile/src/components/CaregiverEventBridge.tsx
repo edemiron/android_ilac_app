@@ -36,6 +36,11 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { useAlert } from '../contexts/AlertContext';
 import { useMedicineStore } from '../stores/medicineStore';
+import {
+  completeScheduledTime,
+  parseScheduledTime,
+  resolveLocalDoseMoment,
+} from '../domain/doseLog';
 import { dismissNotification } from '../utils/notifications';
 import { createScopedLogger } from '../utils/logger';
 import { useCaregiverRealtimeWatcher } from '../hooks/useCaregiverRealtimeWatcher';
@@ -496,14 +501,22 @@ export function CaregiverEventBridge() {
                 ? store.reminderTimes.find(
                     r =>
                       r.medicineId === med.id &&
-                      (r.time === data.scheduledTime || data.scheduledTime?.includes(r.time))
+                      (r.time === data.scheduledTime ||
+                        // YEREL saat: `includes` UTC-Z metinde UTC saatini eşliyordu.
+                        resolveLocalDoseMoment(data.scheduledTime)?.time === r.time)
                   )
                 : null;
 
               if (med && rt) {
+                // Bakıcı kaydı `scheduledTime`ı yalnız `HH:mm` taşıyor; öyle yazılan
+                // yerel log hiçbir güne eşlenemiyor ve doz Ana ekranda "bekliyor"
+                // kalıyordu. Gün, bakıcının işaretlediği andan (`takenAt`) alınır.
+                const takenAt = parseScheduledTime(
+                  typeof data.takenAt === 'string' ? data.takenAt : null
+                );
                 store.logMedicineTaken(
                   rt.id,
-                  data.scheduledTime || rt.time,
+                  completeScheduledTime(data.scheduledTime, rt.time, takenAt ?? new Date()),
                   med.id,
                   'Bakıcınız tarafından işaretlendi'
                 );

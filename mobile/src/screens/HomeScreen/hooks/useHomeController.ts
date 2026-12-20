@@ -28,6 +28,11 @@ import { useAlert } from '../../../contexts/AlertContext';
 import { scheduleSnoozeNotification } from '../../../utils/notifications';
 import { getRelativeTimeText, getTimeSlotKey, groupRemindersBySlot } from '../helpers';
 import { isMedicineScheduledForDate } from '../../../utils/timeCalculator';
+import { isLogOnLocalDate } from '../../../domain/doseLog';
+import {
+  buildMedicineLogSlotKey,
+  normalizeMedicineLogsBySlot,
+} from '../../../stores/helpers/medicineLogs';
 import {
   checkAndShowPersistentNotifications,
   dismissAllPersistentNotifications,
@@ -162,10 +167,12 @@ export function useHomeController() {
       return getTodayReminders();
     }
     const targetDateStr = format(selectedCalendarDate, 'yyyy-MM-dd');
+    // `getTodayReminders` ile AYNI eşleme: YEREL gün + biçimden bağımsız slot
+    // anahtarı (UTC-Z yazılmış kayıt da bulunur; aynı slotta öncelikli durum kalır).
     const dayLogMap = new Map(
-      medicineLogs
-        .filter(l => l.scheduledTime.startsWith(targetDateStr))
-        .map(l => [`${l.reminderTimeId}_${l.scheduledTime}`, l])
+      normalizeMedicineLogsBySlot(medicineLogs)
+        .filter(l => isLogOnLocalDate(l, targetDateStr))
+        .map(l => [buildMedicineLogSlotKey(l.reminderTimeId, l.scheduledTime), l])
     );
 
     const result: TodayReminder[] = [];
@@ -177,7 +184,7 @@ export function useHomeController() {
 
         times.forEach(reminderTime => {
           const scheduledTime = `${targetDateStr}T${reminderTime.time}:00`;
-          const log = dayLogMap.get(`${reminderTime.id}_${scheduledTime}`);
+          const log = dayLogMap.get(buildMedicineLogSlotKey(reminderTime.id, scheduledTime));
 
           result.push({ medicine, reminderTime, log });
         });
@@ -207,7 +214,7 @@ export function useHomeController() {
         .forEach(m => {
           total += reminderTimes.filter(rt => rt.medicineId === m.id && rt.isEnabled).length;
         });
-      const dayLogs = medicineLogs.filter(l => l.scheduledTime.startsWith(dayStr));
+      const dayLogs = medicineLogs.filter(l => isLogOnLocalDate(l, dayStr));
       const taken = dayLogs.filter(l => l.status === 'taken').length;
       const skipped = dayLogs.filter(l => l.status === 'skipped').length;
       const pending = Math.max(0, total - taken - skipped);

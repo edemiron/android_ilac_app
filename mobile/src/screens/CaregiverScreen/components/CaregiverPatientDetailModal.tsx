@@ -37,7 +37,7 @@ import {
 import { getTelUri, formatPhoneNumber } from '../../../utils/phoneHelpers';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useHaptics } from '../../../hooks/useHaptics';
-import { getLocalDateKey } from '../../../domain/doseLog';
+import { findDoseLogOnLocalDate, getLocalDateKey } from '../../../domain/doseLog';
 import { AVATAR_INITIALS_TEXT_PROPS } from '../../../theme/a11y';
 
 interface CaregiverPatientDetailModalProps {
@@ -224,11 +224,12 @@ export function CaregiverPatientDetailModal({
         dosage: '',
       };
 
-      const matchingLog = scheduleData.logs.find(
-        l =>
-          l.medicineId === rt.medicineId &&
-          ((l.scheduledTime && l.scheduledTime.includes(rt.time)) ||
-            (l.takenAt && l.takenAt.startsWith(todayStr)))
+      // Aynı ilaç + aynı YEREL gün + aynı hatırlatma/saat (eski eşleme günü
+      // kontrol etmiyordu; dünkü kayıt bugünkü dozu "alındı" gösteriyordu).
+      const matchingLog = findDoseLogOnLocalDate(
+        scheduleData.logs,
+        { medicineId: rt.medicineId, reminderTimeId: rt.id, time: rt.time },
+        todayStr
       );
 
       return {
