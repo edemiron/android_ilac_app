@@ -5,6 +5,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Switch } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface TtsOptionsCardProps {
   ttsSpeakMedicineName: boolean;
@@ -63,7 +64,8 @@ export function TtsOptionsCard({
           value={ttsSpeakMedicineName}
           onValueChange={onToggleSpeakName}
           trackColor={{ false: colors.border, true: colors.primary }}
-          thumbColor="#FFFFFF"
+          // Açıkken iz rengi colors.primary: düğme onun üstünde okunur kalsın.
+          thumbColor={ttsSpeakMedicineName ? colors.textOnPrimary : '#FFFFFF'}
         />
       </View>
 
@@ -81,7 +83,7 @@ export function TtsOptionsCard({
           value={ttsSpeakDosage}
           onValueChange={onToggleSpeakDosage}
           trackColor={{ false: colors.border, true: colors.primary }}
-          thumbColor="#FFFFFF"
+          thumbColor={ttsSpeakDosage ? colors.textOnPrimary : '#FFFFFF'}
         />
       </View>
 
@@ -99,7 +101,7 @@ export function TtsOptionsCard({
           value={ttsSpeakInstructions}
           onValueChange={onToggleSpeakInstructions}
           trackColor={{ false: colors.border, true: colors.primary }}
-          thumbColor="#FFFFFF"
+          thumbColor={ttsSpeakInstructions ? colors.textOnPrimary : '#FFFFFF'}
         />
       </View>
     </View>
@@ -143,9 +145,9 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   cardSubtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
-    lineHeight: 16,
+    lineHeight: 20,
   },
   divider: {
     height: 1,
@@ -156,6 +158,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 10,
+    minHeight: 56,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(0,0,0,0.04)',
   },
@@ -168,7 +171,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   optionDesc: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
 });

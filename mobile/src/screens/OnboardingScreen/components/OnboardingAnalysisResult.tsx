@@ -1,6 +1,14 @@
 import React from 'react';
 import { View, Text, StyleSheet, useWindowDimensions, ScrollView } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
+
+/** Skor dairesinin dolgusu; üstündeki yazı pickOnColor ile seçilir (beyaz ~2,5:1 kalıyordu). */
+const SCORE_FILL = '#10B981';
+const ON_SCORE = pickOnColor(SCORE_FILL);
+/** Rozet / daire içi kısa etiket — rozet için 12sp taban. */
+const BADGE_FONT_SIZE = 12;
 
 interface OnboardingAnalysisResultProps {
   answers: {
@@ -187,7 +195,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: '#10B981',
-    fontSize: 12,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
@@ -211,23 +219,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   circleGraphic: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: '#10B981',
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: SCORE_FILL,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 16,
   },
   scorePercent: {
-    color: '#FFFFFF',
+    color: ON_SCORE,
     fontSize: 19,
     fontWeight: '900',
   },
   scoreSubtext: {
-    color: '#E6FFFA',
-    fontSize: 10,
+    color: ON_SCORE,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
+    textAlign: 'center',
   },
   scoreExplanation: {
     flex: 1,
@@ -238,8 +247,8 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   scoreBody: {
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
   sectionTitle: {
     fontSize: 16,
@@ -268,7 +277,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   shieldDesc: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
 });

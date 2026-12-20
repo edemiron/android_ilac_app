@@ -7,6 +7,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { withAlpha, ALPHA } from '../../../utils/colors';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface PermissionItemRowProps {
   iconName: string;
@@ -64,7 +65,7 @@ export function PermissionItemRow({
           <Text
             style={[
               styles.permissionButtonText,
-              { color: isOptional ? colors.primary : '#FFFFFF' },
+              { color: isOptional ? colors.primary : colors.textOnPrimary },
             ]}
           >
             {actionText}
@@ -108,12 +109,14 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   permissionDescription: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
   permissionButton: {
     paddingHorizontal: 16,
     paddingVertical: 8,
+    minHeight: 40,
+    justifyContent: 'center',
     borderRadius: 8,
   },
   permissionButtonText: {

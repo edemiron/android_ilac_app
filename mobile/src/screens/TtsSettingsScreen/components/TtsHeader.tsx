@@ -6,7 +6,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { touchTargetHitSlop, TARGET_TOUCH_TARGET } from '../../../theme/a11y';
+import { touchTargetHitSlop, TARGET_TOUCH_TARGET, MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface TtsHeaderProps {
   onBack: () => void;
@@ -40,7 +40,7 @@ export function TtsHeader({ onBack, colors, language }: TtsHeaderProps) {
         <Text style={[styles.title, { color: colors.text }]}>
           {isTr ? 'Sesli Bildirimler (TTS)' : 'Voice Notifications (TTS)'}
         </Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]} numberOfLines={1}>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
           {isTr
             ? 'Alarm ve hatırlatmalarda akıllı sesli okuma motoru'
             : 'Smart voice engine for medicine alarms'}
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
   },
   subtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
 });

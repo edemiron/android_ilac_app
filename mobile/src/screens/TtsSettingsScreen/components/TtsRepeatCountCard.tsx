@@ -5,6 +5,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface TtsRepeatCountCardProps {
   ttsRepeatCount: number;
@@ -79,7 +80,7 @@ export function TtsRepeatCountCard({
                 style={[
                   styles.repeatSubText,
                   {
-                    color: isActive ? 'rgba(255, 255, 255, 0.85)' : colors.textSecondary,
+                    color: isActive ? colors.textOnPrimary : colors.textSecondary,
                   },
                 ]}
               >
@@ -130,9 +131,9 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   cardSubtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
-    lineHeight: 16,
+    lineHeight: 20,
   },
   divider: {
     height: 1,
@@ -140,10 +141,13 @@ const styles = StyleSheet.create({
   },
   repeatContainer: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   repeatButton: {
     flex: 1,
+    minWidth: 88,
+    minHeight: 52,
     paddingVertical: 12,
     paddingHorizontal: 4,
     borderRadius: 14,
@@ -152,11 +156,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   repeatButtonText: {
-    fontSize: 14,
+    fontSize: MIN_FONT_SIZE,
     letterSpacing: -0.2,
+    textAlign: 'center',
   },
   repeatSubText: {
-    fontSize: 10,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
+    textAlign: 'center',
   },
 });

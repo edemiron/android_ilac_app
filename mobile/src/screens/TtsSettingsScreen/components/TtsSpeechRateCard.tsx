@@ -5,6 +5,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface TtsSpeechRateCardProps {
   ttsSpeechRate: number;
@@ -117,7 +118,7 @@ export function TtsSpeechRateCard({
                 style={[
                   styles.rateSub,
                   {
-                    color: isSelected ? 'rgba(255, 255, 255, 0.85)' : colors.textSecondary,
+                    color: isSelected ? colors.textOnPrimary : colors.textSecondary,
                   },
                 ]}
               >
@@ -168,9 +169,9 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   cardSubtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
-    lineHeight: 16,
+    lineHeight: 20,
   },
   divider: {
     height: 1,
@@ -178,10 +179,12 @@ const styles = StyleSheet.create({
   },
   optionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   rateButton: {
     flex: 1,
+    minWidth: 88,
     paddingVertical: 14,
     paddingHorizontal: 4,
     borderRadius: 16,
@@ -194,11 +197,13 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   rateLabel: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     letterSpacing: -0.2,
+    textAlign: 'center',
   },
   rateSub: {
-    fontSize: 10,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
+    textAlign: 'center',
   },
 });

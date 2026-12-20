@@ -6,6 +6,10 @@ import React from 'react';
 import { View, Text, StyleSheet, Switch } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+
+/** Büyük harfli bölüm başlığı (overline) — 12sp taban. */
+const OVERLINE_FONT_SIZE = 12;
 
 interface SecurityToggleCardProps {
   securityEnabled: boolean;
@@ -137,7 +141,8 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
   },
   sectionTitle: {
-    fontSize: 11.5,
+    flexShrink: 1,
+    fontSize: OVERLINE_FONT_SIZE,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
@@ -157,6 +162,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 14,
+    minHeight: 56,
   },
   iconContainer: {
     width: 38,
@@ -178,7 +184,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   subtitle: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
 });

@@ -9,6 +9,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 export interface VoiceOption {
   id: string;
@@ -107,14 +108,16 @@ export function TtsVoiceSelectCard({
               style={[
                 styles.voiceSub,
                 {
-                  color: !selectedVoiceId ? 'rgba(255, 255, 255, 0.85)' : colors.textSecondary,
+                  color: !selectedVoiceId ? colors.textOnPrimary : colors.textSecondary,
                 },
               ]}
             >
               {isTr ? 'Android konuşma motoru varsayılan sesi' : 'Android default system voice'}
             </Text>
           </View>
-          <Text style={styles.checkIcon}>{!selectedVoiceId ? '✓' : ' '}</Text>
+          <Text style={[styles.checkIcon, { color: colors.textOnPrimary }]}>
+            {!selectedVoiceId ? '✓' : ' '}
+          </Text>
         </TouchableOpacity>
 
         {/* 2. Cihazda Tespit Edilen Sesler */}
@@ -152,14 +155,16 @@ export function TtsVoiceSelectCard({
                   style={[
                     styles.voiceSub,
                     {
-                      color: isSelected ? 'rgba(255, 255, 255, 0.85)' : colors.textSecondary,
+                      color: isSelected ? colors.textOnPrimary : colors.textSecondary,
                     },
                   ]}
                 >
                   {voice.language || (isTr ? 'Türkçe' : 'English')}
                 </Text>
               </View>
-              <Text style={styles.checkIcon}>{isSelected ? '✓' : ' '}</Text>
+              <Text style={[styles.checkIcon, { color: colors.textOnPrimary }]}>
+                {isSelected ? '✓' : ' '}
+              </Text>
             </TouchableOpacity>
           );
         })}
@@ -205,9 +210,9 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   cardSubtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
-    lineHeight: 16,
+    lineHeight: 20,
   },
   divider: {
     height: 1,
@@ -222,6 +227,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 12,
     paddingHorizontal: 14,
+    minHeight: 56,
     borderRadius: 14,
     borderWidth: 1.5,
   },
@@ -234,12 +240,11 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   voiceSub: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   checkIcon: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#ffffff',
   },
 });
