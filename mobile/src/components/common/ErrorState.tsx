@@ -78,8 +78,13 @@ export function ErrorState({
           accessibilityRole="button"
           accessibilityLabel={retry}
         >
-          <Ionicons name="refresh" size={18} color="#FFFFFF" style={styles.retryIcon} />
-          <Text style={styles.retryText}>{retry}</Text>
+          <Ionicons
+            name="refresh"
+            size={18}
+            color={colors.textOnPrimary}
+            style={styles.retryIcon}
+          />
+          <Text style={[styles.retryText, { color: colors.textOnPrimary }]}>{retry}</Text>
         </TouchableOpacity>
       )}
     </View>

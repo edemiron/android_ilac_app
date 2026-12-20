@@ -10,6 +10,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useUserProfile } from '../../hooks/useUserProfile';
 import { useHaptics } from '../../hooks/useHaptics';
+import { MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { ACCENT_LIST, AccentId } from '../../theme/palettes';
 
 export function AccentColorSection() {
@@ -90,9 +91,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 10,
   },
+  // Dokunma hedefi en az 48dp. Not: Orman (#04855D) ile Nane (#0C8379) tonları yakındır;
+  // palet kimlikleri/renkleri kasıtlı değiştirilmedi (adlar ve seçili işareti ayırt eder).
   chip: {
-    width: 42,
-    height: 42,
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',

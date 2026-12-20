@@ -20,6 +20,16 @@ jest.mock('react-native', () => ({
 
 import { PricingOptionCard } from '../../../screens/PremiumScreen/components/PricingOptionCard';
 import { createThemeMock } from '../../helpers/themeMock';
+import { darkColors } from '../../../contexts/ThemeContext';
+import { contrastRatio } from '../../../theme/contrast';
+import { ACCENT_LIST, derivePrimaryTokens } from '../../../theme/palettes';
+
+type Style = Record<string, unknown> | Style[] | null | undefined | false;
+/** StyleSheet.flatten bu dosyada kimlik olarak mock'lu; iç içe dizileri elle birleştirir. */
+const flatten = (style: Style): Record<string, string> =>
+  Array.isArray(style)
+    ? Object.assign({}, ...style.map(flatten))
+    : ((style || {}) as Record<string, string>);
 
 describe('PricingOptionCard Component', () => {
   const colors = createThemeMock();
@@ -118,5 +128,51 @@ describe('PricingOptionCard Component', () => {
       />
     );
     expect(getByRole('radio').props.accessibilityLabel).toBe('Ömür Boyu, ₺499,99 / tek sefer');
+  });
+
+  describe('rozet kontrastı (WCAG AA 4,5:1)', () => {
+    const badgeRatio = (node: {
+      props: { style?: Style };
+      parent: { props: { style?: Style } } | null;
+    }): number => {
+      const text = flatten(node.props.style).color;
+      const bg = flatten(node.parent!.props.style).backgroundColor;
+      return contrastRatio(text, bg) as number;
+    };
+
+    it('"EN POPÜLER" rozeti paletten bağımsız en az 4,5:1', () => {
+      const { getByText } = render(
+        <PricingOptionCard
+          period="lifetime"
+          isSelected={false}
+          onSelect={jest.fn()}
+          price="₺499,99"
+          colors={colors}
+          language="tr"
+        />
+      );
+      expect(badgeRatio(getByText('⭐ EN POPÜLER — TEK SEFERLİK'))).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it.each(ACCENT_LIST)('koyu tema, palet $id: "TASARRUF" rozeti en az 4,5:1', palette => {
+      const tokens = derivePrimaryTokens(
+        palette,
+        true,
+        darkColors.textOnPrimary,
+        darkColors.surfaceContainer
+      );
+      const { getByText } = render(
+        <PricingOptionCard
+          period="yearly"
+          isSelected={false}
+          onSelect={jest.fn()}
+          price="₺349,99"
+          savingsPercentage={42}
+          colors={{ ...darkColors, ...tokens }}
+          language="tr"
+        />
+      );
+      expect(badgeRatio(getByText('%42 TASARRUF'))).toBeGreaterThanOrEqual(4.5);
+    });
   });
 });

@@ -10,6 +10,9 @@ import {
 const PREFERRED_LIGHT = '#FFFFFF';
 const PREFERRED_DARK = '#0F172A';
 const NEAR_WHITE = '#F8FAFC';
+// ThemeProvider'ın metin türevi için kullandığı en kötü yaygın zeminler (surfaceContainer)
+const TEXT_BG_LIGHT = '#F1F5F9';
+const TEXT_BG_DARK = '#1E293B';
 
 // AA öncesi değerler: marka tonunun korunduğunu doğrulamak için
 const ORIGINAL_LIGHT: Record<string, string> = {
@@ -61,14 +64,26 @@ describe('vurgu paletleri: geriye uyum', () => {
 
 describe.each(ACCENT_LIST)('palet $id', p => {
   describe.each([
-    ['açık', false, PREFERRED_LIGHT],
-    ['koyu', true, PREFERRED_DARK],
-  ])('%s tema', (_name, isDark, preferred) => {
-    const t = derivePrimaryTokens(p, isDark, preferred);
+    ['açık', false, PREFERRED_LIGHT, TEXT_BG_LIGHT],
+    ['koyu', true, PREFERRED_DARK, TEXT_BG_DARK],
+  ])('%s tema', (_name, isDark, preferred, textBg) => {
+    const t = derivePrimaryTokens(p, isDark, preferred, textBg);
 
     it('birincil düğme yazısı en az 4,5:1 ve marka yazı rengi korunur', () => {
       expect(ratio(t.textOnPrimary, t.primary)).toBeGreaterThanOrEqual(4.5);
       expect(t.textOnPrimary).toBe(preferred);
+    });
+
+    it('metin amaçlı birincil (primaryText) zeminlerde en az 4,5:1; tonu korur', () => {
+      expect(ratio(t.primaryText, textBg)).toBeGreaterThanOrEqual(4.5);
+      // sayfa zemini ve kart yüzeyi de geçmeli
+      expect(ratio(t.primaryText, isDark ? '#0F172A' : NEAR_WHITE)).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(t.primaryText, isDark ? '#1E293B' : '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+      const before = hexToHsl(t.primary)!;
+      const after = hexToHsl(t.primaryText)!;
+      expect(Math.abs(after.h - before.h)).toBeLessThanOrEqual(2);
+      // dolgu rengi değişmez; yalnız açık temada koyulaşabilir
+      expect(lightness(t.primaryText)).toBeLessThanOrEqual(lightness(t.primary) + (isDark ? 1 : 0));
     });
 
     it('gradyanın iki ucunda beyaz yazı en az 4,5:1', () => {
@@ -103,7 +118,16 @@ describe.each(ACCENT_LIST)('palet $id', p => {
 describe('derivePrimaryTokens: yedek davranış', () => {
   it('tercih edilen yazı AA vermiyorsa okunur renge düşer', () => {
     // Beyaz bu koyu temada (açık primary üstünde) yetmez: yedek koyu lacivert olmalı
-    const t = derivePrimaryTokens(ACCENT_PALETTES.mint, true, '#FFFFFF');
+    const t = derivePrimaryTokens(ACCENT_PALETTES.mint, true, '#FFFFFF', TEXT_BG_DARK);
     expect(t.textOnPrimary).toBe('#0F172A');
+  });
+});
+
+describe('koyu tema: birincil dolgu üstü yazı (6 palet x koyu tema)', () => {
+  it.each(ACCENT_LIST)('palet $id: onPrimary/primary en az 4,5:1', p => {
+    const t = derivePrimaryTokens(p, true, PREFERRED_DARK, TEXT_BG_DARK);
+    expect(ratio(t.textOnPrimary, t.primary)).toBeGreaterThanOrEqual(4.5);
+    // beyaz bu dolgularda yetmiyor: regresyon bekçisi (düzeltme beyaz yerine bu token'ı kullanır)
+    expect(ratio('#FFFFFF', t.primary)).toBeLessThan(4.5);
   });
 });

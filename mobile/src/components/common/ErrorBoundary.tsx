@@ -8,6 +8,7 @@ import React, { Component, ReactNode } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 // Note: useTheme kaldırıldı - ErrorBoundary ThemeProvider dışında da çalışmalı
+import { pickOnColor } from '../../theme/contrast';
 import { createScopedLogger } from '../../utils/logger';
 import { crashlyticsService } from '../../utils/crashlytics';
 
@@ -90,6 +91,7 @@ const ERROR_COLORS = {
   textMuted: 'rgba(255,255,255,0.7)',
   textSecondary: 'rgba(255,255,255,0.5)',
   primary: '#4ECDC4',
+  onPrimary: pickOnColor('#4ECDC4'), // parlak turkuaz üstünde beyaz ~1,9:1; koyu yazı seçilir
   error: '#FF6B6B',
 };
 
@@ -122,8 +124,8 @@ function ErrorFallback({ error, onReset, componentName }: ErrorFallbackProps) {
           style={[styles.button, { backgroundColor: colors.primary }]}
           onPress={onReset}
         >
-          <Ionicons name="refresh" size={20} color="#FFFFFF" />
-          <Text style={styles.buttonText}>Tekrar Dene</Text>
+          <Ionicons name="refresh" size={20} color={colors.onPrimary} />
+          <Text style={[styles.buttonText, { color: colors.onPrimary }]}>Tekrar Dene</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.detailsButton} onPress={() => setShowDetails(!showDetails)}>

@@ -1,8 +1,10 @@
 import {
   MIN_TEXT_CONTRAST,
   contrastRatio,
+  ensureContrast,
   hexToHsl,
   hslToHex,
+  pickOnColor,
   readableOn,
   relativeLuminance,
   shiftLightness,
@@ -87,5 +89,44 @@ describe('HSL yardımcıları', () => {
     expect(shiftLightness('#0EA5E9', -1)).toBe('#000000');
     expect(shiftLightness('not-a-color', 0.1)).toBe('not-a-color');
     expect(withLightness('not-a-color', 0.5)).toBe('not-a-color');
+  });
+});
+
+describe('pickOnColor', () => {
+  it('parlak koyu-tema vurgularında koyu lacivert seçer (>= 4,5:1)', () => {
+    for (const bg of ['#14B8A6', '#38BDF8', '#FB923C', '#34D399', '#A78BFA', '#FB7185']) {
+      const on = pickOnColor(bg);
+      expect(on).toBe('#0F172A');
+      expect(contrastRatio(on, bg)!).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+    }
+  });
+
+  it('koyu dolguda beyaz seçer; çözülemeyen renkte beyaza düşer', () => {
+    expect(pickOnColor('#047857')).toBe('#FFFFFF');
+    expect(pickOnColor('#0F172A')).toBe('#FFFFFF');
+    expect(pickOnColor('nope')).toBe('#FFFFFF');
+  });
+});
+
+describe('ensureContrast', () => {
+  it('yeterli rengi aynen korur', () => {
+    expect(ensureContrast('#0F172A', '#FFFFFF')).toBe('#0F172A');
+  });
+
+  it('açık zeminde koyulaştırır, tonu korur ve eşiği geçer', () => {
+    const out = ensureContrast('#0C8379', '#F1F5F9');
+    expect(contrastRatio(out, '#F1F5F9')!).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+    expect(Math.abs(hexToHsl(out)!.h - hexToHsl('#0C8379')!.h)).toBeLessThanOrEqual(2);
+    expect(hexToHsl(out)!.l).toBeLessThan(hexToHsl('#0C8379')!.l);
+  });
+
+  it('koyu zeminde açar', () => {
+    const out = ensureContrast('#64748B', '#1E293B');
+    expect(contrastRatio(out, '#1E293B')!).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+    expect(hexToHsl(out)!.l).toBeGreaterThan(hexToHsl('#64748B')!.l);
+  });
+
+  it('çözülemeyen girdiyi değiştirmez', () => {
+    expect(ensureContrast('nope', '#FFFFFF')).toBe('nope');
   });
 });

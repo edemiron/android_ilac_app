@@ -9,7 +9,13 @@
  * profilde yalnız kimlik saklanır, hex saklanmaz.
  */
 
-import { MIN_TEXT_CONTRAST, readableOn, shiftLightness, withLightness } from './contrast';
+import {
+  MIN_TEXT_CONTRAST,
+  ensureContrast,
+  readableOn,
+  shiftLightness,
+  withLightness,
+} from './contrast';
 
 export type AccentId = 'ocean' | 'sunset' | 'forest' | 'lavender' | 'cherry' | 'mint';
 
@@ -82,6 +88,8 @@ export const ACCENT_LIST: AccentPalette[] = Object.values(ACCENT_PALETTES);
 export interface PrimaryTokens {
   primary: string;
   textOnPrimary: string;
+  /** Birincil rengin METİN olarak kullanımı (zemin üstünde >= 4,5:1). Dolgu için `primary`. */
+  primaryText: string;
   primaryDark: string;
   primaryLight: string;
   primaryFixed: string;
@@ -105,17 +113,21 @@ const SHADE_LIGHTNESS = 0.18;
  * - Gradyan: textOnGradient iki temada da beyaz olduğundan her iki uç da AA açık
  *   primary'den türer (beyaz >=4,5:1).
  * - textOnPrimary: tercih edilen renk 4,5:1'i geçiyorsa AYNEN korunur.
+ * - primaryText: primary'nin metin türevi; `textBackground` (en kötü yaygın zemin) üstünde
+ *   >= 4,5:1 olana dek koyulaştırılır/açılır. Zaten yeterliyse primary ile aynıdır.
  */
 export function derivePrimaryTokens(
   palette: AccentPalette,
   isDark: boolean,
-  preferredOnPrimary: string
+  preferredOnPrimary: string,
+  textBackground: string
 ): PrimaryTokens {
   const primary = isDark ? palette.darkPrimary : palette.lightPrimary;
   const fixedDeep = shiftLightness(palette.lightPrimary, -EMPHASIS_STEP);
   return {
     primary,
     textOnPrimary: readableOn(primary, preferredOnPrimary, MIN_TEXT_CONTRAST),
+    primaryText: ensureContrast(primary, textBackground, MIN_TEXT_CONTRAST),
     primaryDark: isDark ? shiftLightness(primary, EMPHASIS_STEP) : fixedDeep,
     primaryLight: withLightness(primary, isDark ? SHADE_LIGHTNESS : TINT_LIGHTNESS),
     primaryFixed: palette.lightPrimary,

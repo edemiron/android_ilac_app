@@ -75,7 +75,7 @@ export function SegmentTabs<T extends string = string>({
               ? colors.textOnPrimary
               : colors.textSecondary
             : isActive
-              ? colors.primary
+              ? colors.primaryText
               : colors.textSecondary;
 
         const iconColor =

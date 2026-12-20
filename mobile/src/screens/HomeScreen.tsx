@@ -181,7 +181,7 @@ export default function HomeScreen() {
               activeOpacity={0.8}
             >
               <View style={[styles.batchImportIconBg, { backgroundColor: colors.primary }]}>
-                <Ionicons name="camera" size={16} color="#FFFFFF" />
+                <Ionicons name="camera" size={16} color={colors.textOnPrimary} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.batchImportTitle, { color: colors.text }]}>

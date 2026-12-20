@@ -46,8 +46,8 @@ export function MedicineEmptyState({
             onPress={onAddMedicine}
             activeOpacity={0.8}
           >
-            <Ionicons name="add" size={20} color="#FFFFFF" />
-            <Text style={styles.addButtonText}>
+            <Ionicons name="add" size={20} color={colors.textOnPrimary} />
+            <Text style={[styles.addButtonText, { color: colors.textOnPrimary }]}>
               {language === 'tr' ? 'İlaç Ekle' : 'Add Medicine'}
             </Text>
           </TouchableOpacity>
@@ -62,7 +62,7 @@ export function MedicineEmptyState({
       >
         <View style={styles.tipRow}>
           <View style={[styles.tipBullet, { backgroundColor: colors.primary }]}>
-            <Text style={styles.tipBulletText}>1</Text>
+            <Text style={[styles.tipBulletText, { color: colors.textOnPrimary }]}>1</Text>
           </View>
           <Text style={[styles.tipText, { color: colors.textSecondary }]}>
             {language === 'tr' ? 'Yukarıdaki butona tıklayın' : 'Tap the button above'}
@@ -75,7 +75,7 @@ export function MedicineEmptyState({
           ]}
         >
           <View style={[styles.tipBullet, { backgroundColor: colors.primary }]}>
-            <Text style={styles.tipBulletText}>2</Text>
+            <Text style={[styles.tipBulletText, { color: colors.textOnPrimary }]}>2</Text>
           </View>
           <Text style={[styles.tipText, { color: colors.textSecondary }]}>
             {language === 'tr'
@@ -90,7 +90,7 @@ export function MedicineEmptyState({
           ]}
         >
           <View style={[styles.tipBullet, { backgroundColor: colors.primary }]}>
-            <Text style={styles.tipBulletText}>3</Text>
+            <Text style={[styles.tipBulletText, { color: colors.textOnPrimary }]}>3</Text>
           </View>
           <Text style={[styles.tipText, { color: colors.textSecondary }]}>
             {language === 'tr' ? 'Hatırlatma saatlerini ayarlayın' : 'Set reminder times'}

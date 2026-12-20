@@ -278,10 +278,13 @@ export const CurrentDoseCard: React.FC<CurrentDoseCardProps> = ({
             <Ionicons
               name={isTooEarly ? 'time-outline' : 'checkmark-circle'}
               size={18}
-              color={isTooEarly ? (isDark ? '#2DD4BF' : '#0F766E') : '#FFFFFF'}
+              color={isTooEarly ? (isDark ? '#2DD4BF' : '#0F766E') : colors.textOnPrimary}
             />
             <Text
-              style={[styles.takeBtnText, isTooEarly && { color: isDark ? '#2DD4BF' : '#0F766E' }]}
+              style={[
+                styles.takeBtnText,
+                { color: isTooEarly ? (isDark ? '#2DD4BF' : '#0F766E') : colors.textOnPrimary },
+              ]}
             >
               {isTooEarly
                 ? language === 'tr'

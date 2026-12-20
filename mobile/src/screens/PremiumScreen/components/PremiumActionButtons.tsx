@@ -31,9 +31,9 @@ export function PremiumActionButtons({
         activeOpacity={0.8}
       >
         {isLoading ? (
-          <ActivityIndicator color="#FFFFFF" />
+          <ActivityIndicator color={colors.textOnPrimary} />
         ) : (
-          <Text style={styles.purchaseButtonText}>
+          <Text style={[styles.purchaseButtonText, { color: colors.textOnPrimary }]}>
             {language === 'tr' ? "Premium'a Geç" : 'Go Premium'}
           </Text>
         )}

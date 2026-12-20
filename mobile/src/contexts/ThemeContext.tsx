@@ -21,6 +21,7 @@ export const lightColors = {
   // Ana renkler - Google Stitch Clinical Modernity
   primary: '#0D9488', // Teal 600
   primaryDark: '#115E59', // Teal 800
+  primaryText: '#0D9488', // metin amaçlı primary (palet türevi ThemeProvider'da hesaplanır)
   primaryLight: '#CCFBF1', // Teal 100
   primaryContainer: '#CCFBF1', // Teal 100
   onPrimaryContainer: '#0F766E', // Teal 700
@@ -119,6 +120,7 @@ export const darkColors = {
   // Ana renkler - Google Stitch Clinical Modernity
   primary: '#14B8A6', // Teal 500
   primaryDark: '#2DD4BF', // Teal 400
+  primaryText: '#14B8A6', // metin amaçlı primary (palet türevi ThemeProvider'da hesaplanır)
   primaryLight: '#134E4A', // Teal 900
   primaryContainer: '#134E4A', // Teal 900
   onPrimaryContainer: '#5EEAD4', // Teal 300
@@ -271,7 +273,12 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   const colors = useMemo(() => {
     const baseColors = isDark ? darkColors : lightColors;
     // Türevler derivePrimaryTokens'ta (AA 4,5:1; testler: __tests__/theme/palettes.test.ts).
-    const tokens = derivePrimaryTokens(palette, isDark, baseColors.textOnPrimary);
+    const tokens = derivePrimaryTokens(
+      palette,
+      isDark,
+      baseColors.textOnPrimary,
+      baseColors.surfaceContainer
+    );
     return { ...baseColors, ...tokens, borderFocused: tokens.primary, tabActive: tokens.primary };
   }, [isDark, palette]);
 

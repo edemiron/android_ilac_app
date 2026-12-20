@@ -105,14 +105,15 @@ export default function StatisticsScreen() {
               <Ionicons
                 name="stats-chart"
                 size={16}
-                color={activeStatsTab === 'overview' ? '#FFFFFF' : colors.textSecondary}
+                color={activeStatsTab === 'overview' ? colors.textOnPrimary : colors.textSecondary}
               />
               <Text
                 style={[
                   styles.tabButtonText,
                   {
                     fontWeight: activeStatsTab === 'overview' ? '700' : '600',
-                    color: activeStatsTab === 'overview' ? '#FFFFFF' : colors.textSecondary,
+                    color:
+                      activeStatsTab === 'overview' ? colors.textOnPrimary : colors.textSecondary,
                   },
                 ]}
                 numberOfLines={2}
@@ -137,14 +138,15 @@ export default function StatisticsScreen() {
               <Ionicons
                 name="calendar"
                 size={16}
-                color={activeStatsTab === 'calendar' ? '#FFFFFF' : colors.textSecondary}
+                color={activeStatsTab === 'calendar' ? colors.textOnPrimary : colors.textSecondary}
               />
               <Text
                 style={[
                   styles.tabButtonText,
                   {
                     fontWeight: activeStatsTab === 'calendar' ? '700' : '600',
-                    color: activeStatsTab === 'calendar' ? '#FFFFFF' : colors.textSecondary,
+                    color:
+                      activeStatsTab === 'calendar' ? colors.textOnPrimary : colors.textSecondary,
                   },
                 ]}
                 numberOfLines={2}
