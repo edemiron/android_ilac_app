@@ -93,8 +93,7 @@ describe('VitalCorrelationCard olcum izgarasi', () => {
         language="tr"
       />
     );
-  const grid = (r: ReturnType<typeof render>) =>
-    r.getByText('Tansiyon (Ort.)').parent!.parent!;
+  const grid = (r: ReturnType<typeof render>) => r.getByText('Tansiyon (Ort.)').parent!.parent!;
 
   afterEach(() => mockUseLargeFontScale.mockReturnValue(false));
 
@@ -150,6 +149,37 @@ describe('HeroAdherenceCard bos/bekleyen durum', () => {
     const r = renderHero(stats({}));
     expect(r.getByText('Bu dönemde kayıtlı doz yok')).toBeTruthy();
     expect(r.queryByText(/0\/0/)).toBeNull();
+  });
+
+  it('veri yok: kirmizi "Gelistirilmesi Gereken Uyum" yerine notr "Henuz veri yok" ve bos halka', () => {
+    const r = renderHero(stats({}));
+    expect(r.getByText('Henüz veri yok')).toBeTruthy();
+    expect(r.queryByText('Geliştirilmesi Gereken Uyum')).toBeNull();
+    // Rozet rengi hata (kirmizi) degil notr (textMuted)
+    const badgeText = flat(r.getByText('Henüz veri yok').props.style);
+    expect(badgeText.color).toBe(colors.textMuted);
+    expect(badgeText.color).not.toBe(colors.error);
+    // Daire "bos" modda: %0 uydurulmaz
+    const ring = r.UNSAFE_getByType('CircularProgress' as unknown as React.ComponentType);
+    expect(ring.props.empty).toBe(true);
+    expect(flat(ring.props).textColor).toBe(colors.textMuted);
+  });
+
+  it('veri yok + EN: "No data yet"', () => {
+    const r = renderHero(stats({}), 'en');
+    expect(r.getByText('No data yet')).toBeTruthy();
+    expect(r.queryByText('Needs Attention')).toBeNull();
+  });
+
+  it('veri varken dusuk uyum hala "Gelistirilmesi Gereken Uyum" ve dolu halka', () => {
+    const r = renderHero(
+      stats({ taken: 1, missed: 3, total: 4, hasData: true, adherenceRate: 25 })
+    );
+    expect(r.getByText('Geliştirilmesi Gereken Uyum')).toBeTruthy();
+    expect(r.queryByText('Henüz veri yok')).toBeNull();
+    const ring = r.UNSAFE_getByType('CircularProgress' as unknown as React.ComponentType);
+    expect(ring.props.empty).toBe(false);
+    expect(ring.props.percentage).toBe(25);
   });
 
   it('veri varken "alinan/planlanan doz alindi" korunur', () => {
