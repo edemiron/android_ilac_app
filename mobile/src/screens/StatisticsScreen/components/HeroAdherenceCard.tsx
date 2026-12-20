@@ -16,6 +16,7 @@ import { getAdherenceColor, type Period } from '../helpers';
 import type { OverallStats } from '../hooks/useStatisticsController';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { useLargeFontScale } from '../../../hooks/useLargeFontScale';
 
 interface HeroAdherenceCardProps {
   overallStats: OverallStats;
@@ -35,6 +36,8 @@ export function HeroAdherenceCard({
   language,
 }: HeroAdherenceCardProps) {
   const isTr = language === 'tr';
+  // Büyük yazıda daire + metin yan yana dar kalır (rozet taşar): daire üstte, metin tam genişlikte.
+  const largeFont = useLargeFontScale();
   const rate = overallStats.adherenceRate;
   // Planlanan doz yokken oran anlamsız: kırmızı "Geliştirilmesi Gereken Uyum" ve %0 gösterilmez.
   const isEmpty = overallStats.total === 0;
@@ -77,8 +80,8 @@ export function HeroAdherenceCard({
         ]}
       >
         {/* Üst Kısım: Daire & Derece & Metrikler */}
-        <View style={styles.topSection}>
-          <View style={styles.circularContainer}>
+        <View style={[styles.topSection, largeFont && styles.topSectionStacked]}>
+          <View style={[styles.circularContainer, largeFont && styles.circularContainerStacked]}>
             <CircularProgress
               percentage={rate}
               empty={isEmpty}
@@ -92,7 +95,7 @@ export function HeroAdherenceCard({
             />
           </View>
 
-          <View style={styles.heroText}>
+          <View style={[styles.heroText, largeFont && styles.heroTextStacked]}>
             {/* Başarı Derecesi Rozeti */}
             <View
               style={[
@@ -210,6 +213,19 @@ const styles = StyleSheet.create({
   heroText: {
     flex: 1,
     minWidth: 0,
+  },
+  // Dikey yığında flex:1 (basis 0) otomatik yükseklikli kapta kutuyu çökertir: içeriğe göre büyüt.
+  topSectionStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+  },
+  circularContainerStacked: {
+    marginRight: 0,
+    marginBottom: 10,
+  },
+  heroTextStacked: {
+    flex: 0,
+    alignSelf: 'stretch',
   },
   gradeBadge: {
     flexDirection: 'row',

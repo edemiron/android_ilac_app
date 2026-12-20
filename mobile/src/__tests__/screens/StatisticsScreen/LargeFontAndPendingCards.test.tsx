@@ -3,6 +3,8 @@
  * - MedicineBreakdownList basligi %200 olcekte kirpilmaz (sarilir/kuculur)
  * - VitalCorrelationCard 3 olcum kutusunu buyuk yazida alt alta yigar
  * - HeroAdherenceCard log yokken "0/0 doz alindi" yerine dogru durumu soyler
+ * - HeroAdherenceCard buyuk yazida daire ustte/metin tam genislikte (rozet tasmaz)
+ * - VitalCorrelationCard basligi buyuk yazida dugmeyi ekran disina itmez
  */
 
 import React from 'react';
@@ -113,6 +115,50 @@ describe('VitalCorrelationCard olcum izgarasi', () => {
     // Etiket metni korunur
     expect(r.getAllByText('Ölçüm Yok').length).toBe(3);
   });
+
+  describe('baslik satiri', () => {
+    const header = (r: ReturnType<typeof render>) =>
+      r.getByText('Vital Bulgular & Korelasyon').parent!.parent!.parent!;
+    const button = (r: ReturnType<typeof render>) =>
+      r.getByText('Ölçüm Ekle').parent as unknown as { props: { style: unknown } };
+
+    it('normal yazida satir + sarmali kalir, dugme sag tarafta', () => {
+      const r = renderCard();
+      const h = flat(header(r).props.style);
+      expect(h.flexDirection).toBe('row');
+      expect(h.justifyContent).toBe('space-between');
+      expect(h.flexWrap).toBe('wrap');
+      expect(flat(button(r).props.style).alignSelf).toBeUndefined();
+    });
+
+    it('baslik metni kuculebilir (sabit genislik yok, minWidth:0)', () => {
+      const r = renderCard();
+      const title = flat(r.getByText('Vital Bulgular & Korelasyon').props.style);
+      expect(title.flexShrink).toBe(1);
+      expect(title.width).toBeUndefined();
+      const texts = flat(r.getByText('Vital Bulgular & Korelasyon').parent!.props.style);
+      expect(texts.flexShrink).toBe(1);
+      expect(texts.minWidth).toBe(0);
+      const left = flat(r.getByText('Vital Bulgular & Korelasyon').parent!.parent!.props.style);
+      expect(left.flexShrink).toBe(1);
+      expect(left.minWidth).toBe(0);
+    });
+
+    it('buyuk yazida baslik grubu tam satir, dugme altina iner ve ekrana sigar', () => {
+      mockUseLargeFontScale.mockReturnValue(true);
+      const r = renderCard();
+      const h = flat(header(r).props.style);
+      expect(h.flexDirection).toBe('column');
+      expect(h.alignItems).toBe('stretch');
+      const b = flat(button(r).props.style);
+      expect(b.alignSelf).toBe('flex-start');
+      expect(b.maxWidth).toBe('100%');
+      // 48dp dokunma hedefi korunur
+      expect(b.minHeight).toBeGreaterThanOrEqual(48);
+      // Dugme metni kuculebilir
+      expect(flat(r.getByText('Ölçüm Ekle').props.style).flexShrink).toBe(1);
+    });
+  });
 });
 
 describe('HeroAdherenceCard bos/bekleyen durum', () => {
@@ -190,5 +236,56 @@ describe('HeroAdherenceCard bos/bekleyen durum', () => {
   it('EN esdegerdir', () => {
     const r = renderHero(stats({ pendingToday: 2 }), 'en');
     expect(r.getByText('2 doses scheduled today, none taken yet')).toBeTruthy();
+  });
+  describe('buyuk yazi yerlesimi', () => {
+    afterEach(() => mockUseLargeFontScale.mockReturnValue(false));
+    const sections = (r: ReturnType<typeof render>, text: string) => {
+      const heroText = r.getByText(text).parent!.parent!;
+      return {
+        heroText: flat(heroText.props.style),
+        top: flat(heroText.parent!.props.style),
+        ring: flat(
+          r.UNSAFE_getByType('CircularProgress' as unknown as React.ComponentType).parent!.props
+            .style
+        ),
+      };
+    };
+
+    it('normal yazida daire + metin yan yana (satir) kalir', () => {
+      const r = renderHero(
+        stats({ taken: 1, missed: 3, total: 4, hasData: true, adherenceRate: 25 })
+      );
+      const s = sections(r, 'Geliştirilmesi Gereken Uyum');
+      expect(s.top.flexDirection).toBe('row');
+      expect(s.top.alignItems).toBe('center');
+      expect(s.heroText.flex).toBe(1);
+      expect(s.ring.marginRight).toBe(14);
+    });
+
+    it('buyuk yazida daire ustte, metin tam genislikte (rozet sag kenara tasmaz)', () => {
+      mockUseLargeFontScale.mockReturnValue(true);
+      const r = renderHero(
+        stats({ taken: 1, missed: 3, total: 4, hasData: true, adherenceRate: 25 })
+      );
+      const s = sections(r, 'Geliştirilmesi Gereken Uyum');
+      expect(s.top.flexDirection).toBe('column');
+      expect(s.heroText.flex).toBe(0);
+      expect(s.heroText.alignSelf).toBe('stretch');
+      expect(s.ring.marginRight).toBe(0);
+    });
+
+    it.each([
+      ['Geliştirilmesi Gereken Uyum', { taken: 1, missed: 3, total: 4, adherenceRate: 25 }],
+      ['Henüz veri yok', {}],
+    ])('"%s" rozeti buyuk yazida kuculur ve ust kapla sinirlanir', (label, over) => {
+      mockUseLargeFontScale.mockReturnValue(true);
+      const r = renderHero(stats({ hasData: true, ...over }));
+      const text = flat(r.getByText(label).props.style);
+      const badge = flat(r.getByText(label).parent!.props.style);
+      expect(text.flexShrink).toBe(1);
+      expect(badge.maxWidth).toBe('100%');
+      expect(badge.width).toBeUndefined();
+      expect(badge.alignSelf).toBe('flex-start');
+    });
   });
 });
