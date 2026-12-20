@@ -29,6 +29,7 @@ import { RecordSymptomModal } from '../components/common/RecordSymptomModal';
 // Presenter Hook
 import { useStatisticsController } from './StatisticsScreen/hooks/useStatisticsController';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
+import { useLargeFontScale } from '../hooks/useLargeFontScale';
 import { MIN_FONT_SIZE } from '../theme/a11y';
 
 export default function StatisticsScreen() {
@@ -57,6 +58,8 @@ export default function StatisticsScreen() {
   } = useStatisticsController();
 
   const { isTablet } = useResponsiveLayout();
+  // Büyük yazıda yan yana ikon+metin dar kalır: sekme içeriği ikon üstte, metin altta yığılır.
+  const largeFont = useLargeFontScale();
   const [showRecordVitalModal, setShowRecordVitalModal] = React.useState(false);
   const isTr = language === 'tr';
 
@@ -95,6 +98,7 @@ export default function StatisticsScreen() {
               onPress={() => setActiveStatsTab('overview')}
               style={[
                 styles.tabButton,
+                largeFont && styles.tabButtonStacked,
                 activeStatsTab === 'overview' && {
                   backgroundColor: colors.primary,
                   ...styles.activeTabShadow,
@@ -128,6 +132,7 @@ export default function StatisticsScreen() {
               onPress={() => setActiveStatsTab('calendar')}
               style={[
                 styles.tabButton,
+                largeFont && styles.tabButtonStacked,
                 activeStatsTab === 'calendar' && {
                   backgroundColor: colors.primary,
                   ...styles.activeTabShadow,
@@ -339,6 +344,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 10,
   },
+  // Büyük yazı: ikon üstte, metin altta; metin tüm sekme genişliğini kullanır.
+  tabButtonStacked: {
+    flexDirection: 'column',
+    gap: 2,
+    paddingHorizontal: 4,
+    paddingVertical: 8,
+  },
   activeTabShadow: {
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -349,6 +361,7 @@ const styles = StyleSheet.create({
   tabButtonText: {
     fontSize: MIN_FONT_SIZE,
     flexShrink: 1,
+    minWidth: 0,
     textAlign: 'center',
   },
   suggestionRow: {

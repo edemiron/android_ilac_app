@@ -236,7 +236,7 @@ export function VitalCorrelationCard({
         ]}
       >
         {/* Kart Başlığı */}
-        <View style={styles.header}>
+        <View style={[styles.header, largeFont && styles.headerStacked]}>
           <View style={styles.headerLeft}>
             <View style={styles.iconCircle}>
               <Ionicons name="pulse" size={20} color="#10B981" />
@@ -252,7 +252,11 @@ export function VitalCorrelationCard({
           </View>
 
           <TouchableOpacity
-            style={[styles.addBtn, { backgroundColor: colors.primary }]}
+            style={[
+              styles.addBtn,
+              largeFont && styles.addBtnStacked,
+              { backgroundColor: colors.primary },
+            ]}
             onPress={onOpenRecordVital}
             accessibilityLabel={isTr ? 'Yeni Ölçüm Ekle' : 'Add Measurement'}
           >
@@ -408,8 +412,15 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
   },
+  // Büyük yazı: başlık grubu tam satırı alır, düğme altına iner (ekran dışına itilmez).
+  headerStacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    flexWrap: 'nowrap',
+  },
   headerTexts: {
     flexShrink: 1,
+    minWidth: 0,
     marginLeft: 10,
   },
   iconCircle: {
@@ -421,6 +432,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '700',
   },
@@ -437,7 +449,12 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 10,
   },
+  addBtnStacked: {
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+  },
   addBtnText: {
+    flexShrink: 1,
     fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     marginLeft: 4,
