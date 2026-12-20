@@ -6,6 +6,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { darkColors, lightColors } from '../../../contexts/ThemeContext';
+import { MIN_TOUCH_TARGET } from '../../../theme/a11y';
 
 interface LogoutButtonProps {
   user: { email?: string | null } | null;
@@ -59,6 +60,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
+    minHeight: MIN_TOUCH_TARGET,
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 14,

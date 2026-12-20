@@ -574,6 +574,7 @@ const styles = StyleSheet.create({
   voiceButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: SENIOR_TOUCH_TARGET,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: radius.md,

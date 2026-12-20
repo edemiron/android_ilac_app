@@ -8,7 +8,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { withAlpha, ALPHA } from '../../../utils/colors';
 import { primaryInkOnTint } from '../../../theme/primaryTint';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
 
 interface PermissionItemRowProps {
   iconName: string;
@@ -118,7 +118,9 @@ const styles = StyleSheet.create({
   permissionButton: {
     paddingHorizontal: 16,
     paddingVertical: 8,
-    minHeight: 40,
+    minHeight: MIN_TOUCH_TARGET,
+    minWidth: MIN_TOUCH_TARGET,
+    alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 8,
   },
