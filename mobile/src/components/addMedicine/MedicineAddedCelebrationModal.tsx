@@ -22,7 +22,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import type { ThemeColors } from '../../contexts/ThemeContext';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
-import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { primaryTintInk } from '../../theme/primaryTint';
 
 export interface CelebrationData {
@@ -359,6 +359,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 12,
+    minHeight: MIN_TOUCH_TARGET,
     borderRadius: 14,
     borderWidth: 1.5,
     marginBottom: 10,
@@ -370,6 +371,9 @@ const styles = StyleSheet.create({
   confirmBtn: {
     width: '100%',
     paddingVertical: 12,
+    // Gerçek kap >= 48dp ('Harika' 46dp idi).
+    minHeight: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
     borderRadius: 14,
     alignItems: 'center',
   },

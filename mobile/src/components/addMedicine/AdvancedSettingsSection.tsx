@@ -1,9 +1,10 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Switch } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { AddMedicineFormState } from '../../types/addMedicine.types';
-import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { ToggleRow } from '../common/ToggleRow';
 
 interface AdvancedSettingsSectionProps {
   formState: AddMedicineFormState;
@@ -37,7 +38,7 @@ export const AdvancedSettingsSection: React.FC<AdvancedSettingsSectionProps> = (
 
       {/* Hayati / Kritik İlaç Kalkanı */}
       {onIsCriticalChange && (
-        <View
+        <ToggleRow
           style={[
             styles.settingRow,
             {
@@ -48,6 +49,16 @@ export const AdvancedSettingsSection: React.FC<AdvancedSettingsSectionProps> = (
               borderRadius: 12,
             },
           ]}
+          value={!!formState.isCritical}
+          onValueChange={onIsCriticalChange}
+          label={isTr ? 'Hayati / Kritik İlaç' : 'Critical Medication'}
+          hint={
+            isTr
+              ? 'Sessiz modda dahi yüksek sesle çalar ve ısrarlı alarm verir.'
+              : 'Rings loudly even in silent mode with persistent alarms.'
+          }
+          trackColor={{ false: colors.border, true: '#EF4444' }}
+          thumbColor="#FFFFFF"
         >
           <View style={styles.settingInfo}>
             <View
@@ -77,13 +88,7 @@ export const AdvancedSettingsSection: React.FC<AdvancedSettingsSectionProps> = (
               </Text>
             </View>
           </View>
-          <Switch
-            value={!!formState.isCritical}
-            onValueChange={onIsCriticalChange}
-            trackColor={{ false: colors.border, true: '#EF4444' }}
-            thumbColor="#FFFFFF"
-          />
-        </View>
+        </ToggleRow>
       )}
 
       {/* Titreşim Deseni */}
@@ -194,6 +199,9 @@ const styles = StyleSheet.create({
   chip: {
     paddingVertical: 8,
     paddingHorizontal: 16,
+    // Gerçek kap >= 48dp (titreşim çipleri 37dp idi).
+    minHeight: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
     borderRadius: 20,
   },
   chipText: {

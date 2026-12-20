@@ -24,8 +24,8 @@ import {
   ActivityIndicator,
   Alert,
   TextInput,
-  Switch,
 } from 'react-native';
+import { ToggleRow } from './ToggleRow';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useThemeSafe, lightColors } from '../../contexts/ThemeContext';
 import { useLanguageSafe } from '../../contexts/LanguageContext';
@@ -892,7 +892,19 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                     </View>
 
                     {/* Hayati İlaç Kalkanı */}
-                    <View style={styles.criticalRow}>
+                    <ToggleRow
+                      style={styles.criticalRow}
+                      value={!!item.isCritical}
+                      onValueChange={val => handleUpdateItem(item.id, 'isCritical', val)}
+                      label={isTr ? 'Hayati / Kritik İlaç Kalkanı' : 'Critical Medication'}
+                      hint={
+                        isTr
+                          ? 'Kaçırıldığında refakatçiye SOS bildirimi gider'
+                          : 'Sends SOS alert to caregiver if missed'
+                      }
+                      trackColor={{ false: colors.border, true: '#EF4444' }}
+                      thumbColor="#FFFFFF"
+                    >
                       <View style={{ flex: 1, paddingRight: 8 }}>
                         <Text style={[styles.criticalLabel, { color: colors.text }]}>
                           {isTr ? '🚨 Hayati / Kritik İlaç Kalkanı' : '🚨 Critical Medication'}
@@ -903,13 +915,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                             : 'Sends SOS alert to caregiver if missed'}
                         </Text>
                       </View>
-                      <Switch
-                        value={!!item.isCritical}
-                        onValueChange={val => handleUpdateItem(item.id, 'isCritical', val)}
-                        trackColor={{ false: colors.border, true: '#EF4444' }}
-                        thumbColor="#FFFFFF"
-                      />
-                    </View>
+                    </ToggleRow>
                   </View>
                 );
               })}
@@ -1294,7 +1300,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 6,
     paddingTop: 8,
-    // Switch (native, ~27dp görünür) satırı: 48dp tabanı.
+    // Tüm satır dokunulabilir (ToggleRow): 48dp tabanı.
     minHeight: MIN_TOUCH_TARGET,
     borderTopWidth: 1,
     borderTopColor: 'rgba(0,0,0,0.05)',

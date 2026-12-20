@@ -1,7 +1,7 @@
 import { ImageStyle, TextStyle, ViewStyle } from 'react-native';
 
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 
 type StyleDefinition = Record<string, ViewStyle | TextStyle | ImageStyle>;
 
@@ -136,8 +136,10 @@ describe('SettingRow Component', () => {
           rightElement={<Switch value={false} onValueChange={jest.fn()} />}
         />
       );
-      // Sarmalayici View de ayni etiketi tasir; Switch i tip ile ayir.
-      const sw = getAllByLabelText('Bildirimler').find(el => el.type === 'Switch');
+      // Switch artik ekran okuyucudan gizli (satir tek odak); gizli ogeler dahil aranir.
+      const sw = getAllByLabelText('Bildirimler', { includeHiddenElements: true }).find(
+        el => el.type === 'Switch'
+      );
       expect(sw).toBeDefined();
       expect(sw?.props.accessibilityHint).toBe('Hatirlatma bildirimlerini ac');
     });
@@ -154,8 +156,126 @@ describe('SettingRow Component', () => {
           }
         />
       );
-      expect(getByLabelText('Ozel etiket').type).toBe('Switch');
-      expect(getAllByLabelText('Bildirimler').some(el => el.type === 'Switch')).toBe(false);
+      const opts = { includeHiddenElements: true };
+      expect(getByLabelText('Ozel etiket', opts).type).toBe('Switch');
+      expect(getAllByLabelText('Bildirimler', opts).some(el => el.type === 'Switch')).toBe(false);
+    });
+
+    describe('Switch satiri: tum satir dokunulabilir', () => {
+      // Test ortaminda TouchableOpacity dize olarak mock'lu (erisilebilir sayilmaz):
+      // satiri etiket + tip ile bul (gercek RN'de rol 'switch').
+      type Host = { type: unknown; props: Record<string, unknown> };
+      const findRow = (
+        getAll: (label: string, opts: { includeHiddenElements: boolean }) => Host[],
+        label: string
+      ) =>
+        getAll(label, { includeHiddenElements: true }).find(
+          el => el.type === 'TouchableOpacity'
+        ) as Host;
+
+      it('satira dokunmak onValueChange(!value) cagirir', () => {
+        const { SettingRow } = require('../../../components/settings/SettingRow');
+        const { Switch } = require('react-native');
+        const onValueChange = jest.fn();
+        const { getAllByLabelText } = render(
+          <SettingRow
+            icon={icon}
+            label="Bildirimler"
+            rightElement={<Switch value={false} onValueChange={onValueChange} />}
+          />
+        );
+        fireEvent.press(findRow(getAllByLabelText, 'Bildirimler') as never);
+        expect(onValueChange).toHaveBeenCalledTimes(1);
+        expect(onValueChange).toHaveBeenCalledWith(true);
+      });
+
+      it('acik Switch satiri kapatir', () => {
+        const { SettingRow } = require('../../../components/settings/SettingRow');
+        const { Switch } = require('react-native');
+        const onValueChange = jest.fn();
+        const { getAllByLabelText } = render(
+          <SettingRow
+            icon={icon}
+            label="Bildirimler"
+            rightElement={<Switch value onValueChange={onValueChange} />}
+          />
+        );
+        fireEvent.press(findRow(getAllByLabelText, 'Bildirimler') as never);
+        expect(onValueChange).toHaveBeenCalledWith(false);
+      });
+
+      it('satir switch rolu, checked durumu ve etiketiyle tek odak noktasidir', () => {
+        const { SettingRow } = require('../../../components/settings/SettingRow');
+        const { Switch } = require('react-native');
+        const { getAllByLabelText } = render(
+          <SettingRow
+            icon={icon}
+            label="Bildirimler"
+            description="Hatirlatma"
+            rightElement={<Switch value onValueChange={jest.fn()} />}
+          />
+        );
+        const row = findRow(getAllByLabelText, 'Bildirimler');
+        expect(row.props.accessibilityRole).toBe('switch');
+        expect(row.props.accessibilityLabel).toBe('Bildirimler');
+        expect(row.props.accessibilityHint).toBe('Hatirlatma');
+        expect(row.props.accessibilityState).toMatchObject({ checked: true });
+        // Ic Switch gizli: varsayilan sorgularda (gizliler haric) yalniz satir bulunur.
+        expect(getAllByLabelText('Bildirimler')).toHaveLength(1);
+      });
+
+      it('ic Switch dokunusa ve ekran okuyucuya kapali (cift tetikleme yok)', () => {
+        const { SettingRow } = require('../../../components/settings/SettingRow');
+        const { Switch } = require('react-native');
+        const { getAllByLabelText, UNSAFE_getByType } = render(
+          <SettingRow
+            icon={icon}
+            label="Bildirimler"
+            rightElement={<Switch value={false} onValueChange={jest.fn()} />}
+          />
+        );
+        const wrapper = UNSAFE_getByType(Switch).parent;
+        expect(wrapper?.props.pointerEvents).toBe('none');
+        expect(wrapper?.props.importantForAccessibility).toBe('no-hide-descendants');
+        expect(findRow(getAllByLabelText, 'Bildirimler')).toBeDefined();
+      });
+
+      it('disabled Switch satiri toggle etmez', () => {
+        const { SettingRow } = require('../../../components/settings/SettingRow');
+        const { Switch } = require('react-native');
+        const onValueChange = jest.fn();
+        const { queryAllByLabelText } = render(
+          <SettingRow
+            icon={icon}
+            label="Bildirimler"
+            rightElement={<Switch value={false} disabled onValueChange={onValueChange} />}
+          />
+        );
+        // Dokunulabilir satir yok: satir duz metin satiri olarak kalir.
+        const rows = queryAllByLabelText('Bildirimler', { includeHiddenElements: true });
+        expect(rows.some(el => el.type === 'TouchableOpacity')).toBe(false);
+        expect(onValueChange).not.toHaveBeenCalled();
+      });
+
+      it('onPress olan satir kendi eylemini korur; Switch ayri calisir', () => {
+        const { SettingRow } = require('../../../components/settings/SettingRow');
+        const { Switch } = require('react-native');
+        const onPress = jest.fn();
+        const onValueChange = jest.fn();
+        const { getAllByLabelText } = render(
+          <SettingRow
+            icon={icon}
+            label="Alarm"
+            onPress={onPress}
+            rightElement={<Switch value={false} onValueChange={onValueChange} />}
+          />
+        );
+        const row = findRow(getAllByLabelText, 'Alarm');
+        expect(row.props.accessibilityRole).toBe('button');
+        fireEvent.press(row as never);
+        expect(onPress).toHaveBeenCalledTimes(1);
+        expect(onValueChange).not.toHaveBeenCalled();
+      });
     });
 
     it('Switch olmayan rightElement e dokunmaz', () => {
