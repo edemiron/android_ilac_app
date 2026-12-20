@@ -142,7 +142,9 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({
         {isTaken ? (
           <View style={styles.statusRow}>
             <Ionicons name="checkmark-circle" size={13} color={colors.successText} />
-            <Text style={[styles.takenText, { color: colors.successText }]}>{language === 'tr' ? 'Alındı' : 'Taken'}</Text>
+            <Text style={[styles.takenText, { color: colors.successText }]}>
+              {language === 'tr' ? 'Alındı' : 'Taken'}
+            </Text>
           </View>
         ) : isSkipped ? (
           <View style={styles.statusRow}>

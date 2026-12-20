@@ -69,7 +69,12 @@ export function TtsPreviewCard({
           <View
             style={[styles.statusDot, { backgroundColor: isTesting ? '#10B981' : colors.primary }]}
           />
-          <Text style={[styles.statusText, { color: isTesting ? colors.successText : colors.primaryText }]}>
+          <Text
+            style={[
+              styles.statusText,
+              { color: isTesting ? colors.successText : colors.primaryText },
+            ]}
+          >
             {isTesting
               ? isTr
                 ? 'Canlı Ses Çalıyor...'

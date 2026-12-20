@@ -27,7 +27,9 @@ export function SummaryStatGrid({ overallStats, colors, t, language }: SummarySt
         >
           <Ionicons name="checkmark-circle" size={20} color={colors.successText} />
         </View>
-        <Text style={[styles.statTileValue, { color: colors.successText }]}>{overallStats.taken}</Text>
+        <Text style={[styles.statTileValue, { color: colors.successText }]}>
+          {overallStats.taken}
+        </Text>
         <Text style={[styles.statTileLabel, { color: colors.textSecondary }]}>
           {t('home_taken')}
         </Text>

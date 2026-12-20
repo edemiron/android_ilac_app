@@ -197,11 +197,7 @@ export default function MedicinesScreen() {
                       },
                     ]}
                   >
-                    <Ionicons
-                      name="checkmark-circle"
-                      size={13}
-                      color={colors.successText}
-                    />
+                    <Ionicons name="checkmark-circle" size={13} color={colors.successText} />
                     <Text style={[styles.sectionTitle, { color: colors.successText }]}>
                       {language === 'tr' ? 'AKTİF TEDAVİLER' : 'ACTIVE TREATMENTS'} (
                       {activeMedicines.length})
