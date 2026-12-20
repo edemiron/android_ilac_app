@@ -13,9 +13,11 @@ import { useAlarmController } from './AlarmScreen/hooks/useAlarmController';
 import { useLockScreenConcealment } from './AlarmScreen/hooks/useLockScreenConcealment';
 import { HIDDEN_MEDICINE_NAME } from '../utils/notifications/content';
 import { useSeniorMode } from '../hooks/useSeniorMode';
+import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 import { SENIOR_TOUCH_TARGET, seniorFontSize, withSeniorStyle } from '../theme/a11y';
 import { getAlarmInk } from '../theme/alarmInk';
 import { pickOnColor } from '../theme/contrast';
+import { layout } from '../theme/tokens';
 
 /** "Ana Ekrana Dön" düğmesi zemini; yazı rengi zeminden hesaplanır (beyaz ~1,9:1 kalıyordu). */
 const FALLBACK_HOME_BTN_BG = '#4ECDC4';
@@ -102,6 +104,8 @@ export default function AlarmScreen() {
     handleSnooze,
   } = useAlarmController();
   const concealed = useLockScreenConcealment();
+  // Hook, `!medicine` erken dönüşünden ÖNCE çağrılmalı (rules-of-hooks).
+  const { isTablet } = useResponsiveLayout();
 
   // İlaç bulunamadığında fallback ekranı. Yönlendirme render sırasında DEĞİL
   // (her render yeni zamanlayıcı kuruyordu), AlarmMedicineNotFound içindeki
@@ -134,7 +138,7 @@ export default function AlarmScreen() {
       */}
       <ScrollView
         style={styles.scrollArea}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, isTablet && styles.scrollContentTablet]}
         showsVerticalScrollIndicator={false}
       >
         {/* 1. Üst Kısım: Dijital Saat & Tarih */}
@@ -155,16 +159,18 @@ export default function AlarmScreen() {
       </ScrollView>
 
       {/* 3. Alt Kısım: Eylem Butonları */}
-      <AlarmActionButtons
-        canSnooze={canSnooze}
-        remainingSnoozes={remainingSnoozes}
-        snoozeDuration={snoozeDuration}
-        language={language}
-        t={t}
-        onTake={handleTake}
-        onSnooze={handleSnooze}
-        onSkip={handleSkip}
-      />
+      <View style={isTablet ? styles.actionsTablet : undefined}>
+        <AlarmActionButtons
+          canSnooze={canSnooze}
+          remainingSnoozes={remainingSnoozes}
+          snoozeDuration={snoozeDuration}
+          language={language}
+          t={t}
+          onTake={handleTake}
+          onSnooze={handleSnooze}
+          onSkip={handleSkip}
+        />
+      </View>
 
       {/* İlaç Atlama Nedeni Modalı */}
       <SkipReasonModal
@@ -198,6 +204,17 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'space-between',
+  },
+  // Tablet: saat + ilaç kartı dikeyde ortalı (telefonda saat üstte, kart altta kalır);
+  // eylem düğmeleri okunur genişlikte ortalı, tüm ekran genişliğine yayılmaz.
+  scrollContentTablet: {
+    justifyContent: 'center',
+    gap: 48,
+  },
+  actionsTablet: {
+    width: '100%',
+    maxWidth: layout.readableContentMaxWidth,
+    alignSelf: 'center',
   },
   errorText: {
     color: '#FFFFFF',

@@ -18,6 +18,7 @@ import { speakMedicineReminder, stopSpeaking } from '../../../utils/speech';
 import type { TodayReminder } from '../types';
 import { spacing, radius, layout } from '../../../theme/tokens';
 import { SENIOR_TOUCH_TARGET } from '../../../theme/a11y';
+import { useLargeFontScale } from '../../../hooks/useLargeFontScale';
 import { MIN_TEXT_CONTRAST, pickOnColor, readableOn } from '../../../theme/contrast';
 
 /** SOS düğmesi zemini (kırmızı); yazı/ikon zeminden hesaplanır (beyaz 4,83:1). */
@@ -57,6 +58,8 @@ export function SeniorHomeView({
   const speakingInk = pickOnColor(colors.secondary);
   const skipInk = readableOn(chipSurface, colors.textSecondary, MIN_TEXT_CONTRAST);
   const { language } = useLanguage();
+  // Büyük yazıda (>=1.3x) başlık metni ile düğmeler yan yana sığmaz: düğmeler metnin altına iner.
+  const largeFont = useLargeFontScale();
   const [isSpeakingDose, setIsSpeakingDose] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
 
@@ -127,8 +130,8 @@ export function SeniorHomeView({
       showsVerticalScrollIndicator={false}
     >
       {/* 1. Üst Bar: Büyük Tarih, SOS ve Kolay Mod Rozeti */}
-      <View style={styles.topBar}>
-        <View style={styles.greetingContainer}>
+      <View style={[styles.topBar, largeFont && styles.topBarStacked]}>
+        <View style={[styles.greetingContainer, largeFont && styles.greetingContainerStacked]}>
           <Text style={[styles.dateText, { color: colors.textSecondary }]}>{todayFormatted}</Text>
           <Text style={[styles.greetingText, { color: colors.text }]}>
             {language === 'tr' ? 'Merhaba' : 'Hello'}
@@ -136,7 +139,7 @@ export function SeniorHomeView({
           </Text>
         </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={[styles.topBarActions, largeFont && styles.topBarActionsStacked]}>
           {onSosPress && (
             <TouchableOpacity
               onPress={onSosPress}
@@ -487,8 +490,31 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xl,
     paddingTop: spacing.sm,
   },
+  // Büyük yazıda: metin tam genişlikte, düğmeler altında (sığmazsa kendi içinde sarar).
+  topBarStacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    justifyContent: 'flex-start',
+    gap: spacing.md,
+  },
   greetingContainer: {
     flex: 1,
+    // Düğmelerin yatay alanı yemesi metni 1-3 harflik satırlara bölmesin.
+    minWidth: 0,
+  },
+  greetingContainerStacked: {
+    flex: 0,
+    alignSelf: 'stretch',
+  },
+  topBarActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 0,
+    gap: 8,
+  },
+  topBarActionsStacked: {
+    flexWrap: 'wrap',
+    flexShrink: 1,
   },
   dateText: {
     fontSize: 16,

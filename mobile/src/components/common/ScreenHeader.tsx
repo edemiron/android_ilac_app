@@ -5,6 +5,9 @@ import { useTheme, lightColors } from '../../contexts/ThemeContext';
 import { ThemedText } from './ThemedText';
 import { spacing, radius } from '../../theme/tokens';
 
+/** Alt başlık ikincil metindir: %200 yazıda başlığı 3. satıra itmesin diye 1.3x ile sınırlı. */
+const SUBTITLE_MAX_FONT_SIZE_MULTIPLIER = 1.3;
+
 export interface ScreenHeaderProps {
   title: string;
   subtitle?: string;
@@ -57,7 +60,7 @@ export function ScreenHeader({
             </View>
           </TouchableOpacity>
         )}
-        <View style={styles.titleContainer}>
+        <View style={[styles.titleContainer, showBack && onBack && styles.titleContainerWithBack]}>
           <ThemedText variant="headlineLg" numberOfLines={2}>
             {title}
           </ThemedText>
@@ -67,6 +70,7 @@ export function ScreenHeader({
               color={colors.textSecondary}
               style={styles.subtitle}
               numberOfLines={2}
+              maxFontSizeMultiplier={SUBTITLE_MAX_FONT_SIZE_MULTIPLIER}
             >
               {subtitle}
             </ThemedText>
@@ -89,10 +93,11 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
     minHeight: 56,
   },
+  // Üste hizalı: büyük yazıda başlık 3 satıra uzayınca geri düğmesi alta kaymaz, ilk satırla kalır.
   leftRow: {
     flex: 1,
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   // Gorsel konum eskisiyle ayni kalsin diye negatif margin: (48 - 38) / 2 = 5dp
   backTouch: {
@@ -114,6 +119,11 @@ const styles = StyleSheet.create({
   titleContainer: {
     flex: 1,
     justifyContent: 'center',
+  },
+  // Geri düğmesi varken tek satırlık başlık düğmenin (48dp) hizasında ortalı kalır;
+  // çok satırlıda kutu büyür ve metin üstten akar.
+  titleContainerWithBack: {
+    minHeight: 48,
   },
   subtitle: {
     marginTop: 2,
