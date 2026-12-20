@@ -4,7 +4,7 @@ import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { formatTimeDisplay } from '../../utils/timeCalculator';
 import { TimePickerState } from '../../types/addMedicine.types';
 import { ThemeColors } from '../../contexts/ThemeContext';
-import { TARGET_TOUCH_TARGET } from '../../theme/a11y';
+import { MIN_FONT_SIZE, TARGET_TOUCH_TARGET } from '../../theme/a11y';
 import { WheelTimePickerModal } from '../common/WheelTimePickerModal';
 
 /**
@@ -197,7 +197,7 @@ const createStyles = (colors: ThemeColors) =>
       paddingTop: 8,
     },
     previewInfo: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
       color: colors.textMuted,
       marginBottom: 12,
     },
@@ -243,8 +243,8 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    // Renk çağrı yerinde selectedColor ile verilir.
     timeChipDeleteText: {
-      color: '#FFFFFF',
       fontSize: 14,
       fontWeight: 'bold',
       lineHeight: 16,
@@ -263,7 +263,7 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.primary,
     },
     previewNote: {
-      fontSize: 11,
+      fontSize: MIN_FONT_SIZE,
       color: colors.textMuted,
       marginTop: 12,
       fontStyle: 'italic',

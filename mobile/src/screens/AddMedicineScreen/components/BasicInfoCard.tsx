@@ -10,6 +10,7 @@ import type {
 } from '../../../types';
 import type { AutocompleteState } from '../../../types/addMedicine.types';
 import type { DuplicateTherapyWarning } from '../../../utils/clinicalSafetyEngine';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 import {
   fetchTitckOfficialPdfUrl,
   openInAppProspectusUrl,
@@ -136,7 +137,7 @@ export function BasicInfoCard({
             >
               <View style={styles.ereceteLeft}>
                 <View style={[styles.batchIconBg, { backgroundColor: colors.primary }]}>
-                  <Ionicons name="camera" size={16} color="#FFFFFF" />
+                  <Ionicons name="camera" size={16} color={colors.textOnPrimary} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.batchTitle, { color: colors.text }]}>
@@ -325,17 +326,19 @@ const styles = StyleSheet.create({
   ereceteLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+    marginRight: 8,
   },
   ereceteFlag: {
     fontSize: 22,
     marginRight: 10,
   },
   ereceteTitle: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   ereceteSub: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
   },
   titckButton: {
     flexDirection: 'row',
@@ -349,7 +352,9 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   titckButtonText: {
-    fontSize: 12,
+    flexShrink: 1,
+    textAlign: 'center',
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   quickActionsContainer: {
@@ -373,7 +378,7 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   batchTitle: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   smartDeductionBadge: {
@@ -397,10 +402,10 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   badgeText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     flex: 1,
-    lineHeight: 16,
+    lineHeight: 20,
   },
   badgeClose: {
     padding: 2,

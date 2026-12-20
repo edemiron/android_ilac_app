@@ -7,6 +7,10 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Section } from './Section';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+
+/** Numaralı daire rozetindeki rakam için en küçük boyut. */
+const BADGE_FONT_SIZE = 12;
 
 interface MedicineEmptyStateProps {
   onAddMedicine: () => void;
@@ -139,7 +143,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   addButtonText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -158,12 +162,12 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   tipBulletText: {
-    color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   tipText: {
-    fontSize: 14,
+    flex: 1,
+    fontSize: MIN_FONT_SIZE,
     lineHeight: 20,
   },
 });

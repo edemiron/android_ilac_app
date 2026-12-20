@@ -6,6 +6,7 @@ import { ThemeColors } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { getCourseEndDateKey } from '../../utils/timeCalculator';
 import { endDateToLocalDateKey } from '../../domain/doseLog';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 
 interface ScheduleSelectorProps {
   scheduleType: ScheduleType;
@@ -152,7 +153,7 @@ export function ScheduleSelector({
                     },
                   ]}
                 >
-                  <Text style={[styles.dayText, { color: isSelected ? '#FFFFFF' : colors.text }]}>
+                  <Text style={[styles.dayText, { color: isSelected ? colors.textOnPrimary : colors.text }]}>
                     {isTr ? d.labelTr : d.labelEn}
                   </Text>
                 </TouchableOpacity>
@@ -184,7 +185,7 @@ export function ScheduleSelector({
                   ]}
                 >
                   <Text
-                    style={[styles.presetText, { color: isSelected ? '#FFFFFF' : colors.text }]}
+                    style={[styles.presetText, { color: isSelected ? colors.textOnPrimary : colors.text }]}
                   >
                     {isTr ? `${preset} Günde 1` : `Every ${preset}d`}
                   </Text>
@@ -221,7 +222,7 @@ export function ScheduleSelector({
                   ]}
                 >
                   <Text
-                    style={[styles.presetText, { color: isSelected ? '#FFFFFF' : colors.text }]}
+                    style={[styles.presetText, { color: isSelected ? colors.textOnPrimary : colors.text }]}
                   >
                     {c.label}
                   </Text>
@@ -265,7 +266,7 @@ export function ScheduleSelector({
                 ]}
               >
                 <Text
-                  style={[styles.endDateChipText, { color: isSelected ? '#FFFFFF' : colors.text }]}
+                  style={[styles.endDateChipText, { color: isSelected ? colors.textOnPrimary : colors.text }]}
                 >
                   {opt.label}
                 </Text>
@@ -298,12 +299,16 @@ const styles = StyleSheet.create({
   },
   typeGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     borderRadius: 12,
     padding: 4,
     marginBottom: 12,
   },
   typeButton: {
-    flex: 1,
+    // 14sp etiketler tek satıra sığmaz: 2x2 ızgara (yazı ölçeği büyüdükçe sarar).
+    flexBasis: '45%',
+    flexGrow: 1,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -319,14 +324,16 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   typeLabel: {
-    fontSize: 12,
+    flexShrink: 1,
+    textAlign: 'center',
+    fontSize: MIN_FONT_SIZE,
   },
   subOptionContainer: {
     marginTop: 6,
     marginBottom: 10,
   },
   subOptionTitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginBottom: 8,
   },
   daysRow: {
@@ -343,7 +350,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   presetRow: {
@@ -358,7 +365,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   presetText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   cycleChip: {
@@ -380,7 +387,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   endDateTitle: {
-    fontSize: 13,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   endDatePresets: {
@@ -395,11 +403,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   endDateChipText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   endDateCaption: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 8,
   },
 });

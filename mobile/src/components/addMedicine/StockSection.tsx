@@ -72,7 +72,7 @@ export function StockSection({
                   style={[
                     styles.unitBtnText,
                     { color: colors.text },
-                    unit === u.value && { color: '#FFFFFF' },
+                    unit === u.value && { color: colors.textOnPrimary },
                   ]}
                 >
                   {language === 'tr' ? u.labelTr : u.labelEn}

@@ -12,6 +12,7 @@ import {
 import { FREQUENCY_OPTIONS, MAX_FREQUENCY, MIN_FREQUENCY } from '../../types/addMedicine.types';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 
 interface Props {
   value: number;
@@ -254,12 +255,12 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.error,
     },
     hintText: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
       color: colors.textSecondary,
       marginTop: 8,
     },
     errorText: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
       color: colors.error,
       marginTop: 8,
     },
@@ -291,6 +292,6 @@ const createStyles = (colors: ThemeColors) =>
     confirmButtonText: {
       fontSize: 16,
       fontWeight: '600',
-      color: '#FFFFFF',
+      color: colors.textOnPrimary,
     },
   });

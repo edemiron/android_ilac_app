@@ -12,6 +12,10 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-nati
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import type { FilterMode } from '../hooks/useMedicinesController';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+
+/** Kısa sayaç rozeti metni için en küçük boyut. */
+const BADGE_FONT_SIZE = 12;
 
 interface FilterChipRowProps {
   filterMode: FilterMode;
@@ -115,7 +119,7 @@ export function FilterChipRow({
                   size={15}
                   color={
                     isSelected
-                      ? colors.textOnPrimary || '#FFFFFF'
+                      ? colors.textOnPrimary
                       : item.key === 'lowStock' && (item.count ?? 0) > 0
                         ? colors.error || '#EF4444'
                         : colors.textMuted
@@ -125,7 +129,7 @@ export function FilterChipRow({
                   style={[
                     styles.filterChipText,
                     {
-                      color: isSelected ? colors.textOnPrimary || '#FFFFFF' : colors.text,
+                      color: isSelected ? colors.textOnPrimary : colors.text,
                       fontWeight: isSelected ? '700' : '600',
                     },
                   ]}
@@ -156,7 +160,7 @@ export function FilterChipRow({
                         styles.countBadgeText,
                         {
                           color: isSelected
-                            ? colors.textOnPrimary || '#FFFFFF'
+                            ? colors.textOnPrimary
                             : item.key === 'lowStock' && (item.count ?? 0) > 0
                               ? colors.error || '#EF4444'
                               : colors.textMuted,
@@ -203,7 +207,7 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
   },
   filterChipText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     letterSpacing: -0.2,
   },
   countBadge: {
@@ -215,7 +219,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   countBadgeText: {
-    fontSize: 12,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
 });

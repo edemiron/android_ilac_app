@@ -12,6 +12,10 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { MedicineAutocompleteResult } from '../../types';
 import { AutocompleteState } from '../../types/addMedicine.types';
 import { ThemeColors } from '../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+
+/** Kısa rozet metni için en küçük boyut. */
+const BADGE_FONT_SIZE = 12;
 
 interface Props {
   value: string;
@@ -314,7 +318,7 @@ const createStyles = (colors: ThemeColors) =>
       borderBottomColor: colors.divider,
     },
     autocompleteHeaderText: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
       fontWeight: '600',
     },
     autocompleteList: {
@@ -338,7 +342,7 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.text,
     },
     autocompleteItemDosage: {
-      fontSize: 13,
+      fontSize: MIN_FONT_SIZE,
       marginTop: 2,
       color: colors.textSecondary,
     },
@@ -350,7 +354,7 @@ const createStyles = (colors: ThemeColors) =>
       backgroundColor: colors.primary + '20',
     },
     matchBadgeText: {
-      fontSize: 11,
+      fontSize: BADGE_FONT_SIZE,
       fontWeight: '600',
       color: colors.primary,
     },

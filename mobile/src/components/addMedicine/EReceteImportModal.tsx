@@ -30,6 +30,10 @@ import { useMedicineStore } from '../../stores/medicineStore';
 import { MEDICINE_COLORS } from '../../constants';
 import { scheduleMedicineNotification } from '../../utils/notifications/schedule';
 import { checkInteractionLocal } from '../../services/drugInteraction';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+
+/** Kısa rozet/çip metni için en küçük boyut (gövde metni MIN_FONT_SIZE'dır). */
+const BADGE_FONT_SIZE = 12;
 
 const FORM_BADGES: Record<MedicineForm, { labelTr: string; labelEn: string; icon: string }> = {
   tablet: { labelTr: 'Tablet', labelEn: 'Tablet', icon: 'tablet-portrait-outline' },
@@ -417,8 +421,13 @@ export function EReceteImportModal({
               onPress={handleParse}
               activeOpacity={0.8}
             >
-              <Ionicons name="flash" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
-              <Text style={styles.parseButtonText}>
+              <Ionicons
+                name="flash"
+                size={18}
+                color={colors.textOnPrimary}
+                style={{ marginRight: 6 }}
+              />
+              <Text style={[styles.parseButtonText, { color: colors.textOnPrimary }]}>
                 {language === 'tr' ? 'Reçeteyi Çözümle' : 'Parse Prescription'}
               </Text>
             </TouchableOpacity>
@@ -497,7 +506,7 @@ export function EReceteImportModal({
                             ) : null}
                           </View>
                           <View style={[styles.applyChip, { backgroundColor: colors.primary }]}>
-                            <Text style={styles.applyChipText}>
+                            <Text style={[styles.applyChipText, { color: colors.textOnPrimary }]}>
                               {language === 'tr' ? 'Forma Ekle' : 'Add to Form'}
                             </Text>
                           </View>
@@ -513,16 +522,16 @@ export function EReceteImportModal({
                         disabled={isSaving}
                       >
                         {isSaving ? (
-                          <ActivityIndicator size="small" color="#FFFFFF" />
+                          <ActivityIndicator size="small" color={colors.textOnPrimary} />
                         ) : (
                           <>
                             <Ionicons
                               name="sparkles"
                               size={18}
-                              color="#FFFFFF"
+                              color={colors.textOnPrimary}
                               style={{ marginRight: 8 }}
                             />
-                            <Text style={styles.batchAddButtonText}>
+                            <Text style={[styles.batchAddButtonText, { color: colors.textOnPrimary }]}>
                               {language === 'tr'
                                 ? `⚡ Reçetedeki Tüm İlaçları Toplu Ekle (${parsedData.medicines.length} İlaç)`
                                 : `⚡ Add All in Batch (${parsedData.medicines.length} Medicines)`}
@@ -599,7 +608,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   subtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     flex: 1,
     marginRight: 8,
   },
@@ -612,7 +621,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   pasteChipText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   input: {
@@ -634,7 +643,6 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   parseButtonText: {
-    color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 14,
   },
@@ -652,10 +660,10 @@ const styles = StyleSheet.create({
   recipeBadgeText: {
     color: '#1D4ED8',
     fontWeight: '600',
-    fontSize: 12,
+    fontSize: BADGE_FONT_SIZE,
   },
   emptyText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     textAlign: 'center',
     marginVertical: 10,
   },
@@ -678,7 +686,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   medDosage: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   applyChip: {
@@ -687,9 +695,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   applyChipText: {
-    color: '#FFFFFF',
     fontWeight: '700',
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
   },
   doseReviewRow: {
     flexDirection: 'row',
@@ -698,7 +705,7 @@ const styles = StyleSheet.create({
   },
   doseReviewText: {
     flex: 1,
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   badgeRow: {
@@ -716,7 +723,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   formBadgeText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   batchAddButton: {
@@ -734,7 +741,7 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
   },
   batchAddButtonText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
     fontWeight: '700',
     fontSize: 14,
   },

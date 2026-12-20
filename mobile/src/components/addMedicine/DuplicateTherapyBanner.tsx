@@ -7,6 +7,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { DuplicateTherapyWarning } from '../../utils/clinicalSafetyEngine';
 import type { ThemeColors } from '../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 
 interface DuplicateTherapyBannerProps {
   warning: DuplicateTherapyWarning | null;
@@ -48,14 +49,14 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   title: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     color: '#991B1B',
     flex: 1,
   },
   message: {
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     color: '#7F1D1D',
   },
 });
