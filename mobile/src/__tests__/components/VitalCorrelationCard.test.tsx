@@ -122,6 +122,33 @@ describe('VitalCorrelationCard', () => {
   });
 });
 
+describe('VitalCorrelationCard yerleşim sözleşmesi', () => {
+  const flat = (style: unknown): Record<string, unknown> =>
+    Object.assign({}, ...(Array.isArray(style) ? style : [style]).filter(Boolean));
+
+  it('kart diğer kartlarla aynı yatay kenar boşluğunu taşır, düğme 48dp ve başlık satırı sarar', () => {
+    const { getByLabelText, toJSON } = render(
+      <VitalCorrelationCard
+        medicines={mockMedicines}
+        overallAdherenceRate={85}
+        onOpenRecordVital={jest.fn()}
+        colors={mockColors}
+        isDark={false}
+        language="tr"
+      />
+    );
+    const root = toJSON() as { props: { style: unknown }; children: any[] };
+    expect(flat(root.props.style).paddingHorizontal).toBe(16);
+
+    const btn = getByLabelText('Yeni Ölçüm Ekle');
+    expect(flat(btn.props.style).minHeight).toBeGreaterThanOrEqual(48);
+
+    const card = root.children[0] as { children: any[] };
+    const header = card.children[0] as { props: { style: unknown } };
+    expect(flat(header.props.style).flexWrap).toBe('wrap');
+  });
+});
+
 describe('classifyBloodPressure (tablo tabanlı sınır değerler)', () => {
   const cases: Array<[number, number, string]> = [
     [110, 70, 'optimal'],
