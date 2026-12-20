@@ -6,7 +6,7 @@ import { SettingRow } from './SettingRow';
 import { useTheme, ThemeMode } from '../../contexts/ThemeContext';
 import { useLanguage, Language } from '../../contexts/LanguageContext';
 import { configureLayoutAnimation } from '../../utils/reduceMotion';
-import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 
 /** Büyük harfli kısa başlık/rozet metni için en küçük boyut. */
 const BADGE_FONT_SIZE = 12;
@@ -119,7 +119,6 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
                   ]}
                   onPress={() => handleThemeSelect(opt.value)}
                   activeOpacity={0.8}
-                  hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
                 >
@@ -250,7 +249,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   segmentButton: {
-    minHeight: 40,
+    minHeight: MIN_TOUCH_TARGET,
     minWidth: 52,
     paddingVertical: 8,
     paddingHorizontal: 14,

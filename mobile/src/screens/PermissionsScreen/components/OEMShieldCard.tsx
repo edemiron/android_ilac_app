@@ -6,7 +6,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { OEMShieldGuide, OEMShieldStatus } from '../../../utils/oemShieldEngine';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
 import { pickOnColor } from '../../../theme/contrast';
 
 /** Rozet (işletim sistemi adı / adım numarası) — rozet için 12sp taban. */
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 8,
     paddingHorizontal: 14,
-    minHeight: 40,
+    minHeight: MIN_TOUCH_TARGET,
     borderRadius: 8,
     alignSelf: 'flex-start',
     marginLeft: 30,
@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
-    minHeight: 44,
+    minHeight: MIN_TOUCH_TARGET,
     borderRadius: 10,
   },
   testButtonText: {

@@ -29,7 +29,7 @@ import { WheelDatePickerModal } from '../common/wheel';
 import { getLocalDateKey } from '../../domain/doseLog';
 import { isoToParts } from '../../domain/dateParts';
 import { MAX_AGE_YEARS } from '../../domain/wheelDateModel';
-import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 import {
   ADD_CONTACT_FILL,
   ADD_CONTACT_ON_COLOR,
@@ -210,10 +210,18 @@ export function MedicalIdModal({
 
             <TouchableOpacity
               onPress={onClose}
-              style={[styles.closeButton, { backgroundColor: isDark ? '#334155' : '#E2E8F0' }]}
+              style={styles.closeButton}
+              accessibilityRole="button"
               accessibilityLabel={isTr ? 'Kapat' : 'Close'}
             >
-              <Ionicons name="close" size={20} color={colors.text} />
+              <View
+                style={[
+                  styles.closeButtonCircle,
+                  { backgroundColor: isDark ? '#334155' : '#E2E8F0' },
+                ]}
+              >
+                <Ionicons name="close" size={20} color={colors.text} />
+              </View>
             </TouchableOpacity>
           </View>
 
@@ -747,7 +755,14 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: MIN_FONT_SIZE,
   },
+  // Dokunma alanı 48x48 (şeffaf); görünen daire 32x32 kalır.
   closeButton: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  closeButtonCircle: {
     width: 32,
     height: 32,
     borderRadius: 16,
