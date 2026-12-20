@@ -224,7 +224,11 @@ export function MonthCalendarView({
               style={[
                 styles.dayNumber,
                 {
-                  color: isSelected ? '#FFFFFF' : isTodayDay ? colors.primary : colors.text,
+                  color: isSelected
+                    ? colors.textOnPrimary
+                    : isTodayDay
+                      ? colors.primaryText
+                      : colors.text,
                   fontWeight: isSelected || isTodayDay ? '700' : '500',
                 },
               ]}
@@ -244,7 +248,7 @@ export function MonthCalendarView({
                           : '#F59E0B',
                     }
                   : { backgroundColor: 'transparent' },
-                isSelected && hasData && { backgroundColor: '#FFFFFF' },
+                isSelected && hasData && { backgroundColor: colors.textOnPrimary },
               ]}
             />
           </TouchableOpacity>
@@ -519,8 +523,10 @@ export function MonthCalendarView({
               style={[styles.inspectButton, { backgroundColor: colors.primary }]}
               activeOpacity={0.8}
             >
-              <Text style={styles.inspectButtonText}>{isTr ? 'Dozları Gör' : 'View Doses'}</Text>
-              <Ionicons name="chevron-forward" size={14} color="#FFFFFF" />
+              <Text style={[styles.inspectButtonText, { color: colors.textOnPrimary }]}>
+                {isTr ? 'Dozları Gör' : 'View Doses'}
+              </Text>
+              <Ionicons name="chevron-forward" size={14} color={colors.textOnPrimary} />
             </TouchableOpacity>
           )}
         </View>

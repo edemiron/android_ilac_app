@@ -4,7 +4,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { pickOnColor } from '../../theme/contrast';
 import { getInitials } from './getInitials';
+
+/** Premium üyelik rozeti: Teal 700 zemin (beyaz yazıyla 5,47:1); palet/temadan bağımsız. */
+const PREMIUM_BADGE_BG = '#0F766E';
+const PREMIUM_BADGE_FG = pickOnColor(PREMIUM_BADGE_BG);
 
 interface ProfileHeaderCardProps {
   displayName?: string | null;
@@ -32,6 +37,10 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
     displayName || (email ? email.split('@')[0] : language === 'tr' ? 'Kullanıcı' : 'User');
 
   const initials = getInitials(userName);
+
+  // Rozet dolgusu üstündeki yazı/ikon: koyu temada parlak primary üstünde beyaz AA'yı geçmez.
+  const planBadgeBg = isPremium ? PREMIUM_BADGE_BG : colors.primary;
+  const planBadgeFg = isPremium ? PREMIUM_BADGE_FG : colors.textOnPrimary;
 
   const gradientColors = isDark
     ? ([`${colors.primary}22`, `${colors.surfaceContainerHighest || '#1E293B'}90`] as const)
@@ -78,7 +87,7 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
             activeOpacity={0.8}
             accessibilityLabel={language === 'tr' ? 'Profili Düzenle' : 'Edit Profile'}
           >
-            <Ionicons name="camera-outline" size={13} color="#FFFFFF" />
+            <Ionicons name="camera-outline" size={13} color={colors.textOnPrimary} />
           </TouchableOpacity>
         </View>
 
@@ -109,14 +118,14 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
             style={[
               styles.planBadge,
               {
-                backgroundColor: isPremium ? '#0F766E' : colors.primary,
+                backgroundColor: planBadgeBg,
               },
             ]}
             onPress={onPremiumPress}
             activeOpacity={0.85}
           >
-            <Ionicons name={isPremium ? 'star' : 'sparkles'} size={13} color="#FFFFFF" />
-            <Text style={styles.planBadgeText}>
+            <Ionicons name={isPremium ? 'star' : 'sparkles'} size={13} color={planBadgeFg} />
+            <Text style={[styles.planBadgeText, { color: planBadgeFg }]}>
               {isPremium
                 ? language === 'tr'
                   ? 'Premium Plan'

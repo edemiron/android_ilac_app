@@ -54,11 +54,25 @@ export function contrastRatio(a: string, b: string): number | null {
 }
 
 /**
+ * Dolgu rengi (`background`) üzerine konacak yazı/ikon rengi: koyu lacivert ya da beyaz,
+ * hangisi daha yüksek kontrast veriyorsa. Çözülemeyen renk için beyaz (eski davranış).
+ *
+ * Koyu temadaki parlak vurgu renkleri (Nane #14B8A6 vb.) üstünde beyaz 1,9–2,7:1 kalır;
+ * bu yardımcı orada koyu yazıyı seçer (>= 4,5:1).
+ */
+export function pickOnColor(background: string): string {
+  const white = contrastRatio(LIGHT_ON_COLOR, background);
+  const dark = contrastRatio(DARK_ON_COLOR, background);
+  if (white === null || dark === null) return LIGHT_ON_COLOR;
+  return white >= dark ? LIGHT_ON_COLOR : DARK_ON_COLOR;
+}
+
+/**
  * `background` üzerinde okunur ön plan rengi.
  *
  * `preferred` yeterliyse (>= minRatio) AYNEN korunur — yani mevcut marka görünümü
  * yalnızca gerçekten okunmayan durumlarda değişir. Yetersizse beyaz/koyu lacivert
- * arasında daha yüksek kontrastlı olan seçilir.
+ * arasında daha yüksek kontrastlı olan seçilir (`pickOnColor`).
  */
 export function readableOn(
   background: string,
@@ -68,9 +82,7 @@ export function readableOn(
   const current = contrastRatio(preferred, background);
   if (current === null) return preferred; // çözülemeyen renk: dokunma
   if (current >= minRatio) return preferred;
-  const white = contrastRatio(LIGHT_ON_COLOR, background) ?? 0;
-  const dark = contrastRatio(DARK_ON_COLOR, background) ?? 0;
-  return white >= dark ? LIGHT_ON_COLOR : DARK_ON_COLOR;
+  return pickOnColor(background);
 }
 
 /** Hex → HSL (h: 0..360, s/l: 0..1). Akromatik renkte h=0, s=0. Çözülemezse null. */
@@ -121,4 +133,30 @@ export function withLightness(hex: string, l: number): string {
 export function shiftLightness(hex: string, delta: number): string {
   const hsl = hexToHsl(hex);
   return hsl === null ? hex : hslToHex(hsl.h, hsl.s, hsl.l + delta);
+}
+
+/** Metin türevi için açıklık adımı (1 puan): ton/doygunluk korunur, kademeli koyulaşır/açılır. */
+const TEXT_STEP = 0.01;
+
+/**
+ * `foreground` rengini, `background` üzerinde en az `minRatio` kontrast verecek kadar
+ * koyulaştırır (zemin açıksa) ya da açar (zemin koyuysa). Ton ve doygunluk korunur.
+ *
+ * Zaten yeterliyse AYNEN döner; çözülemeyen renkte girdiyi değiştirmez. Birincil rengin
+ * METİN olarak kullanılması içindir (dolgu rengi `primary` olduğu gibi kalır).
+ */
+export function ensureContrast(
+  foreground: string,
+  background: string,
+  minRatio: number = MIN_TEXT_CONTRAST
+): string {
+  const start = contrastRatio(foreground, background);
+  const hsl = hexToHsl(foreground);
+  if (start === null || hsl === null || start >= minRatio) return foreground;
+  const direction = pickOnColor(background) === DARK_ON_COLOR ? -1 : 1;
+  for (let l = hsl.l + direction * TEXT_STEP; l >= 0 && l <= 1; l += direction * TEXT_STEP) {
+    const candidate = hslToHex(hsl.h, hsl.s, l);
+    if ((contrastRatio(candidate, background) ?? 0) >= minRatio) return candidate;
+  }
+  return pickOnColor(background);
 }

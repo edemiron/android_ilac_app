@@ -87,9 +87,9 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
                 styles.dayName,
                 {
                   color: item.isSelected
-                    ? colors.primary
+                    ? colors.primaryText
                     : item.isToday
-                      ? colors.primary
+                      ? colors.primaryText
                       : isDark
                         ? '#94A3B8'
                         : '#64748B',
@@ -123,9 +123,9 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
                   styles.dayNumber,
                   {
                     color: item.isSelected
-                      ? '#FFFFFF'
+                      ? colors.textOnPrimary
                       : item.isToday
-                        ? colors.primary
+                        ? colors.primaryText
                         : isDark
                           ? '#F8FAFC'
                           : '#0F172A',

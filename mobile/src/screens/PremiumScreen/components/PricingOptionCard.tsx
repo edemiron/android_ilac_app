@@ -7,6 +7,10 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { BillingPeriod } from '../hooks/usePremiumController';
 
+/** "En popüler" rozeti zemini: Emerald 700; beyaz yazıyla 5,48:1 (eski #10B981: 2,54:1). */
+const LIFETIME_BADGE_BG = '#047857';
+const LIFETIME_BADGE_TEXT = '#FFFFFF';
+
 interface PricingOptionCardProps {
   period: BillingPeriod;
   isSelected: boolean;
@@ -67,8 +71,8 @@ export function PricingOptionCard({
       accessibilityLabel={accessibilityLabel}
     >
       {isLifetime && (
-        <View style={[styles.savingsBadge, { backgroundColor: '#10B981' }]}>
-          <Text style={styles.savingsBadgeText}>
+        <View style={[styles.savingsBadge, { backgroundColor: LIFETIME_BADGE_BG }]}>
+          <Text style={[styles.savingsBadgeText, { color: LIFETIME_BADGE_TEXT }]}>
             {language === 'tr' ? '⭐ EN POPÜLER — TEK SEFERLİK' : '⭐ BEST VALUE — ONE-TIME'}
           </Text>
         </View>
@@ -76,7 +80,7 @@ export function PricingOptionCard({
 
       {isYearly && savingsPercentage && (
         <View style={[styles.savingsBadge, { backgroundColor: colors.primary }]}>
-          <Text style={styles.savingsBadgeText}>
+          <Text style={[styles.savingsBadgeText, { color: colors.textOnPrimary }]}>
             %{savingsPercentage} {language === 'tr' ? 'TASARRUF' : 'SAVE'}
           </Text>
         </View>
@@ -85,7 +89,7 @@ export function PricingOptionCard({
       <View style={styles.pricingContent}>
         <Text style={[styles.pricingLabel, { color: colors.text }]}>{planLabel}</Text>
         <View style={styles.priceRow}>
-          <Text style={[styles.price, { color: colors.primary }]}>{price}</Text>
+          <Text style={[styles.price, { color: colors.primaryText }]}>{price}</Text>
           <Text style={[styles.pricePeriod, { color: colors.textSecondary }]}>{periodSuffix}</Text>
         </View>
         {pricePerMonth && (
@@ -105,7 +109,7 @@ export function PricingOptionCard({
           style={[styles.selectedIndicator, { backgroundColor: colors.primary }]}
           importantForAccessibility="no-hide-descendants"
         >
-          <Text style={styles.selectedIndicatorText}>✓</Text>
+          <Text style={[styles.selectedIndicatorText, { color: colors.textOnPrimary }]}>✓</Text>
         </View>
       )}
     </TouchableOpacity>

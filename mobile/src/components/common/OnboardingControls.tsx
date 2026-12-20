@@ -90,7 +90,7 @@ export function OnboardingControls({
           accessibilityRole="button"
           accessibilityLabel={isLast ? startLabel : nextLabel}
         >
-          <Text style={styles.nextBtnText}>
+          <Text style={[styles.nextBtnText, { color: colors.textOnPrimary }]}>
             {isLast ? startLabel : nextLabel}
           </Text>
         </TouchableOpacity>

@@ -120,7 +120,7 @@ export default function MedicinesScreen() {
               accessibilityRole="button"
               accessibilityLabel="İlaç ekle"
             >
-              <Ionicons name="add" size={22} color="#FFFFFF" />
+              <Ionicons name="add" size={22} color={colors.textOnPrimary} />
             </TouchableOpacity>
           }
         />

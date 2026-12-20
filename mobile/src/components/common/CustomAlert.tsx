@@ -5,6 +5,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useSeniorMode } from '../../hooks/useSeniorMode';
 import { SENIOR_TOUCH_TARGET, seniorFontSize, seniorLineHeight } from '../../theme/a11y';
+import { pickOnColor } from '../../theme/contrast';
 
 export type AlertType = 'info' | 'success' | 'warning' | 'error' | 'confirm';
 
@@ -169,7 +170,8 @@ export function CustomAlert({
                       styles.buttonText,
                       seniorButtonTextStyle,
                       { color: colors.text },
-                      (isPrimary || isDestructive) && { color: '#FFFFFF' },
+                      isPrimary && { color: colors.textOnPrimary },
+                      isDestructive && { color: pickOnColor(colors.error) },
                       isCancel && { color: colors.textSecondary },
                       isNormal && { color: colors.primary },
                     ]}
