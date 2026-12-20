@@ -11,7 +11,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useSymptomStore } from '../../../stores/symptomStore';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { Medicine } from '../../../types';
-import { MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { MIN_TOUCH_TARGET, MIN_FONT_SIZE } from '../../../theme/a11y';
 import { useLargeFontScale } from '../../../hooks/useLargeFontScale';
 
 interface VitalCorrelationCardProps {
@@ -234,8 +234,10 @@ export function VitalCorrelationCard({
             onPress={onOpenRecordVital}
             accessibilityLabel={isTr ? 'Yeni Ölçüm Ekle' : 'Add Measurement'}
           >
-            <Ionicons name="add" size={16} color="#FFFFFF" />
-            <Text style={styles.addBtnText}>{isTr ? 'Ölçüm Ekle' : 'Log Vital'}</Text>
+            <Ionicons name="add" size={16} color={colors.textOnPrimary} />
+            <Text style={[styles.addBtnText, { color: colors.textOnPrimary }]}>
+              {isTr ? 'Ölçüm Ekle' : 'Log Vital'}
+            </Text>
           </TouchableOpacity>
         </View>
 
@@ -361,6 +363,9 @@ export function VitalCorrelationCard({
   );
 }
 
+/** Rozet/çip/overline metinleri için taban: 12sp (gövde metni MIN_FONT_SIZE = 14). */
+const BADGE_FONT_SIZE = 12;
+
 const styles = StyleSheet.create({
   // Diger Istatistik kartlariyla ayni yatay kenar boslugu (16dp)
   container: {
@@ -409,7 +414,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   subtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   addBtn: {
@@ -422,8 +427,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   addBtnText: {
-    color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     marginLeft: 4,
   },
@@ -447,7 +451,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   metricLabel: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     marginBottom: 4,
     textAlign: 'center',
@@ -458,7 +462,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   unitText: {
-    fontSize: 10,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '500',
   },
   badge: {
@@ -470,7 +474,7 @@ const styles = StyleSheet.create({
   badgeText: {
     flexShrink: 1,
     textAlign: 'center',
-    fontSize: 10,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   insightBanner: {
@@ -482,8 +486,8 @@ const styles = StyleSheet.create({
   },
   insightText: {
     flex: 1,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '500',
   },
 });

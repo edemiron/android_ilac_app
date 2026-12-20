@@ -416,6 +416,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
+    minHeight: 48,
+    paddingHorizontal: 6,
     paddingVertical: 9,
     paddingHorizontal: 8,
     minHeight: TARGET_TOUCH_TARGET,
@@ -467,6 +469,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dutySearchButtonText: {
+    textAlign: 'center',
     fontSize: 15,
     fontWeight: '700',
   },
@@ -492,6 +495,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   addFirstBtnText: {
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: '700',
   },

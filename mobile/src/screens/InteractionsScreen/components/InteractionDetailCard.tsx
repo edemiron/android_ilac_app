@@ -10,6 +10,7 @@ import {
   getSeverityColor,
   getSeverityIcon,
 } from '../../../services/drugInteraction';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface InteractionDetailCardProps {
   interaction: DrugInteraction;
@@ -64,6 +65,9 @@ export function InteractionDetailCard({
   );
 }
 
+/** Rozet/çip/overline metinleri için taban: 12sp (gövde metni MIN_FONT_SIZE = 14). */
+const BADGE_FONT_SIZE = 12;
+
 const styles = StyleSheet.create({
   interactionCard: {
     padding: 16,
@@ -104,11 +108,11 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   severityIcon: {
-    fontSize: 12,
+    fontSize: BADGE_FONT_SIZE,
     marginRight: 4,
   },
   severityText: {
-    fontSize: 12,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '600',
   },
   description: {
@@ -121,12 +125,12 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   actionLabel: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     marginBottom: 4,
   },
   actionText: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 19,
   },
 });

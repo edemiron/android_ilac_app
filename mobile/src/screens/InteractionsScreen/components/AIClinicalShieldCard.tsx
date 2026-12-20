@@ -8,6 +8,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { ClinicalInteractionAIReport } from '../../../services/aiMedicineService';
 import { getSeverityColor } from '../../../services/drugInteraction';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface AIClinicalShieldCardProps {
   report: ClinicalInteractionAIReport | null;
@@ -81,11 +82,18 @@ export const AIClinicalShieldCard: React.FC<AIClinicalShieldCardProps> = ({
             accessibilityState={{ disabled: isLoading, busy: isLoading }}
           >
             {isLoading ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={colors.textOnPrimary} />
             ) : (
               <>
-                <Ionicons name="sparkles" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
-                <Text style={styles.refreshButtonText}>{isTr ? 'Analiz Et' : 'Analyze'}</Text>
+                <Ionicons
+                  name="sparkles"
+                  size={16}
+                  color={colors.textOnPrimary}
+                  style={{ marginRight: 6 }}
+                />
+                <Text style={[styles.refreshButtonText, { color: colors.textOnPrimary }]}>
+                  {isTr ? 'Analiz Et' : 'Analyze'}
+                </Text>
               </>
             )}
           </TouchableOpacity>
@@ -347,6 +355,9 @@ export const AIClinicalShieldCard: React.FC<AIClinicalShieldCardProps> = ({
   );
 };
 
+/** Rozet/çip/overline metinleri için taban: 12sp (gövde metni MIN_FONT_SIZE = 14). */
+const BADGE_FONT_SIZE = 12;
+
 const styles = StyleSheet.create({
   container: {
     marginBottom: 20,
@@ -368,7 +379,7 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   aiBadge: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
     color: '#8A2BE2',
     marginBottom: 2,
@@ -378,8 +389,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   heroSubtitle: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 19,
   },
   refreshButton: {
     flexDirection: 'row',
@@ -389,8 +400,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   refreshButtonText: {
-    color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   loadingBox: {
@@ -401,9 +411,9 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginTop: 12,
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     textAlign: 'center',
-    lineHeight: 18,
+    lineHeight: 19,
   },
   reportContainer: {
     marginTop: 4,
@@ -430,7 +440,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   scoreLabel: {
-    fontSize: 10,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '600',
   },
   summaryContainer: {
@@ -442,8 +452,8 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   summaryText: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 19,
   },
   sectionBox: {
     padding: 16,
@@ -475,8 +485,8 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   bulletText: {
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 22,
     flex: 1,
   },
   foodWarningsContainer: {
@@ -500,16 +510,19 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   foodName: {
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '700',
   },
   affectedMed: {
-    fontSize: 12,
+    flexShrink: 1,
+    marginLeft: 8,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   foodWarningText: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 19,
     marginBottom: 8,
   },
   aiTimingBox: {
@@ -523,7 +536,7 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   aiTimingText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     flex: 1,
   },

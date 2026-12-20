@@ -6,6 +6,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { UserCoordinates } from '../../../services/pharmacyService';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface GpsStatusBannerProps {
   userLocation: UserCoordinates | null;
@@ -96,11 +97,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   gpsBannerText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   gpsSubText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
     marginTop: 2,
   },

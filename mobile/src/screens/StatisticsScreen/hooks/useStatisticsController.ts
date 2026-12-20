@@ -244,7 +244,8 @@ export function useStatisticsController() {
       decimalPlaces: 0,
       labelColor: () => colors.textSecondary,
       propsForLabels: {
-        fontSize: 9,
+        // Grafik eksen etiketleri: 12sp altına inmez (okunabilirlik tabanı).
+        fontSize: 12,
       },
     }),
     [colors]

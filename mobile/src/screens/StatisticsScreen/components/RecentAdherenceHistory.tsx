@@ -10,6 +10,7 @@ import { withAlpha, ALPHA } from '../../../utils/colors';
 import { getAdherenceColor } from '../helpers';
 import type { DailyStatItem } from '../hooks/useStatisticsController';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface RecentAdherenceHistoryProps {
   dailyStats: DailyStatItem[];
@@ -105,6 +106,9 @@ export function RecentAdherenceHistory({
   );
 }
 
+/** Rozet/çip/overline metinleri için taban: 12sp (gövde metni MIN_FONT_SIZE = 14). */
+const BADGE_FONT_SIZE = 12;
+
 const styles = StyleSheet.create({
   historyRow: {
     flexDirection: 'row',
@@ -133,7 +137,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   historyDate: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 1,
   },
   historyStats: {
@@ -150,16 +154,16 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   historyBadgeText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   historyNoData: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
   },
   historyRate: {
     fontSize: 15,
     fontWeight: '700',
-    width: 48,
+    minWidth: 48,
     textAlign: 'right',
   },
 });

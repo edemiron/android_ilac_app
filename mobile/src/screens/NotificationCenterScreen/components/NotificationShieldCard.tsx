@@ -9,6 +9,12 @@ import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'rea
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { type PermissionStatus } from '../../../utils/notifications/permissions';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
+
+/** Test butonu dolgusu (sabit teal). Üstündeki yazı/ikon rengi kontrasta göre seçilir (beyaz 3,7:1 → koyu 4,8:1). */
+const TEST_BUTTON_BG = '#0D9488';
+const TEST_BUTTON_FG = pickOnColor(TEST_BUTTON_BG);
 
 interface NotificationShieldCardProps {
   permissions: PermissionStatus | null;
@@ -154,11 +160,13 @@ export function NotificationShieldCard({
           activeOpacity={0.8}
         >
           {isSendingTest ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
+            <ActivityIndicator size="small" color={TEST_BUTTON_FG} />
           ) : (
             <>
-              <Ionicons name="notifications" size={16} color="#FFFFFF" />
-              <Text style={styles.testButtonText}>Canlı Test Bildirimi Gönder</Text>
+              <Ionicons name="notifications" size={16} color={TEST_BUTTON_FG} />
+              <Text style={[styles.testButtonText, { color: TEST_BUTTON_FG }]}>
+                Canlı Test Bildirimi Gönder
+              </Text>
             </>
           )}
         </TouchableOpacity>
@@ -189,6 +197,9 @@ export function NotificationShieldCard({
     </View>
   );
 }
+
+/** Rozet/çip/overline metinleri için taban: 12sp (gövde metni MIN_FONT_SIZE = 14). */
+const BADGE_FONT_SIZE = 12;
 
 const styles = StyleSheet.create({
   container: {
@@ -226,8 +237,8 @@ const styles = StyleSheet.create({
     marginBottom: 3,
   },
   subtitle: {
-    fontSize: 12.5,
-    lineHeight: 17,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 19,
   },
   badgesRow: {
     flexDirection: 'row',
@@ -245,7 +256,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   badgeText: {
-    fontSize: 11.5,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '600',
   },
   actionRow: {
@@ -259,7 +270,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#0D9488',
+    backgroundColor: TEST_BUTTON_BG,
+    minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: 10,
     paddingVertical: 10,
     borderRadius: 12,
   },
@@ -267,13 +280,14 @@ const styles = StyleSheet.create({
     opacity: 0.65,
   },
   testButtonText: {
-    color: '#FFFFFF',
-    fontSize: 13.5,
+    flexShrink: 1,
+    textAlign: 'center',
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   diagnosticsButton: {
-    width: 40,
-    height: 40,
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -289,7 +303,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   toastText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     color: '#0D9488',
   },

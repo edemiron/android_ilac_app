@@ -14,6 +14,7 @@ import { tr, enUS } from 'date-fns/locale';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { DailyStatItem } from '../hooks/useStatisticsController';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 // 7 sutunlu satirda 320dp'de bile sigmasi icin gun metinlerinin yazi olcegi tavani
 const DAY_TEXT_MAX_FONT_SCALE = 1.5;
@@ -281,6 +282,9 @@ export function WeeklyDoseTracker({
   );
 }
 
+/** Rozet/çip/overline metinleri için taban: 12sp (gövde metni MIN_FONT_SIZE = 14). */
+const BADGE_FONT_SIZE = 12;
+
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 16,
@@ -319,13 +323,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: {
-    fontSize: 12.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     letterSpacing: 0.3,
     flexShrink: 1,
   },
   subtitle: {
-    fontSize: 11.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   daysRow: {
@@ -344,13 +348,13 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   dayNameText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
     textTransform: 'uppercase',
     marginBottom: 2,
   },
   dayNumberText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     marginBottom: 8,
   },
@@ -366,7 +370,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   statusPillText: {
-    fontSize: 10,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   selectedDayDetail: {
@@ -383,13 +387,13 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   selectedDayTitle: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     marginBottom: 2,
   },
   selectedDaySubtitle: {
-    fontSize: 11.5,
-    lineHeight: 16,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 19,
   },
   rateBadge: {
     paddingHorizontal: 8,
@@ -397,7 +401,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   rateBadgeText: {
-    fontSize: 12,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
 });
