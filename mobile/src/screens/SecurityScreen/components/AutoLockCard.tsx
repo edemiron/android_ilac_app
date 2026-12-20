@@ -6,7 +6,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
 import { pickOnColor } from '../../../theme/contrast';
 
 /** Seçili segment dolgusu (koyu tema) — üstündeki yazı pickOnColor ile seçilir. */
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   segmentButton: {
     flex: 1,
     minWidth: 56,
-    minHeight: 40,
+    minHeight: MIN_TOUCH_TARGET,
     paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',

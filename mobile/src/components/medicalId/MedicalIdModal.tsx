@@ -923,6 +923,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
     borderRadius: 12,
+    minHeight: MIN_TOUCH_TARGET,
     paddingVertical: 12,
     marginTop: 10,
     marginBottom: 20,

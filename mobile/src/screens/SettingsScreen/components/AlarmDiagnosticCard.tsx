@@ -704,6 +704,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
+    minHeight: MIN_TOUCH_TARGET,
     paddingVertical: 10,
     borderRadius: 12,
   },

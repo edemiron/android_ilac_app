@@ -15,7 +15,7 @@ import {
   stopAlarmSound,
 } from '../../../utils/alarmSoundManager';
 import { useOemShieldStatus } from '../../../hooks/useOemShieldStatus';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
 import { pickOnColor } from '../../../theme/contrast';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList, UserSettings, AlarmSoundType } from '../../../types';
@@ -845,6 +845,9 @@ const styles = StyleSheet.create({
   previewButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: 10,

@@ -7,7 +7,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Section } from './Section';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
 
 /** Numaralı daire rozetindeki rakam için en küçük boyut. */
 const BADGE_FONT_SIZE = 12;
@@ -137,6 +137,8 @@ const styles = StyleSheet.create({
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 12,

@@ -898,6 +898,8 @@ const styles = StyleSheet.create({
   inspectButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET,
     gap: 4,
     paddingHorizontal: 12,
     paddingVertical: 6,

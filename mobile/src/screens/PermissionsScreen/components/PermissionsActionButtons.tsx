@@ -6,6 +6,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_TOUCH_TARGET } from '../../../theme/a11y';
 import { pickOnColor } from '../../../theme/contrast';
 
 interface PermissionsActionButtonsProps {
@@ -82,6 +83,8 @@ const styles = StyleSheet.create({
   },
   skipButton: {
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET,
     padding: 12,
   },
   skipButtonText: {

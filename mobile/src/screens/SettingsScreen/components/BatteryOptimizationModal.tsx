@@ -426,6 +426,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET,
     paddingVertical: 12,
     borderRadius: 12,
     marginTop: 4,
@@ -441,6 +442,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   closeFooterBtn: {
+    minHeight: MIN_TOUCH_TARGET,
     paddingVertical: 12,
     borderRadius: 14,
     alignItems: 'center',

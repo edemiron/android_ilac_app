@@ -11,7 +11,7 @@
 import fs from 'fs';
 import path from 'path';
 
-import { MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { MIN_TOUCH_TARGET, SENIOR_TOUCH_TARGET } from '../../theme/a11y';
 
 const SRC = path.resolve(__dirname, '..', '..');
 
@@ -66,6 +66,21 @@ const TARGETS: Target[] = [
   { file: 'components/addMedicine/ScheduleSelector.tsx', key: 'typeButton' },
   { file: 'screens/LoginScreen.tsx', key: 'forgotPasswordButton' },
   { file: 'screens/LoginScreen.tsx', key: 'registerButton' },
+  // K3 — diğer ekranlar
+  { file: 'screens/SecurityScreen/components/AutoLockCard.tsx', key: 'segmentButton' },
+  { file: 'screens/SettingsScreen/components/NotificationsSection.tsx', key: 'previewButton' },
+  { file: 'screens/TtsSettingsScreen/components/TtsHeader.tsx', key: 'backButton', square: true },
+  { file: 'components/medicalId/MedicalIdModal.tsx', key: 'editButton' },
+  { file: 'screens/SettingsScreen/components/BatteryOptimizationModal.tsx', key: 'testButton' },
+  { file: 'screens/SettingsScreen/components/BatteryOptimizationModal.tsx', key: 'closeFooterBtn' },
+  { file: 'screens/SettingsScreen/components/AlarmDiagnosticCard.tsx', key: 'testButton' },
+  { file: 'screens/StatisticsScreen/components/VitalCorrelationCard.tsx', key: 'addBtn' },
+  { file: 'screens/StatisticsScreen/components/MonthCalendarView.tsx', key: 'inspectButton' },
+  { file: 'screens/PermissionsScreen/components/PermissionItemRow.tsx', key: 'permissionButton' },
+  { file: 'screens/PermissionsScreen/components/PermissionsActionButtons.tsx', key: 'skipButton' },
+  { file: 'components/common/OnboardingControls.tsx', key: 'skipBtn' },
+  { file: 'screens/MedicinesScreen/components/MedicineEmptyState.tsx', key: 'addButton' },
+  { file: 'screens/SettingsScreen/components/LogoutButton.tsx', key: 'logoutButton' },
 ];
 
 describe('48dp dokunma hedefi tabanı', () => {
@@ -86,6 +101,24 @@ describe('48dp dokunma hedefi tabanı', () => {
       'utf8'
     );
     expect(styleBlock(calendar, 'navButtonCircle')).toMatch(/width: 32/);
+  });
+
+  it('Kolay Mod "Sesli Dinle" düğmesi SENIOR_TOUCH_TARGET (56) tabanını taşır', () => {
+    const source = fs.readFileSync(
+      path.join(SRC, 'screens/HomeScreen/components/SeniorHomeView.tsx'),
+      'utf8'
+    );
+    expect(styleBlock(source, 'voiceButton')).toMatch(/minHeight: SENIOR_TOUCH_TARGET/);
+    expect(SENIOR_TOUCH_TARGET).toBe(56);
+  });
+
+  it('TTS geri düğmesinin görünen dairesi 42dp kalır (dokunma kutusu ayrı)', () => {
+    const header = fs.readFileSync(
+      path.join(SRC, 'screens/TtsSettingsScreen/components/TtsHeader.tsx'),
+      'utf8'
+    );
+    expect(styleBlock(header, 'backButtonCircle')).toMatch(/width: 42/);
+    expect(header).not.toMatch(/hitSlop/);
   });
 
   it('Giriş metin bağlantıları hitSlop yerine gerçek kutu kullanır', () => {
