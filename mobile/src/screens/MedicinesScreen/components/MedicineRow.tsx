@@ -98,6 +98,10 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
 }) => {
   const isTr = language === 'tr';
   const medColor = medicine.color || colors.primary || '#0D9488';
+  const chipSurface = {
+    backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15, 23, 42, 0.05)',
+    borderColor: isDark ? 'rgba(255,255,255,0.09)' : 'rgba(15, 23, 42, 0.08)',
+  };
 
   const handleLongPress = () => {
     if (onLongPressSelect) {
@@ -208,7 +212,6 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
           shadowOpacity: isDark ? 0.3 : 0.08,
           elevation: isDark ? 1 : 3,
         },
-        !medicine.isActive && { opacity: 0.65 },
         isSelected && {
           backgroundColor: `${colors.primary}12`,
           borderColor: colors.primary,
@@ -222,6 +225,7 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
           styles.accentBar,
           {
             backgroundColor: medicine.isActive ? medColor : colors.textMuted,
+            opacity: medicine.isActive ? 1 : 0.65,
           },
         ]}
       />
@@ -230,6 +234,11 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
         {/* Ana İçerik Dokunma Alanı (Düzenleme / Seçim) */}
         <TouchableOpacity
           style={styles.mainTouchableArea}
+          accessibilityRole={isSelectionMode ? 'checkbox' : 'button'}
+          accessibilityState={isSelectionMode ? { checked: !!isSelected } : undefined}
+          accessibilityLabel={[medicine.name, decodeDosage(medicine.dosage)]
+            .filter(Boolean)
+            .join(', ')}
           onPress={handlePress}
           onLongPress={handleLongPress}
           activeOpacity={0.75}
@@ -248,7 +257,7 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
           )}
 
           {/* Squircle Form Avatar with Gradient */}
-          <View style={styles.avatarWrapper}>
+          <View style={[styles.avatarWrapper, !medicine.isActive && styles.inactiveAvatar]}>
             {medicine.imageUri ? (
               <Image source={{ uri: medicine.imageUri }} style={styles.avatarImage} />
             ) : (
@@ -320,15 +329,7 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
             <View style={styles.chipsContainer}>
               {/* Yemek / Kullanım Talimatı Rozeti */}
               {instructionText && (
-                <View
-                  style={[
-                    styles.microTag,
-                    {
-                      backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15, 23, 42, 0.05)',
-                      borderColor: isDark ? 'rgba(255,255,255,0.09)' : 'rgba(15, 23, 42, 0.08)',
-                    },
-                  ]}
-                >
+                <View style={[styles.microTag, chipSurface]}>
                   <Ionicons
                     name={instructionIcon}
                     size={12}
@@ -346,6 +347,7 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
                   style={[
                     styles.timeChip,
                     {
+                      ...chipSurface,
                       backgroundColor: isDark
                         ? 'rgba(255, 255, 255, 0.08)'
                         : 'rgba(15, 23, 42, 0.05)',
@@ -415,10 +417,10 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
         <TouchableOpacity
           onPress={() => onShowActionMenu(medicine)}
           style={styles.moreButton}
-          hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
+          hitSlop={{ top: 4, bottom: 4, left: 0, right: 4 }}
           activeOpacity={0.6}
           accessibilityRole="button"
-          accessibilityLabel={isTr ? 'İlaç Seçenekleri' : 'Medicine Options'}
+          accessibilityLabel={isTr ? `${medicine.name} seçenekleri` : `${medicine.name} options`}
         >
           <Ionicons name="ellipsis-vertical" size={20} color={colors.textMuted} />
         </TouchableOpacity>
@@ -460,8 +462,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   moreButton: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
@@ -478,6 +480,9 @@ const styles = StyleSheet.create({
   },
   avatarWrapper: {
     marginRight: 13,
+  },
+  inactiveAvatar: {
+    opacity: 0.65,
   },
   avatarGradient: {
     width: 48,
@@ -529,7 +534,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   microTagText: {
-    fontSize: 10.5,
+    fontSize: 12,
     fontWeight: '600',
   },
   timeChip: {
@@ -547,7 +552,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   timeChipText: {
-    fontSize: 11,
+    fontSize: 12,
     letterSpacing: -0.1,
   },
   otherCountBadge: {
@@ -557,7 +562,7 @@ const styles = StyleSheet.create({
     marginLeft: 2,
   },
   otherCountText: {
-    fontSize: 9.5,
+    fontSize: 12,
     fontWeight: '700',
   },
   badgePill: {
@@ -569,7 +574,7 @@ const styles = StyleSheet.create({
     gap: 3.5,
   },
   badgePillText: {
-    fontSize: 10.5,
+    fontSize: 12,
     fontWeight: '700',
   },
 });

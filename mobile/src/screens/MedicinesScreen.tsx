@@ -22,6 +22,7 @@ import { MedicineSummaryCard } from './MedicinesScreen/components/MedicineSummar
 import { MedicineEmptyState } from './MedicinesScreen/components/MedicineEmptyState';
 import { SelectionActionBar } from './MedicinesScreen/components/SelectionActionBar';
 
+import { withAlpha } from '../utils/colors';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 
 // Presenter Hook
@@ -88,7 +89,7 @@ export default function MedicinesScreen() {
             onPress={exitSelectionMode}
             style={styles.selectionHeaderButton}
             accessibilityRole="button"
-            accessibilityLabel="Seçim modundan çık"
+            accessibilityLabel={language === 'tr' ? 'Seçim modundan çık' : 'Exit selection mode'}
           >
             <Ionicons name="close" size={24} color={colors.text} />
           </TouchableOpacity>
@@ -96,7 +97,12 @@ export default function MedicinesScreen() {
             {selectedIds.size} {language === 'tr' ? 'seçildi' : 'selected'}
           </Text>
           <View style={styles.selectionHeaderActions}>
-            <TouchableOpacity onPress={selectAll} style={styles.selectionHeaderButton}>
+            <TouchableOpacity
+              onPress={selectAll}
+              style={styles.selectAllButton}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'tr' ? 'Tümünü seç' : 'Select all'}
+            >
               <Text style={[styles.selectAllText, { color: colors.primary }]}>
                 {language === 'tr' ? 'Tümü' : 'All'}
               </Text>
@@ -118,7 +124,7 @@ export default function MedicinesScreen() {
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               activeOpacity={0.8}
               accessibilityRole="button"
-              accessibilityLabel="İlaç ekle"
+              accessibilityLabel={language === 'tr' ? 'İlaç ekle' : 'Add medicine'}
             >
               <Ionicons name="add" size={22} color="#FFFFFF" />
             </TouchableOpacity>
@@ -182,19 +188,13 @@ export default function MedicinesScreen() {
                     style={[
                       styles.sectionPillBadge,
                       {
-                        backgroundColor: isDark
-                          ? 'rgba(16, 185, 129, 0.15)'
-                          : 'rgba(16, 185, 129, 0.10)',
-                        borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : 'rgba(16, 185, 129, 0.2)',
+                        backgroundColor: withAlpha(colors.success, isDark ? 0.15 : 0.1),
+                        borderColor: withAlpha(colors.success, isDark ? 0.3 : 0.2),
                       },
                     ]}
                   >
-                    <Ionicons
-                      name="checkmark-circle"
-                      size={13}
-                      color={colors.success || '#10B981'}
-                    />
-                    <Text style={[styles.sectionTitle, { color: colors.success || '#10B981' }]}>
+                    <Ionicons name="checkmark-circle" size={13} color={colors.success} />
+                    <Text style={[styles.sectionTitle, { color: colors.success }]}>
                       {language === 'tr' ? 'AKTİF TEDAVİLER' : 'ACTIVE TREATMENTS'} (
                       {activeMedicines.length})
                     </Text>
@@ -520,6 +520,13 @@ const styles = StyleSheet.create({
   },
   selectionHeaderButton: {
     padding: 8,
+  },
+  selectAllButton: {
+    padding: 8,
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   selectionHeaderText: {
     flex: 1,

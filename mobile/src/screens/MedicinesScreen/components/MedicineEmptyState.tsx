@@ -45,6 +45,8 @@ export function MedicineEmptyState({
             style={[styles.addButton, { backgroundColor: colors.primary }]}
             onPress={onAddMedicine}
             activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={language === 'tr' ? 'İlaç Ekle' : 'Add Medicine'}
           >
             <Ionicons name="add" size={20} color="#FFFFFF" />
             <Text style={styles.addButtonText}>

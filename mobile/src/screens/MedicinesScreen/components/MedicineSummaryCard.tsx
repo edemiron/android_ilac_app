@@ -13,6 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { withAlpha } from '../../../utils/colors';
 
 interface MedicineSummaryCardProps {
   totalCount: number;
@@ -36,9 +37,11 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
   language,
 }) => {
   const tr = language === 'tr';
+  const surfaceColor = isDark ? colors.surfaceContainerHighest || colors.card : colors.card;
+  const metricBackground = withAlpha(colors.card, isDark ? 0.6 : 0.9);
 
   const gradientColors = isDark
-    ? ([`${colors.primary}25`, `${colors.surfaceContainerHighest || '#1E293B'}99`] as const)
+    ? ([`${colors.primary}25`, withAlpha(surfaceColor, 0.6)] as const)
     : ([`${colors.primary}18`, `${colors.primary}06`] as const);
 
   return (
@@ -51,7 +54,7 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
           styles.card,
           {
             borderColor: `${colors.primary}33`,
-            backgroundColor: isDark ? 'rgba(30, 41, 59, 0.5)' : 'rgba(255, 255, 255, 0.85)',
+            backgroundColor: withAlpha(colors.card, isDark ? 0.5 : 0.85),
           },
         ]}
       >
@@ -61,7 +64,7 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
             <View style={[styles.pulseIconContainer, { backgroundColor: `${colors.primary}22` }]}>
               <MaterialCommunityIcons name="heart-pulse" size={20} color={colors.primary} />
             </View>
-            <View>
+            <View style={styles.titleTextBlock}>
               <Text style={[styles.titleText, { color: colors.text }]}>
                 {tr ? 'İlaçlarım & Tedavi Özeti' : 'Medication Snapshot'}
               </Text>
@@ -94,13 +97,13 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
             style={[
               styles.metricPill,
               {
-                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.6)' : 'rgba(255, 255, 255, 0.9)',
+                backgroundColor: metricBackground,
                 borderColor: `${colors.primary}20`,
               },
             ]}
           >
-            <View style={[styles.metricDot, { backgroundColor: colors.success || '#10B981' }]} />
-            <View>
+            <View style={[styles.metricDot, { backgroundColor: colors.success }]} />
+            <View style={styles.metricTextBlock}>
               <Text style={[styles.metricValue, { color: colors.text }]}>{activeCount}</Text>
               <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
                 {tr ? 'Aktif İlaç' : 'Active'}
@@ -113,7 +116,7 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
             style={[
               styles.metricPill,
               {
-                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.6)' : 'rgba(255, 255, 255, 0.9)',
+                backgroundColor: metricBackground,
                 borderColor: lowStockCount > 0 ? `${colors.error}40` : `${colors.primary}20`,
               },
             ]}
@@ -123,7 +126,7 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
               size={15}
               color={lowStockCount > 0 ? colors.error || '#EF4444' : colors.primary}
             />
-            <View>
+            <View style={styles.metricTextBlock}>
               <Text
                 style={[
                   styles.metricValue,
@@ -147,13 +150,13 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
             style={[
               styles.metricPill,
               {
-                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.6)' : 'rgba(255, 255, 255, 0.9)',
+                backgroundColor: metricBackground,
                 borderColor: `${colors.primary}20`,
               },
             ]}
           >
             <Ionicons name="time-outline" size={15} color={colors.primary} />
-            <View>
+            <View style={styles.metricTextBlock}>
               <Text style={[styles.metricValue, { color: colors.text }]}>
                 {nextUpcomingTime || (tr ? 'Bitti' : 'Done')}
               </Text>
@@ -187,6 +190,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 14,
   },
   titleContainer: {
@@ -194,6 +198,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     flex: 1,
+  },
+  titleTextBlock: {
+    flex: 1,
+    minWidth: 0,
   },
   pulseIconContainer: {
     width: 38,
@@ -212,6 +220,9 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   addPillButton: {
+    minHeight: 48,
+    minWidth: 48,
+    justifyContent: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 7,
@@ -229,11 +240,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   metricsRow: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     gap: 8,
   },
   metricPill: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 88,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -241,6 +255,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 14,
     borderWidth: 1,
+  },
+  metricTextBlock: {
+    flexShrink: 1,
+    minWidth: 0,
   },
   metricDot: {
     width: 8,

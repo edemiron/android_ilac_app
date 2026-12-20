@@ -54,7 +54,7 @@ export function useMedicinesController() {
     let list = medicines.filter(m => m.isActive);
     if (filterMode === 'inactive') list = [];
     if (filterMode === 'lowStock') {
-      list = list.filter(m => m.stockEnabled && (m.stockCount ?? 0) <= (m.stockThreshold ?? 0));
+      list = list.filter(m => m.stockEnabled && (m.stockCount ?? 0) <= (m.stockThreshold ?? 5));
     }
     const q = searchQuery.trim().toLowerCase();
     if (q.length > 0) list = list.filter(m => m.name.toLowerCase().includes(q));
