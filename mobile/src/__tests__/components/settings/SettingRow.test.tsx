@@ -5,8 +5,11 @@ import { render } from '@testing-library/react-native';
 
 type StyleDefinition = Record<string, ViewStyle | TextStyle | ImageStyle>;
 
+let mockFontScale = 1;
+
 // Mock React Native
 jest.mock('react-native', () => ({
+  useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: mockFontScale }),
   StyleSheet: {
     create: <T extends StyleDefinition>(styles: T): T => styles,
     hairlineWidth: 1,
@@ -72,6 +75,7 @@ jest.mock('../../../hooks/useHaptics', () => ({
 describe('SettingRow Component', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockFontScale = 1;
   });
 
   it('should export SettingRow component', () => {
@@ -180,6 +184,45 @@ describe('SettingRow Component', () => {
       );
       const state = getByLabelText('Gelismis').props.accessibilityState;
       expect(state?.expanded).toBe(expected);
+    });
+  });
+
+  describe('buyuk yazi yerlesimi', () => {
+    const icon = { name: 'musical-notes', color: '#000' };
+    const flat = (style: unknown): Record<string, unknown> =>
+      ([] as unknown[]).concat(style).reduce<Record<string, unknown>>((acc, st) => {
+        return st && typeof st === 'object' ? { ...acc, ...(st as object) } : acc;
+      }, {});
+
+    // Kok: erisilebilirlik sarmalayicisi View; ilk cocugu satirin kendisi.
+    const rowStyle = (tree: unknown): unknown =>
+      ((tree as { children?: { props?: { style?: unknown } }[] }).children ?? [])[0]?.props?.style;
+
+    it('varsayilan olcekte satir yatay kalir', () => {
+      const { SettingRow } = require('../../../components/settings/SettingRow');
+      const { toJSON } = render(<SettingRow icon={icon} label="Alarm Melodisi" value="Zil" />);
+      expect(flat(rowStyle(toJSON())).flexDirection).toBe('row');
+    });
+
+    it('fontScale >= 1.3 iken deger basligin altina yigilir', () => {
+      mockFontScale = 1.3;
+      const { SettingRow } = require('../../../components/settings/SettingRow');
+      const { toJSON } = render(<SettingRow icon={icon} label="Alarm Melodisi" value="Zil" />);
+      expect(flat(rowStyle(toJSON())).flexDirection).toBe('column');
+    });
+
+    it('buyuk yazida Switch satirda kalir', () => {
+      mockFontScale = 2;
+      const { SettingRow } = require('../../../components/settings/SettingRow');
+      const { Switch } = require('react-native');
+      const { toJSON } = render(
+        <SettingRow
+          icon={icon}
+          label="Bildirimler"
+          rightElement={<Switch value={false} onValueChange={jest.fn()} />}
+        />
+      );
+      expect(flat(rowStyle(toJSON())).flexDirection).toBe('row');
     });
   });
 });

@@ -1,6 +1,9 @@
 import { StyleSheet } from 'react-native';
 import { ThemeColors } from '../../contexts/ThemeContext';
 
+/** SettingIcon genisligi (38) + sag boslugu (14): alttaki deger bu kadar iceri girer. */
+const SETTING_ICON_INSET = 52;
+
 export const createSettingsStyles = (colors: ThemeColors, isDark: boolean) =>
   StyleSheet.create({
     container: {
@@ -63,6 +66,24 @@ export const createSettingsStyles = (colors: ThemeColors, isDark: boolean) =>
       flexDirection: 'row',
       alignItems: 'center',
       flex: 1,
+      // Sagdaki deger/secici genisligi tuketse bile baslik hece hece kirilmaz.
+      minWidth: 120,
+    },
+    // Buyuk sistem yazisinda: etiket ustte, deger/secici altta (tam genislik).
+    settingRowStacked: {
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      justifyContent: 'flex-start',
+    },
+    settingInfoStacked: {
+      flex: 0,
+      minWidth: 0,
+    },
+    settingRightStacked: {
+      marginTop: 10,
+      marginLeft: SETTING_ICON_INSET,
+      alignSelf: 'flex-start',
+      maxWidth: '100%',
     },
     settingTextContainer: {
       flex: 1,
@@ -83,8 +104,10 @@ export const createSettingsStyles = (colors: ThemeColors, isDark: boolean) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
+      flexShrink: 1,
     },
     settingValue: {
+      flexShrink: 1,
       fontSize: 14,
       fontWeight: '500',
       color: isDark ? '#94A3B8' : '#64748B',

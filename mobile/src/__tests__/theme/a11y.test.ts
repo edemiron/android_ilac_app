@@ -17,6 +17,7 @@ import fs from 'fs';
 import path from 'path';
 
 import {
+  LARGE_FONT_SCALE_THRESHOLD,
   MIN_FONT_SIZE,
   MIN_TOUCH_TARGET,
   SENIOR_FONT_SCALE,
@@ -26,6 +27,7 @@ import {
   TARGET_BODY_FONT_SIZE,
   TARGET_TOUCH_TARGET,
   clampFontSize,
+  isLargeFontScale,
   seniorFontSize,
   seniorLineHeight,
   touchTargetHitSlop,
@@ -108,6 +110,23 @@ describe('meetsTouchTarget', () => {
     expect(meetsTouchTarget(44)).toBe(false);
     expect(meetsTouchTarget(47)).toBe(false);
     expect(meetsTouchTarget(NaN)).toBe(false);
+  });
+});
+
+describe('isLargeFontScale', () => {
+  it('esik ve ustunde true, altinda false', () => {
+    expect(LARGE_FONT_SCALE_THRESHOLD).toBe(1.3);
+    expect(isLargeFontScale(1)).toBe(false);
+    expect(isLargeFontScale(1.15)).toBe(false);
+    expect(isLargeFontScale(1.3)).toBe(true);
+    expect(isLargeFontScale(2)).toBe(true);
+  });
+
+  it('gecersiz degerde false (varsayilan yerlesim korunur)', () => {
+    expect(isLargeFontScale(undefined)).toBe(false);
+    expect(isLargeFontScale(null)).toBe(false);
+    expect(isLargeFontScale(NaN)).toBe(false);
+    expect(isLargeFontScale(Infinity)).toBe(false);
   });
 });
 

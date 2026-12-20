@@ -59,16 +59,20 @@ const styles = StyleSheet.create({
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    // Uzun yardim metni ekran kenarinda kesilmesin: ikinci satira insin.
+    flexWrap: 'wrap',
     paddingHorizontal: 6,
     paddingBottom: 6,
   },
   sectionTitle: {
+    flexShrink: 1,
     fontSize: 11.5,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
   sectionSubtitle: {
+    flexShrink: 1,
     fontSize: 11,
     marginLeft: 8,
   },

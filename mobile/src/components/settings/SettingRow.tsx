@@ -6,6 +6,7 @@ import { SettingRowProps } from './types';
 import { useHaptics } from '../../hooks/useHaptics';
 import { useTheme } from '../../contexts/ThemeContext';
 import { createSettingsStyles } from './styles';
+import { useLargeFontScale } from '../../hooks/useLargeFontScale';
 
 export const SettingRow: React.FC<SettingRowProps> = ({
   icon,
@@ -21,6 +22,7 @@ export const SettingRow: React.FC<SettingRowProps> = ({
 }) => {
   const { colors, isDark } = useTheme();
   const styles = createSettingsStyles(colors, isDark);
+  const largeFont = useLargeFontScale();
 
   const getChevronName = (): string => {
     switch (chevronDirection) {
@@ -45,9 +47,15 @@ export const SettingRow: React.FC<SettingRowProps> = ({
         })
       : rightElement;
 
+  // Buyuk yazida sagdaki deger/secici basligin altina iner; Switch kucuk oldugu icin
+  // satirda kalir.
+  const stacked =
+    largeFont &&
+    (resolvedRight ? !(isValidElement(resolvedRight) && resolvedRight.type === Switch) : !!value);
+
   const content = (
-    <View style={styles.settingRow}>
-      <View style={styles.settingInfo}>
+    <View style={[styles.settingRow, stacked && styles.settingRowStacked]}>
+      <View style={[styles.settingInfo, stacked && styles.settingInfoStacked]}>
         <SettingIcon {...icon} />
         <View style={styles.settingTextContainer}>
           <Text style={[styles.settingLabel, labelColor ? { color: labelColor } : undefined]}>
@@ -57,9 +65,13 @@ export const SettingRow: React.FC<SettingRowProps> = ({
         </View>
       </View>
       {resolvedRight ? (
-        resolvedRight
+        stacked ? (
+          <View style={styles.settingRightStacked}>{resolvedRight}</View>
+        ) : (
+          resolvedRight
+        )
       ) : value || showChevron ? (
-        <View style={styles.settingValueContainer}>
+        <View style={[styles.settingValueContainer, stacked && styles.settingRightStacked]}>
           {value && <Text style={styles.settingValue}>{value}</Text>}
           {showChevron && (
             <Ionicons
