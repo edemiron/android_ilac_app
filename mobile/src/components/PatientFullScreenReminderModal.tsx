@@ -26,7 +26,8 @@ import {
 } from '../services/patientRemoteReminderService';
 import { updateRemoteReminderStatus, type RemoteReminderData } from '../services/caregiverService';
 import { useMedicineStore } from '../stores/medicineStore';
-import { completeScheduledTime } from '../domain/doseLog';
+import { completeScheduledTime, parseScheduledTime } from '../domain/doseLog';
+import { resolveCaregiverDoseForPatient } from '../domain/caregiverLog';
 import { useHaptics } from '../hooks/useHaptics';
 import { AVATAR_INITIALS_TEXT_PROPS } from '../theme/a11y';
 import { pickOnColor } from '../theme/contrast';
@@ -70,20 +71,40 @@ export function PatientFullScreenReminderModal() {
     haptics.trigger('success');
     try {
       const store = useMedicineStore.getState();
-      const reminderTimes = store.reminderTimes;
-      // Önce AYNI ilacın AYNI saatteki hatırlatması; yoksa ilacın herhangi biri.
-      // (Eski `medicineId || time` koşulu başka ilacın aynı saatteki dozunu da
-      // seçebiliyor, çok dozlu ilaçta hep ilk dozu işaretliyordu.)
-      const medicineTimes = reminderTimes.filter(rt => rt.medicineId === reminderData.medicineId);
+      // Önce hatırlatmanın kimliği (yeni sürüm bakıcılar yazıyor), sonra AYNI ilacın
+      // AYNI saatteki hatırlatması; yoksa ilacın herhangi biri. (Eski `medicineId ||
+      // time` koşulu başka ilacın aynı saatteki dozunu da seçebiliyor, çok dozlu
+      // ilaçta hep ilk dozu işaretliyordu.)
+      //
+      // Gün, hatırlatmanın GÖNDERİLDİĞİ andan (`createdAt`) bu cihazın saat diliminde
+      // türetilir (bkz. domain/caregiverLog.ts). Eskiden "şimdi"ye göre tamamlanıyordu:
+      // 23:30 dozu için gelen hatırlatma ertesi gün 13:00'te onaylanınca o AKŞAMIN
+      // henüz gelmemiş dozu "alındı" yazılıp alarmı susturuluyordu.
+      const sentAt = parseScheduledTime(reminderData.createdAt) ?? new Date();
+      const resolved = resolveCaregiverDoseForPatient(
+        {
+          medicineId: reminderData.medicineId,
+          medicineName: reminderData.medicineName,
+          reminderTimeId: reminderData.reminderTimeId,
+          scheduledTime: reminderData.scheduledTime,
+        },
+        store.medicines,
+        store.reminderTimes,
+        sentAt
+      );
+      const medicineTimes = store.reminderTimes.filter(
+        rt => rt.medicineId === reminderData.medicineId
+      );
       const matchingRt =
-        medicineTimes.find(rt => rt.time === reminderData.scheduledTime) ?? medicineTimes[0];
+        resolved.reminderTime ??
+        medicineTimes.find(rt => rt.time === reminderData.scheduledTime) ??
+        medicineTimes[0];
 
       const reminderTimeId = matchingRt?.id || `manual_${Date.now()}`;
-      // Uzak hatırlatma `scheduledTime`ı yalnız `HH:mm` taşıyor; günsüz yazılan
-      // log hiçbir güne eşlenemiyor ve doz "bekliyor" kalıyordu.
       store.logMedicineTaken(
         reminderTimeId,
-        completeScheduledTime(reminderData.scheduledTime, matchingRt?.time),
+        resolved.scheduledTime ??
+          completeScheduledTime(reminderData.scheduledTime, matchingRt?.time, sentAt),
         reminderData.medicineId
       );
 

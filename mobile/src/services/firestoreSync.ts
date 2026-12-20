@@ -25,6 +25,7 @@ import { DEVICE_LOCAL_SETTING_KEYS, isDeviceLocalSettingKey } from '../domain/se
 import { sanitizeString, sanitizeForFirestore } from '../stores/helpers/sanitize';
 // "Bu kayit buluta yazilmali mi?" kararinin tek kaynagi (bkz. dosya basi yorumu).
 import { decideCloudWrite } from './cloudWriteDecision';
+import { isCaregiverActionLog } from '../domain/caregiverLog';
 // Sprint 8.2: Batch + collection helpers ./firestoreSyncHelpers.ts'te.
 // Pure helper'lar (chunkArray, countBatchOperations, calculateBatchCount)
 // I/O olmadan test edilebilir.
@@ -314,7 +315,13 @@ export async function syncMedicineLogsToCloud(userId: string, logs: MedicineLog[
   // Son 30 günlük logları filtrele
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-  const recentLogs = logs.filter(log => new Date(log.scheduledTime) >= thirtyDaysAgo);
+  // Bakıcı kaydı (`caregiver_action`) hastanın yerel kopyasında hastanın gününe/dozuna
+  // ÇÖZÜLMÜŞ hâldedir (bkz. domain/caregiverLog.ts) ve buluttakinden farklı görünür.
+  // Hasta onu ASLA geri yazmaz: belge bakıcının append-only kaydıdır; `setDoc` hem
+  // içeriğini hem `createdAtServer` sunucu damgasını ezerdi.
+  const recentLogs = logs.filter(
+    log => !isCaregiverActionLog(log) && new Date(log.scheduledTime) >= thirtyDaysAgo
+  );
 
   // Mevcut verileri çek
   const existingSnapshot = await getDocs(logsRef);
@@ -392,8 +399,8 @@ const MEDICINE_LOG_NOTE_MAX = 500;
  * Buluttaki log dokumanini yerel `MedicineLog` bicimine getirir; gecersizse `null`.
  *
  * ⚠️ Bakicinin "Hasta aldi" kaydi (`caregiverService.logMedicineTakenByCaregiver`)
- * `source`, `actorUid` ve `createdAtServer` (Firestore Timestamp) tasir,
- * `reminderTimeId` tasimaz. Eskiden dokuman `...doc.data()` ile OLDUGU GIBI
+ * `source`, `actorUid` ve `createdAtServer` (Firestore Timestamp) tasir; eski
+ * surumlerin kaydi `reminderTimeId` tasimaz. Eskiden dokuman `...doc.data()` ile OLDUGU GIBI
  * yerel state'e ve yedege giriyordu; geri yuklemede strict sema bilinmeyen/
  * yabanci anahtari reddedip TUM yedegi dusuruyordu. Bakici yalnizca
  * `source == 'caregiver_action'` kuralina bagli oldugu icin dokumanda baska
@@ -404,7 +411,10 @@ const MEDICINE_LOG_NOTE_MAX = 500;
  *   `decideCloudWrite` zaman damgalarini ISO'ya cevirip karsilastirdigi icin
  *   icerik "ayni" kalir ve bakici kaydinin sunucu zamani bulutta KORUNUR).
  * - `reminderTimeId` UYDURULMAZ: bos string yazmak icerigi degistirir ve
- *   hastanin cihazi bakici dokumanini yeniden yazardi.
+ *   hastanin cihazi bakici dokumanini yeniden yazardi. Hastanin gunune/dozuna
+ *   cozumleme burada degil senkron birlestirmesinde yapilir
+ *   (`domain/caregiverLog.ts`); cozulmus kopya buluta geri YAZILMAZ
+ *   (`syncMedicineLogsToCloud` bakici kayitlarini atlar).
  */
 export function normalizeCloudMedicineLog(id: string, data: unknown): MedicineLog | null {
   if (!id || !data || typeof data !== 'object') return null;

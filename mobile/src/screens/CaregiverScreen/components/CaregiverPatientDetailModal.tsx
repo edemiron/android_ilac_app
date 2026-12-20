@@ -156,9 +156,22 @@ export function CaregiverPatientDetailModal({
     }
   };
 
-  const handleMarkAsTaken = async (medicineName: string, time: string) => {
+  const handleMarkAsTaken = async (dose: {
+    medicineName: string;
+    time: string;
+    medicineId?: string;
+    reminderTimeId?: string;
+  }) => {
     haptics.trigger('medium');
-    await logMedicineTakenByCaregiver(patient.id, medicineName, time);
+    // İlaç ve hatırlatma kimliği de yazılır: yalnız ad + saat taşıyan kayıt hastanın
+    // cihazında hiçbir doza eşlenemiyordu (bkz. domain/caregiverLog.ts).
+    await logMedicineTakenByCaregiver(
+      patient.id,
+      dose.medicineName,
+      dose.time,
+      dose.medicineId,
+      dose.reminderTimeId
+    );
     const updated = await getPatientFullSchedule(patient.id);
     setScheduleData(updated);
   };
@@ -201,6 +214,7 @@ export function CaregiverPatientDetailModal({
       medicineId: selectedDoseForNudge.medicineId,
       medicineName: selectedDoseForNudge.medicineName,
       scheduledTime: selectedDoseForNudge.time,
+      reminderTimeId: selectedDoseForNudge.reminderTimeId,
       doseStatus: selectedDoseForNudge.status,
       customMessage: finalMessage,
     });
@@ -237,7 +251,7 @@ export function CaregiverPatientDetailModal({
       // kontrol etmiyordu; dünkü kayıt bugünkü dozu "alındı" gösteriyordu).
       const matchingLog = findDoseLogOnLocalDate(
         scheduleData.logs,
-        { medicineId: rt.medicineId, reminderTimeId: rt.id, time: rt.time },
+        { medicineId: rt.medicineId, reminderTimeId: rt.id, time: rt.time, medicineName: med.name },
         todayStr
       );
 
@@ -654,7 +668,7 @@ export function CaregiverPatientDetailModal({
                                       styles.markTakenBtn,
                                       { backgroundColor: `${colors.primary}18` },
                                     ]}
-                                    onPress={() => handleMarkAsTaken(dose.medicineName, dose.time)}
+                                    onPress={() => handleMarkAsTaken(dose)}
                                     activeOpacity={0.7}
                                     hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
                                   >

@@ -311,6 +311,49 @@ describe('Firestore Sync Service', () => {
       // oluşur ve ilk-sync hacmi şişmez.
       expect(mockBatch.set).toHaveBeenCalledTimes(1);
     });
+
+    it('bakıcı kaydını (caregiver_action) buluta GERİ YAZMAZ — yerel kopya hastanın gününe çözülmüş olsa da', async () => {
+      // Hastanın yerel kopyası bulutla FARKLI: gün/doz çözümlemesi eklenmiş
+      // (domain/caregiverLog.ts). Yazılsaydı bakıcının append-only kaydı ve
+      // `createdAtServer` sunucu damgası `setDoc` ile ezilirdi.
+      const caregiverDoc = {
+        id: 'cg-1',
+        ref: { id: 'cg-1' },
+        data: () => ({
+          id: 'cg-1',
+          medicineId: '',
+          medicineName: 'Aspirin',
+          scheduledTime: '08:00',
+          status: 'taken',
+          takenAt: new Date().toISOString(),
+          source: 'caregiver_action',
+        }),
+      };
+      mockGetDocs.mockResolvedValueOnce({
+        docs: [caregiverDoc],
+        forEach: (cb: Function) => cb(caregiverDoc),
+      });
+      mockDoc.mockReturnValue({ id: 'x' });
+
+      const today = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const projected: MedicineLog = {
+        id: 'cg-1',
+        medicineId: 'med-1',
+        medicineName: 'Aspirin',
+        reminderTimeId: 'rt-1',
+        scheduledTime: `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}T08:00:00`,
+        status: 'taken',
+        takenAt: new Date().toISOString(),
+        source: 'caregiver_action',
+      };
+      const own: MedicineLog = { ...mockLog, id: 'own-1', scheduledTime: new Date().toISOString() };
+
+      await syncMedicineLogsToCloud(userId, [projected, own]);
+
+      expect(mockBatch.set).toHaveBeenCalledTimes(1);
+      expect(mockBatch.set.mock.calls[0][1]).toMatchObject({ id: 'own-1' });
+    });
   });
 
   describe('uploadAllDataToCloud', () => {

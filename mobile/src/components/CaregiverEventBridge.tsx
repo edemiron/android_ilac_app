@@ -36,11 +36,8 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { useAlert } from '../contexts/AlertContext';
 import { useMedicineStore } from '../stores/medicineStore';
-import {
-  completeScheduledTime,
-  parseScheduledTime,
-  resolveLocalDoseMoment,
-} from '../domain/doseLog';
+import { parseScheduledTime } from '../domain/doseLog';
+import { CAREGIVER_ACTION_SOURCE, resolveCaregiverDoseForPatient } from '../domain/caregiverLog';
 import { dismissNotification } from '../utils/notifications';
 import { createScopedLogger } from '../utils/logger';
 import { useCaregiverRealtimeWatcher } from '../hooks/useCaregiverRealtimeWatcher';
@@ -486,7 +483,7 @@ export function CaregiverEventBridge() {
             seenCaregiverActionLogIds.current.add(logId);
 
             // Bakıcı tarafından işaretlendiyse
-            if (data.source === 'caregiver_action' && data.status === 'taken') {
+            if (data.source === CAREGIVER_ACTION_SOURCE && data.status === 'taken') {
               log.info('Bakıcı tarafından ilaç alındı işareti yakalandı!', {
                 medicineName: data.medicineName,
                 scheduledTime: data.scheduledTime,
@@ -494,29 +491,35 @@ export function CaregiverEventBridge() {
 
               // Yerel store'u güncelle ve bildirimleri temizle
               const store = useMedicineStore.getState();
-              const med = store.medicines.find(
-                m => m.name.toLowerCase() === (data.medicineName || '').toLowerCase()
+              // Eşleme: `reminderTimeId` → `medicineId` → ilaç adı; saat YEREL duvar
+              // saatiyle. Gün, kayıttaki (bakıcının saat dilimine göre yazılmış) günden
+              // değil bakıcının işaretlediği ANDAN (`takenAt`) bu cihazın saat diliminde
+              // türetilir; eski günsüz `HH:mm` kayıtlar da böyle çözülür.
+              // Bkz. domain/caregiverLog.ts.
+              const takenAt = parseScheduledTime(
+                typeof data.takenAt === 'string' ? data.takenAt : null
               );
-              const rt = med
-                ? store.reminderTimes.find(
-                    r =>
-                      r.medicineId === med.id &&
-                      (r.time === data.scheduledTime ||
-                        // YEREL saat: `includes` UTC-Z metinde UTC saatini eşliyordu.
-                        resolveLocalDoseMoment(data.scheduledTime)?.time === r.time)
-                  )
-                : null;
+              const {
+                medicine: med,
+                reminderTime: rt,
+                scheduledTime,
+              } = resolveCaregiverDoseForPatient(
+                {
+                  medicineId: typeof data.medicineId === 'string' ? data.medicineId : null,
+                  medicineName: typeof data.medicineName === 'string' ? data.medicineName : null,
+                  reminderTimeId:
+                    typeof data.reminderTimeId === 'string' ? data.reminderTimeId : null,
+                  scheduledTime: typeof data.scheduledTime === 'string' ? data.scheduledTime : null,
+                },
+                store.medicines,
+                store.reminderTimes,
+                takenAt ?? new Date()
+              );
 
-              if (med && rt) {
-                // Bakıcı kaydı `scheduledTime`ı yalnız `HH:mm` taşıyor; öyle yazılan
-                // yerel log hiçbir güne eşlenemiyor ve doz Ana ekranda "bekliyor"
-                // kalıyordu. Gün, bakıcının işaretlediği andan (`takenAt`) alınır.
-                const takenAt = parseScheduledTime(
-                  typeof data.takenAt === 'string' ? data.takenAt : null
-                );
+              if (med && rt && scheduledTime) {
                 store.logMedicineTaken(
                   rt.id,
-                  completeScheduledTime(data.scheduledTime, rt.time, takenAt ?? new Date()),
+                  scheduledTime,
                   med.id,
                   'Bakıcınız tarafından işaretlendi'
                 );

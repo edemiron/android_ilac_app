@@ -4,6 +4,7 @@
  * Sprint 4: Log normalizasyonu + slot-based deduplication.
  */
 
+import { isCaregiverActionLog } from '../../domain/caregiverLog';
 import { toLocalSlotMinute } from '../../domain/doseLog';
 import type { Medicine, MedicineLog, ReminderTime } from '../../types';
 
@@ -96,6 +97,12 @@ export function getMedicineLogStatusPriority(status: MedicineLog['status']): num
 /**
  * Ayni slot (reminderTimeId + scheduledTime) icin birden fazla log varsa
  * en yuksek priority olan log'u tut. Sonuc scheduledTime'e gore siralanmis.
+ *
+ * Esit oncelikte sonraki kazanir; TEK istisna: bakici kaydi (`caregiver_action`)
+ * hastanin KENDI kaydini ezmez. Bakici "Hasta aldi" dediginde hasta cihazindaki
+ * kopru ayni doz icin yerel bir kayit da uretir; senkron bakici kaydini her
+ * indirmede listenin SONUNA ekledigi icin "sonraki kazanir" kurali iki kaydi her
+ * senkronda yer degistirirdi.
  */
 export function normalizeMedicineLogsBySlot(medicineLogs: MedicineLog[]): MedicineLog[] {
   const logsBySlot = new Map<string, MedicineLog>();
@@ -112,7 +119,12 @@ export function normalizeMedicineLogsBySlot(medicineLogs: MedicineLog[]): Medici
     const existingPriority = getMedicineLogStatusPriority(existingLog.status);
     const nextPriority = getMedicineLogStatusPriority(logEntry.status);
 
-    if (nextPriority > existingPriority || nextPriority === existingPriority) {
+    if (nextPriority > existingPriority) {
+      logsBySlot.set(slotKey, logEntry);
+    } else if (
+      nextPriority === existingPriority &&
+      !(isCaregiverActionLog(logEntry) && !isCaregiverActionLog(existingLog))
+    ) {
       logsBySlot.set(slotKey, logEntry);
     }
   });

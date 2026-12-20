@@ -82,7 +82,12 @@ export async function schedulePatientDoseWatches(
         // takibi susturuyordu). Bkz. domain/doseLog.ts findDoseLogOnLocalDate.
         const matchingLog = findDoseLogOnLocalDate<any>(
           fullSchedule.logs,
-          { medicineId: rt.medicineId, reminderTimeId: rt.id, time: rt.time },
+          {
+            medicineId: rt.medicineId,
+            reminderTimeId: rt.id,
+            time: rt.time,
+            medicineName: med.name,
+          },
           todayStr
         );
 
