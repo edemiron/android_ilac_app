@@ -14,7 +14,8 @@ Ayrıntı: [docs/archive/v2.5.1_2026-12-20_01-40_acik-isler-karar-ve-uygulama.md
 - ✅ **Geniş emülatör taraması + fix11:** 8 bulgu giderildi (başlık/Premium/kontrast/48dp).
 - ✅ **fix12:** primary-tint metin + sabit kırmızı token göçü, Switch satırları, bakıcı kayıtları günlü yazılır/eski 'HH:mm' okunur (kural değişmedi).
 - ✅ **fix13:** son emülatör bulguları (kontrast, Switch satırı tamamı dokunulabilir, 48dp hedefleri) giderildi; emülatörde yeniden ölçülmedi.
-- 🎨 **Kalan:** bakıcı ekranlarında hastanın saat dilimi (`users/{uid}`), bakıcı bildirimi 'Hasta Aldı' verisi, Hero kartı boş durum, yeşil/amber metin kontrastı, gerçek cihaz (TalkBack, Xiaomi) doğrulaması.
+- ✅ **fix14:** bakıcı ekranları "bugün"ü hastanın IANA saat diliminden hesaplar (`users/{uid}.timeZone`, yalnız değişince yazılır; alan yoksa eski davranış; kural değişmedi). Doz geçmişi sekmesi gösterimi bakıcı saat diliminde kaldı.
+- 🎨 **Kalan:** bakıcı bildirimi 'Hasta Aldı' verisi, Hero kartı boş durum, yeşil/amber metin kontrastı, gerçek cihaz (TalkBack, Xiaomi) doğrulaması.
 - 🚀 **Deploy sırası:** `firestore:indexes` → `functions` → `firestore:rules` → uygulama (SOS için `functions` uygulamadan önce).
 
 ## 🔄 2026-12-19 Yayın takip düzeltmeleri (`fix2/yayin-takip`)

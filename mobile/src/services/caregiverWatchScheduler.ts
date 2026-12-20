@@ -22,7 +22,8 @@ import notifee, {
 import { createScopedLogger } from '../utils/logger';
 import { getPatientFullSchedule } from './caregiverService';
 import type { PatientInfo } from '../types';
-import { findDoseLogOnLocalDate, getLocalDateKey } from '../domain/doseLog';
+import { findDoseLogOnLocalDate } from '../domain/doseLog';
+import { zonedWallTimeToDate } from '../domain/timeZone';
 
 const log = createScopedLogger('CaregiverWatchScheduler');
 
@@ -67,8 +68,10 @@ export async function schedulePatientDoseWatches(
 
     // ⚠️ v1.7.10 — YEREL gun. UTC gunu kullanmak TR'de 00:00-03:00 arasinda
     // "bugun"u bir onceki gun sayiyordu; bakici o saatlerdeki dozlar icin
-    // yanlis gunun takibini kuruyordu.
-    const todayStr = getLocalDateKey(new Date());
+    // yanlis gunun takibini kuruyordu. Gun HASTANIN saat diliminde hesaplanir
+    // (`getPatientFullSchedule`); saat dilimi bilinmiyorsa bakicinin saat dilimi.
+    const todayStr = fullSchedule.todayKey;
+    const patientTimeZone = fullSchedule.patientTimeZone;
 
     const todayDoses = (fullSchedule.reminderTimes || [])
       .map((rt: any) => {
@@ -88,7 +91,8 @@ export async function schedulePatientDoseWatches(
             time: rt.time,
             medicineName: med.name,
           },
-          todayStr
+          todayStr,
+          patientTimeZone
         );
 
         return {
@@ -106,7 +110,11 @@ export async function schedulePatientDoseWatches(
     const now = Date.now();
 
     for (const dose of todayDoses) {
-      const scheduledDate = new Date(dose.scheduledTime);
+      // Doz saati hastanin duvar saatidir; hastanin saat dilimi biliniyorsa gercek ani
+      // oradan hesapla (yoksa `new Date(yerel metin)` bakicinin saat dilimini varsayar).
+      const scheduledDate =
+        (patientTimeZone ? zonedWallTimeToDate(todayStr, dose.time, patientTimeZone) : null) ??
+        new Date(dose.scheduledTime);
       const doseTimeMs = scheduledDate.getTime();
 
       // Geçmiş dozları atla (son 5 dakikadan eski olanlar)

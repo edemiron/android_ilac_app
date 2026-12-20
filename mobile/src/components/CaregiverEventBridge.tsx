@@ -43,6 +43,7 @@ import { dismissNotification } from '../utils/notifications';
 import { createScopedLogger } from '../utils/logger';
 import { useCaregiverRealtimeWatcher } from '../hooks/useCaregiverRealtimeWatcher';
 import { usePatientRemoteReminderWatcher } from '../hooks/usePatientRemoteReminderWatcher';
+import { useUserTimeZoneSync } from '../hooks/useUserTimeZoneSync';
 import {
   setupCaregiverNotifications,
   setupCaregiverMessageListener,
@@ -80,6 +81,8 @@ export function CaregiverEventBridge() {
   // Canlı Doz ve Uzaktan Hatırlatıcı Watcher'larını mount et
   useCaregiverRealtimeWatcher(patients, true);
   usePatientRemoteReminderWatcher(effectivePatientId, true);
+  // Hastanın saat dilimi bakıcı ekranlarında "bugün"ü belirler (users/{uid}.timeZone).
+  useUserTimeZoneSync(effectivePatientId);
 
   // Push token kurulumu (Arka plan bildirimleri için)
   useEffect(() => {
