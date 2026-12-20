@@ -10,7 +10,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
 
 interface DoctorReportCardProps {
   onShowPDFOptions: () => void;
@@ -162,6 +162,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET,
     paddingVertical: 12,
     borderRadius: 14,
     gap: 6,
@@ -180,6 +181,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET,
     paddingVertical: 12,
     borderRadius: 14,
     borderWidth: 1,

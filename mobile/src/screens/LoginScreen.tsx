@@ -24,6 +24,7 @@ import { AuthHeader } from '../components/auth/AuthHeader';
 import { AuthInput } from '../components/auth/AuthInput';
 import { AuthErrorBanner } from '../components/auth/AuthErrorBanner';
 import { SocialAuthButtons } from '../components/auth/SocialAuthButtons';
+import { MIN_TOUCH_TARGET } from '../theme/a11y';
 
 // Presenter Hook
 import { useLoginController } from './LoginScreen/hooks/useLoginController';
@@ -138,8 +139,10 @@ export default function LoginScreen() {
           <View style={styles.footer}>
             <Text style={[styles.footerText, { color: colors.textSecondary }]}>{t.noAccount} </Text>
             <TouchableOpacity
+              style={styles.registerButton}
               onPress={() => navigation.navigate('Register' as never)}
               activeOpacity={0.7}
+              accessibilityRole="button"
             >
               <Text style={[styles.registerText, { color: colors.primary }]}>{t.register}</Text>
             </TouchableOpacity>
@@ -165,9 +168,13 @@ const styles = StyleSheet.create({
   form: {
     width: '100%',
   },
+  // Metin bağlantısı: dokunma alanı en az 48dp (görünen metin aynı kalır).
   forgotPasswordButton: {
     alignSelf: 'flex-end',
-    marginBottom: 24,
+    justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: 8,
+    marginBottom: 8,
   },
   forgotPasswordText: {
     fontSize: 14,
@@ -185,8 +192,15 @@ const styles = StyleSheet.create({
   },
   footer: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 24,
+    marginTop: 16,
+  },
+  registerButton: {
+    justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: 4,
   },
   footerText: {
     fontSize: 14,

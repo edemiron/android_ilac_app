@@ -25,7 +25,7 @@ import {
   OEMShieldGuide,
 } from '../../../utils/oemShieldEngine';
 import { runLockScreenAlarmTest } from '../../../utils/notifications/testAlarm';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
 import { pickOnColor } from '../../../theme/contrast';
 
 // Sabit renkli dolgular ve üstlerindeki okunur yazı/ikon rengi (beyaz bu tonlarda AA altında kalır:
@@ -123,12 +123,13 @@ export const BatteryOptimizationModal: React.FC<BatteryOptimizationModalProps> =
             </View>
             <TouchableOpacity
               onPress={onClose}
-              style={[styles.closeBtn, { backgroundColor: colors.cardBg }]}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              style={styles.closeBtn}
               accessibilityRole="button"
               accessibilityLabel="Kapat"
             >
-              <Ionicons name="close" size={20} color={colors.textMuted} />
+              <View style={[styles.closeBtnCircle, { backgroundColor: colors.cardBg }]}>
+                <Ionicons name="close" size={20} color={colors.textMuted} />
+              </View>
             </TouchableOpacity>
           </View>
 
@@ -315,7 +316,14 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     marginTop: 2,
   },
+  // Dokunma alanı 48x48 (şeffaf); görünen daire 32x32 kalır.
   closeBtn: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeBtnCircle: {
     width: 32,
     height: 32,
     borderRadius: 16,

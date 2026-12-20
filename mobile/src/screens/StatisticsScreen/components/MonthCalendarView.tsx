@@ -19,7 +19,7 @@ import { useLanguage } from '../../../contexts/LanguageContext';
 import { isMedicineScheduledForDate } from '../../../utils/timeCalculator';
 import { isLogOnLocalDate } from '../../../domain/doseLog';
 import { useResponsiveLayout } from '../../../hooks/useResponsiveLayout';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
 
 interface MonthCalendarViewProps {
   medicines: Medicine[];
@@ -156,11 +156,15 @@ export function MonthCalendarView({
     <View style={styles.header}>
       <TouchableOpacity
         onPress={handlePrevMonth}
-        style={[styles.navButton, { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }]}
+        style={styles.navButton}
         accessibilityRole="button"
         accessibilityLabel="Önceki ay"
       >
-        <Ionicons name="chevron-back" size={18} color={colors.text} />
+        <View
+          style={[styles.navButtonCircle, { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }]}
+        >
+          <Ionicons name="chevron-back" size={18} color={colors.text} />
+        </View>
       </TouchableOpacity>
 
       <Text style={[styles.monthTitle, { color: colors.text }]}>
@@ -169,11 +173,15 @@ export function MonthCalendarView({
 
       <TouchableOpacity
         onPress={handleNextMonth}
-        style={[styles.navButton, { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }]}
+        style={styles.navButton}
         accessibilityRole="button"
         accessibilityLabel="Sonraki ay"
       >
-        <Ionicons name="chevron-forward" size={18} color={colors.text} />
+        <View
+          style={[styles.navButtonCircle, { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }]}
+        >
+          <Ionicons name="chevron-forward" size={18} color={colors.text} />
+        </View>
       </TouchableOpacity>
     </View>
   );
@@ -800,7 +808,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 12,
   },
+  // Dokunma alanı 48x48 (şeffaf); görünen daire 32x32 kalır.
   navButton: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navButtonCircle: {
     width: 32,
     height: 32,
     borderRadius: 16,
@@ -829,12 +844,12 @@ const styles = StyleSheet.create({
   },
   emptyDayCell: {
     width: '14.28%',
-    aspectRatio: 1,
+    height: MIN_TOUCH_TARGET,
     marginVertical: 2,
   },
   dayCell: {
     width: '14.28%',
-    aspectRatio: 1,
+    height: MIN_TOUCH_TARGET,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 10,

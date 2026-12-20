@@ -6,7 +6,7 @@ import { ThemeColors } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { getCourseEndDateKey } from '../../utils/timeCalculator';
 import { endDateToLocalDateKey } from '../../domain/doseLog';
-import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 
 interface ScheduleSelectorProps {
   scheduleType: ScheduleType;
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     // 14sp etiketler tek satıra sığmaz: 2x2 ızgara (yazı ölçeği büyüdükçe sarar).
     flexBasis: '45%',
     flexGrow: 1,
-    minHeight: 44,
+    minHeight: MIN_TOUCH_TARGET,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -343,6 +343,7 @@ const styles = StyleSheet.create({
   },
   dayChip: {
     flex: 1,
+    minHeight: MIN_TOUCH_TARGET,
     paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 1,
@@ -359,6 +360,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   presetChip: {
+    minHeight: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
@@ -369,6 +373,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   cycleChip: {
+    minHeight: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
@@ -397,6 +404,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   endDateChip: {
+    minHeight: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,

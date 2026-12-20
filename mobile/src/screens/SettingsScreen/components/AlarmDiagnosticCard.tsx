@@ -24,7 +24,7 @@ import { useOemShieldStatus } from '../../../hooks/useOemShieldStatus';
 import { useLockScreenAlarmTest } from '../../../hooks/useLockScreenAlarmTest';
 import { useAlert } from '../../../contexts/AlertContext';
 import { formatTimeDisplay } from '../../../utils/timeCalculator';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
 import { pickOnColor } from '../../../theme/contrast';
 import type { Medicine, ReminderTime } from '../../../types';
 
@@ -576,6 +576,9 @@ const styles = StyleSheet.create({
     marginRight: 2,
   },
   durationChip: {
+    minHeight: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 10,

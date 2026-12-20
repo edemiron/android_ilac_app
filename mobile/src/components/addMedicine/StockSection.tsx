@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, Switch, TextInput, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ThemeColors } from '../../contexts/ThemeContext';
+import { MIN_TOUCH_TARGET } from '../../theme/a11y';
 
 interface StockSectionProps {
   enabled: boolean;
@@ -184,6 +185,8 @@ const createStyles = (colors: ThemeColors) =>
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
+      // Switch (native, ~27dp görünür) tek başına satırda: satır 48dp'den küçük kalmasın.
+      minHeight: MIN_TOUCH_TARGET,
     },
     label: {
       fontSize: 17,
