@@ -115,11 +115,11 @@ describe('MedicineRow - Kolay Mod KAPALI (karakterizasyon)', () => {
     expect(Array.isArray(main.props.style)).toBe(false);
   });
 
-  it('uc nokta dugmesi 44x44 ve bugunku literal', () => {
+  it('uc nokta dugmesi 48x48 (dokunma hedefi tabani) ve literal', () => {
     const { more } = renderRow();
     expect(more.props.style).toEqual({
-      width: 44,
-      height: 44,
+      width: 48,
+      height: 48,
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: 4,

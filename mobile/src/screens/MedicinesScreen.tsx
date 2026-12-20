@@ -23,12 +23,15 @@ import { MedicineEmptyState } from './MedicinesScreen/components/MedicineEmptySt
 import { SelectionActionBar } from './MedicinesScreen/components/SelectionActionBar';
 
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
+import { useSeniorMode } from '../hooks/useSeniorMode';
+import { MIN_TOUCH_TARGET, SENIOR_TOUCH_TARGET } from '../theme/a11y';
 
 // Presenter Hook
 import { useMedicinesController } from './MedicinesScreen/hooks/useMedicinesController';
 
 export default function MedicinesScreen() {
   const { isTablet } = useResponsiveLayout();
+  const senior = useSeniorMode();
   const {
     navigation,
     colors,
@@ -112,15 +115,17 @@ export default function MedicinesScreen() {
               : `${medicines.length} registered medicines`
           }
           rightAction={
+            // Seffaf dokunma kabi >= 48dp (Kolay Mod 56); gorsel 36dp daire ic View'de.
             <TouchableOpacity
               onPress={handleAddMedicine}
-              style={[styles.headerAddBtn, { backgroundColor: colors.primary }]}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              style={[styles.headerAddTouch, senior && styles.headerAddTouchSenior]}
               activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityLabel="İlaç ekle"
             >
-              <Ionicons name="add" size={22} color="#FFFFFF" />
+              <View style={[styles.headerAddBtn, { backgroundColor: colors.primary }]}>
+                <Ionicons name="add" size={22} color="#FFFFFF" />
+              </View>
             </TouchableOpacity>
           }
         />
@@ -463,6 +468,16 @@ export default function MedicinesScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  headerAddTouch: {
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerAddTouchSenior: {
+    minWidth: SENIOR_TOUCH_TARGET,
+    minHeight: SENIOR_TOUCH_TARGET,
   },
   headerAddBtn: {
     width: 36,
