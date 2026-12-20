@@ -6,6 +6,7 @@ import { useTheme } from '../../../contexts/ThemeContext';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { useHaptics } from '../../../hooks/useHaptics';
 import { withAlpha } from '../../../utils/colors';
+import { primaryInkOnTint } from '../../../theme/primaryTint';
 
 /**
  * 7 sütunlu şeritte gün kısaltması ve rakam sistem yazı ölçeğini en çok bu kata kadar izler;
@@ -13,6 +14,8 @@ import { withAlpha } from '../../../utils/colors';
  * metinler tam ölçeklenmeye devam eder.
  */
 const STRIP_MAX_FONT_SCALE = 1.5;
+/** "Bugün" dairesinin primary ton opaklığı. */
+const TODAY_TINT_ALPHA = 0.15;
 
 interface DayStatus {
   date: Date;
@@ -33,6 +36,8 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
   medicineLogsSummary = {},
 }) => {
   const { colors, isDark } = useTheme();
+  // "Bugün" günü: primary tonlu daire içindeki rakam AA (4,5:1) olacak şekilde türetilir.
+  const todayInk = primaryInkOnTint(colors, TODAY_TINT_ALPHA, colors.background, colors.card);
   const { language } = useLanguage();
   const haptics = useHaptics();
   const locale = language === 'tr' ? tr : enUS;
@@ -120,7 +125,7 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
                     ? {
                         borderWidth: 1.5,
                         borderColor: colors.primary,
-                        backgroundColor: withAlpha(colors.primary, 0.15),
+                        backgroundColor: withAlpha(colors.primary, TODAY_TINT_ALPHA),
                       }
                     : {
                         backgroundColor: 'transparent',
@@ -135,7 +140,7 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
                     color: item.isSelected
                       ? colors.textOnPrimary
                       : item.isToday
-                        ? colors.primaryText
+                        ? todayInk
                         : isDark
                           ? '#F8FAFC'
                           : '#0F172A',

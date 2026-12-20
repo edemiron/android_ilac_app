@@ -6,6 +6,7 @@ import React from 'react';
 import { SettingsSection, SettingRow } from '../../../components/settings';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../types';
+import { useTheme } from '../../../contexts/ThemeContext';
 
 interface DataSecuritySectionProps {
   onExportBackup: () => void;
@@ -27,6 +28,8 @@ export function DataSecuritySection({
   onDeleteAccountPress,
 }: DataSecuritySectionProps) {
   const isTr = language === 'tr';
+  // Sabit #DC2626 koyu kartta 3,03:1 kalıyordu; tema token'ı yüzeyde >= 4,5:1.
+  const { colors } = useTheme();
 
   return (
     <SettingsSection
@@ -90,13 +93,13 @@ export function DataSecuritySection({
       */}
       {onDeleteAccountPress ? (
         <SettingRow
-          icon={{ name: 'trash-outline', color: '#DC2626' }}
+          icon={{ name: 'trash-outline', color: colors.error }}
           label={isTr ? 'Hesabımı ve Verilerimi Sil' : 'Delete My Account and Data'}
           description={isTr ? 'Kalıcı olarak siler, geri alınamaz' : 'Permanent, cannot be undone'}
-          labelColor="#DC2626"
+          labelColor={colors.error}
           onPress={onDeleteAccountPress}
           showChevron
-          chevronColor="#DC2626"
+          chevronColor={colors.error}
         />
       ) : null}
     </SettingsSection>

@@ -6,6 +6,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { withAlpha, ALPHA } from '../../../utils/colors';
+import { primaryInkOnTint } from '../../../theme/primaryTint';
 import type { Period } from '../helpers';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { TranslationKey } from '../../../contexts/LanguageContext';
@@ -18,6 +19,8 @@ interface PeriodSelectorProps {
 }
 
 export function PeriodSelector({ selectedPeriod, onSelectPeriod, colors, t }: PeriodSelectorProps) {
+  // Seçili düğme: primary tonlu zeminde yazı AA (4,5:1) olacak şekilde türetilir.
+  const activeInk = primaryInkOnTint(colors, ALPHA.wash, colors.background, colors.card);
   return (
     <View style={styles.periodSelector} accessibilityRole="radiogroup">
       <TouchableOpacity
@@ -42,7 +45,7 @@ export function PeriodSelector({ selectedPeriod, onSelectPeriod, colors, t }: Pe
         <Text
           style={[
             styles.periodButtonText,
-            { color: selectedPeriod === 'weekly' ? colors.primary : colors.textSecondary },
+            { color: selectedPeriod === 'weekly' ? activeInk : colors.textSecondary },
           ]}
           numberOfLines={1}
           maxFontSizeMultiplier={1.6}
@@ -73,7 +76,7 @@ export function PeriodSelector({ selectedPeriod, onSelectPeriod, colors, t }: Pe
         <Text
           style={[
             styles.periodButtonText,
-            { color: selectedPeriod === 'monthly' ? colors.primary : colors.textSecondary },
+            { color: selectedPeriod === 'monthly' ? activeInk : colors.textSecondary },
           ]}
           numberOfLines={1}
           maxFontSizeMultiplier={1.6}
