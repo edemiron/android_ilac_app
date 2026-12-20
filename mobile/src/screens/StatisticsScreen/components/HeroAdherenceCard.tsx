@@ -36,13 +36,19 @@ export function HeroAdherenceCard({
 }: HeroAdherenceCardProps) {
   const isTr = language === 'tr';
   const rate = overallStats.adherenceRate;
+  // Planlanan doz yokken oran anlamsız: kırmızı "Geliştirilmesi Gereken Uyum" ve %0 gösterilmez.
+  const isEmpty = overallStats.total === 0;
 
   // Başarı derecesi
   let gradeText = isTr ? 'Mükemmel Tedavi Uyumu' : 'Excellent Adherence';
   let gradeIcon = 'shield-checkmark';
   let gradeColor = colors.success || '#10B981';
 
-  if (rate < 75) {
+  if (isEmpty) {
+    gradeText = isTr ? 'Henüz veri yok' : 'No data yet';
+    gradeIcon = 'information-circle';
+    gradeColor = colors.textMuted;
+  } else if (rate < 75) {
     gradeText = isTr ? 'Geliştirilmesi Gereken Uyum' : 'Needs Attention';
     gradeIcon = 'alert-circle';
     gradeColor = colors.error || '#EF4444';
@@ -75,10 +81,13 @@ export function HeroAdherenceCard({
           <View style={styles.circularContainer}>
             <CircularProgress
               percentage={rate}
+              empty={isEmpty}
               size={76}
               strokeWidth={8}
               progressColor={getAdherenceColor(rate, colors)}
-              textColor={isDark ? '#F8FAFC' : getAdherenceColor(rate, colors)}
+              textColor={
+                isEmpty ? colors.textMuted : isDark ? '#F8FAFC' : getAdherenceColor(rate, colors)
+              }
               trackColor={isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 118, 110, 0.12)'}
             />
           </View>
@@ -99,7 +108,7 @@ export function HeroAdherenceCard({
             </View>
 
             <Text style={[styles.heroTitle, { color: colors.text }]}>
-              {overallStats.total === 0
+              {isEmpty
                 ? overallStats.pendingToday > 0
                   ? isTr
                     ? `Bugün ${overallStats.pendingToday} doz planlı, henüz alınan yok`

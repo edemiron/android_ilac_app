@@ -81,6 +81,14 @@ const TARGETS: Target[] = [
   { file: 'components/common/OnboardingControls.tsx', key: 'skipBtn' },
   { file: 'screens/MedicinesScreen/components/MedicineEmptyState.tsx', key: 'addButton' },
   { file: 'screens/SettingsScreen/components/LogoutButton.tsx', key: 'logoutButton' },
+  // H1 — küçük ikon/eylem düğmeleri (görsel ikon küçük kalır, dokunma kutusu 48)
+  { file: 'components/settings/ProfileHeaderCard.tsx', key: 'editBadge', square: true },
+  { file: 'components/settings/CaregiverSection.tsx', key: 'removeBtn' },
+  {
+    file: 'screens/DutyPharmacyScreen/components/PrescriptionCard.tsx',
+    key: 'iconBtn',
+    square: true,
+  },
 ];
 
 describe('48dp dokunma hedefi tabanı', () => {
@@ -119,6 +127,39 @@ describe('48dp dokunma hedefi tabanı', () => {
     );
     expect(styleBlock(header, 'backButtonCircle')).toMatch(/width: 42/);
     expect(header).not.toMatch(/hitSlop/);
+  });
+
+  it('profil düzenle rozetinin görünen dairesi 26dp kalır (dokunma kutusu ayrı)', () => {
+    const source = fs.readFileSync(
+      path.join(SRC, 'components/settings/ProfileHeaderCard.tsx'),
+      'utf8'
+    );
+    expect(styleBlock(source, 'editBadgeCircle')).toMatch(/width: 26/);
+    expect(source).not.toMatch(/hitSlop/);
+  });
+
+  it('ikon düğmeleri erişilebilirlik etiketi taşır', () => {
+    const cases: Array<[string, RegExp]> = [
+      [
+        'components/settings/ProfileHeaderCard.tsx',
+        /accessibilityLabel=\{language === 'tr' \? 'Profili Düzenle'/,
+      ],
+      [
+        'components/settings/CaregiverSection.tsx',
+        /accessibilityLabel=\{\s*tr \? `\$\{displayName\} bakıcısını kaldır`/,
+      ],
+      [
+        'screens/DutyPharmacyScreen/components/PrescriptionCard.tsx',
+        /accessibilityLabel="Reçeteyi sil"/,
+      ],
+      [
+        'screens/DutyPharmacyScreen/components/PrescriptionCard.tsx',
+        /accessibilityLabel="Reçeteyi düzenle"/,
+      ],
+    ];
+    for (const [file, pattern] of cases) {
+      expect(fs.readFileSync(path.join(SRC, file), 'utf8')).toMatch(pattern);
+    }
   });
 
   it('Giriş metin bağlantıları hitSlop yerine gerçek kutu kullanır', () => {

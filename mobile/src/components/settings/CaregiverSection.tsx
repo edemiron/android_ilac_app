@@ -29,7 +29,7 @@ import { useCaregiver } from '../../hooks/useCaregiver';
 import { useAlert } from '../../contexts/AlertContext';
 import { createScopedLogger } from '../../utils/logger';
 import { getInitials } from './getInitials';
-import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE } from '../../theme/a11y';
+import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 
 const log = createScopedLogger('CaregiverSection');
 
@@ -80,6 +80,8 @@ const createStyles = (colors: ThemeColors) =>
       marginTop: 1,
     },
     removeBtn: {
+      minHeight: MIN_TOUCH_TARGET,
+      justifyContent: 'center',
       paddingHorizontal: 10,
       paddingVertical: 6,
       borderRadius: 8,

@@ -6,7 +6,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { compositeOver, pickOnColor } from '../../theme/contrast';
 import { getInitials } from './getInitials';
-import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE } from '../../theme/a11y';
+import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 
 /** Premium üyelik rozeti: Teal 700 zemin (beyaz yazıyla 5,47:1); palet/temadan bağımsız. */
 const PREMIUM_BADGE_BG = '#0F766E';
@@ -88,19 +88,25 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
             </LinearGradient>
           )}
 
+          {/* Dokunma kutusu 48dp; görünen rozet (editBadgeCircle) 26dp kalır. */}
           <TouchableOpacity
-            style={[
-              styles.editBadge,
-              {
-                backgroundColor: colors.primary,
-                borderColor: isDark ? '#1E293B' : '#FFFFFF',
-              },
-            ]}
+            style={styles.editBadge}
             onPress={onEditPress}
             activeOpacity={0.8}
+            accessibilityRole="button"
             accessibilityLabel={language === 'tr' ? 'Profili Düzenle' : 'Edit Profile'}
           >
-            <Ionicons name="camera-outline" size={13} color={colors.textOnPrimary} />
+            <View
+              style={[
+                styles.editBadgeCircle,
+                {
+                  backgroundColor: colors.primary,
+                  borderColor: isDark ? '#1E293B' : '#FFFFFF',
+                },
+              ]}
+            >
+              <Ionicons name="camera-outline" size={13} color={colors.textOnPrimary} />
+            </View>
           </TouchableOpacity>
         </View>
 
@@ -202,6 +208,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 0,
     right: 0,
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    alignItems: 'flex-end',
+    justifyContent: 'flex-end',
+  },
+  editBadgeCircle: {
     width: 26,
     height: 26,
     borderRadius: 13,
