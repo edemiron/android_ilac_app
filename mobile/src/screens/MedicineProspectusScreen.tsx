@@ -24,6 +24,7 @@ import { ProspectusErrorCard } from './MedicineProspectusScreen/components/Prosp
 
 // Presenter Hook
 import { useMedicineProspectusController } from './MedicineProspectusScreen/hooks/useMedicineProspectusController';
+import { MIN_FONT_SIZE } from '../theme/a11y';
 
 export default function MedicineProspectusScreen() {
   const {
@@ -178,7 +179,8 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   loadingSubtext: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
+    textAlign: 'center',
     marginTop: 4,
   },
 });

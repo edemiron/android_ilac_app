@@ -6,10 +6,15 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { BillingPeriod } from '../hooks/usePremiumController';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
 
 /** "En popüler" rozeti zemini: Emerald 700; beyaz yazıyla 5,48:1 (eski #10B981: 2,54:1). */
 const LIFETIME_BADGE_BG = '#047857';
-const LIFETIME_BADGE_TEXT = '#FFFFFF';
+/** Yazı rengi zeminden hesaplanır (pickOnColor): Emerald 700 üstünde beyaz seçilir. */
+const LIFETIME_BADGE_TEXT = pickOnColor(LIFETIME_BADGE_BG);
+/** Büyük harfli kısa rozet yazısı: 12sp altına inmez. */
+const BADGE_FONT_SIZE = 12;
 
 interface PricingOptionCardProps {
   period: BillingPeriod;
@@ -136,8 +141,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 12,
   },
   savingsBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: 'bold',
   },
   pricingContent: {
@@ -161,7 +165,7 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   pricePerMonth: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 4,
   },
   selectedIndicator: {
@@ -172,7 +176,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   selectedIndicatorText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: 'bold',
   },

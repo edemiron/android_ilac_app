@@ -5,6 +5,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface PremiumActionButtonsProps {
   isLoading: boolean;
@@ -72,7 +73,6 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   purchaseButtonText: {
-    color: '#FFFFFF',
     fontSize: 18,
     fontWeight: 'bold',
   },
@@ -81,13 +81,13 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   restoreButtonText: {
-    fontSize: 14,
+    fontSize: MIN_FONT_SIZE,
   },
   terms: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     textAlign: 'center',
     marginTop: 16,
     paddingHorizontal: 20,
-    lineHeight: 18,
+    lineHeight: 20,
   },
 });

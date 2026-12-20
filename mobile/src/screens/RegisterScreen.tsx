@@ -121,9 +121,11 @@ export default function RegisterScreen() {
               activeOpacity={0.8}
             >
               {isLoading ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={colors.textOnPrimary} />
               ) : (
-                <Text style={styles.registerButtonText}>{t.register}</Text>
+                <Text style={[styles.registerButtonText, { color: colors.textOnPrimary }]}>
+                  {t.register}
+                </Text>
               )}
             </TouchableOpacity>
 
@@ -178,7 +180,6 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   registerButtonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: 'bold',
   },

@@ -15,6 +15,11 @@ import { HIDDEN_MEDICINE_NAME } from '../utils/notifications/content';
 import { useSeniorMode } from '../hooks/useSeniorMode';
 import { SENIOR_TOUCH_TARGET, seniorFontSize, withSeniorStyle } from '../theme/a11y';
 import { getAlarmInk } from '../theme/alarmInk';
+import { pickOnColor } from '../theme/contrast';
+
+/** "Ana Ekrana Dön" düğmesi zemini; yazı rengi zeminden hesaplanır (beyaz ~1,9:1 kalıyordu). */
+const FALLBACK_HOME_BTN_BG = '#4ECDC4';
+const FALLBACK_HOME_BTN_TEXT = pickOnColor(FALLBACK_HOME_BTN_BG);
 
 /** Ekran okuyucunun mesajı okuyup "Ana Ekrana Dön" düğmesine ulaşması için tanınan süre. */
 export const ALARM_NOT_FOUND_RETURN_DELAY_MS = 4000;
@@ -133,11 +138,7 @@ export default function AlarmScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* 1. Üst Kısım: Dijital Saat & Tarih */}
-        <AlarmTimeHeader
-          currentTime={currentTime}
-          currentDate={currentDate}
-          textColor={ink.text}
-        />
+        <AlarmTimeHeader currentTime={currentTime} currentDate={currentDate} textColor={ink.text} />
 
         {/* 2. Orta Kısım: Animasyonlu İlaç Bilgi Kartı & Gıda Rozetleri */}
         <AlarmMedicineCard
@@ -206,11 +207,11 @@ const styles = StyleSheet.create({
   fallbackHomeBtn: {
     marginTop: 20,
     padding: 15,
-    backgroundColor: '#4ECDC4',
+    backgroundColor: FALLBACK_HOME_BTN_BG,
     borderRadius: 10,
   },
   fallbackHomeBtnText: {
-    color: '#FFFFFF',
+    color: FALLBACK_HOME_BTN_TEXT,
     fontSize: 16,
     fontWeight: 'bold',
   },
