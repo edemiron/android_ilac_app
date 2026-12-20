@@ -12,7 +12,7 @@ import {
 import { FREQUENCY_OPTIONS, MAX_FREQUENCY, MIN_FREQUENCY } from '../../types/addMedicine.types';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { primaryTintInk } from '../../theme/primaryTint';
 
 interface Props {
@@ -195,12 +195,15 @@ const createStyles = (colors: ThemeColors) =>
       gap: 8,
     },
     frequencyButton: {
-      minWidth: 48,
+      minWidth: MIN_TOUCH_TARGET,
+      // Gerçek kap >= 48dp (12+22+12+2 border = 46 idi).
+      minHeight: MIN_TOUCH_TARGET,
       backgroundColor: colors.card,
       borderRadius: 16,
       paddingVertical: 12,
       paddingHorizontal: 12,
       alignItems: 'center',
+      justifyContent: 'center',
       borderWidth: 1,
       borderColor: colors.border,
     },

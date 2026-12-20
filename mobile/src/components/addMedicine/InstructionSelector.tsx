@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MedicineInstruction } from '../../types';
 import { ThemeColors } from '../../contexts/ThemeContext';
-import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { primaryTintInk } from '../../theme/primaryTint';
 
 interface InstructionOption {
@@ -68,6 +68,9 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: 16,
       paddingHorizontal: 16,
       paddingVertical: 12,
+      // Gerçek kap >= 48dp.
+      minHeight: MIN_TOUCH_TARGET,
+      justifyContent: 'center',
       borderWidth: 1,
       borderColor: colors.border,
     },

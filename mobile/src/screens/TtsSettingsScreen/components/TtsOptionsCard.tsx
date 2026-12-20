@@ -3,9 +3,10 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, Switch } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { ToggleRow } from '../../../components/common/ToggleRow';
 
 interface TtsOptionsCardProps {
   ttsSpeakMedicineName: boolean;
@@ -51,7 +52,16 @@ export function TtsOptionsCard({
       <View style={[styles.divider, { backgroundColor: colors.divider || 'rgba(0,0,0,0.06)' }]} />
 
       {/* 1. İlaç Adı */}
-      <View style={styles.optionRow}>
+      <ToggleRow
+        style={styles.optionRow}
+        value={ttsSpeakMedicineName}
+        onValueChange={onToggleSpeakName}
+        label={isTr ? 'İlaç Adı' : 'Medicine Name'}
+        hint={isTr ? 'Örn: "Aspirin"' : 'e.g. "Aspirin"'}
+        trackColor={{ false: colors.border, true: colors.primary }}
+        // Açıkken iz rengi colors.primary: düğme onun üstünde okunur kalsın.
+        thumbColor={ttsSpeakMedicineName ? colors.textOnPrimary : '#FFFFFF'}
+      >
         <View style={styles.optionInfo}>
           <Text style={[styles.optionLabel, { color: colors.text }]}>
             {isTr ? '💊 İlaç Adı' : '💊 Medicine Name'}
@@ -60,17 +70,18 @@ export function TtsOptionsCard({
             {isTr ? 'Örn: "Aspirin"' : 'e.g. "Aspirin"'}
           </Text>
         </View>
-        <Switch
-          value={ttsSpeakMedicineName}
-          onValueChange={onToggleSpeakName}
-          trackColor={{ false: colors.border, true: colors.primary }}
-          // Açıkken iz rengi colors.primary: düğme onun üstünde okunur kalsın.
-          thumbColor={ttsSpeakMedicineName ? colors.textOnPrimary : '#FFFFFF'}
-        />
-      </View>
+      </ToggleRow>
 
       {/* 2. Dozaj */}
-      <View style={styles.optionRow}>
+      <ToggleRow
+        style={styles.optionRow}
+        value={ttsSpeakDosage}
+        onValueChange={onToggleSpeakDosage}
+        label={isTr ? 'Dozaj Bilgisi' : 'Dosage Amount'}
+        hint={isTr ? 'Örn: "500 miligram"' : 'e.g. "500 milligrams"'}
+        trackColor={{ false: colors.border, true: colors.primary }}
+        thumbColor={ttsSpeakDosage ? colors.textOnPrimary : '#FFFFFF'}
+      >
         <View style={styles.optionInfo}>
           <Text style={[styles.optionLabel, { color: colors.text }]}>
             {isTr ? '💉 Dozaj Bilgisi' : '💉 Dosage Amount'}
@@ -79,16 +90,18 @@ export function TtsOptionsCard({
             {isTr ? 'Örn: "500 miligram"' : 'e.g. "500 milligrams"'}
           </Text>
         </View>
-        <Switch
-          value={ttsSpeakDosage}
-          onValueChange={onToggleSpeakDosage}
-          trackColor={{ false: colors.border, true: colors.primary }}
-          thumbColor={ttsSpeakDosage ? colors.textOnPrimary : '#FFFFFF'}
-        />
-      </View>
+      </ToggleRow>
 
       {/* 3. Talimatlar */}
-      <View style={[styles.optionRow, { borderBottomWidth: 0 }]}>
+      <ToggleRow
+        style={[styles.optionRow, { borderBottomWidth: 0 }]}
+        value={ttsSpeakInstructions}
+        onValueChange={onToggleSpeakInstructions}
+        label={isTr ? 'Kullanım Talimatı' : 'Usage Instructions'}
+        hint={isTr ? 'Örn: "Tok karnına alınız"' : 'e.g. "Take after meal"'}
+        trackColor={{ false: colors.border, true: colors.primary }}
+        thumbColor={ttsSpeakInstructions ? colors.textOnPrimary : '#FFFFFF'}
+      >
         <View style={styles.optionInfo}>
           <Text style={[styles.optionLabel, { color: colors.text }]}>
             {isTr ? '🍽️ Kullanım Talimatı' : '🍽️ Usage Instructions'}
@@ -97,13 +110,7 @@ export function TtsOptionsCard({
             {isTr ? 'Örn: "Tok karnına alınız"' : 'e.g. "Take after meal"'}
           </Text>
         </View>
-        <Switch
-          value={ttsSpeakInstructions}
-          onValueChange={onToggleSpeakInstructions}
-          trackColor={{ false: colors.border, true: colors.primary }}
-          thumbColor={ttsSpeakInstructions ? colors.textOnPrimary : '#FFFFFF'}
-        />
-      </View>
+      </ToggleRow>
     </View>
   );
 }

@@ -3,9 +3,10 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, Switch } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { ToggleRow } from '../../../components/common/ToggleRow';
 
 interface TtsMainToggleCardProps {
   ttsEnabled: boolean;
@@ -24,7 +25,24 @@ export function TtsMainToggleCard({
 
   return (
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <View style={styles.cardHeader}>
+      <ToggleRow
+        style={styles.cardHeader}
+        value={ttsEnabled}
+        onValueChange={onToggleTts}
+        label={isTr ? 'Sesli Hatırlatıcı (TTS)' : 'Voice Reminder (TTS)'}
+        hint={
+          ttsEnabled
+            ? isTr
+              ? 'Alarmlarda sesli duyuru yapılacak'
+              : 'Voice announcements enabled'
+            : isTr
+              ? 'Sadece standart alarm çalacak'
+              : 'Standard alarms only'
+        }
+        trackColor={{ false: colors.border, true: colors.primary }}
+        // Açıkken iz rengi colors.primary: düğme onun üstünde okunur kalsın (koyu temada koyu mürekkep).
+        thumbColor={ttsEnabled ? colors.textOnPrimary : '#FFFFFF'}
+      >
         <View
           style={[
             styles.iconBg,
@@ -57,15 +75,7 @@ export function TtsMainToggleCard({
                 : '○ Disabled — Standard alarms only'}
           </Text>
         </View>
-
-        <Switch
-          value={ttsEnabled}
-          onValueChange={onToggleTts}
-          trackColor={{ false: colors.border, true: colors.primary }}
-          // Açıkken iz rengi colors.primary: düğme onun üstünde okunur kalsın (koyu temada koyu mürekkep).
-          thumbColor={ttsEnabled ? colors.textOnPrimary : '#FFFFFF'}
-        />
-      </View>
+      </ToggleRow>
     </View>
   );
 }
@@ -86,7 +96,7 @@ const styles = StyleSheet.create({
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    // Switch (native, ~27dp görünür) satırın tek etkileşimli öğesi: satır 48dp altında kalmasın.
+    // Tüm satır dokunulabilir (ToggleRow); satır 48dp altında kalmasın.
     minHeight: MIN_TOUCH_TARGET,
   },
   iconBg: {

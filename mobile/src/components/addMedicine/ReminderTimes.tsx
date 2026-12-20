@@ -270,6 +270,9 @@ const createStyles = (colors: ThemeColors) =>
     addTimeChip: {
       paddingHorizontal: 14,
       paddingVertical: 8,
+      // Gerçek kap >= 48dp (+ Ekle 39dp idi).
+      minHeight: TARGET_TOUCH_TARGET,
+      justifyContent: 'center',
       borderRadius: 20,
       borderWidth: 2,
       borderStyle: 'dashed',

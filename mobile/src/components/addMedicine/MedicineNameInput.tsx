@@ -12,7 +12,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { MedicineAutocompleteResult } from '../../types';
 import { AutocompleteState } from '../../types/addMedicine.types';
 import { ThemeColors } from '../../contexts/ThemeContext';
-import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { primaryTintInk } from '../../theme/primaryTint';
 
 /** Kısa rozet metni için en küçük boyut. */
@@ -270,13 +270,14 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.border,
     },
     inputWithClear: {
-      paddingRight: 38,
+      paddingRight: MIN_TOUCH_TARGET,
     },
+    // Gerçek kap 48x48dp (28x40 idi); ikon (20dp) ortada, eski konumunda kalır.
     clearBtn: {
       position: 'absolute',
-      right: 10,
-      height: 40,
-      width: 28,
+      right: 0,
+      height: MIN_TOUCH_TARGET,
+      width: MIN_TOUCH_TARGET,
       alignItems: 'center',
       justifyContent: 'center',
       zIndex: 2,

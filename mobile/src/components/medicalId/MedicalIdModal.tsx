@@ -16,7 +16,6 @@ import {
   ScrollView,
   Linking,
   Alert,
-  Switch,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { format, parse, isValid, differenceInYears } from 'date-fns';
@@ -30,6 +29,7 @@ import { getLocalDateKey } from '../../domain/doseLog';
 import { isoToParts } from '../../domain/dateParts';
 import { MAX_AGE_YEARS } from '../../domain/wheelDateModel';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { ToggleRow } from '../common/ToggleRow';
 import {
   ADD_CONTACT_FILL,
   ADD_CONTACT_ON_COLOR,
@@ -667,7 +667,18 @@ export function MedicalIdModal({
                 </View>
 
                 {/* Kilit Ekranı Açık Rıza Switch */}
-                <View style={styles.switchRow}>
+                <ToggleRow
+                  style={styles.switchRow}
+                  value={showOnLockScreen}
+                  onValueChange={setShowOnLockScreen}
+                  label={isTr ? 'Kilit Ekranında Göster' : 'Show on Lock Screen'}
+                  hint={
+                    isTr
+                      ? '112 ekiplerinin cihaz kilitliyken tıbbi kimliğinizi görmesine izin verir.'
+                      : 'Allows first responders to see your ID while device is locked.'
+                  }
+                  trackColor={{ false: '#CBD5E1', true: '#10B981' }}
+                >
                   <View style={{ flex: 1, paddingRight: 10 }}>
                     <Text style={[styles.switchLabel, { color: colors.text }]}>
                       {isTr ? 'Kilit Ekranında Göster' : 'Show on Lock Screen'}
@@ -678,12 +689,7 @@ export function MedicalIdModal({
                         : 'Allows first responders to see your ID while device is locked.'}
                     </Text>
                   </View>
-                  <Switch
-                    value={showOnLockScreen}
-                    onValueChange={setShowOnLockScreen}
-                    trackColor={{ false: '#CBD5E1', true: '#10B981' }}
-                  />
-                </View>
+                </ToggleRow>
 
                 {/* Kaydet & İptal Butonları */}
                 <View style={styles.buttonRow}>
@@ -1007,7 +1013,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginVertical: 14,
-    // Switch (native, ~27dp görünür) satırı: 48dp tabanı.
+    // Tüm satır dokunulabilir (ToggleRow): 48dp tabanı.
     minHeight: MIN_TOUCH_TARGET,
   },
   switchLabel: {

@@ -14,6 +14,7 @@ import { useHaptics } from '../../hooks/useHaptics';
 import { useTheme } from '../../contexts/ThemeContext';
 import { createSettingsStyles } from './styles';
 import { useLargeFontScale } from '../../hooks/useLargeFontScale';
+import { InertControl, TogglePressable } from '../common/ToggleRow';
 
 /** Büyük yazıda da satırda kalan (küçük) sağ öğe türleri. */
 const INLINE_RIGHT_TYPES: ReadonlySet<unknown> = new Set([Switch, Ionicons, ActivityIndicator]);
@@ -57,6 +58,21 @@ export const SettingRow: React.FC<SettingRowProps> = ({
         })
       : rightElement;
 
+  // Satirda onPress yoksa ve sag oge calisan bir Switch ise TUM satir Switch'i cevirir
+  // (Switch yalniz 46x27dp; etikete dokunmak da toggle etmeli). onPress'li satirlar
+  // (ornegin cekmece acan satir) kendi eylemini korur; Switch'i ayri calisir.
+  const switchProps =
+    isValidElement(rightElement) && rightElement.type === Switch
+      ? (rightElement.props as SwitchProps)
+      : undefined;
+  const toggleRow =
+    !onPress &&
+    switchProps &&
+    typeof switchProps.onValueChange === 'function' &&
+    !switchProps.disabled
+      ? switchProps
+      : undefined;
+
   // Buyuk yazida sagdaki deger/secici basligin altina iner; Switch, kucuk ikon ve
   // ActivityIndicator kucuk oldugu icin satirda kalir.
   const stacked =
@@ -79,6 +95,8 @@ export const SettingRow: React.FC<SettingRowProps> = ({
       {resolvedRight ? (
         stacked ? (
           <View style={styles.settingRightStacked}>{resolvedRight}</View>
+        ) : toggleRow ? (
+          <InertControl>{resolvedRight}</InertControl>
         ) : (
           resolvedRight
         )
@@ -96,6 +114,19 @@ export const SettingRow: React.FC<SettingRowProps> = ({
       ) : null}
     </View>
   );
+
+  if (toggleRow) {
+    return (
+      <TogglePressable
+        value={toggleRow.value === true}
+        onValueChange={toggleRow.onValueChange as (next: boolean) => void}
+        label={label}
+        hint={description}
+      >
+        {content}
+      </TogglePressable>
+    );
+  }
 
   if (onPress) {
     return (

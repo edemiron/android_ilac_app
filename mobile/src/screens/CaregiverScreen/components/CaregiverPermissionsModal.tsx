@@ -10,15 +10,8 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Switch,
-  ActivityIndicator,
-} from 'react-native';
+import { Modal, View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { ToggleRow } from '../../../components/common/ToggleRow';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { CaregiverRelationship } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
@@ -129,7 +122,15 @@ export function CaregiverPermissionsModal({
           {/* İzin Satırları */}
           <View style={styles.permissionsContainer}>
             {/* 1. Doz Uyarıları (SOS bu izinden bağımsız) */}
-            <View style={[styles.permRow, { borderColor: colors.border }]}>
+            <ToggleRow
+              style={[styles.permRow, { borderColor: colors.border }]}
+              value={canReceiveAlerts}
+              onValueChange={setCanReceiveAlerts}
+              label={alertsTitle}
+              hint={alertsDesc}
+              trackColor={{ false: '#CBD5E1', true: colors.primary + '80' }}
+              thumbColor={canReceiveAlerts ? colors.primary : '#F1F5F9'}
+            >
               <View style={[styles.permIcon, { backgroundColor: '#FEE2E2' }]}>
                 <Ionicons name="notifications" size={18} color="#DC2626" />
               </View>
@@ -137,18 +138,18 @@ export function CaregiverPermissionsModal({
                 <Text style={[styles.permTitle, { color: colors.text }]}>{alertsTitle}</Text>
                 <Text style={[styles.permDesc, { color: colors.textSecondary }]}>{alertsDesc}</Text>
               </View>
-              <Switch
-                value={canReceiveAlerts}
-                onValueChange={setCanReceiveAlerts}
-                accessibilityLabel={alertsTitle}
-                accessibilityHint={alertsDesc}
-                trackColor={{ false: '#CBD5E1', true: colors.primary + '80' }}
-                thumbColor={canReceiveAlerts ? colors.primary : '#F1F5F9'}
-              />
-            </View>
+            </ToggleRow>
 
             {/* 2. Takvim Görüntüleme */}
-            <View style={[styles.permRow, { borderColor: colors.border }]}>
+            <ToggleRow
+              style={[styles.permRow, { borderColor: colors.border }]}
+              value={canViewSchedule}
+              onValueChange={setCanViewSchedule}
+              label={scheduleTitle}
+              hint={scheduleDesc}
+              trackColor={{ false: '#CBD5E1', true: colors.primary + '80' }}
+              thumbColor={canViewSchedule ? colors.primary : '#F1F5F9'}
+            >
               <View style={[styles.permIcon, { backgroundColor: '#E0F2FE' }]}>
                 <Ionicons name="calendar" size={18} color="#0284C7" />
               </View>
@@ -158,18 +159,18 @@ export function CaregiverPermissionsModal({
                   {scheduleDesc}
                 </Text>
               </View>
-              <Switch
-                value={canViewSchedule}
-                onValueChange={setCanViewSchedule}
-                accessibilityLabel={scheduleTitle}
-                accessibilityHint={scheduleDesc}
-                trackColor={{ false: '#CBD5E1', true: colors.primary + '80' }}
-                thumbColor={canViewSchedule ? colors.primary : '#F1F5F9'}
-              />
-            </View>
+            </ToggleRow>
 
             {/* 3. Tedavi Geçmişi */}
-            <View style={[styles.permRow, { borderColor: colors.border }]}>
+            <ToggleRow
+              style={[styles.permRow, { borderColor: colors.border }]}
+              value={canViewHistory}
+              onValueChange={setCanViewHistory}
+              label={historyTitle}
+              hint={historyDesc}
+              trackColor={{ false: '#CBD5E1', true: colors.primary + '80' }}
+              thumbColor={canViewHistory ? colors.primary : '#F1F5F9'}
+            >
               <View style={[styles.permIcon, { backgroundColor: '#DCFCE7' }]}>
                 <Ionicons name="analytics" size={18} color="#16A34A" />
               </View>
@@ -179,15 +180,7 @@ export function CaregiverPermissionsModal({
                   {historyDesc}
                 </Text>
               </View>
-              <Switch
-                value={canViewHistory}
-                onValueChange={setCanViewHistory}
-                accessibilityLabel={historyTitle}
-                accessibilityHint={historyDesc}
-                trackColor={{ false: '#CBD5E1', true: colors.primary + '80' }}
-                thumbColor={canViewHistory ? colors.primary : '#F1F5F9'}
-              />
-            </View>
+            </ToggleRow>
           </View>
 
           {/* Aksiyon Butonları */}

@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, Switch, TextInput, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { ToggleRow } from '../../components/common/ToggleRow';
 import { primaryTintInk } from '../../theme/primaryTint';
 
 interface StockSectionProps {
@@ -42,15 +43,16 @@ export function StockSection({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <ToggleRow
+        style={styles.header}
+        value={enabled}
+        onValueChange={onEnabledChange}
+        label={label}
+        trackColor={{ false: colors.border, true: colors.primary + '80' }}
+        thumbColor={enabled ? colors.primary : colors.textMuted}
+      >
         <Text style={styles.label}>{label}</Text>
-        <Switch
-          value={enabled}
-          onValueChange={onEnabledChange}
-          trackColor={{ false: colors.border, true: colors.primary + '80' }}
-          thumbColor={enabled ? colors.primary : colors.textMuted}
-        />
-      </View>
+      </ToggleRow>
 
       {enabled && (
         <View style={styles.content}>
@@ -186,7 +188,7 @@ const createStyles = (colors: ThemeColors) =>
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      // Switch (native, ~27dp görünür) tek başına satırda: satır 48dp'den küçük kalmasın.
+      // Tüm başlık satırı dokunulabilir (ToggleRow); satır 48dp'den küçük kalmasın.
       minHeight: MIN_TOUCH_TARGET,
     },
     label: {
@@ -252,7 +254,7 @@ const createStyles = (colors: ThemeColors) =>
     warningRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingVertical: 12,
+      paddingVertical: 6,
       paddingHorizontal: 14,
       borderRadius: 16,
       borderWidth: 1,
@@ -268,9 +270,10 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       gap: 8,
     },
+    // Gerçek kap 48x48dp (32x32 idi).
     thresholdBtn: {
-      width: 32,
-      height: 32,
+      width: MIN_TOUCH_TARGET,
+      height: MIN_TOUCH_TARGET,
       borderRadius: 8,
       borderWidth: 1,
       justifyContent: 'center',
