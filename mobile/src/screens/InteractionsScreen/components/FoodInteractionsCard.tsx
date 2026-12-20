@@ -8,6 +8,7 @@ import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { MatchedFoodInteraction } from '../../../services/foodDrugInteractions';
 import { getSeverityColor } from '../../../services/drugInteraction';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { primaryTintInk } from '../../../theme/primaryTint';
 
 interface FoodInteractionsCardProps {
   interactions: MatchedFoodInteraction[];
@@ -111,7 +112,7 @@ export const FoodInteractionsCard: React.FC<FoodInteractionsCardProps> = ({
                 ]}
               >
                 <Text style={styles.timingIcon}>⏰</Text>
-                <Text style={[styles.timingText, { color: colors.primary }]}>
+                <Text style={[styles.timingText, { color: primaryTintInk(colors) }]}>
                   {item.timingRule}
                 </Text>
               </View>

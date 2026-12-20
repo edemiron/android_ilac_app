@@ -523,7 +523,7 @@ export default function HomeScreen() {
                   <Text
                     style={[
                       styles.expiryMedicineDate,
-                      { color: isExpired ? '#EF4444' : '#F59E0B' },
+                      { color: isExpired ? colors.error : '#F59E0B' },
                     ]}
                   >
                     {isExpired

@@ -26,6 +26,7 @@ import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import type { ThemeColors } from '../../contexts/ThemeContext';
 import { MIN_FONT_SIZE } from '../../theme/a11y';
 import { pickOnColor } from '../../theme/contrast';
+import { primaryTintInk } from '../../theme/primaryTint';
 
 interface Props {
   visible: boolean;
@@ -183,7 +184,7 @@ export function VoiceAddMedicineModal({
                   { backgroundColor: colors.primary + '10', borderColor: colors.primary + '30' },
                 ]}
               >
-                <Text style={[styles.previewTitle, { color: colors.primary }]}>
+                <Text style={[styles.previewTitle, { color: primaryTintInk(colors) }]}>
                   {isTr ? '✓ Algılanan Reçete Bilgileri:' : '✓ Extracted Prescription Details:'}
                 </Text>
                 <View style={styles.tagWrap}>

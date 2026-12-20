@@ -31,6 +31,7 @@ import { MEDICINE_COLORS } from '../../constants';
 import { scheduleMedicineNotification } from '../../utils/notifications/schedule';
 import { checkInteractionLocal } from '../../services/drugInteraction';
 import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { primaryTintInk } from '../../theme/primaryTint';
 
 /** Kısa rozet/çip metni için en küçük boyut (gövde metni MIN_FONT_SIZE'dır). */
 const BADGE_FONT_SIZE = 12;
@@ -386,10 +387,10 @@ export function EReceteImportModal({
                 <Ionicons
                   name="clipboard-outline"
                   size={14}
-                  color={colors.primary}
+                  color={primaryTintInk(colors)}
                   style={{ marginRight: 4 }}
                 />
-                <Text style={[styles.pasteChipText, { color: colors.primary }]}>
+                <Text style={[styles.pasteChipText, { color: primaryTintInk(colors) }]}>
                   {language === 'tr' ? 'Panodan Yapıştır' : 'Paste'}
                 </Text>
               </TouchableOpacity>
@@ -479,10 +480,12 @@ export function EReceteImportModal({
                                 <Ionicons
                                   name={badge.icon as any}
                                   size={12}
-                                  color={colors.primary}
+                                  color={primaryTintInk(colors)}
                                   style={{ marginRight: 4 }}
                                 />
-                                <Text style={[styles.formBadgeText, { color: colors.primary }]}>
+                                <Text
+                                  style={[styles.formBadgeText, { color: primaryTintInk(colors) }]}
+                                >
                                   {badge.label}
                                 </Text>
                               </View>
@@ -531,7 +534,9 @@ export function EReceteImportModal({
                               color={colors.textOnPrimary}
                               style={{ marginRight: 8 }}
                             />
-                            <Text style={[styles.batchAddButtonText, { color: colors.textOnPrimary }]}>
+                            <Text
+                              style={[styles.batchAddButtonText, { color: colors.textOnPrimary }]}
+                            >
                               {language === 'tr'
                                 ? `⚡ Reçetedeki Tüm İlaçları Toplu Ekle (${parsedData.medicines.length} İlaç)`
                                 : `⚡ Add All in Batch (${parsedData.medicines.length} Medicines)`}

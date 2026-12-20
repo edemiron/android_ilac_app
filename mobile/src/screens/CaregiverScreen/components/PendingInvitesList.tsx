@@ -99,7 +99,10 @@ export function PendingInvitesList({
                     ]}
                   >
                     <Text
-                      style={[styles.codeText, { color: isExpired ? '#DC2626' : colors.primary }]}
+                      style={[
+                        styles.codeText,
+                        { color: isExpired ? colors.error : colors.primaryText },
+                      ]}
                     >
                       {invite.id}
                     </Text>
@@ -107,7 +110,7 @@ export function PendingInvitesList({
                   <Text
                     style={[
                       styles.expiresText,
-                      { color: isExpired ? '#DC2626' : colors.textSecondary },
+                      { color: isExpired ? colors.error : colors.textSecondary },
                     ]}
                   >
                     {isExpired

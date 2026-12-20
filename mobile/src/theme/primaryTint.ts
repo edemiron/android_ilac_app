@@ -26,3 +26,34 @@ export function primaryInkOnTint(
     colors.primaryText
   );
 }
+
+/**
+ * `colors.primary + '08'..'33'` (hex) tonlu zeminler için en koyu ton (0x33 = %20) esas alınır:
+ * ton koyuldukça zemin `primary`ye yaklaşır, yani kontrast düşer; %20'de AA sağlayan yazı
+ * daha açık tonlarda da sağlar. Böylece her kullanım yeri alfayı ayrı hesaplamaz.
+ */
+export const TINT_INK_ALPHA = 0.2;
+
+interface TintInkColors {
+  primary: string;
+  primaryText: string;
+  background: string;
+  card: string;
+  surfaceContainer?: string;
+  inputBackground?: string;
+}
+
+/**
+ * Tonlu birincil zemin (`primary + '15'` vb.) üstündeki YAZI ve yazıyla birlikte duran küçük
+ * ikon rengi. Zemin altındaki tüm olası yüzeylerde (`background`, `card`, `surfaceContainer`,
+ * `inputBackground`) >= 4,5:1 olur. Dolgu/kenarlık `colors.primary` olarak KALIR.
+ */
+export function primaryTintInk(colors: TintInkColors): string {
+  const surfaces = [
+    colors.background,
+    colors.card,
+    colors.surfaceContainer,
+    colors.inputBackground,
+  ].filter((s): s is string => typeof s === 'string');
+  return primaryInkOnTint(colors, TINT_INK_ALPHA, ...surfaces);
+}

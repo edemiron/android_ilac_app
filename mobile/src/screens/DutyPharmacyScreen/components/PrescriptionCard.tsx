@@ -203,7 +203,7 @@ export function PrescriptionCard({
             accessibilityRole="button"
             accessibilityLabel="Reçeteyi sil"
           >
-            <Ionicons name="trash-outline" size={16} color="#EF4444" />
+            <Ionicons name="trash-outline" size={16} color={colors.error} />
           </TouchableOpacity>
         </View>
       </View>

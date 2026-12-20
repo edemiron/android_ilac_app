@@ -111,7 +111,7 @@ export function WeeklyDoseTracker({
               pillBg = isDark ? 'rgba(248, 113, 113, 0.25)' : 'rgba(239, 68, 68, 0.15)';
               pillBorder = isDark ? '#F87171' : colors.error || '#EF4444';
               iconName = 'close-circle';
-              iconColor = isDark ? '#F87171' : colors.error || '#EF4444';
+              iconColor = colors.error;
               statusText = `0/${dayPlanned}`;
             } else if (hasPending) {
               // Planli doz var ama henuz log'u yok (bugun): "Yok" demek yaniltici; notr "bekliyor".

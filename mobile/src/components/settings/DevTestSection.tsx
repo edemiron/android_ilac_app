@@ -72,7 +72,7 @@ export const DevTestSection: React.FC<DevTestSectionProps> = ({
         />
 
         <SettingRow
-          icon={{ name: 'trash', color: '#EF4444' }}
+          icon={{ name: 'trash', color: colors.error }}
           label={isTr ? 'Test İlaçlarını Sil' : 'Delete Test Medicines'}
           description={isTr ? 'TEST- ile başlayan ilaçları siler' : 'Delete TEST- medicines'}
           onPress={onDeleteTestMedicines}
@@ -91,7 +91,7 @@ export const DevTestSection: React.FC<DevTestSectionProps> = ({
 
         {/* Alarm Test Butonları */}
         <SettingRow
-          icon={{ name: 'flash', color: '#EF4444' }}
+          icon={{ name: 'flash', color: colors.error }}
           label={isTr ? '5 Saniye Sonra Alarm' : 'Alarm in 5 Seconds'}
           description={isTr ? 'Hızlı tetikleme testi' : 'Fast trigger test'}
           onPress={() => onScheduleAlarm(5 / 60)}
@@ -109,7 +109,7 @@ export const DevTestSection: React.FC<DevTestSectionProps> = ({
         {/* Firebase Temizlik */}
         {onClearAllData && (
           <SettingRow
-            icon={{ name: 'nuclear', color: '#DC2626' }}
+            icon={{ name: 'nuclear', color: colors.error }}
             label={isTr ? '⚠️ Tüm Verileri Sıfırla' : '⚠️ Clear All Data'}
             description={isTr ? 'İlaçlar ve logları sıfırlar' : 'Resets medicines and logs'}
             onPress={onClearAllData}

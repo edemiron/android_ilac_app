@@ -33,7 +33,7 @@ export function NotificationShieldCard({
   onSendTest,
   onOpenPermissions,
 }: NotificationShieldCardProps) {
-  const { isDark } = useTheme();
+  const { colors, isDark } = useTheme();
 
   return (
     <View
@@ -91,12 +91,12 @@ export function NotificationShieldCard({
           <Ionicons
             name={permissions?.notifications ? 'checkmark-circle' : 'close-circle'}
             size={13}
-            color={permissions?.notifications ? '#10B981' : '#EF4444'}
+            color={permissions?.notifications ? '#10B981' : colors.error}
           />
           <Text
             style={[
               styles.badgeText,
-              { color: permissions?.notifications ? '#10B981' : '#EF4444' },
+              { color: permissions?.notifications ? '#10B981' : colors.error },
             ]}
           >
             Bildirim İzni
@@ -116,10 +116,13 @@ export function NotificationShieldCard({
           <Ionicons
             name={permissions?.exactAlarm ? 'checkmark-circle' : 'close-circle'}
             size={13}
-            color={permissions?.exactAlarm ? '#10B981' : '#EF4444'}
+            color={permissions?.exactAlarm ? '#10B981' : colors.error}
           />
           <Text
-            style={[styles.badgeText, { color: permissions?.exactAlarm ? '#10B981' : '#EF4444' }]}
+            style={[
+              styles.badgeText,
+              { color: permissions?.exactAlarm ? '#10B981' : colors.error },
+            ]}
           >
             Tam Zamanlı Alarm
           </Text>

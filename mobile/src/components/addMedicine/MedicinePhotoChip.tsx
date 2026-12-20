@@ -85,7 +85,7 @@ export function MedicinePhotoChip({ imageUri, onRemovePhoto, colors, language }:
           accessibilityRole="button"
           accessibilityLabel="Fotoğrafı sil"
         >
-          <Ionicons name="trash-outline" size={18} color="#EF4444" />
+          <Ionicons name="trash-outline" size={18} color={colors.error} />
         </TouchableOpacity>
       </View>
 

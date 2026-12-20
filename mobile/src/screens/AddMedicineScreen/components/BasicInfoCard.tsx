@@ -23,6 +23,7 @@ import {
   FoodInteractionBadgeList,
   DuplicateTherapyBanner,
 } from '../../../components/addMedicine';
+import { primaryTintInk } from '../../../theme/primaryTint';
 
 interface BasicInfoCardProps {
   name: string;
@@ -110,7 +111,7 @@ export function BasicInfoCard({
               <View style={styles.ereceteLeft}>
                 <Text style={styles.ereceteFlag}>🇹🇷</Text>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.ereceteTitle, { color: colors.primary }]}>
+                  <Text style={[styles.ereceteTitle, { color: primaryTintInk(colors) }]}>
                     {language === 'tr'
                       ? 'E-Reçete ile Otomatik Ekle'
                       : 'Auto-Import from E-Prescription'}
@@ -122,7 +123,7 @@ export function BasicInfoCard({
                   </Text>
                 </View>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+              <Ionicons name="chevron-forward" size={18} color={primaryTintInk(colors)} />
             </TouchableOpacity>
           )}
 
@@ -187,8 +188,13 @@ export function BasicInfoCard({
           ]}
         >
           <View style={styles.badgeLeft}>
-            <Ionicons name="sparkles" size={16} color={colors.primary} style={styles.badgeIcon} />
-            <Text style={[styles.badgeText, { color: colors.primary }]}>{badgeText}</Text>
+            <Ionicons
+              name="sparkles"
+              size={16}
+              color={primaryTintInk(colors)}
+              style={styles.badgeIcon}
+            />
+            <Text style={[styles.badgeText, { color: primaryTintInk(colors) }]}>{badgeText}</Text>
           </View>
           {onDismissBadge ? (
             <TouchableOpacity

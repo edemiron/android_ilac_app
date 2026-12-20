@@ -13,6 +13,7 @@ import { FREQUENCY_OPTIONS, MAX_FREQUENCY, MIN_FREQUENCY } from '../../types/add
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { primaryTintInk } from '../../theme/primaryTint';
 
 interface Props {
   value: number;
@@ -34,12 +35,14 @@ export function FrequencySelector({ value, onSelect, onAutoTimes, label, colors 
   // 08:00 - 21:00 arasına frekansa göre eşit aralıklı saatler üret
   const getAutoTimes = (count: number): string[] => {
     if (count <= 0) return [];
-    const startMinutes = 8 * 60;   // 08:00
-    const endMinutes = 21 * 60;  // 21:00
+    const startMinutes = 8 * 60; // 08:00
+    const endMinutes = 21 * 60; // 21:00
     const step = count === 1 ? 0 : (endMinutes - startMinutes) / (count - 1);
     return Array.from({ length: count }, (_, i) => {
       const totalMins = Math.round(startMinutes + step * i);
-      const h = Math.floor(totalMins / 60).toString().padStart(2, '0');
+      const h = Math.floor(totalMins / 60)
+        .toString()
+        .padStart(2, '0');
       const m = (totalMins % 60).toString().padStart(2, '0');
       return `${h}:${m}`;
     });
@@ -216,7 +219,7 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.textSecondary,
     },
     frequencyTextActive: {
-      color: colors.primary,
+      color: primaryTintInk(colors),
     },
     modalOverlay: {
       flex: 1,

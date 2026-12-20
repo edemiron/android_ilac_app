@@ -40,6 +40,7 @@ import { useHaptics } from '../../../hooks/useHaptics';
 import { findDoseLogOnLocalDate, getLocalDateKey } from '../../../domain/doseLog';
 import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE } from '../../../theme/a11y';
 import { pickOnColor } from '../../../theme/contrast';
+import { primaryTintInk } from '../../../theme/primaryTint';
 
 // Rozet (CANLI / ALINDI / ATLANDI gibi kısa etiket) için en küçük yazı boyutu.
 const BADGE_FONT_SIZE = 12;
@@ -290,7 +291,7 @@ export function CaregiverPatientDetailModal({
               <View style={[styles.avatar, { backgroundColor: `${colors.primary}20` }]}>
                 <Text
                   {...AVATAR_INITIALS_TEXT_PROPS}
-                  style={[styles.avatarText, { color: colors.primary }]}
+                  style={[styles.avatarText, { color: primaryTintInk(colors) }]}
                 >
                   {getInitials(patientName)}
                 </Text>
@@ -588,7 +589,7 @@ export function CaregiverPatientDetailModal({
                                         : 'time-outline'
                                   }
                                   size={13}
-                                  color={isTaken ? '#10B981' : isSkipped ? '#EF4444' : '#F59E0B'}
+                                  color={isTaken ? '#10B981' : isSkipped ? colors.error : '#F59E0B'}
                                 />
                                 <Text
                                   style={[
@@ -597,7 +598,7 @@ export function CaregiverPatientDetailModal({
                                       color: isTaken
                                         ? '#10B981'
                                         : isSkipped
-                                          ? '#EF4444'
+                                          ? colors.error
                                           : '#F59E0B',
                                     },
                                   ]}
@@ -636,12 +637,14 @@ export function CaregiverPatientDetailModal({
                                     <Ionicons
                                       name="notifications"
                                       size={12}
-                                      color={isSkipped ? '#EF4444' : colors.primary}
+                                      color={isSkipped ? colors.error : primaryTintInk(colors)}
                                     />
                                     <Text
                                       style={[
                                         styles.nudgeBtnText,
-                                        { color: isSkipped ? '#EF4444' : colors.primary },
+                                        {
+                                          color: isSkipped ? colors.error : primaryTintInk(colors),
+                                        },
                                       ]}
                                     >
                                       {isTr ? 'Hatırlat' : 'Remind'}
@@ -658,8 +661,17 @@ export function CaregiverPatientDetailModal({
                                     activeOpacity={0.7}
                                     hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
                                   >
-                                    <Ionicons name="checkmark" size={13} color={colors.primary} />
-                                    <Text style={[styles.markTakenText, { color: colors.primary }]}>
+                                    <Ionicons
+                                      name="checkmark"
+                                      size={13}
+                                      color={primaryTintInk(colors)}
+                                    />
+                                    <Text
+                                      style={[
+                                        styles.markTakenText,
+                                        { color: primaryTintInk(colors) },
+                                      ]}
+                                    >
                                       {isTr ? 'Aldı' : 'Taken'}
                                     </Text>
                                   </TouchableOpacity>
@@ -730,7 +742,7 @@ export function CaregiverPatientDetailModal({
                             <Ionicons
                               name={isTaken ? 'checkmark-sharp' : 'close-sharp'}
                               size={18}
-                              color={isTaken ? '#10B981' : '#EF4444'}
+                              color={isTaken ? '#10B981' : colors.error}
                             />
                           </View>
 
@@ -756,7 +768,7 @@ export function CaregiverPatientDetailModal({
                             <Text
                               style={[
                                 styles.historyBadgeText,
-                                { color: isTaken ? '#10B981' : '#EF4444' },
+                                { color: isTaken ? '#10B981' : colors.error },
                               ]}
                             >
                               {isTaken ? (isTr ? 'ALINDI' : 'TAKEN') : isTr ? 'ATLANDI' : 'SKIPPED'}

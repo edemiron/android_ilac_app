@@ -9,6 +9,7 @@ import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { ClinicalInteractionAIReport } from '../../../services/aiMedicineService';
 import { getSeverityColor } from '../../../services/drugInteraction';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { primaryTintInk } from '../../../theme/primaryTint';
 
 interface AIClinicalShieldCardProps {
   report: ClinicalInteractionAIReport | null;
@@ -241,13 +242,13 @@ export const AIClinicalShieldCard: React.FC<AIClinicalShieldCardProps> = ({
             >
               <View style={styles.sectionHeaderRow}>
                 <Text style={styles.sectionHeaderIcon}>🚨</Text>
-                <Text style={[styles.sectionHeaderTitle, { color: '#F44336' }]}>
+                <Text style={[styles.sectionHeaderTitle, { color: colors.error }]}>
                   {isTr ? 'Kritik Etkileşim Uyarıları' : 'Critical Interaction Alerts'}
                 </Text>
               </View>
               {report.criticalAlerts.map((alert, idx) => (
                 <View key={idx} style={styles.bulletRow}>
-                  <Text style={[styles.bulletDot, { color: '#F44336' }]}>•</Text>
+                  <Text style={[styles.bulletDot, { color: colors.error }]}>•</Text>
                   <Text style={[styles.bulletText, { color: colors.text }]}>{alert}</Text>
                 </View>
               ))}
@@ -306,13 +307,13 @@ export const AIClinicalShieldCard: React.FC<AIClinicalShieldCardProps> = ({
             >
               <View style={styles.sectionHeaderRow}>
                 <Text style={styles.sectionHeaderIcon}>💡</Text>
-                <Text style={[styles.sectionHeaderTitle, { color: colors.primary }]}>
+                <Text style={[styles.sectionHeaderTitle, { color: primaryTintInk(colors) }]}>
                   {isTr ? 'Klinik Yaşam & Kullanım İpuçları' : 'Lifestyle & Clinical Tips'}
                 </Text>
               </View>
               {report.lifestyleTips.map((tip, idx) => (
                 <View key={idx} style={styles.bulletRow}>
-                  <Text style={[styles.bulletDot, { color: colors.primary }]}>•</Text>
+                  <Text style={[styles.bulletDot, { color: primaryTintInk(colors) }]}>•</Text>
                   <Text style={[styles.bulletText, { color: colors.text }]}>{tip}</Text>
                 </View>
               ))}

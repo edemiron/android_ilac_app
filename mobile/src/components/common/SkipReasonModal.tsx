@@ -101,7 +101,7 @@ export function SkipReasonModal({
           {/* Header */}
           <View style={styles.header}>
             <View style={[styles.iconCircle, { backgroundColor: isDark ? '#332020' : '#FEE2E2' }]}>
-              <Ionicons name="alert-circle" size={24} color="#EF4444" />
+              <Ionicons name="alert-circle" size={24} color={colors.error} />
             </View>
             <View style={styles.titleContainer}>
               <Text style={[styles.title, { color: colors.text }]}>

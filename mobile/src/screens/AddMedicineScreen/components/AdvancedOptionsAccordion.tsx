@@ -25,6 +25,7 @@ import {
   StockSection,
   ExpirySection,
 } from '../../../components/addMedicine';
+import { primaryTintInk } from '../../../theme/primaryTint';
 
 if (
   Platform?.OS === 'android' &&
@@ -150,7 +151,7 @@ export function AdvancedOptionsAccordion({
       {/* Akordiyon Başlığı / Tetikleyici Buton */}
       <TouchableOpacity style={styles.headerButton} onPress={toggleAccordion} activeOpacity={0.7}>
         <View style={[styles.iconBox, { backgroundColor: colors.primary + '15' }]}>
-          <Icon name="options-outline" size={20} color={colors.primary} />
+          <Icon name="options-outline" size={20} color={primaryTintInk(colors)} />
         </View>
 
         <View style={styles.titleContainer}>
@@ -160,7 +161,7 @@ export function AdvancedOptionsAccordion({
             </Text>
             {activeCount > 0 && (
               <View style={[styles.badge, { backgroundColor: colors.primary + '20' }]}>
-                <Text style={[styles.badgeText, { color: colors.primary }]}>
+                <Text style={[styles.badgeText, { color: primaryTintInk(colors) }]}>
                   {activeCount} {isTr ? 'Aktif' : 'Active'}
                 </Text>
               </View>

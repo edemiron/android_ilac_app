@@ -141,7 +141,7 @@ export function Header({
                   { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2' },
                 ]}
               >
-                <Ionicons name="alert-circle" size={21} color="#DC2626" />
+                <Ionicons name="alert-circle" size={21} color={colors.error} />
               </View>
             </TouchableOpacity>
           )}

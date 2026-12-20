@@ -160,9 +160,7 @@ export function MonthCalendarView({
         accessibilityRole="button"
         accessibilityLabel="Önceki ay"
       >
-        <View
-          style={[styles.navButtonCircle, { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }]}
-        >
+        <View style={[styles.navButtonCircle, { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }]}>
           <Ionicons name="chevron-back" size={18} color={colors.text} />
         </View>
       </TouchableOpacity>
@@ -177,9 +175,7 @@ export function MonthCalendarView({
         accessibilityRole="button"
         accessibilityLabel="Sonraki ay"
       >
-        <View
-          style={[styles.navButtonCircle, { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }]}
-        >
+        <View style={[styles.navButtonCircle, { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }]}>
           <Ionicons name="chevron-forward" size={18} color={colors.text} />
         </View>
       </TouchableOpacity>
@@ -359,7 +355,7 @@ export function MonthCalendarView({
                     : isSkipped
                       ? '#F59E0B'
                       : isMissed
-                        ? '#EF4444'
+                        ? colors.error
                         : isDark
                           ? '#38BDF8'
                           : '#0284C7',
@@ -475,7 +471,7 @@ export function MonthCalendarView({
                       { backgroundColor: 'rgba(239, 68, 68, 0.15)', borderColor: '#EF4444' },
                     ]}
                   >
-                    <Text style={[styles.miniPillText, { color: '#EF4444' }]}>
+                    <Text style={[styles.miniPillText, { color: colors.error }]}>
                       ✗ {missedCount} {isTr ? 'Kaçırıldı' : 'Missed'}
                     </Text>
                   </View>
@@ -623,7 +619,7 @@ export function MonthCalendarView({
                   { backgroundColor: 'rgba(239, 68, 68, 0.15)', borderColor: '#EF4444' },
                 ]}
               >
-                <Text style={[styles.miniPillText, { color: '#EF4444' }]}>
+                <Text style={[styles.miniPillText, { color: colors.error }]}>
                   ✗ {missedCount} {isTr ? 'Kaçırıldı' : 'Missed'}
                 </Text>
               </View>
@@ -757,7 +753,7 @@ export function MonthCalendarView({
                               : isSkipped
                                 ? '#F59E0B'
                                 : isMissed
-                                  ? '#EF4444'
+                                  ? colors.error
                                   : isDark
                                     ? '#38BDF8'
                                     : '#0284C7',

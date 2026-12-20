@@ -49,8 +49,9 @@ import {
   getSeverityIcon,
 } from '../../services/drugInteraction';
 import { calculateMedicineTimes } from '../../utils/timeCalculator';
-import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { pickOnColor } from '../../theme/contrast';
+import { primaryTintInk } from '../../theme/primaryTint';
 
 // Rozet (kısa, büyük/küçük harfli çip) için asgari yazı boyutu.
 const BADGE_FONT_SIZE = 12;
@@ -464,7 +465,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
           <View style={styles.header}>
             <View style={styles.headerTitleRow}>
               <View style={[styles.headerIconBg, { backgroundColor: `${colors.primary}20` }]}>
-                <Ionicons name="scan-outline" size={22} color={colors.primary} />
+                <Ionicons name="scan-outline" size={22} color={primaryTintInk(colors)} />
               </View>
               <View style={{ flexShrink: 1 }}>
                 <Text style={[styles.headerTitle, { color: colors.text }]}>
@@ -548,8 +549,8 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                   ]}
                   onPress={handleAddNewItem}
                 >
-                  <Ionicons name="create-outline" size={20} color={colors.primary} />
-                  <Text style={[styles.tertiaryActionBtnText, { color: colors.primary }]}>
+                  <Ionicons name="create-outline" size={20} color={primaryTintInk(colors)} />
+                  <Text style={[styles.tertiaryActionBtnText, { color: primaryTintInk(colors) }]}>
                     {isTr ? '⚡ Hızlı Toplu Giriş Formunu Aç' : '⚡ Open Rapid Batch Form'}
                   </Text>
                 </TouchableOpacity>
@@ -586,8 +587,8 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                   ]}
                 >
                   <View style={styles.interactionShieldHeader}>
-                    <Ionicons name="warning" size={20} color="#EF4444" />
-                    <Text style={styles.interactionShieldTitle}>
+                    <Ionicons name="warning" size={20} color={colors.error} />
+                    <Text style={[styles.interactionShieldTitle, { color: colors.error }]}>
                       {isTr
                         ? `🚨 ${interactions.length} İlaç Etkileşimi Tespit Edildi!`
                         : `🚨 ${interactions.length} Drug Interaction(s) Detected!`}
@@ -693,7 +694,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                               { backgroundColor: '#EF444420', borderColor: '#EF4444' },
                             ]}
                           >
-                            <Text style={[styles.dupBadgeText, { color: '#EF4444' }]}>
+                            <Text style={[styles.dupBadgeText, { color: colors.error }]}>
                               {isTr ? 'Mükerrer Giriş' : 'Duplicate in List'}
                             </Text>
                           </View>
@@ -706,7 +707,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                         accessibilityRole="button"
                         accessibilityLabel="Listeden çıkar"
                       >
-                        <Ionicons name="trash-outline" size={18} color="#EF4444" />
+                        <Ionicons name="trash-outline" size={18} color={colors.error} />
                       </TouchableOpacity>
                     </View>
 
@@ -815,13 +816,13 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                               <Ionicons
                                 name={formOpt.icon as any}
                                 size={14}
-                                color={isSelected ? colors.primary : colors.textSecondary}
+                                color={isSelected ? primaryTintInk(colors) : colors.textSecondary}
                               />
                               <Text
                                 style={[
                                   styles.chipBtnText,
                                   {
-                                    color: isSelected ? colors.primary : colors.text,
+                                    color: isSelected ? primaryTintInk(colors) : colors.text,
                                     fontWeight: isSelected ? '700' : '500',
                                   },
                                 ]}
@@ -858,7 +859,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                                 style={[
                                   styles.chipBtnText,
                                   {
-                                    color: isSelected ? colors.primary : colors.text,
+                                    color: isSelected ? primaryTintInk(colors) : colors.text,
                                     fontWeight: isSelected ? '700' : '500',
                                   },
                                 ]}
@@ -881,11 +882,11 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                         },
                       ]}
                     >
-                      <Ionicons name="alarm-outline" size={15} color={colors.primary} />
+                      <Ionicons name="alarm-outline" size={15} color={primaryTintInk(colors)} />
                       <Text style={[styles.alarmPreviewLabel, { color: colors.textSecondary }]}>
                         {isTr ? 'Planlanan Alarm Saatleri:' : 'Scheduled Alarms:'}
                       </Text>
-                      <Text style={[styles.alarmPreviewTimes, { color: colors.primary }]}>
+                      <Text style={[styles.alarmPreviewTimes, { color: primaryTintInk(colors) }]}>
                         {previewTimeStr}
                       </Text>
                     </View>
@@ -1129,7 +1130,6 @@ const styles = StyleSheet.create({
   interactionShieldTitle: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#EF4444',
     flexShrink: 1,
   },
   interactionShieldDesc: {
@@ -1294,6 +1294,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 6,
     paddingTop: 8,
+    // Switch (native, ~27dp görünür) satırı: 48dp tabanı.
+    minHeight: MIN_TOUCH_TARGET,
     borderTopWidth: 1,
     borderTopColor: 'rgba(0,0,0,0.05)',
   },

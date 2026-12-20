@@ -5,6 +5,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { darkColors, lightColors } from '../../../contexts/ThemeContext';
 
 interface LogoutButtonProps {
   user: { email?: string | null } | null;
@@ -15,6 +16,7 @@ interface LogoutButtonProps {
 
 export function LogoutButton({ user, onLogout, language, isDark = false }: LogoutButtonProps) {
   const isTr = language === 'tr';
+  const errorInk = (isDark ? darkColors : lightColors).error;
 
   return (
     <View style={styles.logoutContainer}>
@@ -29,8 +31,8 @@ export function LogoutButton({ user, onLogout, language, isDark = false }: Logou
         onPress={onLogout}
         activeOpacity={0.75}
       >
-        <Ionicons name="log-out-outline" size={18} color="#EF4444" />
-        <Text style={styles.logoutText}>
+        <Ionicons name="log-out-outline" size={18} color={errorInk} />
+        <Text style={[styles.logoutText, { color: errorInk }]}>
           {user
             ? isTr
               ? 'Oturumu Güvenli Kapat'
@@ -64,7 +66,6 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   logoutText: {
-    color: '#EF4444',
     fontSize: 14,
     fontWeight: '700',
   },
