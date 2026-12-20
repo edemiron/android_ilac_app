@@ -186,11 +186,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    // Buyuk yazi olceginde baslik kartin sagindan tasmasin: satir sarilir, baslik kuculur/kirilir.
+    flexWrap: 'wrap',
+    rowGap: 4,
+    columnGap: 8,
     marginBottom: 12,
   },
   titleGroup: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
+    minWidth: 0,
     gap: 8,
   },
   headerIconBg: {
@@ -204,6 +210,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: '700',
     letterSpacing: 0.3,
+    flexShrink: 1,
   },
   subtitle: {
     fontSize: 11.5,

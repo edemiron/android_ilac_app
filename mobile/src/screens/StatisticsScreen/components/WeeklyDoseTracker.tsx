@@ -83,6 +83,7 @@ export function WeeklyDoseTracker({
             const isFull = hasMeds && item.taken === item.total;
             const isPartial = hasMeds && item.taken > 0 && item.taken < item.total;
             const isZero = hasMeds && item.taken === 0;
+            const hasPending = !hasMeds && item.pending > 0;
 
             let pillBg = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(148, 163, 184, 0.10)';
             let pillBorder = isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(148, 163, 184, 0.20)';
@@ -108,6 +109,10 @@ export function WeeklyDoseTracker({
               iconName = 'close-circle';
               iconColor = isDark ? '#F87171' : colors.error || '#EF4444';
               statusText = `0/${item.total}`;
+            } else if (hasPending) {
+              // Planli doz var ama henuz log'u yok (bugun): "Yok" demek yaniltici; notr "bekliyor".
+              iconName = 'time-outline';
+              statusText = `0/${item.pending}`;
             } else {
               statusText = isTr ? 'Yok' : 'None';
             }
@@ -119,9 +124,13 @@ export function WeeklyDoseTracker({
                 ? isTr
                   ? `${item.total} dozdan ${item.taken} alındı`
                   : `${item.taken} of ${item.total} doses taken`
-                : isTr
-                  ? 'planlanmış doz yok'
-                  : 'no doses scheduled'
+                : hasPending
+                  ? isTr
+                    ? `${item.pending} doz planlı, henüz alınan yok`
+                    : `${item.pending} doses scheduled, none taken yet`
+                  : isTr
+                    ? 'planlanmış doz yok'
+                    : 'no doses scheduled'
             }`;
 
             return (
@@ -213,12 +222,16 @@ export function WeeklyDoseTracker({
               </Text>
               <Text style={[styles.selectedDaySubtitle, { color: colors.textMuted }]}>
                 {selectedDay.total === 0
-                  ? isTr
-                    ? 'Bu gün için planlanmış ilaç yoktu.'
-                    : 'No medications were scheduled on this day.'
+                  ? selectedDay.pending > 0
+                    ? isTr
+                      ? `Bugün için ${selectedDay.pending} doz planlı, henüz alınan yok.`
+                      : `${selectedDay.pending} doses scheduled for today, none taken yet.`
+                    : isTr
+                      ? 'Bu gün için planlanmış ilaç yoktu.'
+                      : 'No medications were scheduled on this day.'
                   : isTr
-                    ? `${selectedDay.total} dozdan ${selectedDay.taken} tanesi alındı (%${selectedDay.adherenceRate} başarı)`
-                    : `${selectedDay.taken} of ${selectedDay.total} doses taken (${selectedDay.adherenceRate}% adherence)`}
+                    ? `${selectedDay.total} dozdan ${selectedDay.taken} tanesi alındı (%${selectedDay.adherenceRate} başarı)${selectedDay.pending > 0 ? `, ${selectedDay.pending} doz bekliyor` : ''}`
+                    : `${selectedDay.taken} of ${selectedDay.total} doses taken (${selectedDay.adherenceRate}% adherence)${selectedDay.pending > 0 ? `, ${selectedDay.pending} pending` : ''}`}
               </Text>
             </View>
 

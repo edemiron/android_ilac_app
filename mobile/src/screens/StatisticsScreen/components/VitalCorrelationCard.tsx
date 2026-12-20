@@ -12,6 +12,7 @@ import { useSymptomStore } from '../../../stores/symptomStore';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { Medicine } from '../../../types';
 import { MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { useLargeFontScale } from '../../../hooks/useLargeFontScale';
 
 interface VitalCorrelationCardProps {
   /** Şu an kullanılmıyor; API uyumluluğu için korunur. */
@@ -151,6 +152,8 @@ export function VitalCorrelationCard({
   language,
 }: VitalCorrelationCardProps) {
   const isTr = language === 'tr';
+  // Buyuk yazi olceginde 3 dar sutun etiketleri hece hece kiriyor: kutulari alt alta, tam genislikte yigar.
+  const largeFont = useLargeFontScale();
   const logs = useSymptomStore(s => s.logs);
 
   // Vital hesaplamaları
@@ -237,11 +240,12 @@ export function VitalCorrelationCard({
         </View>
 
         {/* Ölçüm İstatistik Izgarası */}
-        <View style={styles.metricsGrid}>
+        <View style={[styles.metricsGrid, largeFont && styles.metricsGridStacked]}>
           {/* 1. Tansiyon */}
           <View
             style={[
               styles.metricBox,
+              largeFont && styles.metricBoxStacked,
               { backgroundColor: isDark ? 'rgba(15, 23, 42, 0.6)' : '#F8FAFC' },
             ]}
           >
@@ -263,6 +267,7 @@ export function VitalCorrelationCard({
           <View
             style={[
               styles.metricBox,
+              largeFont && styles.metricBoxStacked,
               { backgroundColor: isDark ? 'rgba(15, 23, 42, 0.6)' : '#F8FAFC' },
             ]}
           >
@@ -316,6 +321,7 @@ export function VitalCorrelationCard({
           <View
             style={[
               styles.metricBox,
+              largeFont && styles.metricBoxStacked,
               { backgroundColor: isDark ? 'rgba(15, 23, 42, 0.6)' : '#F8FAFC' },
             ]}
           >
@@ -426,6 +432,14 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 14,
   },
+  metricsGridStacked: {
+    flexDirection: 'column',
+  },
+  // Dikey yiginda flex:1 (basis 0) otomatik yukseklikli kapta kutuyu cokertir: icerige gore buyut.
+  metricBoxStacked: {
+    flex: 0,
+    alignSelf: 'stretch',
+  },
   metricBox: {
     flex: 1,
     borderRadius: 14,
@@ -448,11 +462,14 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   badge: {
+    maxWidth: '100%',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
   },
   badgeText: {
+    flexShrink: 1,
+    textAlign: 'center',
     fontSize: 10,
     fontWeight: '700',
   },

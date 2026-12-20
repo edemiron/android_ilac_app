@@ -10,7 +10,9 @@ import {
   ADHERENCE_LEGEND,
   STREAK_LABELS,
   DEFAULT_STATISTICS_DAYS,
+  countPendingDosesForDay,
 } from '../../screens/StatisticsScreen/helpers';
+import type { Medicine, MedicineLog, ReminderTime } from '../../types';
 
 const mockColors = {
   success: '#10B981',
@@ -185,5 +187,64 @@ describe('buildMedicineBreakdown', () => {
     const logs = [logEntry('b', 'taken', 1), logEntry('b', 'missed', 2), logEntry('a', 'taken', 1)];
     const list = buildMedicineBreakdown([med('a'), med('b')], logs);
     expect(list.map((i: { medicineId: string }) => i.medicineId)).toEqual(['b', 'a']);
+  });
+});
+
+describe('countPendingDosesForDay', () => {
+  const day = new Date(2026, 11, 20, 12, 0, 0);
+  const med = (over: Partial<Medicine> = {}): Medicine =>
+    ({
+      id: 'm1',
+      name: 'Test',
+      isActive: true,
+      startDate: '2026-12-20T00:00:00',
+      createdAt: '2026-12-20T00:00:00',
+      ...over,
+    }) as Medicine;
+  const rt = (id: string, time: string, over: Partial<ReminderTime> = {}): ReminderTime => ({
+    id,
+    medicineId: 'm1',
+    time,
+    isEnabled: true,
+    ...over,
+  });
+  const log = (reminderTimeId: string, scheduledTime: string): MedicineLog =>
+    ({
+      id: `l-${reminderTimeId}`,
+      medicineId: 'm1',
+      reminderTimeId,
+      scheduledTime,
+      status: 'taken',
+    }) as MedicineLog;
+  const times = [rt('r1', '08:00'), rt('r2', '14:30'), rt('r3', '21:00')];
+
+  it('log olmayan planli dozlarin hepsi bekleyen sayilir (yeni ilac, bugun: 0/3)', () => {
+    expect(countPendingDosesForDay([med()], times, [], day)).toBe(3);
+  });
+
+  it('log\'u olan doz bekleyenden duser', () => {
+    const logs = [log('r1', '2026-12-20T08:00:00')];
+    expect(countPendingDosesForDay([med()], times, logs, day)).toBe(2);
+  });
+
+  it('baska gunun log\'u bugunun dozunu cozumlenmis saymaz', () => {
+    const logs = [log('r1', '2026-12-19T08:00:00')];
+    expect(countPendingDosesForDay([med()], times, logs, day)).toBe(3);
+  });
+
+  it('pasif ilac, kapali hatirlatma ve henuz baslamamis ilac sayilmaz', () => {
+    expect(countPendingDosesForDay([med({ isActive: false })], times, [], day)).toBe(0);
+    expect(
+      countPendingDosesForDay([med()], [rt('r1', '08:00', { isEnabled: false })], [], day)
+    ).toBe(0);
+    expect(
+      countPendingDosesForDay([med({ startDate: '2026-12-25T00:00:00' })], times, [], day)
+    ).toBe(0);
+  });
+
+  it('baska ilacin hatirlatmasi sayilmaz', () => {
+    expect(countPendingDosesForDay([med()], [rt('x', '09:00', { medicineId: 'm2' })], [], day)).toBe(
+      0
+    );
   });
 });
