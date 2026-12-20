@@ -46,6 +46,7 @@
  */
 
 import type { MedicineLog } from '../types';
+import { getDateKeyInTimeZone, getZoneOffsetMinutes, normalizeTimeZone } from './timeZone';
 
 /** Kaydedilmiş sayılan durumlar — bekleyen/kaçırılan alarmı susturmaz. */
 const RESOLVED_STATUSES: ReadonlyArray<MedicineLog['status']> = ['taken', 'skipped'];
@@ -143,6 +144,36 @@ function pad2(value: number): string {
   return String(value).padStart(2, '0');
 }
 
+/**
+ * Gün/saat çerçevesi — "yerel" duvar saatinin hangi saat dilimine göre okunacağı:
+ *  - `undefined`/`null`/geçersiz metin → bu cihazın saat dilimi (varsayılan, uygulama yolu);
+ *  - metin → IANA saat dilimi (ör. `Europe/Istanbul`): bakıcı ekranları hastanın saat dilimini
+ *    böyle geçirir, "bugün" hastanın gününe göre çıkar;
+ *  - sayı → sabit UTC ofseti dakika olarak (YALNIZ testler; bkz. `resolveLocalDoseMoment`).
+ */
+export type DoseFrame = number | string | null | undefined;
+
+/**
+ * Çerçevenin `instant` anındaki UTC ofseti (dakika). Cihaz çerçevesi (ya da çözülemeyen saat
+ * dilimi) için `undefined`: çağıran cihazın yerel `Date` alanlarını kullanır.
+ */
+export function resolveFrameOffsetMinutes(frame: DoseFrame, instant: Date): number | undefined {
+  if (typeof frame === 'number') return frame;
+  const zone = normalizeTimeZone(frame);
+  if (!zone) return undefined;
+  return getZoneOffsetMinutes(instant, zone) ?? undefined;
+}
+
+/** `date` anının çerçevedeki gün anahtarı (`yyyy-MM-dd`) — "bugün" hesabının TEK yolu. */
+export function getDateKeyInFrame(date: Date, frame: DoseFrame = undefined): string {
+  if (typeof frame === 'number') {
+    const shifted = new Date(date.getTime() + frame * 60_000);
+    return `${shifted.getUTCFullYear()}-${pad2(shifted.getUTCMonth() + 1)}-${pad2(shifted.getUTCDate())}`;
+  }
+  const zone = normalizeTimeZone(frame);
+  return (zone ? getDateKeyInTimeZone(date, zone) : null) ?? getLocalDateKey(date);
+}
+
 /** Bir doz zamanının YEREL günü ve (varsa) YEREL saati. */
 export interface LocalDoseMoment {
   /** Yerel gün anahtarı (`yyyy-MM-dd`). */
@@ -162,14 +193,15 @@ export interface LocalDoseMoment {
  *  - Boş, yalnız saat (`08:00`) ya da ayrıştırılamayan değer → `null`. Uydurma bir gün
  *    üretmek yanlış güne kaydetmekten iyi değildir.
  *
- * `utcOffsetMinutes` YALNIZ testler içindir: verilirse "yerel" saat, cihazın saat dilimi
- * yerine bu sabit ofsetle hesaplanır (Europe/Istanbul = 180, UTC = 0). Jest'te
- * `process.env.TZ` çalışma anında `Date`e yansımadığı için sınır senaryoları böyle
- * makineden bağımsız sınanır. Uygulama kodu bu parametreyi GEÇMEZ.
+ * `frame` (bkz. `DoseFrame`): metin verilirse "yerel" gün/saat o IANA saat diliminde (hastanın
+ * saat dilimi) hesaplanır; sayı YALNIZ testler içindir ve sabit ofsettir (Europe/Istanbul =
+ * 180, UTC = 0). Jest'te `process.env.TZ` çalışma anında `Date`e yansımadığı için sınır
+ * senaryoları böyle makineden bağımsız sınanır. Verilmezse cihazın saat dilimi kullanılır.
+ * Ofsetsiz yerel metin (`2026-09-02T08:00:00`) çerçeveden bağımsızdır: olduğu gibi okunur.
  */
 export function resolveLocalDoseMoment(
   scheduledTime?: string | null,
-  utcOffsetMinutes?: number
+  frame?: DoseFrame
 ): LocalDoseMoment | null {
   if (scheduledTime === null || scheduledTime === undefined) return null;
   const trimmed = String(scheduledTime).trim();
@@ -186,6 +218,7 @@ export function resolveLocalDoseMoment(
 
   const when = parseScheduledTime(trimmed);
   if (!when) return null;
+  const utcOffsetMinutes = resolveFrameOffsetMinutes(frame, when);
   if (typeof utcOffsetMinutes === 'number') {
     const shifted = new Date(when.getTime() + utcOffsetMinutes * 60_000);
     return {
@@ -200,8 +233,11 @@ export function resolveLocalDoseMoment(
 }
 
 /** `scheduledTime`ın YEREL gün anahtarı; çıkarılamazsa `null`. Bkz. `resolveLocalDoseMoment`. */
-export function getScheduledLocalDateKey(scheduledTime?: string | null): string | null {
-  return resolveLocalDoseMoment(scheduledTime)?.dateKey ?? null;
+export function getScheduledLocalDateKey(
+  scheduledTime?: string | null,
+  frame?: DoseFrame
+): string | null {
+  return resolveLocalDoseMoment(scheduledTime, frame)?.dateKey ?? null;
 }
 
 /**
@@ -237,12 +273,12 @@ type RemoteLogLike = { scheduledTime?: string | null; takenAt?: string | null };
  * KULLANILMAZ (orada `isLogOnLocalDate`): bu geri düşüş eski yalnız-saat kayıtlarını
  * birden sayıma sokup aynı dozun iki kez sayılmasına yol açabilirdi.
  */
-export function getRemoteLogLocalDateKey(log: RemoteLogLike): string | null {
-  const scheduled = getScheduledLocalDateKey(log.scheduledTime);
+export function getRemoteLogLocalDateKey(log: RemoteLogLike, frame?: DoseFrame): string | null {
+  const scheduled = getScheduledLocalDateKey(log.scheduledTime, frame);
   if (scheduled) return scheduled;
   const scheduledRaw = typeof log.scheduledTime === 'string' ? log.scheduledTime.trim() : '';
   if (scheduledRaw && !TIME_ONLY_RE.test(scheduledRaw)) return null;
-  return getScheduledLocalDateKey(log.takenAt);
+  return getScheduledLocalDateKey(log.takenAt, frame);
 }
 
 /**
@@ -250,20 +286,20 @@ export function getRemoteLogLocalDateKey(log: RemoteLogLike): string | null {
  *
  * Yalnız saat (`08:00`) ve ofsetsiz yerel metin (`2026-09-02T08:00:00`) olduğu gibi okunur;
  * `Z`li/ofsetli metin `resolveLocalDoseMoment` ile yerel saate çevrilir.
- * `utcOffsetMinutes` yalnız testler içindir (bkz. `resolveLocalDoseMoment`).
+ * `frame` için bkz. `resolveLocalDoseMoment`.
  */
 export function getDoseWallClockTime(
   scheduledTime?: string | null,
-  utcOffsetMinutes?: number
+  frame?: DoseFrame
 ): string | null {
-  const moment = resolveLocalDoseMoment(scheduledTime, utcOffsetMinutes);
+  const moment = resolveLocalDoseMoment(scheduledTime, frame);
   if (moment) return moment.time;
   const scheduledRaw = typeof scheduledTime === 'string' ? scheduledTime.trim() : '';
   return TIME_ONLY_RE.test(scheduledRaw) ? scheduledRaw : null;
 }
 
-function getRemoteLogLocalTime(log: RemoteLogLike): string | null {
-  return getDoseWallClockTime(log.scheduledTime);
+function getRemoteLogLocalTime(log: RemoteLogLike, frame?: DoseFrame): string | null {
+  return getDoseWallClockTime(log.scheduledTime, frame);
 }
 
 /** Doz durumlarının önceliği: aynı doz için birden çok kayıt varsa yüksek olan geçerlidir. */
@@ -298,7 +334,8 @@ function pickHighestPriority<T extends { status?: string | null }>(
  *    (bakıcı kaçırılan dozdan habersiz kalıyordu);
  *  - ikinci dal yalnız ilaca bakıyordu → sabah dozu akşam dozunu da kapatıyordu.
  * Artık kayıt AYNI ilaç ve AYNI yerel günde olmalı; önce `reminderTimeId`, o yoksa
- * aynı yerel saat eşleşir.
+ * aynı yerel saat eşleşir. `frame`: gün/saat hangi saat diliminde okunacak (bakıcı ekranlarında
+ * hastanın saat dilimi; bkz. `DoseFrame`) — `localDate` o çerçevenin günü olmalıdır.
  *
  * Aynı doz için birden çok kayıt olabilir (hastanın kendi kaydı + bakıcının kaydı, ya da
  * `missed` + sonradan `taken`). İlk bulunan değil, önceliği en yüksek olan
@@ -320,7 +357,8 @@ export function findDoseLogOnLocalDate<
     time?: string | null;
     medicineName?: string | null;
   },
-  localDate: string
+  localDate: string,
+  frame?: DoseFrame
 ): T | undefined {
   const doseName = dose.medicineName?.trim().toLocaleLowerCase('tr-TR') || '';
   const isSameMedicine = (entry: T): boolean => {
@@ -329,10 +367,11 @@ export function findDoseLogOnLocalDate<
     return (entry.medicineName?.trim().toLocaleLowerCase('tr-TR') || '') === doseName;
   };
   const sameDay = (logs || []).filter(
-    entry => !!entry && isSameMedicine(entry) && getRemoteLogLocalDateKey(entry) === localDate
+    entry =>
+      !!entry && isSameMedicine(entry) && getRemoteLogLocalDateKey(entry, frame) === localDate
   );
   const byTime = dose.time
-    ? sameDay.filter(entry => getRemoteLogLocalTime(entry) === dose.time)
+    ? sameDay.filter(entry => getRemoteLogLocalTime(entry, frame) === dose.time)
     : [];
   if (dose.reminderTimeId) {
     const byId = sameDay.filter(entry => entry.reminderTimeId === dose.reminderTimeId);
@@ -359,15 +398,15 @@ export function findDoseLogOnLocalDate<
  * dozu "alındı" yazılır; `isDoseLogged` (index.ts arka plan işleyicisi) o gece bugünkü
  * alarmı bastırır ve gerçek doz kaçar.
  *
- * `utcOffsetMinutes` YALNIZ testler içindir (bkz. `resolveLocalDoseMoment`).
+ * `frame` için bkz. `resolveLocalDoseMoment` (verilmezse cihaz saat dilimi).
  */
 export function completeScheduledTime(
   scheduledTime: string | null | undefined,
   fallbackTime?: string | null,
   anchor: Date = new Date(),
-  utcOffsetMinutes?: number
+  frame?: DoseFrame
 ): string {
-  const moment = resolveLocalDoseMoment(scheduledTime, utcOffsetMinutes);
+  const moment = resolveLocalDoseMoment(scheduledTime, frame);
   if (moment?.time) return String(scheduledTime).trim();
 
   const raw = typeof scheduledTime === 'string' ? scheduledTime.trim() : '';
@@ -375,13 +414,14 @@ export function completeScheduledTime(
     ? raw
     : fallbackTime && TIME_ONLY_RE.test(fallbackTime)
       ? fallbackTime
-      : anchorWallClockTime(anchor, utcOffsetMinutes);
+      : anchorWallClockTime(anchor, frame);
   if (moment) return `${moment.dateKey}T${time}:00`;
 
-  return completeTimeNearAnchor(time, anchor, utcOffsetMinutes);
+  return completeTimeNearAnchor(time, anchor, frame);
 }
 
-function anchorWallClockTime(anchor: Date, utcOffsetMinutes?: number): string {
+function anchorWallClockTime(anchor: Date, frame?: DoseFrame): string {
+  const utcOffsetMinutes = resolveFrameOffsetMinutes(frame, anchor);
   if (typeof utcOffsetMinutes === 'number') {
     const wall = new Date(anchor.getTime() + utcOffsetMinutes * 60_000);
     return `${pad2(wall.getUTCHours())}:${pad2(wall.getUTCMinutes())}`;
@@ -393,8 +433,9 @@ function anchorWallClockTime(anchor: Date, utcOffsetMinutes?: number): string {
  * Yalnız saat (`HH:mm`) bilinen dozu, `anchor` anına göre GÜNÜYLE tamamlar:
  * `anchor`ın yerel günündeki o saat; 12 saatten fazla İLERİDEYSE bir önceki gün.
  */
-function completeTimeNearAnchor(time: string, anchor: Date, utcOffsetMinutes?: number): string {
+function completeTimeNearAnchor(time: string, anchor: Date, frame?: DoseFrame): string {
   const [hh, mm] = time.split(':').map(Number);
+  const utcOffsetMinutes = resolveFrameOffsetMinutes(frame, anchor);
   if (typeof utcOffsetMinutes === 'number') {
     // Sabit ofsetli çerçeve (testler): duvar saatini UTC alanlarında taşı.
     const offsetMs = utcOffsetMinutes * 60_000;
@@ -445,23 +486,24 @@ function completeTimeNearAnchor(time: string, anchor: Date, utcOffsetMinutes?: n
  *
  * Saat: kayıttaki duvar saati (`HH:mm` ya da günlü metnin saati) → `fallbackTime`
  * (eşleşen hatırlatmanın saati). `anchor` yoksa yalnız günlü kayıt olduğu gibi kullanılır.
- * `utcOffsetMinutes` YALNIZ testler içindir.
+ * `frame`: gün hangi saat diliminde türetilecek (varsayılan cihaz = hasta uygulaması; bakıcı
+ * ekranları hastanın IANA saat dilimini geçirir; sayı YALNIZ testler içindir).
  */
 export function resolvePatientDoseTime(
   scheduledTime: string | null | undefined,
   fallbackTime: string | null | undefined,
   anchor: Date | null,
-  utcOffsetMinutes?: number
+  frame?: DoseFrame
 ): string | null {
-  const recordTime = getDoseWallClockTime(scheduledTime, utcOffsetMinutes);
+  const recordTime = getDoseWallClockTime(scheduledTime, frame);
   const time =
     recordTime ?? (fallbackTime && TIME_ONLY_RE.test(fallbackTime) ? fallbackTime : null);
   if (!time) return null;
   if (!anchor || Number.isNaN(anchor.getTime())) {
-    const moment = resolveLocalDoseMoment(scheduledTime, utcOffsetMinutes);
+    const moment = resolveLocalDoseMoment(scheduledTime, frame);
     return moment ? `${moment.dateKey}T${time}:00` : null;
   }
-  return completeTimeNearAnchor(time, anchor, utcOffsetMinutes);
+  return completeTimeNearAnchor(time, anchor, frame);
 }
 
 export interface DoseIdentity {

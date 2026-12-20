@@ -37,7 +37,8 @@ import {
 import { getTelUri, formatPhoneNumber } from '../../../utils/phoneHelpers';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useHaptics } from '../../../hooks/useHaptics';
-import { findDoseLogOnLocalDate, getLocalDateKey } from '../../../domain/doseLog';
+import { findDoseLogOnLocalDate, getDateKeyInFrame } from '../../../domain/doseLog';
+import { getDeviceTimeZone } from '../../../domain/timeZone';
 import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE } from '../../../theme/a11y';
 import { pickOnColor } from '../../../theme/contrast';
 import { primaryTintInk } from '../../../theme/primaryTint';
@@ -81,6 +82,8 @@ export function CaregiverPatientDetailModal({
     todayCompletedCount: number;
     todayTotalCount: number;
     todayPercent: number;
+    /** Hastanın IANA saat dilimi; bilinmiyorsa `null` (gün bakıcının saat dilimine göre). */
+    patientTimeZone: string | null;
   }>({
     medicines: [],
     reminderTimes: [],
@@ -88,6 +91,7 @@ export function CaregiverPatientDetailModal({
     todayCompletedCount: 0,
     todayTotalCount: 0,
     todayPercent: 0,
+    patientTimeZone: null,
   });
 
   // Hatırlatma (Nudge) Gönderme Modalı State'leri
@@ -237,8 +241,14 @@ export function CaregiverPatientDetailModal({
     }
   };
 
-  // ⚠️ v1.7.10 — YEREL gun (bkz. domain/doseLog.ts).
-  const todayStr = getLocalDateKey(new Date());
+  // ⚠️ v1.7.10 — YEREL gun (bkz. domain/doseLog.ts). "Bugün" HASTANIN saat diliminde
+  // hesaplanır; saat dilimi bilinmiyorsa bakıcının cihaz saat dilimine düşer.
+  const patientTimeZone = scheduleData.patientTimeZone;
+  const todayStr = getDateKeyInFrame(new Date(), patientTimeZone);
+  // Saatler hastanın duvar saatidir; bakıcı başka saat dilimindeyse bunu söyle.
+  const deviceTimeZone = getDeviceTimeZone();
+  const showPatientZoneNote =
+    !!patientTimeZone && !!deviceTimeZone && patientTimeZone !== deviceTimeZone;
 
   const todayDoses = scheduleData.reminderTimes
     .map(rt => {
@@ -253,7 +263,8 @@ export function CaregiverPatientDetailModal({
       const matchingLog = findDoseLogOnLocalDate(
         scheduleData.logs,
         { medicineId: rt.medicineId, reminderTimeId: rt.id, time: rt.time, medicineName: med.name },
-        todayStr
+        todayStr,
+        patientTimeZone
       );
 
       return {
@@ -525,6 +536,13 @@ export function CaregiverPatientDetailModal({
                   <Text style={[styles.sectionHeading, { color: colors.text }]}>
                     {isTr ? 'Günün İlaç Saatleri' : 'Scheduled Doses Today'}
                   </Text>
+                  {showPatientZoneNote && (
+                    <Text style={[styles.zoneNote, { color: colors.textSecondary }]}>
+                      {isTr
+                        ? `Gün ve saatler hastanın saat dilimine göredir (${patientTimeZone}).`
+                        : `Day and times follow the patient's time zone (${patientTimeZone}).`}
+                    </Text>
+                  )}
 
                   {todayDoses.length === 0 ? (
                     <View style={styles.emptyDoseBox}>
@@ -1195,6 +1213,11 @@ const styles = StyleSheet.create({
   sectionHeading: {
     fontSize: 15,
     fontWeight: '700',
+    marginBottom: 12,
+  },
+  zoneNote: {
+    fontSize: MIN_FONT_SIZE,
+    marginTop: -6,
     marginBottom: 12,
   },
   emptyDoseBox: {
