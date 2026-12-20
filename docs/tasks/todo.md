@@ -13,6 +13,7 @@ Ayrıntı: [docs/archive/v2.5.1_2026-12-20_01-40_acik-isler-karar-ve-uygulama.md
 - ✅ **Kod tarafı açık işleri kapatıldı (fix10):** sabit beyaz göçü, 12sp altı yazı kalmadı (depo kapısı), `error`/`textMuted` token kontrastı, doz günü yerel saat eşlemesi.
 - ✅ **Geniş emülatör taraması + fix11:** 8 bulgu giderildi (başlık/Premium/kontrast/48dp).
 - ✅ **fix12:** primary-tint metin + sabit kırmızı token göçü, Switch satırları, bakıcı kayıtları günlü yazılır/eski 'HH:mm' okunur (kural değişmedi).
+- ✅ **fix13:** son emülatör bulguları (kontrast, Switch satırı tamamı dokunulabilir, 48dp hedefleri) giderildi; emülatörde yeniden ölçülmedi.
 - 🎨 **Kalan:** bakıcı ekranlarında hastanın saat dilimi (`users/{uid}`), bakıcı bildirimi 'Hasta Aldı' verisi, Hero kartı boş durum, yeşil/amber metin kontrastı, gerçek cihaz (TalkBack, Xiaomi) doğrulaması.
 - 🚀 **Deploy sırası:** `firestore:indexes` → `functions` → `firestore:rules` → uygulama (SOS için `functions` uygulamadan önce).
 

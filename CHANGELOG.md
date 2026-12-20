@@ -7,6 +7,9 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Changed (2026-12-20 son emülatör bulguları, yayınlanmadı)
+- Saat çipleri/form düğmeleri/Aktif yeşil-amber metinler/Takvim rozetleri AA; Switch satırlarının tamamı dokunulabilir (`ToggleRow`); İlaç Ekle ve diğer ekranlarda 48dp hedefler.
+
 ### Changed (2026-12-20 açık işlerin kapatılması, yayınlanmadı)
 - **SOS** artık `canReceiveAlerts`'tan bağımsız: tüm AKTİF bakıcılara gider; bayrak yalnız doz uyarılarını kapsar (izin ekranı metni "Doz Uyarıları"). **`functions` uygulamadan ÖNCE deploy edilmeli.**
 - Günlük AI kotası 100 → 60; izinli Gemini modelleri `2.0-flash`/`-lite`; çıktı üst sınırı 4096.
