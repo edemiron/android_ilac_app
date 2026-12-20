@@ -116,6 +116,27 @@ export function meetsTouchTarget(size: number, target: number = MIN_TOUCH_TARGET
 }
 
 // ---------------------------------------------------------------------------
+// BUYUK SISTEM YAZI OLCEGI — yerlesim esigi.
+//
+// Sistem yazi olcegi bu degerin ustundeyken yan yana duran "etiket + deger"
+// ciftleri dar ekranda birbirini eziyor (baslik hece hece kiriliyor). Ayar
+// satirlari bu esikten itibaren degeri/secici altta, tam genislikte gosterir.
+// ---------------------------------------------------------------------------
+
+/** Bu sistem yazi olcegi ve ustunde yan yana yerlesimler dikey yigilir. */
+export const LARGE_FONT_SCALE_THRESHOLD = 1.3;
+
+/**
+ * Verilen sistem yazi olcegi "buyuk" sayilir mi? Sonlu olmayan / tanimsiz
+ * deger `false` doner (varsayilan yerlesim degismez).
+ */
+export function isLargeFontScale(fontScale: number | undefined | null): boolean {
+  return typeof fontScale === 'number' && Number.isFinite(fontScale)
+    ? fontScale >= LARGE_FONT_SCALE_THRESHOLD
+    : false;
+}
+
+// ---------------------------------------------------------------------------
 // KOLAY MOD (seniorModeEnabled) — yalnız bayrak AÇIKKEN devreye giren ölçek.
 //
 // Neden yalnız bayrakla: Kolay Mod kapalıyken (varsayılan) hiçbir çıktı

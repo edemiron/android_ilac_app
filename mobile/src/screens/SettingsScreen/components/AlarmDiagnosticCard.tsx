@@ -651,8 +651,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     marginBottom: 8,
   },
+  // Esit genislikli sutunlar: uzun etiketler (buyuk yazida) komsusuna tasmaz, sarilir.
   summaryStat: {
+    flex: 1,
     alignItems: 'center',
+    paddingHorizontal: 4,
   },
   statNumber: {
     fontSize: 18,
@@ -661,10 +664,12 @@ const styles = StyleSheet.create({
   statLabel: {
     fontSize: 10.5,
     marginTop: 2,
+    textAlign: 'center',
   },
   divider: {
     width: 1,
-    height: 24,
+    alignSelf: 'stretch',
+    minHeight: 24,
     backgroundColor: 'rgba(150, 150, 150, 0.2)',
   },
   nextDoseRow: {
