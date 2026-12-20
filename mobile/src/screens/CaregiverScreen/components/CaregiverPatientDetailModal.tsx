@@ -741,13 +741,18 @@ export function CaregiverPatientDetailModal({
                       const isTaken = logItem.status === 'taken';
                       const dateDisplay = logItem.takenAt || logItem.scheduledTime || '';
                       const dateObj = dateDisplay ? new Date(dateDisplay) : new Date();
+                      // Banner "saatler hastanın saat dilimine göre" dediği için geçmiş satırları da
+                      // hastanın dilimiyle biçimlenir (alan yoksa cihaz dilimi; eski davranış).
+                      const tzOption = patientTimeZone ? { timeZone: patientTimeZone } : {};
                       const timeStr = dateObj.toLocaleTimeString('tr-TR', {
                         hour: '2-digit',
                         minute: '2-digit',
+                        ...tzOption,
                       });
                       const dateStr = dateObj.toLocaleDateString('tr-TR', {
                         day: 'numeric',
                         month: 'short',
+                        ...tzOption,
                       });
 
                       return (
