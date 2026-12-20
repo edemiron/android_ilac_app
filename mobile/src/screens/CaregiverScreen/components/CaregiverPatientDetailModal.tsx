@@ -38,6 +38,7 @@ import { getTelUri, formatPhoneNumber } from '../../../utils/phoneHelpers';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useHaptics } from '../../../hooks/useHaptics';
 import { getLocalDateKey } from '../../../domain/doseLog';
+import { AVATAR_INITIALS_TEXT_PROPS } from '../../../theme/a11y';
 
 interface CaregiverPatientDetailModalProps {
   visible: boolean;
@@ -277,7 +278,10 @@ export function CaregiverPatientDetailModal({
           <View style={styles.modalHeader}>
             <View style={styles.headerLeft}>
               <View style={[styles.avatar, { backgroundColor: `${colors.primary}20` }]}>
-                <Text style={[styles.avatarText, { color: colors.primary }]}>
+                <Text
+                  {...AVATAR_INITIALS_TEXT_PROPS}
+                  style={[styles.avatarText, { color: colors.primary }]}
+                >
                   {getInitials(patientName)}
                 </Text>
               </View>

@@ -12,6 +12,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'rea
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { PatientInfo } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { AVATAR_INITIALS_TEXT_PROPS } from '../../../theme/a11y';
 import { CaregiverPatientDetailModal } from './CaregiverPatientDetailModal';
 
 interface CaregiverPatientsListProps {
@@ -175,7 +176,12 @@ export function CaregiverPatientsList({
                   {/* Üst Kısım: Avatar + İsim + Ayrıl Butonu */}
                   <View style={styles.cardHeader}>
                     <View style={[styles.avatar, { backgroundColor: `${colors.primary}20` }]}>
-                      <Text style={[styles.avatarText, { color: colors.primary }]}>{initials}</Text>
+                      <Text
+                        {...AVATAR_INITIALS_TEXT_PROPS}
+                        style={[styles.avatarText, { color: colors.primary }]}
+                      >
+                        {initials}
+                      </Text>
                     </View>
 
                     <View style={styles.patientInfo}>

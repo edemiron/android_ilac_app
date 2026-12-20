@@ -62,12 +62,21 @@ describe('ReminderTimes erişilebilirlik', () => {
     expect(edit.parent).toBe(del.parent);
   });
 
-  it("silme dokunma alanı görünür çapı 48dp'ye tamamlar", () => {
+  it('silme dokunma hedefi GERÇEK kap olarak en az 48x48dp (hitSlop değil)', () => {
+    // Emülatörde görünür çap 30x30dp ölçülüyordu: hitSlop ölçümde sayılmaz.
     const { getByLabelText } = setup();
     const { hitSlop, style } = getByLabelText(/Saati sil/).props;
     const flat = Array.isArray(style) ? Object.assign({}, ...style) : style;
-    expect(flat.width + hitSlop.left + hitSlop.right).toBeGreaterThanOrEqual(48);
-    expect(flat.height + hitSlop.top + hitSlop.bottom).toBeGreaterThanOrEqual(48);
+    expect(hitSlop).toBeUndefined();
+    expect(flat.minWidth).toBeGreaterThanOrEqual(48);
+    expect(flat.minHeight).toBeGreaterThanOrEqual(48);
+  });
+
+  it('düzenleme düğmesi de en az 48dp yüksekliğinde', () => {
+    const { getByLabelText } = setup();
+    const { style } = getByLabelText(/Saati düzenle/).props;
+    const flat = Array.isArray(style) ? Object.assign({}, ...style) : style;
+    expect(flat.minHeight).toBeGreaterThanOrEqual(48);
   });
 
   it('sil yalnız onDeleteTime, düzenle yalnız onEditTime çağırır', () => {

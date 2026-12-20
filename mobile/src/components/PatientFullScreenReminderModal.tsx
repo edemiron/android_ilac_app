@@ -27,6 +27,7 @@ import {
 import { updateRemoteReminderStatus, type RemoteReminderData } from '../services/caregiverService';
 import { useMedicineStore } from '../stores/medicineStore';
 import { useHaptics } from '../hooks/useHaptics';
+import { AVATAR_INITIALS_TEXT_PROPS } from '../theme/a11y';
 
 export function PatientFullScreenReminderModal() {
   const [reminderData, setReminderData] = useState<RemoteReminderData | null>(null);
@@ -154,7 +155,7 @@ export function PatientFullScreenReminderModal() {
           {/* Bakıcı Bilgi Rozeti */}
           <View style={styles.caregiverBadge}>
             <View style={styles.caregiverAvatar}>
-              <Text style={styles.caregiverAvatarText}>
+              <Text style={styles.caregiverAvatarText} {...AVATAR_INITIALS_TEXT_PROPS}>
                 {getInitials(reminderData.caregiverName)}
               </Text>
             </View>
