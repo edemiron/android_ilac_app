@@ -18,6 +18,7 @@ import { speakMedicineReminder, stopSpeaking } from '../../../utils/speech';
 import type { TodayReminder } from '../types';
 import { spacing, radius, layout } from '../../../theme/tokens';
 import { SENIOR_TOUCH_TARGET } from '../../../theme/a11y';
+import { MIN_TEXT_CONTRAST, readableOn } from '../../../theme/contrast';
 import { getInstructionText } from '../../../utils/timeCalculator';
 
 export interface SeniorHomeViewProps {
@@ -44,6 +45,11 @@ export function SeniorHomeView({
   onSosPress,
 }: SeniorHomeViewProps) {
   const { colors, isDark } = useTheme();
+  // Ikincil düğme zemini (Ertele / Atla / Sesli Dinle). Metin rengi AA (4,5:1)
+  // tutmuyorsa koyu/açık metne düşer; tutuyorsa tema rengi AYNEN kalır.
+  const chipSurface = isDark ? colors.surfaceContainer : '#F1F5F9';
+  const voiceIdleInk = readableOn(chipSurface, colors.primary, MIN_TEXT_CONTRAST);
+  const skipInk = readableOn(chipSurface, colors.textSecondary, MIN_TEXT_CONTRAST);
   const { language } = useLanguage();
   const [isSpeakingDose, setIsSpeakingDose] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
@@ -195,11 +201,7 @@ export function SeniorHomeView({
               style={[
                 styles.voiceButton,
                 {
-                  backgroundColor: isSpeakingDose
-                    ? colors.secondary
-                    : isDark
-                      ? colors.surfaceContainer
-                      : '#F1F5F9',
+                  backgroundColor: isSpeakingDose ? colors.secondary : chipSurface,
                   borderColor: colors.border,
                 },
               ]}
@@ -208,12 +210,12 @@ export function SeniorHomeView({
               <Ionicons
                 name={isSpeakingDose ? 'volume-high' : 'volume-medium-outline'}
                 size={22}
-                color={isSpeakingDose ? '#FFFFFF' : colors.primary}
+                color={isSpeakingDose ? '#FFFFFF' : voiceIdleInk}
               />
               <Text
                 style={[
                   styles.voiceButtonText,
-                  { color: isSpeakingDose ? '#FFFFFF' : colors.primary },
+                  { color: isSpeakingDose ? '#FFFFFF' : voiceIdleInk },
                 ]}
               >
                 {language === 'tr' ? 'Sesli Dinle' : 'Listen'}
@@ -296,8 +298,8 @@ export function SeniorHomeView({
                 ]}
                 activeOpacity={0.7}
               >
-                <Ionicons name="close-circle-outline" size={22} color={colors.textSecondary} />
-                <Text style={[styles.secondaryActionText, { color: colors.textSecondary }]}>
+                <Ionicons name="close-circle-outline" size={22} color={skipInk} />
+                <Text style={[styles.secondaryActionText, { color: skipInk }]}>
                   {language === 'tr' ? 'Atla' : 'Skip'}
                 </Text>
               </TouchableOpacity>

@@ -9,7 +9,14 @@ import {
   FOOD_INTERACTION_DETAILS,
 } from '../../../utils/clinicalSafetyEngine';
 import { useSeniorMode } from '../../../hooks/useSeniorMode';
-import { SENIOR_TOUCH_TARGET, seniorFontSize, withSeniorStyle } from '../../../theme/a11y';
+import {
+  ALARM_ACTION_SURFACE,
+  ALARM_ACTION_TEXT,
+  MIN_TOUCH_TARGET,
+  SENIOR_TOUCH_TARGET,
+  seniorFontSize,
+  withSeniorStyle,
+} from '../../../theme/a11y';
 
 interface AlarmMedicineCardProps {
   medicine: Medicine;
@@ -172,9 +179,17 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 8,
   },
+  // Zemin ilacın rengi (rastgele) olduğundan doz etiketi opak koyu hapta durur
+  // (AA >= 4,5:1; kırmızı zeminde düz beyaz yazı 2,5:1 idi).
   dosageText: {
     fontSize: 20,
-    color: 'rgba(255,255,255,0.9)',
+    color: ALARM_ACTION_TEXT,
+    backgroundColor: ALARM_ACTION_SURFACE,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: 12,
+    overflow: 'hidden',
+    textAlign: 'center',
     marginBottom: 20,
   },
   instructionBadge: {
@@ -214,7 +229,9 @@ const styles = StyleSheet.create({
   missedDoseButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.25)',
+    justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET,
+    backgroundColor: ALARM_ACTION_SURFACE,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
@@ -223,7 +240,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.4)',
   },
   missedDoseButtonText: {
-    color: '#FFFFFF',
+    color: ALARM_ACTION_TEXT,
     fontSize: 14,
     fontWeight: '700',
   },

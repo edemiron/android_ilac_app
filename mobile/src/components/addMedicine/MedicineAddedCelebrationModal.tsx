@@ -239,7 +239,11 @@ export function MedicineAddedCelebrationModal({ data, onDismiss, colors, languag
               style={[styles.shareBtn, { borderColor: '#10B981', backgroundColor: '#10B98115' }]}
               onPress={handleShareWithFamily}
               activeOpacity={0.8}
-              accessibilityLabel="share-with-family-btn"
+              testID="share-with-family-btn"
+              accessibilityRole="button"
+              accessibilityLabel={
+                isTr ? 'Aileye veya bakıcıya bildir' : 'Share with family or caregiver'
+              }
             >
               <Ionicons name="logo-whatsapp" size={18} color="#10B981" style={{ marginRight: 8 }} />
               <Text style={[styles.shareBtnText, { color: '#10B981' }]}>
@@ -252,7 +256,9 @@ export function MedicineAddedCelebrationModal({ data, onDismiss, colors, languag
               style={[styles.confirmBtn, { backgroundColor: colors.primary }]}
               onPress={onDismiss}
               activeOpacity={0.8}
-              accessibilityLabel="confirm-celebration-btn"
+              testID="confirm-celebration-btn"
+              accessibilityRole="button"
+              accessibilityLabel={isTr ? 'Harika, kapat' : 'Great, close'}
             >
               <Text style={styles.confirmBtnText}>{isTr ? 'Harika!' : 'Great!'}</Text>
             </TouchableOpacity>
