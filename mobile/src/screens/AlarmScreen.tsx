@@ -14,6 +14,7 @@ import { useLockScreenConcealment } from './AlarmScreen/hooks/useLockScreenConce
 import { HIDDEN_MEDICINE_NAME } from '../utils/notifications/content';
 import { useSeniorMode } from '../hooks/useSeniorMode';
 import { SENIOR_TOUCH_TARGET, seniorFontSize, withSeniorStyle } from '../theme/a11y';
+import { getAlarmInk } from '../theme/alarmInk';
 
 /** Ekran okuyucunun mesajı okuyup "Ana Ekrana Dön" düğmesine ulaşması için tanınan süre. */
 export const ALARM_NOT_FOUND_RETURN_DELAY_MS = 4000;
@@ -116,6 +117,9 @@ export default function AlarmScreen() {
     );
   }
 
+  // Zemin ilacın rengi: yazı/ikon rengi ona göre seçilir (açık zeminde koyu mürekkep).
+  const ink = getAlarmInk(medicine.color);
+
   return (
     <View style={[styles.container, { backgroundColor: medicine.color }]}>
       {/*
@@ -129,7 +133,11 @@ export default function AlarmScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* 1. Üst Kısım: Dijital Saat & Tarih */}
-        <AlarmTimeHeader currentTime={currentTime} currentDate={currentDate} />
+        <AlarmTimeHeader
+          currentTime={currentTime}
+          currentDate={currentDate}
+          textColor={ink.text}
+        />
 
         {/* 2. Orta Kısım: Animasyonlu İlaç Bilgi Kartı & Gıda Rozetleri */}
         <AlarmMedicineCard
@@ -141,6 +149,7 @@ export default function AlarmScreen() {
           onOpenMissedDoseGuide={() => setMissedDoseModalVisible(true)}
           concealed={concealed}
           language={language}
+          ink={ink}
         />
       </ScrollView>
 
