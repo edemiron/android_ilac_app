@@ -104,10 +104,10 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
             accessibilityRole="button"
             accessibilityLabel={tr ? 'İlaç Ekle' : 'Add Medicine'}
           >
-            <Ionicons name="add" size={18} color={colors.textOnPrimary || '#FFFFFF'} />
+            <Ionicons name="add" size={18} color={colors.textOnPrimary} />
             <ThemedText
               variant="labelMd"
-              color={colors.textOnPrimary || '#FFFFFF'}
+              color={colors.textOnPrimary}
               style={styles.addPillText}
             >
               {tr ? 'Ekle' : 'Add'}

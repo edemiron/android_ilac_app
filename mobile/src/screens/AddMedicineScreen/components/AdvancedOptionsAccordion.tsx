@@ -11,6 +11,10 @@ import { View, Text, TouchableOpacity, StyleSheet, Platform, UIManager } from 'r
 import Icon from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { configureLayoutAnimation } from '../../../utils/reduceMotion';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+
+/** Kısa rozet metni için en küçük boyut. */
+const BADGE_FONT_SIZE = 12;
 import type { MedicineCategory, ScheduleType } from '../../../types';
 import type { AddMedicineFormState } from '../../../types/addMedicine.types';
 import {
@@ -299,6 +303,7 @@ const styles = StyleSheet.create({
   },
   titleRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
   },
@@ -312,11 +317,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   badgeText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   subtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   chevronBox: {

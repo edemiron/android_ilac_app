@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Switch } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { AddMedicineFormState } from '../../types/addMedicine.types';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 
 interface AdvancedSettingsSectionProps {
   formState: AddMedicineFormState;
@@ -118,7 +119,7 @@ export const AdvancedSettingsSection: React.FC<AdvancedSettingsSectionProps> = (
                 ]}
                 onPress={() => onVibrationPatternChange(opt.id)}
               >
-                <Text style={[styles.chipText, { color: isSelected ? '#FFFFFF' : colors.text }]}>
+                <Text style={[styles.chipText, { color: isSelected ? colors.textOnPrimary : colors.text }]}>
                   {opt.label}
                 </Text>
               </TouchableOpacity>
@@ -177,7 +178,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   settingDescription: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
   },
   chipContainer: {
     flexDirection: 'row',
@@ -191,7 +192,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   chipText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
   },
   barcodeInputContainer: {

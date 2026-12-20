@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MedicineInstruction } from '../../types';
 import { ThemeColors } from '../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 
 interface InstructionOption {
   value: MedicineInstruction;
@@ -72,7 +73,7 @@ const createStyles = (colors: ThemeColors) =>
       borderWidth: 1.5,
     },
     instructionText: {
-      fontSize: 13,
+      fontSize: MIN_FONT_SIZE,
       color: colors.textSecondary,
     },
     instructionTextActive: {

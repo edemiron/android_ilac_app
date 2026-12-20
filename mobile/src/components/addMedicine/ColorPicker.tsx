@@ -2,6 +2,8 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MEDICINE_COLORS, MEDICINE_CATEGORIES, MedicineCategoryInfo } from '../../stores/medicineStore';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { MedicineCategory } from '../../types';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { pickOnColor } from '../../theme/contrast';
 
 interface Props {
   value: string;
@@ -37,7 +39,14 @@ export function ColorPicker({ value, onSelect, category, onCategorySelect, label
               onPress={() => handleCategoryPress(cat)}
             >
               <Text style={styles.categoryEmoji}>{cat.emoji}</Text>
-              <Text style={[styles.categoryLabel, isSelected && styles.categoryLabelActive]}>
+              <Text
+                style={[
+                  styles.categoryLabel,
+                  isSelected && styles.categoryLabelActive,
+                  // Dolgu kategori rengi sabit hex: yazı rengi kontrasta göre seçilir
+                  isSelected && { color: pickOnColor(cat.color) },
+                ]}
+              >
                 {cat.label}
               </Text>
             </TouchableOpacity>
@@ -57,7 +66,9 @@ export function ColorPicker({ value, onSelect, category, onCategorySelect, label
             ]}
             onPress={() => onSelect(color)}
           >
-            {value === color && <Text style={styles.colorCheck}>✓</Text>}
+            {value === color && (
+              <Text style={[styles.colorCheck, { color: pickOnColor(color) }]}>✓</Text>
+            )}
           </TouchableOpacity>
         ))}
       </View>
@@ -98,12 +109,12 @@ const createStyles = (colors: ThemeColors) =>
       marginRight: 4,
     },
     categoryLabel: {
-      fontSize: 12,
+      flexShrink: 1,
+      fontSize: MIN_FONT_SIZE,
       fontWeight: '500',
       color: colors.text,
     },
     categoryLabelActive: {
-      color: '#FFFFFF',
       fontWeight: '700',
     },
     colorContainer: {
@@ -123,7 +134,6 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.text,
     },
     colorCheck: {
-      color: '#FFFFFF',
       fontSize: 18,
       fontWeight: 'bold',
     },

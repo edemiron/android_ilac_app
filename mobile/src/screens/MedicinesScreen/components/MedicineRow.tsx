@@ -29,6 +29,7 @@ import { Pill } from '../../../components/common/Pill';
 import { Medicine } from '../../../types';
 import { useSeniorMode } from '../../../hooks/useSeniorMode';
 import {
+  MIN_FONT_SIZE,
   MIN_TOUCH_TARGET,
   SENIOR_TOUCH_TARGET,
   seniorFontSize,
@@ -45,6 +46,9 @@ import {
   isFutureTime,
   getInstructionIconName,
 } from '../helpers';
+
+/** Mikro etiket, durum rozeti ve +N sayacı gibi kısa çip metinleri için en küçük boyut. */
+const BADGE_FONT_SIZE = 12;
 
 interface MedicineRowProps {
   medicine: Medicine;
@@ -548,7 +552,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   microTagText: {
-    fontSize: 10.5,
+    flexShrink: 1,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '600',
   },
   timeChip: {
@@ -566,7 +571,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   timeChipText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     letterSpacing: -0.1,
   },
   otherCountBadge: {
@@ -576,7 +581,7 @@ const styles = StyleSheet.create({
     marginLeft: 2,
   },
   otherCountText: {
-    fontSize: 9.5,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   badgePill: {
@@ -588,15 +593,16 @@ const styles = StyleSheet.create({
     gap: 3.5,
   },
   badgePillText: {
-    fontSize: 10.5,
+    flexShrink: 1,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
 });
 
 /**
  * Kolay Mod (seniorModeEnabled): ad ve doz satırı büyür, dokunma alanları
- * >= 56dp. Çipler/rozetler (10.5-11pt) BİLEREK değişmez: dört çip tipinden
- * birini büyütmek dengesiz, hepsini büyütmek cihazda görsel doğrulama ister.
+ * >= 56dp. Çipler/rozetler 12sp tabanındadır (saat çipi 14sp); Kolay Mod'da
+ * ayrıca büyütülmez: dört çip tipinden birini büyütmek dengesiz olur.
  * Yalnız boyut taşır, renk taşımaz (duraklatılmış ilacın textMuted rengi korunur).
  */
 const seniorTitleFontSize = seniorFontSize(styles.medicineTitle.fontSize, true);

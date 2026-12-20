@@ -4,6 +4,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import { MedicineForm } from '../../types';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 
 interface FormOption {
   value: MedicineForm;
@@ -146,7 +147,7 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 8,
     },
     subLabel: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
       fontWeight: '500',
       color: colors.textMuted,
       marginBottom: 6,
@@ -194,7 +195,8 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 12,
     },
     formBtnText: {
-      fontSize: 12,
+      flexShrink: 1,
+      fontSize: MIN_FONT_SIZE,
       fontWeight: '600',
     },
   });
