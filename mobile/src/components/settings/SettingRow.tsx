@@ -1,5 +1,12 @@
 import React, { cloneElement, isValidElement, useCallback } from 'react';
-import { View, Text, TouchableOpacity, Switch, type SwitchProps } from 'react-native';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Switch,
+  ActivityIndicator,
+  type SwitchProps,
+} from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SettingIcon } from './SettingIcon';
 import { SettingRowProps } from './types';
@@ -7,6 +14,9 @@ import { useHaptics } from '../../hooks/useHaptics';
 import { useTheme } from '../../contexts/ThemeContext';
 import { createSettingsStyles } from './styles';
 import { useLargeFontScale } from '../../hooks/useLargeFontScale';
+
+/** Büyük yazıda da satırda kalan (küçük) sağ öğe türleri. */
+const INLINE_RIGHT_TYPES: ReadonlySet<unknown> = new Set([Switch, Ionicons, ActivityIndicator]);
 
 export const SettingRow: React.FC<SettingRowProps> = ({
   icon,
@@ -47,11 +57,13 @@ export const SettingRow: React.FC<SettingRowProps> = ({
         })
       : rightElement;
 
-  // Buyuk yazida sagdaki deger/secici basligin altina iner; Switch kucuk oldugu icin
-  // satirda kalir.
+  // Buyuk yazida sagdaki deger/secici basligin altina iner; Switch, kucuk ikon ve
+  // ActivityIndicator kucuk oldugu icin satirda kalir.
   const stacked =
     largeFont &&
-    (resolvedRight ? !(isValidElement(resolvedRight) && resolvedRight.type === Switch) : !!value);
+    (resolvedRight
+      ? !(isValidElement(resolvedRight) && INLINE_RIGHT_TYPES.has(resolvedRight.type))
+      : !!value);
 
   const content = (
     <View style={[styles.settingRow, stacked && styles.settingRowStacked]}>

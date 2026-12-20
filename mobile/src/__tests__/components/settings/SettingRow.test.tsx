@@ -224,5 +224,20 @@ describe('SettingRow Component', () => {
       );
       expect(flat(rowStyle(toJSON())).flexDirection).toBe('row');
     });
+
+    it('buyuk yazida kucuk Ionicons rightElement satirda kalir', () => {
+      mockFontScale = 2;
+      const { SettingRow } = require('../../../components/settings/SettingRow');
+      // jest.setup.js Ionicons'u 'Ionicons' dizesi olarak mock'lar.
+      const Ionicons = 'Ionicons' as unknown as React.ElementType;
+      const { toJSON } = render(
+        <SettingRow
+          icon={icon}
+          label="Hakkinda"
+          rightElement={<Ionicons name="open-outline" size={18} color="#000" />}
+        />
+      );
+      expect(flat(rowStyle(toJSON())).flexDirection).toBe('row');
+    });
   });
 });

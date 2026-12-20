@@ -79,7 +79,9 @@ export function AlarmMedicineCard({
       ) : (
         <>
           <Text style={styles.medicineName}>{medicine.name}</Text>
-          <Text style={styles.dosageText}>{medicine.dosage}</Text>
+          {medicine.dosage?.trim() ? (
+            <Text style={styles.dosageText}>{medicine.dosage}</Text>
+          ) : null}
         </>
       )}
 

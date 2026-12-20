@@ -33,6 +33,7 @@ const colors = {
   primary: '#0D9488',
   text: '#0F172A',
   textMuted: '#64748B',
+  textSecondary: '#475569',
   textOnPrimary: '#FFFFFF',
   success: '#10B981',
   error: '#EF4444',

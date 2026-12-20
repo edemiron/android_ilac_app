@@ -61,9 +61,15 @@ describe('shouldStackHeaderActions', () => {
     expect(shouldStackHeaderActions(2, 411)).toBe(true);
   });
 
-  it('dar pencerede (<360dp) eylemler alt satıra iner', () => {
+  it('dar pencerede eylemler alt satıra iner (360/384dp dahil)', () => {
     expect(shouldStackHeaderActions(1, 320)).toBe(true);
-    expect(shouldStackHeaderActions(1, 360)).toBe(false);
+    expect(shouldStackHeaderActions(1, 360)).toBe(true);
+    expect(shouldStackHeaderActions(1, 384)).toBe(true);
+    expect(shouldStackHeaderActions(1, 393)).toBe(false);
+  });
+
+  it('SOS düğmesi yoksa (3 düğme) 360dp yan yana sığar', () => {
+    expect(shouldStackHeaderActions(1, 360, 3)).toBe(false);
   });
 });
 

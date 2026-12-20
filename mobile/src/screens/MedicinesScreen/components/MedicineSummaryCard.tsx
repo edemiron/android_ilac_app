@@ -54,7 +54,7 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
   const labelStyle = {
     fontSize: labelFontSize,
     lineHeight: seniorLineHeight(METRIC_LABEL_LINE_HEIGHT, METRIC_LABEL_FONT_SIZE, labelFontSize),
-    color: colors.textMuted,
+    color: colors.textSecondary,
   };
 
   const gradientColors = isDark
@@ -85,7 +85,7 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
               <ThemedText variant="bodyLg" color={colors.text} style={styles.titleText}>
                 {tr ? 'İlaçlarım & Tedavi Özeti' : 'Medication Snapshot'}
               </ThemedText>
-              <ThemedText variant="bodyMd" color={colors.textMuted} style={styles.subtitleText}>
+              <ThemedText variant="bodyMd" color={colors.textSecondary} style={styles.subtitleText}>
                 {tr
                   ? `${activeCount} aktif tedavi takip ediliyor`
                   : `${activeCount} active treatments tracked`}

@@ -44,18 +44,24 @@ export interface HeaderProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Bu yazı ölçeğinden itibaren eylem düğmeleri selamlamanın altına iner. */
-export const HEADER_STACK_FONT_SCALE = 1.3;
-/** Bu genişliğin (dp) altında 4 düğme + avatar + selamlama yan yana sığmaz. */
-export const HEADER_STACK_MAX_WIDTH = 360;
+/** Selamlamanın (ör. "İyi akşamlar,") 1.0 ölçekte en az gereken genişliği (dp). */
+const GREETING_MIN_TEXT_WIDTH = 105;
+/** Yan dolgu (2 x 16) + aralık (8) + avatar (42) + avatar boşluğu (10). */
+const HEADER_FIXED_WIDTH = 16 * 2 + 8 + 42 + 10;
 
 /**
- * Üst bardaki 4 eylem düğmesi (4 x 48dp) selamlamayla aynı satırda yer bulamazsa
- * (büyük yazı ya da dar pencere) alt satıra inmeli; yoksa kullanıcı adı kesilir ve
- * avatar düğmelerin üstüne biner.
+ * Üst bardaki eylem düğmeleri (her biri 48dp) selamlamayla aynı satırda yeterli
+ * metin alanı bırakmazsa (büyük yazı ya da dar pencere) alt satıra inmeli; yoksa
+ * kullanıcı adı kesilir ve avatar düğmelerin üstüne biner. Eşik, gerçekten kalan
+ * metin alanına bağlıdır (360dp telefonda 1.0 ölçekte bile 76dp kalır).
  */
-export function shouldStackHeaderActions(fontScale: number, windowWidth: number): boolean {
-  return fontScale >= HEADER_STACK_FONT_SCALE || windowWidth < HEADER_STACK_MAX_WIDTH;
+export function shouldStackHeaderActions(
+  fontScale: number,
+  windowWidth: number,
+  actionCount = 4
+): boolean {
+  const textSpace = windowWidth - HEADER_FIXED_WIDTH - actionCount * MIN_TOUCH_TARGET;
+  return textSpace < GREETING_MIN_TEXT_WIDTH * fontScale;
 }
 
 export function Header({
@@ -75,7 +81,7 @@ export function Header({
   const { colors, isDark } = useTheme();
   const { language } = useLanguage();
   const { fontScale, width } = useWindowDimensions();
-  const stackActions = shouldStackHeaderActions(fontScale, width);
+  const stackActions = shouldStackHeaderActions(fontScale, width, onSosPress ? 4 : 3);
 
   const progressPercent =
     totalDoses > 0 ? Math.min(100, Math.round((completedCount / totalDoses) * 100)) : 0;

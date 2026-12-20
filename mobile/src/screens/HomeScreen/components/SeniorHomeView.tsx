@@ -459,7 +459,6 @@ export function SeniorHomeView({
 
 const styles = StyleSheet.create({
   sosPill: {
-    minHeight: 48,
     justifyContent: 'center',
   },
   container: {
@@ -501,7 +500,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
     gap: 6,
-    // Kolay Mod'da "Standart Mod" ve SOS hapları en az 48dp.
+    // Kolay Mod'da "Standart Mod" ve SOS hapları en az 56dp (SENIOR_TOUCH_TARGET).
     minHeight: SENIOR_TOUCH_TARGET,
     justifyContent: 'center',
   },
