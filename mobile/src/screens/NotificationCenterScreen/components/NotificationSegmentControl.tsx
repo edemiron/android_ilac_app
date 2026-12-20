@@ -10,6 +10,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { type NotificationCenterTab } from '../hooks/useNotificationCenterController';
 import { useHaptics } from '../../../hooks/useHaptics';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface NotificationSegmentControlProps {
   activeTab: NotificationCenterTab;
@@ -118,6 +119,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
+    minHeight: 48,
+    paddingHorizontal: 6,
     paddingVertical: 9,
     borderRadius: 10,
   },
@@ -129,7 +132,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   tabText: {
-    fontSize: 13,
+    flexShrink: 1,
+    textAlign: 'center',
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   activeTabText: {

@@ -12,7 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../contexts/ThemeContext';
-import { touchTargetHitSlop, TARGET_TOUCH_TARGET } from '../theme/a11y';
+import { touchTargetHitSlop, TARGET_TOUCH_TARGET, MIN_FONT_SIZE } from '../theme/a11y';
 import { useNotificationCenterController } from './NotificationCenterScreen/hooks/useNotificationCenterController';
 import { NotificationShieldCard } from './NotificationCenterScreen/components/NotificationShieldCard';
 import { NotificationSegmentControl } from './NotificationCenterScreen/components/NotificationSegmentControl';
@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   headerSubtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 1,
   },
   scrollView: {

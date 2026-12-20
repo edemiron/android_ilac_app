@@ -10,6 +10,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface DoctorReportCardProps {
   onShowPDFOptions: () => void;
@@ -71,15 +72,11 @@ export function DoctorReportCard({
             accessibilityLabel={isTr ? 'Doktora Rapor Gönder' : 'Share Report'}
           >
             {isGeneratingPDF ? (
-              <ActivityIndicator color={colors.textOnPrimary || '#FFFFFF'} size="small" />
+              <ActivityIndicator color={colors.textOnPrimary} size="small" />
             ) : (
               <>
-                <Ionicons
-                  name="document-text-outline"
-                  size={18}
-                  color={colors.textOnPrimary || '#FFFFFF'}
-                />
-                <Text style={[styles.exportBtnText, { color: colors.textOnPrimary || '#FFFFFF' }]}>
+                <Ionicons name="document-text-outline" size={18} color={colors.textOnPrimary} />
+                <Text style={[styles.exportBtnText, { color: colors.textOnPrimary }]}>
                   {isTr ? 'Resmi PDF Raporu' : 'Generate PDF'}
                 </Text>
               </>
@@ -142,17 +139,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     letterSpacing: 0.2,
   },
   subtitle: {
-    fontSize: 11.5,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 1,
   },
   description: {
-    fontSize: 12.5,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     marginBottom: 14,
   },
   buttonRow: {
@@ -175,7 +172,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   exportBtnText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   whatsappBtn: {
@@ -190,7 +187,7 @@ const styles = StyleSheet.create({
   },
   whatsappBtnText: {
     color: '#16A34A',
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
 });

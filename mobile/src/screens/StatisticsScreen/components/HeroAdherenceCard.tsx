@@ -15,6 +15,7 @@ import { CircularProgress } from '../../../components/common/CircularProgress';
 import { getAdherenceColor, type Period } from '../helpers';
 import type { OverallStats } from '../hooks/useStatisticsController';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface HeroAdherenceCardProps {
   overallStats: OverallStats;
@@ -171,6 +172,9 @@ export function HeroAdherenceCard({
   );
 }
 
+/** Rozet/çip/overline metinleri için taban: 12sp (gövde metni MIN_FONT_SIZE = 14). */
+const BADGE_FONT_SIZE = 12;
+
 const styles = StyleSheet.create({
   heroCardWrapper: {
     paddingHorizontal: 16,
@@ -212,7 +216,7 @@ const styles = StyleSheet.create({
   },
   gradeText: {
     flexShrink: 1,
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
     letterSpacing: -0.1,
   },
@@ -238,7 +242,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   heroStatText: {
-    fontSize: 11.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   insightBox: {
@@ -255,8 +259,8 @@ const styles = StyleSheet.create({
   },
   insightText: {
     flex: 1,
-    fontSize: 12.5,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '500',
   },
 });

@@ -18,6 +18,7 @@ import { ThemeColors } from '../../../contexts/ThemeContext';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { isMedicineScheduledForDate } from '../../../utils/timeCalculator';
 import { useResponsiveLayout } from '../../../hooks/useResponsiveLayout';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface MonthCalendarViewProps {
   medicines: Medicine[];
@@ -782,6 +783,9 @@ export function MonthCalendarView({
   );
 }
 
+/** Rozet/çip/overline metinleri için taban: 12sp (gövde metni MIN_FONT_SIZE = 14). */
+const BADGE_FONT_SIZE = 12;
+
 const styles = StyleSheet.create({
   container: {
     borderRadius: 16,
@@ -813,9 +817,9 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   weekdayText: {
-    width: 36,
+    minWidth: 36,
     textAlign: 'center',
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '600',
   },
   calendarGrid: {
@@ -846,7 +850,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   dayNumber: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
   },
   dotIndicator: {
     width: 5,
@@ -855,9 +859,9 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   weekdayLabel: {
-    width: 36,
+    minWidth: 36,
     textAlign: 'center',
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '600',
   },
   summaryCard: {
@@ -876,7 +880,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   summarySubtitleText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   inspectButton: {
@@ -888,8 +892,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   inspectButtonText: {
-    color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   pillsRow: {
@@ -908,7 +911,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   miniPillText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   modalSheet: {
@@ -937,7 +940,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   modalSubtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   closeButton: {
@@ -957,7 +960,8 @@ const styles = StyleSheet.create({
   },
   medicineColorIndicator: {
     width: 6,
-    height: 34,
+    alignSelf: 'stretch',
+    minHeight: 34,
     borderRadius: 3,
     marginRight: 10,
   },
@@ -969,16 +973,16 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   doseDetailsText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   snoozeNoteText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 3,
     fontWeight: '500',
   },
   skipReasonText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     color: '#D97706',
     marginTop: 3,
     fontWeight: '500',
@@ -989,7 +993,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   statusText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   tabletSplitContainer: {
@@ -1019,7 +1023,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   emptyDosesText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
     textAlign: 'center',
   },

@@ -7,6 +7,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { MatchedFoodInteraction } from '../../../services/foodDrugInteractions';
 import { getSeverityColor } from '../../../services/drugInteraction';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface FoodInteractionsCardProps {
   interactions: MatchedFoodInteraction[];
@@ -132,6 +133,9 @@ export const FoodInteractionsCard: React.FC<FoodInteractionsCardProps> = ({
   );
 };
 
+/** Rozet/çip/overline metinleri için taban: 12sp (gövde metni MIN_FONT_SIZE = 14). */
+const BADGE_FONT_SIZE = 12;
+
 const styles = StyleSheet.create({
   container: {
     marginBottom: 20,
@@ -164,8 +168,8 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   emptySubtitle: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 19,
   },
   card: {
     padding: 16,
@@ -199,7 +203,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   categoryTitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 1,
   },
   severityBadge: {
@@ -208,7 +212,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   severityText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
     textTransform: 'uppercase',
   },
@@ -230,7 +234,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   timingText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     flex: 1,
   },
@@ -239,12 +243,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   recommendationLabel: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     marginBottom: 4,
   },
   recommendationText: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 19,
   },
 });

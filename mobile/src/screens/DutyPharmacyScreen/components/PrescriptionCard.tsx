@@ -12,6 +12,12 @@ import { getPrescriptionStatus } from '../../../services/prescriptionService';
 import type { Prescription } from '../../../types/prescription';
 import type { Medicine } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
+
+/** Sabit teal düğme dolgusu; yazı/ikon rengi kontrasta göre seçilir (beyaz 5,5:1). */
+const FIND_PHARMACY_BG = '#0F766E';
+const FIND_PHARMACY_FG = pickOnColor(FIND_PHARMACY_BG);
 
 interface PrescriptionCardProps {
   item: Prescription;
@@ -163,12 +169,12 @@ export function PrescriptionCard({
       {/* Action Buttons */}
       <View style={styles.actionsRow}>
         <TouchableOpacity
-          style={[styles.findPharmacyBtn, { backgroundColor: '#0F766E' }]}
+          style={[styles.findPharmacyBtn, { backgroundColor: FIND_PHARMACY_BG }]}
           onPress={onFindPharmacy}
           activeOpacity={0.8}
         >
-          <Ionicons name="location" size={15} color="#FFFFFF" style={{ marginRight: 6 }} />
-          <Text style={styles.findPharmacyText}>
+          <Ionicons name="location" size={15} color={FIND_PHARMACY_FG} style={{ marginRight: 6 }} />
+          <Text style={[styles.findPharmacyText, { color: FIND_PHARMACY_FG }]}>
             {isTr ? 'Nöbetçi Eczaneden Al' : 'Find at Pharmacy'}
           </Text>
         </TouchableOpacity>
@@ -205,6 +211,9 @@ export function PrescriptionCard({
   );
 }
 
+/** Rozet/çip/overline metinleri için taban: 12sp (gövde metni MIN_FONT_SIZE = 14). */
+const BADGE_FONT_SIZE = 12;
+
 const styles = StyleSheet.create({
   card: {
     borderRadius: 20,
@@ -239,17 +248,18 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   codeText: {
-    fontSize: 12.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   statusBadge: {
+    flexShrink: 1,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
     borderWidth: 1,
   },
   statusText: {
-    fontSize: 12,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   metaRow: {
@@ -264,7 +274,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   metaText: {
-    fontSize: 12.5,
+    fontSize: MIN_FONT_SIZE,
   },
   datesContainer: {
     flexDirection: 'row',
@@ -278,18 +288,18 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   dateLabel: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     marginBottom: 2,
   },
   dateValue: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   medicinesSection: {
     marginBottom: 12,
   },
   sectionLabel: {
-    fontSize: 11.5,
+    fontSize: MIN_FONT_SIZE,
     marginBottom: 6,
   },
   medicinesWrap: {
@@ -303,7 +313,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   medicineChipText: {
-    fontSize: 12,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '600',
   },
   actionsRow: {
@@ -318,12 +328,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET,
     paddingVertical: 10,
     borderRadius: 12,
   },
   findPharmacyText: {
-    color: '#FFFFFF',
-    fontSize: 13,
+    flexShrink: 1,
+    textAlign: 'center',
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   secondaryActions: {

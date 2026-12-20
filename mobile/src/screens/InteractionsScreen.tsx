@@ -26,6 +26,12 @@ import { AIClinicalShieldCard } from './InteractionsScreen/components/AIClinical
 
 // Presenter Hook
 import { useInteractionsController } from './InteractionsScreen/hooks/useInteractionsController';
+import { MIN_FONT_SIZE } from '../theme/a11y';
+import { pickOnColor } from '../theme/contrast';
+
+/** AI sekmesinin sabit mor dolgusu; yazı rengi kontrasta göre seçilir (beyaz 5,96:1). */
+const AI_TAB_BG = '#8A2BE2';
+const AI_TAB_FG = pickOnColor(AI_TAB_BG);
 
 export default function InteractionsScreen() {
   const {
@@ -83,7 +89,7 @@ export default function InteractionsScreen() {
             <Text
               style={[
                 styles.tabText,
-                { color: activeTab === 'drugs' ? '#FFFFFF' : colors.textSecondary },
+                { color: activeTab === 'drugs' ? colors.textOnPrimary : colors.textSecondary },
               ]}
             >
               💊 {isTr ? 'İlaç - İlaç' : 'Drug-Drug'}
@@ -102,7 +108,7 @@ export default function InteractionsScreen() {
             <Text
               style={[
                 styles.tabText,
-                { color: activeTab === 'food' ? '#FFFFFF' : colors.textSecondary },
+                { color: activeTab === 'food' ? colors.textOnPrimary : colors.textSecondary },
               ]}
             >
               🍎 {isTr ? 'Gıda & Alkol' : 'Food & Drink'}
@@ -113,7 +119,7 @@ export default function InteractionsScreen() {
           <TouchableOpacity
             style={[
               styles.tabItem,
-              activeTab === 'ai' && [styles.activeTabItem, { backgroundColor: '#8A2BE2' }],
+              activeTab === 'ai' && [styles.activeTabItem, { backgroundColor: AI_TAB_BG }],
             ]}
             onPress={() => setActiveTab('ai')}
             activeOpacity={0.8}
@@ -121,7 +127,7 @@ export default function InteractionsScreen() {
             <Text
               style={[
                 styles.tabText,
-                { color: activeTab === 'ai' ? '#FFFFFF' : colors.textSecondary },
+                { color: activeTab === 'ai' ? AI_TAB_FG : colors.textSecondary },
               ]}
             >
               🤖 {isTr ? 'AI Kalkan' : 'AI Shield'}
@@ -216,6 +222,8 @@ const styles = StyleSheet.create({
   },
   tabItem: {
     flex: 1,
+    minHeight: 48,
+    paddingHorizontal: 4,
     paddingVertical: 10,
     alignItems: 'center',
     justifyContent: 'center',
@@ -229,8 +237,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   tabText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
+    textAlign: 'center',
   },
   loadingContainer: {
     padding: 40,
@@ -244,10 +253,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   disclaimer: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     textAlign: 'center',
     marginTop: 16,
-    lineHeight: 16,
+    lineHeight: 20,
     fontStyle: 'italic',
   },
 });

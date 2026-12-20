@@ -9,6 +9,7 @@ import { withAlpha, ALPHA } from '../../../utils/colors';
 import type { OverallStats } from '../hooks/useStatisticsController';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { TranslationKey } from '../../../contexts/LanguageContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface SummaryStatGridProps {
   overallStats: OverallStats;
@@ -102,8 +103,9 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
   },
   statTileLabel: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
     marginTop: 2,
+    textAlign: 'center',
   },
 });
