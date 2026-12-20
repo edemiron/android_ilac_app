@@ -11,6 +11,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'rea
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { useLargeFontScale } from '../../../hooks/useLargeFontScale';
 import { ensureContrast } from '../../../theme/contrast';
 import { inkOnTint, primaryTintInk } from '../../../theme/primaryTint';
 
@@ -36,6 +37,8 @@ export function DoctorReportCard({
   language,
 }: DoctorReportCardProps) {
   const isTr = language === 'tr';
+  // Büyük yazıda (≥1.3) iki düğme yan yana sığmaz: alt alta, tam genişlikte.
+  const largeFont = useLargeFontScale();
   // #16A34A / #DCFCE7 = 3,0:1 idi: yeşil ton korunarak zemine göre AA'ya türetilir.
   const whatsappInk = isDark
     ? inkOnTint(WHATSAPP_GREEN, 0.15, colors.card)
@@ -72,9 +75,13 @@ export function DoctorReportCard({
             : 'Export and share a clinical PDF adherence report with your doctor or pharmacist via WhatsApp or Email.'}
         </Text>
 
-        <View style={styles.buttonRow}>
+        <View style={[styles.buttonRow, largeFont && styles.buttonRowStacked]}>
           <TouchableOpacity
-            style={[styles.exportBtn, { backgroundColor: colors.primary }]}
+            style={[
+              styles.exportBtn,
+              largeFont && styles.btnStacked,
+              { backgroundColor: colors.primary },
+            ]}
             onPress={onShowPDFOptions}
             disabled={isGeneratingPDF}
             activeOpacity={0.8}
@@ -97,6 +104,7 @@ export function DoctorReportCard({
             <TouchableOpacity
               style={[
                 styles.whatsappBtn,
+                largeFont && styles.btnStacked,
                 {
                   backgroundColor: isDark ? 'rgba(34, 197, 94, 0.15)' : WHATSAPP_LIGHT_BG,
                   borderColor: isDark ? 'rgba(34, 197, 94, 0.3)' : '#86EFAC',
@@ -167,6 +175,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
+  buttonRowStacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  },
+  btnStacked: {
+    flex: 0,
+    alignSelf: 'stretch',
+  },
   exportBtn: {
     flex: 1.2,
     flexDirection: 'row',
@@ -183,6 +199,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   exportBtnText: {
+    flexShrink: 1,
     fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
@@ -198,6 +215,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   whatsappBtnText: {
+    flexShrink: 1,
     color: '#16A34A',
     fontSize: MIN_FONT_SIZE,
     fontWeight: '700',

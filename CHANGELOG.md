@@ -7,6 +7,9 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Changed (2026-12-21 Takvim %200 taşmaları, yayınlanmadı)
+- Takvim sekmeleri, uyum rozeti, Vital Bulgular başlığı ve Klinik Rapor düğmeleri büyük yazıda (≥1.3) yığılır/sarar.
+
 ### Changed (2026-12-21 emülatör doğrulaması bulguları, yayınlanmadı)
 - Alarm Teşhisi rozetleri AA; ModalSheet Kapat, eylem/onay satırları, kan grubu çipleri, Premium Plan rozeti 48dp.
 
