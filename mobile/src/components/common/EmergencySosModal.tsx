@@ -27,6 +27,14 @@ import { sendEmergencySosToCaregivers } from '../../services/caregiverService';
 import { playAlarmSound, stopAlarmSound } from '../../utils/alarmSoundManager';
 import { getTelUri } from '../../utils/phoneHelpers';
 import type { ThemeColors } from '../../contexts/ThemeContext';
+import { pickOnColor } from '../../theme/contrast';
+
+// SOS kırmızı dolgusu ve 'gönderildi' yeşil dolgusu; üstlerindeki yazı/ikon
+// rengi dolgudan kontrastla türetilir (kırmızıda beyaz 4,83:1, yeşilde koyu mürekkep).
+const SOS_RED = '#DC2626';
+const ON_SOS_RED = pickOnColor(SOS_RED);
+const SOS_SENT_GREEN = '#10B981';
+const ON_SOS_SENT_GREEN = pickOnColor(SOS_SENT_GREEN);
 
 interface EmergencySosModalProps {
   visible: boolean;
@@ -236,7 +244,7 @@ export function EmergencySosModal({
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.badge}>
-              <Ionicons name="warning" size={24} color="#FFFFFF" />
+              <Ionicons name="warning" size={24} color={ON_SOS_RED} />
             </View>
             <View style={styles.headerTextContainer}>
               <Text ref={titleRef} style={styles.title} accessibilityRole="header">
@@ -261,7 +269,7 @@ export function EmergencySosModal({
             }
           >
             <View style={styles.btn112IconWrapper}>
-              <Ionicons name="call" size={28} color="#FFFFFF" />
+              <Ionicons name="call" size={28} color={ON_SOS_RED} />
             </View>
             <View style={styles.btn112Content}>
               <Text style={styles.btn112Title}>
@@ -273,7 +281,7 @@ export function EmergencySosModal({
                   : 'Direct emergency dispatch call'}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />
+            <Ionicons name="chevron-forward" size={24} color={ON_SOS_RED} />
           </TouchableOpacity>
 
           {/* 2. Bakıcılara Canlı SOS Bildirimi Gönder */}
@@ -305,7 +313,10 @@ export function EmergencySosModal({
             }
           >
             <View
-              style={[styles.actionIconBadge, { backgroundColor: sosSent ? '#10B981' : '#FEE2E2' }]}
+              style={[
+                styles.actionIconBadge,
+                { backgroundColor: sosSent ? SOS_SENT_GREEN : '#FEE2E2' },
+              ]}
             >
               {sendingSos ? (
                 <ActivityIndicator size="small" color="#DC2626" />
@@ -313,7 +324,7 @@ export function EmergencySosModal({
                 <Ionicons
                   name={sosSent ? 'checkmark-circle' : 'radio-outline'}
                   size={24}
-                  color={sosSent ? '#FFFFFF' : '#DC2626'}
+                  color={sosSent ? ON_SOS_SENT_GREEN : SOS_RED}
                 />
               )}
             </View>
@@ -484,7 +495,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#DC2626',
+    backgroundColor: SOS_RED,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
@@ -505,7 +516,7 @@ const styles = StyleSheet.create({
   btn112: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#DC2626',
+    backgroundColor: SOS_RED,
     borderRadius: 16,
     padding: 16,
     marginBottom: 12,
@@ -523,13 +534,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   btn112Title: {
-    color: '#FFFFFF',
+    color: ON_SOS_RED,
     fontSize: 16,
     fontWeight: '800',
     marginBottom: 2,
   },
   btn112Subtitle: {
-    color: 'rgba(255, 255, 255, 0.85)',
+    color: ON_SOS_RED,
     fontSize: 14,
     fontWeight: '500',
   },

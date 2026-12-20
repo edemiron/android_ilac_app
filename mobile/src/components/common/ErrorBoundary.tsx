@@ -202,7 +202,6 @@ const styles = StyleSheet.create({
     minWidth: 200,
   },
   buttonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
   },
@@ -229,9 +228,9 @@ const styles = StyleSheet.create({
     fontFamily: 'monospace',
   },
   stackTrace: {
-    fontSize: 12,
+    fontSize: 14,
     fontFamily: 'monospace',
-    lineHeight: 18,
+    lineHeight: 20,
   },
 });
 

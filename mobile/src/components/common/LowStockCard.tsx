@@ -13,6 +13,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { radius } from '../../theme/tokens';
 import type { Medicine } from '../../types';
 
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 export interface LowStockMedicine {
   name: string;
   stockCount: number;
@@ -125,7 +126,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   subtitle: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
 });

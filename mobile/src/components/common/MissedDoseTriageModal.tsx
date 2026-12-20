@@ -6,6 +6,10 @@ import React from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { MissedDoseEvaluation } from '../../utils/clinicalSafetyEngine';
+import { pickOnColor } from '../../theme/contrast';
+
+// Kapat düğmesi dolgusu; yazı rengi dolgudan türetilir (koyu lacivertte beyaz ~14:1).
+const CLOSE_BTN_BG = '#1E293B';
 
 interface MissedDoseTriageModalProps {
   visible: boolean;
@@ -131,13 +135,13 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   closeBtn: {
-    backgroundColor: '#1E293B',
+    backgroundColor: CLOSE_BTN_BG,
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: 'center',
   },
   closeBtnText: {
-    color: '#FFFFFF',
+    color: pickOnColor(CLOSE_BTN_BG),
     fontSize: 15,
     fontWeight: '700',
   },

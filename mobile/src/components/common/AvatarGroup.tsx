@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { useTheme } from '../../contexts/ThemeContext';
 import { withAlpha, ALPHA } from '../../utils/colors';
+import { pickOnColor } from '../../theme/contrast';
 import { getInitials } from '../settings/getInitials';
 import { AVATAR_INITIALS_TEXT_PROPS } from '../../theme/a11y';
 
@@ -68,7 +69,7 @@ export function AvatarGroup({
       {visibleItems.map((item, index) => {
         const initials = item.initials ?? getInitials(item.name);
         const bg = item.color ?? colors.primaryContainer;
-        const fg = item.color ? '#FFFFFF' : colors.onPrimaryContainer;
+        const fg = item.color ? pickOnColor(item.color) : colors.onPrimaryContainer;
 
         const Wrapper = item.onPress ? TouchableOpacity : View;
         const wrapperProps = item.onPress

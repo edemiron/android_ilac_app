@@ -12,7 +12,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { radius, spacing } from '../../theme/tokens';
 import { TARGET_TOUCH_TARGET } from '../../theme/a11y';
-import { readableOn } from '../../theme/contrast';
+import { pickOnColor, readableOn } from '../../theme/contrast';
 
 export type ClinicalButtonVariant =
   | 'primary'
@@ -116,16 +116,20 @@ export function ClinicalButton({
           },
           iconColor: colors.text,
         };
-      case 'inverted':
+      case 'inverted': {
+        // Ters dolgu: yazı rengi dolgudan kontrastla türetilir (sabit beyaz değil).
+        const invertedFill = isDark ? '#F8FAFC' : '#0F172A';
+        const onInverted = pickOnColor(invertedFill);
         return {
           container: {
-            backgroundColor: isDark ? '#F8FAFC' : '#0F172A',
+            backgroundColor: invertedFill,
           },
           text: {
-            color: isDark ? '#0F172A' : '#FFFFFF',
+            color: onInverted,
           },
-          iconColor: isDark ? '#0F172A' : '#FFFFFF',
+          iconColor: onInverted,
         };
+      }
       case 'outlined':
         return {
           container: {

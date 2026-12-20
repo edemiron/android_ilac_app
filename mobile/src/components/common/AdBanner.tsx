@@ -15,6 +15,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { createScopedLogger } from '../../utils/logger';
 import { RootStackParamList } from '../../types';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 
 const log = createScopedLogger('AdBanner');
 
@@ -206,7 +207,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   placeholderSubtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   placeholderArrow: {

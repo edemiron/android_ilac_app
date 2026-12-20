@@ -28,6 +28,11 @@ import { updateRemoteReminderStatus, type RemoteReminderData } from '../services
 import { useMedicineStore } from '../stores/medicineStore';
 import { useHaptics } from '../hooks/useHaptics';
 import { AVATAR_INITIALS_TEXT_PROPS } from '../theme/a11y';
+import { pickOnColor } from '../theme/contrast';
+
+// 'Şimdi Aldım' dolgusu; üstündeki yazı/ikon dolgudan kontrastla türetilir (beyaz 3,74:1 kalıyordu).
+const TAKE_NOW_FILL = '#0D9488';
+const ON_TAKE_NOW = pickOnColor(TAKE_NOW_FILL);
 
 export function PatientFullScreenReminderModal() {
   const [reminderData, setReminderData] = useState<RemoteReminderData | null>(null);
@@ -208,7 +213,7 @@ export function PatientFullScreenReminderModal() {
               onPress={handleTakeNow}
               activeOpacity={0.85}
             >
-              <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
+              <Ionicons name="checkmark-circle" size={20} color={ON_TAKE_NOW} />
               <Text style={styles.takeNowButtonText}>✓ Şimdi Aldım</Text>
             </TouchableOpacity>
 
@@ -394,7 +399,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0D9488',
+    backgroundColor: TAKE_NOW_FILL,
     borderRadius: 16,
     paddingVertical: 14,
     gap: 8,
@@ -407,7 +412,7 @@ const styles = StyleSheet.create({
   takeNowButtonText: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: ON_TAKE_NOW,
     letterSpacing: 0.3,
   },
   snoozeButton: {

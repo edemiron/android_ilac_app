@@ -53,6 +53,9 @@ export function StatTile({ value, label, accent = 'primary', accessibilityLabel 
   );
 }
 
+// Büyük harfli kısa etiket (overline) — 12sp izinli.
+const LABEL_FONT_SIZE = 12;
+
 const styles = StyleSheet.create({
   tile: {
     flex: 1,
@@ -69,11 +72,12 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
   },
   label: {
-    fontSize: 11,
+    fontSize: LABEL_FONT_SIZE,
     fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
     marginTop: 2,
     opacity: 0.85,
+    textAlign: 'center',
   },
 });

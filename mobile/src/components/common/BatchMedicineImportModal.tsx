@@ -49,6 +49,11 @@ import {
   getSeverityIcon,
 } from '../../services/drugInteraction';
 import { calculateMedicineTimes } from '../../utils/timeCalculator';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { pickOnColor } from '../../theme/contrast';
+
+// Rozet (kısa, büyük/küçük harfli çip) için asgari yazı boyutu.
+const BADGE_FONT_SIZE = 12;
 
 const log = createScopedLogger('BatchMedicineImportModal');
 
@@ -118,6 +123,9 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
   const isDark = themeContext?.isDark ?? false;
   const language = propLanguage || langContext?.language || 'tr';
   const isTr = language === 'tr';
+  // Birincil dolgu üstündeki yazı/ikon: tema `textOnPrimary` verir; dışarıdan gelen
+  // `colors` prop'unda yoksa dolgu renginden kontrast hesaplanır.
+  const onPrimary: string = colors.textOnPrimary ?? pickOnColor(colors.primary);
 
   const store = useMedicineStore();
   const settings = store?.settings || { wakeUpTime: '08:00', sleepTime: '23:00' };
@@ -458,7 +466,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
               <View style={[styles.headerIconBg, { backgroundColor: `${colors.primary}20` }]}>
                 <Ionicons name="scan-outline" size={22} color={colors.primary} />
               </View>
-              <View>
+              <View style={{ flexShrink: 1 }}>
                 <Text style={[styles.headerTitle, { color: colors.text }]}>
                   {isTr ? 'Toplu İlaç & Reçete AI Tarama' : 'Batch Medicine AI Import'}
                 </Text>
@@ -508,8 +516,8 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                   style={[styles.primaryActionBtn, { backgroundColor: colors.primary }]}
                   onPress={() => handlePickImage('camera')}
                 >
-                  <Ionicons name="camera" size={20} color="#FFFFFF" />
-                  <Text style={styles.primaryActionBtnText}>
+                  <Ionicons name="camera" size={20} color={onPrimary} />
+                  <Text style={[styles.primaryActionBtnText, { color: onPrimary }]}>
                     {isTr ? 'Kamera ile Kutuları Çek' : 'Take Photo with Camera'}
                   </Text>
                 </TouchableOpacity>
@@ -593,7 +601,9 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                   {interactions.map((int, idx) => (
                     <View key={int.id || idx} style={styles.interactionItemRow}>
                       <View style={styles.interactionItemBullet}>
-                        <Text style={{ fontSize: 13 }}>{getSeverityIcon(int.severity)}</Text>
+                        <Text style={{ fontSize: MIN_FONT_SIZE }}>
+                          {getSeverityIcon(int.severity)}
+                        </Text>
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text
@@ -766,7 +776,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                                 style={[
                                   styles.freqBtnText,
                                   {
-                                    color: item.frequency === freq ? '#FFFFFF' : colors.text,
+                                    color: item.frequency === freq ? onPrimary : colors.text,
                                   },
                                 ]}
                               >
@@ -924,11 +934,11 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                 disabled={isSaving}
               >
                 {isSaving ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={onPrimary} />
                 ) : (
                   <>
-                    <Ionicons name="flash" size={18} color="#FFFFFF" />
-                    <Text style={styles.saveAllBtnText}>
+                    <Ionicons name="flash" size={18} color={onPrimary} />
+                    <Text style={[styles.saveAllBtnText, { color: onPrimary }]}>
                       {isTr
                         ? `Seçili İlaçları Kaydet & Alarmları Kur (${items.filter(i => i.selected).length})`
                         : `Save & Set Alarms (${items.filter(i => i.selected).length})`}
@@ -971,6 +981,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    flexShrink: 1,
+    flex: 1,
   },
   headerIconBg: {
     width: 40,
@@ -984,7 +996,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   headerSubtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   closeBtn: {
@@ -1042,7 +1054,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   primaryActionBtnText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '700',
   },
@@ -1099,7 +1111,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   reScanBtnText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   interactionShieldCard: {
@@ -1118,10 +1130,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
     color: '#EF4444',
+    flexShrink: 1,
   },
   interactionShieldDesc: {
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     marginBottom: 8,
   },
   interactionItemRow: {
@@ -1137,12 +1150,12 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   interactionPairText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   interactionDescText: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     marginTop: 2,
   },
   checkingInteractionsRow: {
@@ -1153,7 +1166,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   checkingInteractionsText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
+    flexShrink: 1,
   },
   itemCard: {
     borderRadius: 16,
@@ -1172,7 +1186,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   itemNumberText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   badgeGroup: {
@@ -1180,17 +1194,20 @@ const styles = StyleSheet.create({
     gap: 6,
     flex: 1,
     paddingHorizontal: 8,
+    flexWrap: 'wrap',
   },
   dupBadge: {
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 8,
     borderWidth: 1,
+    flexShrink: 1,
   },
   dupBadgeText: {
-    fontSize: 10,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
     color: '#D97706',
+    flexShrink: 1,
   },
   trashBtn: {
     padding: 4,
@@ -1199,7 +1216,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   inputLabel: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     marginBottom: 4,
   },
@@ -1227,7 +1244,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   freqBtnText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   chipsScroll: {
@@ -1250,7 +1267,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   chipBtnText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
   },
   alarmPreviewPill: {
     flexDirection: 'row',
@@ -1261,13 +1278,14 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     marginVertical: 4,
+    flexWrap: 'wrap',
   },
   alarmPreviewLabel: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
   },
   alarmPreviewTimes: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   criticalRow: {
@@ -1280,11 +1298,11 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(0,0,0,0.05)',
   },
   criticalLabel: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   criticalDesc: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   addMoreBtn: {
@@ -1316,7 +1334,8 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   saveAllBtnText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
+    textAlign: 'center',
     fontSize: 15,
     fontWeight: '700',
   },
