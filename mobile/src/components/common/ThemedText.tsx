@@ -49,6 +49,8 @@ interface ThemedTextProps {
   color?: string;
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
+  /** Varsayılan tavanı yalnız DÜŞÜREBİLİR (ör. ikincil alt başlıklar); yükseltmez. */
+  maxFontSizeMultiplier?: number;
 }
 
 const VARIANT_STYLES: Record<ThemedTextVariant, TextStyle> = {
@@ -131,7 +133,14 @@ function useResponsiveMultiplier(): number {
   return 1.0;
 }
 
-export function ThemedText({ variant, children, color, style, numberOfLines }: ThemedTextProps) {
+export function ThemedText({
+  variant,
+  children,
+  color,
+  style,
+  numberOfLines,
+  maxFontSizeMultiplier,
+}: ThemedTextProps) {
   const theme = useThemeSafeFallback();
   const textColor = color ?? theme?.colors?.text ?? '#0F172A';
   const multiplier = useResponsiveMultiplier();
@@ -160,17 +169,21 @@ export function ThemedText({ variant, children, color, style, numberOfLines }: T
     scaledStyle = { fontSize: size1, lineHeight: seniorLineHeight(line0, size0, size1) };
   }
 
+  const defaultCap = seniorScaled
+    ? SENIOR_MAX_FONT_SIZE_MULTIPLIER
+    : HEADLINE_VARIANTS.has(variant)
+      ? HEADLINE_MAX_FONT_SIZE_MULTIPLIER
+      : BODY_MAX_FONT_SIZE_MULTIPLIER;
+
   return (
     <Text
       style={[baseStyle, scaledStyle, { color: textColor }, style]}
       numberOfLines={numberOfLines}
       allowFontScaling
       maxFontSizeMultiplier={
-        seniorScaled
-          ? SENIOR_MAX_FONT_SIZE_MULTIPLIER
-          : HEADLINE_VARIANTS.has(variant)
-            ? HEADLINE_MAX_FONT_SIZE_MULTIPLIER
-            : BODY_MAX_FONT_SIZE_MULTIPLIER
+        maxFontSizeMultiplier === undefined
+          ? defaultCap
+          : Math.min(defaultCap, maxFontSizeMultiplier)
       }
     >
       {children}

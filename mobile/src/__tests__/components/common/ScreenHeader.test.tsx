@@ -58,3 +58,37 @@ describe('ScreenHeader geri dugmesi', () => {
     expect(r.queryByLabelText('Geri')).toBeNull();
   });
 });
+
+describe('ScreenHeader büyük yazı yerleşimi', () => {
+  const findByStyle = (
+    r: ReturnType<typeof render>,
+    pick: (s: Record<string, unknown>) => boolean
+  ) =>
+    r.UNSAFE_root.findAllByType('View').find((v: { props: { style?: unknown } }) =>
+      pick(flat(v.props.style))
+    );
+
+  it('sol satır üste hizalı: çok satırlı başlıkta geri düğmesi alta kaymaz', () => {
+    const r = render(<ScreenHeader title="Ayarlar" showBack onBack={jest.fn()} />);
+    const leftRow = findByStyle(r, s => s.flexDirection === 'row' && s.flex === 1);
+    expect(flat(leftRow?.props.style).alignItems).toBe('flex-start');
+  });
+
+  it('geri düğmesi varken başlık kutusu en az 48dp (tek satır düğmeyle hizalı kalır)', () => {
+    const r = render(<ScreenHeader title="Ayarlar" showBack onBack={jest.fn()} />);
+    const titleBox = findByStyle(r, s => s.flex === 1 && s.justifyContent === 'center');
+    expect(flat(titleBox?.props.style).minHeight).toBe(48);
+  });
+
+  it('geri düğmesi yokken başlık kutusuna minHeight eklenmez (eski yükseklik korunur)', () => {
+    const r = render(<ScreenHeader title="Ayarlar" />);
+    const titleBox = findByStyle(r, s => s.flex === 1 && s.justifyContent === 'center');
+    expect(flat(titleBox?.props.style).minHeight).toBeUndefined();
+  });
+
+  it('alt başlık 1.3x ile sınırlı; başlık varsayılan tavanında (1.5)', () => {
+    const r = render(<ScreenHeader title="Ayarlar" subtitle="Uygulama Tercihleri" />);
+    expect(r.getByText('Uygulama Tercihleri').props.maxFontSizeMultiplier).toBe(1.3);
+    expect(r.getByText('Ayarlar').props.maxFontSizeMultiplier).toBe(1.5);
+  });
+});
