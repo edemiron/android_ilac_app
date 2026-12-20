@@ -29,7 +29,7 @@ import { useCaregiver } from '../../hooks/useCaregiver';
 import { useAlert } from '../../contexts/AlertContext';
 import { createScopedLogger } from '../../utils/logger';
 import { getInitials } from './getInitials';
-import { AVATAR_INITIALS_TEXT_PROPS } from '../../theme/a11y';
+import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE } from '../../theme/a11y';
 
 const log = createScopedLogger('CaregiverSection');
 
@@ -74,7 +74,8 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.text,
     },
     email: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
+      flexShrink: 1,
       color: colors.textSecondary,
       marginTop: 1,
     },
@@ -85,7 +86,7 @@ const createStyles = (colors: ThemeColors) =>
       backgroundColor: colors.error + '15',
     },
     removeBtnText: {
-      fontSize: 12,
+      fontSize: MIN_FONT_SIZE,
       fontWeight: '600',
       color: colors.error,
     },
@@ -119,7 +120,7 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
     },
     emptyText: {
-      fontSize: 13,
+      fontSize: MIN_FONT_SIZE,
       color: colors.textMuted,
       textAlign: 'center',
     },
@@ -397,7 +398,7 @@ export const CaregiverSection: React.FC<CaregiverSectionProps> = ({ onOpenInvite
           >
             <Text
               style={{
-                fontSize: 13,
+                fontSize: MIN_FONT_SIZE,
                 color: colors.primary,
                 textAlign: 'center',
                 paddingVertical: 4,

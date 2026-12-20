@@ -4,13 +4,16 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { pickOnColor } from '../../theme/contrast';
+import { compositeOver, pickOnColor } from '../../theme/contrast';
 import { getInitials } from './getInitials';
-import { AVATAR_INITIALS_TEXT_PROPS } from '../../theme/a11y';
+import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE } from '../../theme/a11y';
 
 /** Premium üyelik rozeti: Teal 700 zemin (beyaz yazıyla 5,47:1); palet/temadan bağımsız. */
 const PREMIUM_BADGE_BG = '#0F766E';
 const PREMIUM_BADGE_FG = pickOnColor(PREMIUM_BADGE_BG);
+
+/** Plan rozeti (kısa etiket) için en küçük boyut. */
+const BADGE_FONT_SIZE = 12;
 
 interface ProfileHeaderCardProps {
   displayName?: string | null;
@@ -43,6 +46,10 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
   const planBadgeBg = isPremium ? PREMIUM_BADGE_BG : colors.primary;
   const planBadgeFg = isPremium ? PREMIUM_BADGE_FG : colors.textOnPrimary;
 
+  // Avatar yer tutucusu %25–50 primary tonlu bir gradyan; baş harfler görünen ortalama tona göre okunur seçilir.
+  const avatarFill = compositeOver(colors.primary, 0.4, isDark ? '#1E293B' : '#FFFFFF');
+  const avatarInitialsColor = pickOnColor(avatarFill);
+
   const gradientColors = isDark
     ? ([`${colors.primary}22`, `${colors.surfaceContainerHighest || '#1E293B'}90`] as const)
     : ([`${colors.primary}18`, `${colors.primary}05`] as const);
@@ -72,7 +79,12 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
               end={{ x: 1, y: 1 }}
               style={styles.avatarPlaceholder}
             >
-              <Text style={styles.avatarInitials} {...AVATAR_INITIALS_TEXT_PROPS}>{initials}</Text>
+              <Text
+                style={[styles.avatarInitials, { color: avatarInitialsColor }]}
+                {...AVATAR_INITIALS_TEXT_PROPS}
+              >
+                {initials}
+              </Text>
             </LinearGradient>
           )}
 
@@ -184,7 +196,6 @@ const styles = StyleSheet.create({
   avatarInitials: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#FFFFFF',
     letterSpacing: 0.5,
   },
   editBadge: {
@@ -206,9 +217,10 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   userEmail: {
-    fontSize: 12.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
     marginBottom: 10,
+    textAlign: 'center',
   },
   badgeRow: {
     flexDirection: 'row',
@@ -233,7 +245,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#10B981',
   },
   syncText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
+    flexShrink: 1,
     fontWeight: '700',
   },
   planBadge: {
@@ -246,8 +259,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   planBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 11.5,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
     letterSpacing: 0.1,
   },

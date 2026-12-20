@@ -4,6 +4,10 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SettingRow } from './SettingRow';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+
+/** Büyük harfli kısa başlık/rozet metni için en küçük boyut. */
+const BADGE_FONT_SIZE = 12;
 
 interface DevTestSectionProps {
   onScheduleAlarm: (minutes: number) => void;
@@ -130,7 +134,8 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
   },
   sectionTitle: {
-    fontSize: 11.5,
+    fontSize: BADGE_FONT_SIZE,
+    flexShrink: 1,
     fontWeight: '700',
     color: '#F59E0B',
     letterSpacing: 0.4,
@@ -142,7 +147,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   description: {
-    fontSize: 11.5,
+    fontSize: MIN_FONT_SIZE,
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 4,

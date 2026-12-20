@@ -25,6 +25,15 @@ import {
   OEMShieldGuide,
 } from '../../../utils/oemShieldEngine';
 import { runLockScreenAlarmTest } from '../../../utils/notifications/testAlarm';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
+
+// Sabit renkli dolgular ve üstlerindeki okunur yazı/ikon rengi (beyaz bu tonlarda AA altında kalır:
+// Yeşil #10B981 → 2,5:1, Mavi #3B82F6 → 3,7:1).
+const PRIMARY_FILL = '#10B981';
+const TEST_FILL = '#3B82F6';
+const ON_PRIMARY = pickOnColor(PRIMARY_FILL);
+const ON_TEST_IDLE = pickOnColor(TEST_FILL);
 
 interface BatteryOptimizationModalProps {
   visible: boolean;
@@ -72,13 +81,16 @@ export const BatteryOptimizationModal: React.FC<BatteryOptimizationModalProps> =
     }
   };
 
+  // Test düğmesi dolgusu duruma göre Yeşil/Mavi; yazı rengi aynı dolguya göre seçilir.
+  const onTest = testScheduled ? ON_PRIMARY : ON_TEST_IDLE;
+
   const colors = {
     bg: isDark ? '#0F172A' : '#FFFFFF',
     cardBg: isDark ? '#1E293B' : '#F8FAFC',
     border: isDark ? '#334155' : '#E2E8F0',
     text: isDark ? '#F8FAFC' : '#0F172A',
     textMuted: isDark ? '#94A3B8' : '#64748B',
-    primary: '#10B981',
+    primary: PRIMARY_FILL,
     primaryBg: isDark ? 'rgba(16, 185, 129, 0.15)' : '#ECFDF5',
     accent: '#0284C7',
     warning: '#F59E0B',
@@ -100,7 +112,7 @@ export const BatteryOptimizationModal: React.FC<BatteryOptimizationModalProps> =
               <View style={[styles.iconBadge, { backgroundColor: colors.primaryBg }]}>
                 <Ionicons name="shield-checkmark" size={22} color={colors.primary} />
               </View>
-              <View>
+              <View style={styles.headerTextCol}>
                 <Text style={[styles.headerTitle, { color: colors.text }]}>
                   {isTr ? 'Alarm Güvenlik Kalkanı' : 'Alarm Security Shield'}
                 </Text>
@@ -149,7 +161,7 @@ export const BatteryOptimizationModal: React.FC<BatteryOptimizationModalProps> =
                     ]}
                   >
                     <View style={[styles.stepNumber, { backgroundColor: colors.primary }]}>
-                      <Text style={styles.stepNumberText}>{step.stepNumber}</Text>
+                      <Text style={[styles.stepNumberText, { color: ON_PRIMARY }]}>{step.stepNumber}</Text>
                     </View>
                     <View style={styles.stepTextContainer}>
                       <Text style={[styles.stepTitle, { color: colors.text }]}>{step.title}</Text>
@@ -164,10 +176,10 @@ export const BatteryOptimizationModal: React.FC<BatteryOptimizationModalProps> =
                         <Ionicons
                           name="settings-outline"
                           size={14}
-                          color="#FFFFFF"
+                          color={ON_PRIMARY}
                           style={{ marginRight: 4 }}
                         />
-                        <Text style={styles.stepActionText}>{step.actionText}</Text>
+                        <Text style={[styles.stepActionText, { color: ON_PRIMARY }]}>{step.actionText}</Text>
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -205,23 +217,23 @@ export const BatteryOptimizationModal: React.FC<BatteryOptimizationModalProps> =
               <TouchableOpacity
                 style={[
                   styles.testButton,
-                  { backgroundColor: testScheduled ? '#10B981' : '#3B82F6' },
+                  { backgroundColor: testScheduled ? PRIMARY_FILL : TEST_FILL },
                 ]}
                 onPress={handleStartTest}
                 disabled={isTesting}
                 activeOpacity={0.85}
               >
                 {isTesting ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color={onTest} />
                 ) : (
                   <>
                     <Ionicons
                       name={testScheduled ? 'checkmark-circle' : 'play-circle'}
                       size={18}
-                      color="#FFFFFF"
+                      color={onTest}
                       style={{ marginRight: 6 }}
                     />
-                    <Text style={styles.testButtonText}>
+                    <Text style={[styles.testButtonText, { color: onTest }]}>
                       {testScheduled
                         ? isTr
                           ? 'Yeniden Test Et'
@@ -281,7 +293,11 @@ const styles = StyleSheet.create({
   headerTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
     gap: 12,
+  },
+  headerTextCol: {
+    flexShrink: 1,
   },
   iconBadge: {
     width: 42,
@@ -295,7 +311,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   headerSubtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
     marginTop: 2,
   },
@@ -323,8 +339,8 @@ const styles = StyleSheet.create({
   },
   infoCardText: {
     flex: 1,
-    fontSize: 12.5,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '500',
   },
   stepsContainer: {
@@ -339,29 +355,28 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   stepNumber: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,
   },
   stepNumberText: {
-    color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '800',
   },
   stepTextContainer: {
     flex: 1,
   },
   stepTitle: {
-    fontSize: 13.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     marginBottom: 4,
   },
   stepDesc: {
-    fontSize: 12.5,
-    lineHeight: 17,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     marginBottom: 8,
   },
   stepActionBtn: {
@@ -373,9 +388,9 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   stepActionText: {
-    color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
+    flexShrink: 1,
   },
   testPanel: {
     borderRadius: 16,
@@ -393,8 +408,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   testDesc: {
-    fontSize: 12.5,
-    lineHeight: 17,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
   testButton: {
     flexDirection: 'row',
@@ -405,9 +420,10 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   testButtonText: {
-    color: '#FFFFFF',
-    fontSize: 13.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
+    flexShrink: 1,
+    textAlign: 'center',
   },
   footer: {
     padding: 16,

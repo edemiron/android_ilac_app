@@ -14,6 +14,15 @@ import {
   stopAlarmSound,
 } from '../../../utils/alarmSoundManager';
 import { useOemShieldStatus } from '../../../hooks/useOemShieldStatus';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
+
+// Seçili erteleme çipinin dolgusu Amber #F59E0B; beyaz yazı üstünde 2,1:1 kalırdı → koyu mürekkep.
+const AMBER_FILL = '#F59E0B';
+const ON_AMBER = pickOnColor(AMBER_FILL);
+
+/** Büyük harfli (uzun) çekmece başlığı için en küçük boyut. */
+const OVERLINE_FONT_SIZE = 13;
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList, UserSettings, AlarmSoundType } from '../../../types';
 
@@ -655,7 +664,7 @@ export function NotificationsSection({
                       styles.snoozeChip,
                       {
                         backgroundColor: isSelected
-                          ? '#F59E0B'
+                          ? AMBER_FILL
                           : isDark
                             ? 'rgba(255, 255, 255, 0.08)'
                             : 'rgba(0, 0, 0, 0.05)',
@@ -668,7 +677,7 @@ export function NotificationsSection({
                       style={[
                         styles.chipText,
                         {
-                          color: isSelected ? '#FFFFFF' : isDark ? '#94A3B8' : '#475569',
+                          color: isSelected ? ON_AMBER : isDark ? '#94A3B8' : '#475569',
                           fontWeight: isSelected ? '700' : '500',
                         },
                       ]}
@@ -697,7 +706,7 @@ export function NotificationsSection({
                       styles.snoozeChip,
                       {
                         backgroundColor: isSelected
-                          ? '#F59E0B'
+                          ? AMBER_FILL
                           : isDark
                             ? 'rgba(255, 255, 255, 0.08)'
                             : 'rgba(0, 0, 0, 0.05)',
@@ -710,7 +719,7 @@ export function NotificationsSection({
                       style={[
                         styles.chipText,
                         {
-                          color: isSelected ? '#FFFFFF' : isDark ? '#94A3B8' : '#475569',
+                          color: isSelected ? ON_AMBER : isDark ? '#94A3B8' : '#475569',
                           fontWeight: isSelected ? '700' : '500',
                         },
                       ]}
@@ -778,8 +787,8 @@ const styles = StyleSheet.create({
   },
   permissionWarningText: {
     flex: 1,
-    fontSize: 11.5,
-    lineHeight: 16,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '600',
   },
   drawerContainer: {
@@ -797,9 +806,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   drawerHeaderText: {
-    fontSize: 11,
+    fontSize: OVERLINE_FONT_SIZE,
     fontWeight: '800',
     letterSpacing: 0.3,
+    flexShrink: 1,
   },
   drawerItem: {
     flexDirection: 'row',
@@ -825,8 +835,8 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   itemDesc: {
-    fontSize: 11.5,
-    lineHeight: 15,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
   actionCol: {
     flexDirection: 'row',
@@ -837,17 +847,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 6,
     borderRadius: 10,
     borderWidth: 1,
     gap: 4,
   },
   previewText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   snoozeLabel: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     marginBottom: 6,
   },
@@ -864,6 +874,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   chipText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
   },
 });

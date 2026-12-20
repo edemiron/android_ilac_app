@@ -6,6 +6,10 @@ import { SettingRow } from './SettingRow';
 import { useTheme, ThemeMode } from '../../contexts/ThemeContext';
 import { useLanguage, Language } from '../../contexts/LanguageContext';
 import { configureLayoutAnimation } from '../../utils/reduceMotion';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+
+/** Büyük harfli kısa başlık/rozet metni için en küçük boyut. */
+const BADGE_FONT_SIZE = 12;
 
 interface AppearanceSectionProps {
   showThemePicker: boolean;
@@ -123,7 +127,11 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
                     style={[
                       styles.segmentText,
                       {
-                        color: isSelected ? (isDark ? '#FFFFFF' : colors.text) : colors.textMuted,
+                        color: isSelected
+                          ? isDark
+                            ? colors.textOnPrimary
+                            : colors.text
+                          : colors.textMuted,
                         fontWeight: isSelected ? '700' : '500',
                       },
                     ]}
@@ -211,11 +219,7 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
                     style={[
                       styles.itemTitle,
                       {
-                        color: isSelected
-                          ? isDark
-                            ? '#FFFFFF'
-                            : colors.text
-                          : colors.textSecondary,
+                        color: isSelected ? colors.text : colors.textSecondary,
                         fontWeight: isSelected ? '700' : '600',
                       },
                     ]}
@@ -262,7 +266,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   segmentText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
   },
   drawerContainer: {
     marginHorizontal: 12,
@@ -279,7 +283,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   drawerHeaderText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '800',
     letterSpacing: 0.3,
   },
@@ -307,7 +311,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   itemDesc: {
-    fontSize: 11.5,
-    lineHeight: 15,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
 });
