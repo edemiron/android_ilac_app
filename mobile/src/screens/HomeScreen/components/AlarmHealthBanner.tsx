@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useOemShieldStatus } from '../../../hooks/useOemShieldStatus';
 import { openOEMShieldSetting } from '../../../utils/oemShieldEngine';
+import { MIN_TOUCH_TARGET } from '../../../theme/a11y';
 
 interface AlarmHealthBannerProps {
   language?: 'tr' | 'en';
@@ -181,7 +182,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
-    minHeight: 40,
+    minHeight: MIN_TOUCH_TARGET,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -192,8 +193,8 @@ const styles = StyleSheet.create({
   },
   dismissButton: {
     padding: 6,
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
     justifyContent: 'center',
     alignItems: 'center',
   },

@@ -197,11 +197,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    // Büyük yazıda "Aktif" rozeti kart kenarında kesilmesin: başlığın altına sarsın.
+    flexWrap: 'wrap',
+    columnGap: 6,
+    rowGap: 4,
   },
   slotTitleGroup: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flexShrink: 1,
   },
   slotEmoji: {
     fontSize: 16,

@@ -13,6 +13,7 @@ import { formatTimeDisplay } from '../../../utils/timeCalculator';
 import { ThemeColors } from '../../../contexts/ThemeContext';
 import { ModalSheet } from '../../../components/common/ModalSheet';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
+import { MIN_TOUCH_TARGET } from '../../../theme/a11y';
 import { SNOOZE_OPTIONS, type TodayReminder } from '../types';
 import { getRelativeTimeText } from '../helpers';
 import { MedicineAvatar } from './MedicineAvatar';
@@ -468,7 +469,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 9,
     borderRadius: 10,
-    minHeight: 40,
+    minHeight: MIN_TOUCH_TARGET,
   },
   takeBtn: {
     flex: 2,
