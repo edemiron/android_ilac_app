@@ -162,7 +162,9 @@ export const BatteryOptimizationModal: React.FC<BatteryOptimizationModalProps> =
                     ]}
                   >
                     <View style={[styles.stepNumber, { backgroundColor: colors.primary }]}>
-                      <Text style={[styles.stepNumberText, { color: ON_PRIMARY }]}>{step.stepNumber}</Text>
+                      <Text style={[styles.stepNumberText, { color: ON_PRIMARY }]}>
+                        {step.stepNumber}
+                      </Text>
                     </View>
                     <View style={styles.stepTextContainer}>
                       <Text style={[styles.stepTitle, { color: colors.text }]}>{step.title}</Text>
@@ -181,7 +183,9 @@ export const BatteryOptimizationModal: React.FC<BatteryOptimizationModalProps> =
                           color={ON_PRIMARY}
                           style={{ marginRight: 4 }}
                         />
-                        <Text style={[styles.stepActionText, { color: ON_PRIMARY }]}>{step.actionText}</Text>
+                        <Text style={[styles.stepActionText, { color: ON_PRIMARY }]}>
+                          {step.actionText}
+                        </Text>
                       </TouchableOpacity>
                     </View>
                   </View>
