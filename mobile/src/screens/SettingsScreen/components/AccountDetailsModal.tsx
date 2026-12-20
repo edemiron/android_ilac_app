@@ -365,8 +365,8 @@ export function AccountDetailsModal({
 
                   {nameError ? (
                     <View style={styles.nameErrorRow}>
-                      <Ionicons name="alert-circle" size={13} color="#EF4444" />
-                      <Text style={styles.errorText}>{nameError}</Text>
+                      <Ionicons name="alert-circle" size={13} color={colors.error} />
+                      <Text style={[styles.errorText, { color: colors.error }]}>{nameError}</Text>
                     </View>
                   ) : null}
 
@@ -535,8 +535,10 @@ export function AccountDetailsModal({
 
                     {phoneError ? (
                       <View style={styles.errorRow}>
-                        <Ionicons name="alert-circle" size={14} color="#EF4444" />
-                        <Text style={styles.errorText}>{phoneError}</Text>
+                        <Ionicons name="alert-circle" size={14} color={colors.error} />
+                        <Text style={[styles.errorText, { color: colors.error }]}>
+                          {phoneError}
+                        </Text>
                       </View>
                     ) : null}
 
@@ -675,8 +677,10 @@ export function AccountDetailsModal({
               </TouchableOpacity>
 
               <TouchableOpacity style={styles.logoutRowButton} onPress={onLogout}>
-                <Ionicons name="log-out-outline" size={20} color="#EF4444" />
-                <Text style={styles.logoutText}>{isTr ? 'Oturumu Kapat' : 'Sign Out'}</Text>
+                <Ionicons name="log-out-outline" size={20} color={colors.error} />
+                <Text style={[styles.logoutText, { color: colors.error }]}>
+                  {isTr ? 'Oturumu Kapat' : 'Sign Out'}
+                </Text>
               </TouchableOpacity>
             </View>
           </ScrollView>
@@ -944,7 +948,6 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: MIN_FONT_SIZE,
     flexShrink: 1,
-    color: '#EF4444',
     fontWeight: '500',
   },
   phoneEditActions: {
@@ -1053,7 +1056,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   logoutText: {
-    color: '#EF4444',
     fontSize: 14,
     fontWeight: '700',
   },

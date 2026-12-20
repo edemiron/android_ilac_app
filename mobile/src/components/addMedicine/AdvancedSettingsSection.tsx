@@ -63,7 +63,7 @@ export const AdvancedSettingsSection: React.FC<AdvancedSettingsSectionProps> = (
               <Ionicons
                 name="shield-checkmark"
                 size={20}
-                color={formState.isCritical ? '#EF4444' : colors.textMuted}
+                color={formState.isCritical ? colors.error : colors.textMuted}
               />
             </View>
             <View style={styles.textContainer}>
@@ -119,7 +119,12 @@ export const AdvancedSettingsSection: React.FC<AdvancedSettingsSectionProps> = (
                 ]}
                 onPress={() => onVibrationPatternChange(opt.id)}
               >
-                <Text style={[styles.chipText, { color: isSelected ? colors.textOnPrimary : colors.text }]}>
+                <Text
+                  style={[
+                    styles.chipText,
+                    { color: isSelected ? colors.textOnPrimary : colors.text },
+                  ]}
+                >
                   {opt.label}
                 </Text>
               </TouchableOpacity>

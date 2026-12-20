@@ -285,14 +285,16 @@ export function MedicalIdModal({
                 {/* Alerjiler */}
                 <View style={styles.sectionBlock}>
                   <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                    <Ionicons name="warning-outline" size={16} color="#EF4444" />{' '}
+                    <Ionicons name="warning-outline" size={16} color={colors.error} />{' '}
                     {isTr ? 'Alerjiler' : 'Allergies'}
                   </Text>
                   {medicalId.allergies.length > 0 ? (
                     <View style={styles.tagContainer}>
                       {medicalId.allergies.map((allergy, idx) => (
                         <View key={idx} style={styles.allergyTag}>
-                          <Text style={styles.allergyTagText}>{allergy}</Text>
+                          <Text style={[styles.allergyTagText, { color: colors.error }]}>
+                            {allergy}
+                          </Text>
                         </View>
                       ))}
                     </View>
@@ -658,7 +660,7 @@ export function MedicalIdModal({
                         accessibilityLabel={`${c.name} sil`}
                         accessibilityRole="button"
                       >
-                        <Ionicons name="trash-outline" size={18} color="#EF4444" />
+                        <Ionicons name="trash-outline" size={18} color={colors.error} />
                       </TouchableOpacity>
                     </View>
                   ))}
@@ -850,7 +852,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   allergyTagText: {
-    color: '#DC2626',
     fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
@@ -1006,6 +1007,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginVertical: 14,
+    // Switch (native, ~27dp görünür) satırı: 48dp tabanı.
+    minHeight: MIN_TOUCH_TARGET,
   },
   switchLabel: {
     fontSize: 14,

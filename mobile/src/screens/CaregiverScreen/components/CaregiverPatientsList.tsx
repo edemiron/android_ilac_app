@@ -14,6 +14,7 @@ import type { PatientInfo } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE } from '../../../theme/a11y';
 import { CaregiverPatientDetailModal } from './CaregiverPatientDetailModal';
+import { primaryTintInk } from '../../../theme/primaryTint';
 
 // Sayaç / "CANLI TAKİP" / izin çipi gibi kısa rozet etiketleri için en küçük yazı boyutu.
 const BADGE_FONT_SIZE = 12;
@@ -183,7 +184,7 @@ export function CaregiverPatientsList({
                     <View style={[styles.avatar, { backgroundColor: `${colors.primary}20` }]}>
                       <Text
                         {...AVATAR_INITIALS_TEXT_PROPS}
-                        style={[styles.avatarText, { color: colors.primary }]}
+                        style={[styles.avatarText, { color: primaryTintInk(colors) }]}
                       >
                         {initials}
                       </Text>
@@ -228,7 +229,7 @@ export function CaregiverPatientsList({
                       accessibilityRole="button"
                       accessibilityLabel={isTr ? 'Takipten Ayrıl' : 'Stop Tracking'}
                     >
-                      <Ionicons name="log-out-outline" size={17} color="#DC2626" />
+                      <Ionicons name="log-out-outline" size={17} color={colors.error} />
                     </TouchableOpacity>
                   </View>
 

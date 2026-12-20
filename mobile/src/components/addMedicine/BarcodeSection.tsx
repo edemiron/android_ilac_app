@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ThemeColors } from '../../contexts/ThemeContext';
+import { primaryTintInk } from '../../theme/primaryTint';
 
 interface Props {
   barcode?: string;
@@ -48,13 +49,13 @@ const createStyles = (colors: ThemeColors) =>
     },
     barcodeIcon: {
       fontSize: 22,
-      color: colors.primary,
+      color: primaryTintInk(colors),
       marginRight: 8,
     },
     barcodeText: {
       fontSize: 16,
       fontWeight: '600',
-      color: colors.primary,
+      color: primaryTintInk(colors),
     },
     barcodeInfo: {
       flexDirection: 'row',

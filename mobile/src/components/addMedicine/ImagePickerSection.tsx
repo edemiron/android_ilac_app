@@ -5,6 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { useAlert } from '../../contexts/AlertContext';
 import { createScopedLogger } from '../../utils/logger';
+import { primaryTintInk } from '../../theme/primaryTint';
 
 const log = createScopedLogger('ImagePickerSection');
 
@@ -104,8 +105,8 @@ export const ImagePickerSection: React.FC<ImagePickerSectionProps> = ({
               style={[styles.actionButton, { backgroundColor: colors.primary + '15' }]}
               onPress={handleTakePhoto}
             >
-              <Ionicons name="camera-outline" size={24} color={colors.primary} />
-              <Text style={[styles.actionText, { color: colors.primary }]}>
+              <Ionicons name="camera-outline" size={24} color={primaryTintInk(colors)} />
+              <Text style={[styles.actionText, { color: primaryTintInk(colors) }]}>
                 {language === 'tr' ? 'Fotoğraf Çek' : 'Take Photo'}
               </Text>
             </TouchableOpacity>
@@ -114,8 +115,8 @@ export const ImagePickerSection: React.FC<ImagePickerSectionProps> = ({
               style={[styles.actionButton, { backgroundColor: colors.primary + '15' }]}
               onPress={handlePickImage}
             >
-              <Ionicons name="images-outline" size={24} color={colors.primary} />
-              <Text style={[styles.actionText, { color: colors.primary }]}>
+              <Ionicons name="images-outline" size={24} color={primaryTintInk(colors)} />
+              <Text style={[styles.actionText, { color: primaryTintInk(colors) }]}>
                 {language === 'tr' ? 'Galeriden Seç' : 'Choose File'}
               </Text>
             </TouchableOpacity>

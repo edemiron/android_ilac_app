@@ -21,6 +21,7 @@ import {
   seniorFontSize,
   seniorLineHeight,
 } from '../../../theme/a11y';
+import { primaryTintInk } from '../../../theme/primaryTint';
 
 /** Metrik etiketi ve alt başlık tabanı (sp): 10sp'ten yükseltildi, gövde 14sp ThemedText'ten gelir. */
 const METRIC_LABEL_FONT_SIZE = 12;
@@ -79,7 +80,7 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
         <View style={styles.topRow}>
           <View style={styles.titleContainer}>
             <View style={[styles.pulseIconContainer, { backgroundColor: `${colors.primary}22` }]}>
-              <MaterialCommunityIcons name="heart-pulse" size={20} color={colors.primary} />
+              <MaterialCommunityIcons name="heart-pulse" size={20} color={primaryTintInk(colors)} />
             </View>
             <View style={styles.titleTextBlock}>
               <ThemedText variant="bodyLg" color={colors.text} style={styles.titleText}>
@@ -105,11 +106,7 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
             accessibilityLabel={tr ? 'İlaç Ekle' : 'Add Medicine'}
           >
             <Ionicons name="add" size={18} color={colors.textOnPrimary} />
-            <ThemedText
-              variant="labelMd"
-              color={colors.textOnPrimary}
-              style={styles.addPillText}
-            >
+            <ThemedText variant="labelMd" color={colors.textOnPrimary} style={styles.addPillText}>
               {tr ? 'Ekle' : 'Add'}
             </ThemedText>
           </TouchableOpacity>

@@ -216,7 +216,7 @@ export function AlarmDiagnosticCard({
   const stepTone = (status: TestAlarmStep['status']) => {
     if (status === 'ok') return { icon: 'checkmark-circle', color: '#10B981' };
     if (status === 'warn') return { icon: 'alert-circle', color: '#F59E0B' };
-    return { icon: 'close-circle', color: '#EF4444' };
+    return { icon: 'close-circle', color: colors.error };
   };
 
   // Test düğmesi dolgusu duruma göre değişir (Yeşil #10B981 / Teal 700 / Teal 600);

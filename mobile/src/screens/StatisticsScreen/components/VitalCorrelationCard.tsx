@@ -188,7 +188,7 @@ export function VitalCorrelationCard({
     const bp = BP_STAGE_LABELS[stage];
     bpStatusTr = bp.tr;
     bpStatusEn = bp.en;
-    bpColor = bp.color;
+    bpColor = stage === 'stage2' ? colors.error : bp.color;
   }
 
   // İçgörü metni (nedensellik iddiası yok; bkz. buildVitalInsight)

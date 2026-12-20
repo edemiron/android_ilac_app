@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { primaryTintInk } from '../../theme/primaryTint';
 
 /** SettingIcon genisligi (38) + sag boslugu (14): alttaki deger bu kadar iceri girer. */
 const SETTING_ICON_INSET = 52;
@@ -148,7 +149,7 @@ export const createSettingsStyles = (colors: ThemeColors, isDark: boolean) =>
       color: colors.text,
     },
     pickerOptionTextActive: {
-      color: colors.primary,
+      color: primaryTintInk(colors),
       fontWeight: '600',
     },
     premiumCard: {

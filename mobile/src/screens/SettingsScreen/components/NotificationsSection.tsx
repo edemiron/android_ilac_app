@@ -7,6 +7,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Switch } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SettingsSection, SettingRow } from '../../../components/settings';
 import { useAlert } from '../../../contexts/AlertContext';
+import { darkColors, lightColors } from '../../../contexts/ThemeContext';
 import {
   ALARM_SOUND_LIST,
   getSoundDisplayName,
@@ -98,6 +99,7 @@ export function NotificationsSection({
   onGoToDiagnostics,
 }: NotificationsSectionProps) {
   const isTr = language === 'tr';
+  const errorInk = (isDark ? darkColors : lightColors).error;
   const [showCriticalDrawer, setShowCriticalDrawer] = useState(true);
   const [showSnoozeDrawer, setShowSnoozeDrawer] = useState(false);
 
@@ -446,7 +448,7 @@ export function NotificationsSection({
 
       {/* 3. Kilit ekranında tam ekran alarm (Genişletilebilir Inset Drawer) */}
       <SettingRow
-        icon={{ name: 'notifications', color: '#EF4444' }}
+        icon={{ name: 'notifications', color: errorInk }}
         label={isTr ? 'Kilit ekranında tam ekran alarm' : 'Full-screen alarm on lock screen'}
         description={
           fullScreenAlarmEnabled
@@ -514,10 +516,10 @@ export function NotificationsSection({
             <Ionicons
               name="shield-checkmark"
               size={13}
-              color="#EF4444"
+              color={errorInk}
               style={{ marginRight: 6 }}
             />
-            <Text style={[styles.drawerHeaderText, { color: isDark ? '#FCA5A5' : '#DC2626' }]}>
+            <Text style={[styles.drawerHeaderText, { color: errorInk }]}>
               {isTr
                 ? 'KİLİT EKRANI & KRİTİK ALARM KORUMASI'
                 : 'LOCK SCREEN & CRITICAL ALARM SHIELD'}
@@ -535,7 +537,7 @@ export function NotificationsSection({
                 },
               ]}
             >
-              <Ionicons name="heart-circle" size={18} color="#EF4444" />
+              <Ionicons name="heart-circle" size={18} color={errorInk} />
             </View>
 
             <View style={styles.textCol}>
@@ -615,7 +617,7 @@ export function NotificationsSection({
             ? 'Alarm çaldığında erteleme süresi ve maksimum sınır'
             : 'Snooze duration and maximum repeat limit'
         }
-        onPress={() => setShowSnoozeDrawer((prev) => !prev)}
+        onPress={() => setShowSnoozeDrawer(prev => !prev)}
         showChevron
         chevronDirection={showSnoozeDrawer ? 'up' : 'down'}
       />
@@ -651,7 +653,7 @@ export function NotificationsSection({
               {isTr ? 'Erteleme Süresi (Dakika):' : 'Snooze Duration (Minutes):'}
             </Text>
             <View style={styles.chipRow}>
-              {[5, 10, 15, 20].map((mins) => {
+              {[5, 10, 15, 20].map(mins => {
                 const isSelected = (settings.snoozeDuration || 5) === mins;
                 return (
                   <TouchableOpacity
@@ -693,7 +695,7 @@ export function NotificationsSection({
               {isTr ? 'Maksimum Erteleme Hakkı:' : 'Maximum Repeat Limit:'}
             </Text>
             <View style={styles.chipRow}>
-              {[1, 2, 3, 5].map((cnt) => {
+              {[1, 2, 3, 5].map(cnt => {
                 const isSelected = (settings.maxSnoozeCount || 3) === cnt;
                 return (
                   <TouchableOpacity

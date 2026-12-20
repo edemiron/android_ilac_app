@@ -247,7 +247,11 @@ export function EmergencySosModal({
               <Ionicons name="warning" size={24} color={ON_SOS_RED} />
             </View>
             <View style={styles.headerTextContainer}>
-              <Text ref={titleRef} style={styles.title} accessibilityRole="header">
+              <Text
+                ref={titleRef}
+                style={[styles.title, { color: colors.error }]}
+                accessibilityRole="header"
+              >
                 {isTr ? 'Acil Durum & SOS Merkezi' : 'Emergency SOS Center'}
               </Text>
               <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
@@ -506,7 +510,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#EF4444',
     marginBottom: 2,
   },
   subtitle: {

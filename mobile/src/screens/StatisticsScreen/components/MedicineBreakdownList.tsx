@@ -75,7 +75,7 @@ export function MedicineBreakdownList({
               rateBadgeText = colors.textMuted;
             } else if (rate < 75) {
               rateBadgeBg = isDark ? 'rgba(248, 113, 113, 0.22)' : `${colors.error}18`;
-              rateBadgeText = isDark ? '#F87171' : colors.error || '#EF4444';
+              rateBadgeText = colors.error;
             } else if (rate < 90) {
               rateBadgeBg = isDark ? 'rgba(251, 191, 36, 0.22)' : `${colors.warning}18`;
               rateBadgeText = isDark ? '#FBBF24' : colors.warning || '#F59E0B';

@@ -4,6 +4,7 @@
 
 import React from 'react';
 import { SettingsSection, SettingRow } from '../../../components/settings';
+import { useTheme } from '../../../contexts/ThemeContext';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../types';
 
@@ -25,6 +26,7 @@ export function ProfileSection({
   language,
 }: ProfileSectionProps) {
   const isTr = language === 'tr';
+  const { colors } = useTheme();
 
   return (
     <SettingsSection icon="person" title={isTr ? 'HESAP VE GÜVENLİK' : 'ACCOUNT & SECURITY'}>
@@ -49,7 +51,7 @@ export function ProfileSection({
       />
 
       <SettingRow
-        icon={{ name: 'medical', color: '#DC2626' }}
+        icon={{ name: 'medical', color: colors.error }}
         label={isTr ? 'Acil Tıbbi Kimlik Kartı (ICE)' : 'Emergency Medical ID (ICE)'}
         description={
           isTr

@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Switch, TextInput, TouchableOpacity } from 'rea
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { primaryTintInk } from '../../theme/primaryTint';
 
 interface StockSectionProps {
   enabled: boolean;
@@ -89,7 +90,7 @@ export function StockSection({
               onPress={() => onCountChange(Math.max(0, count - 10))}
               activeOpacity={0.7}
             >
-              <Text style={[styles.stepBtnText, { color: colors.primary }]}>-10</Text>
+              <Text style={[styles.stepBtnText, { color: primaryTintInk(colors) }]}>-10</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -99,7 +100,7 @@ export function StockSection({
               accessibilityRole="button"
               accessibilityLabel="Stok adedini azalt"
             >
-              <Ionicons name="remove" size={24} color={colors.primary} />
+              <Ionicons name="remove" size={24} color={primaryTintInk(colors)} />
             </TouchableOpacity>
 
             <View style={[styles.countBox, { borderColor: colors.border }]}>
@@ -124,7 +125,7 @@ export function StockSection({
               accessibilityRole="button"
               accessibilityLabel="Stok adedini artır"
             >
-              <Ionicons name="add" size={24} color={colors.primary} />
+              <Ionicons name="add" size={24} color={primaryTintInk(colors)} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -132,7 +133,7 @@ export function StockSection({
               onPress={() => onCountChange(count + 10)}
               activeOpacity={0.7}
             >
-              <Text style={[styles.stepBtnText, { color: colors.primary }]}>+10</Text>
+              <Text style={[styles.stepBtnText, { color: primaryTintInk(colors) }]}>+10</Text>
             </TouchableOpacity>
           </View>
 

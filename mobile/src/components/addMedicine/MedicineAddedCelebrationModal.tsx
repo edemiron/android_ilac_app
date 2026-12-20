@@ -23,6 +23,7 @@ import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import type { ThemeColors } from '../../contexts/ThemeContext';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { primaryTintInk } from '../../theme/primaryTint';
 
 export interface CelebrationData {
   visible: boolean;
@@ -220,10 +221,10 @@ export function MedicineAddedCelebrationModal({ data, onDismiss, colors, languag
                 <Ionicons
                   name="alarm-outline"
                   size={18}
-                  color={colors.primary}
+                  color={primaryTintInk(colors)}
                   style={{ marginRight: 6 }}
                 />
-                <Text style={[styles.reminderText, { color: colors.primary }]}>
+                <Text style={[styles.reminderText, { color: primaryTintInk(colors) }]}>
                   {data.isEditing
                     ? isTr
                       ? `Sonraki doz ${data.isTomorrow ? 'yarın' : 'bugün'} saat ${data.firstReminderTime}'de ⏰`
@@ -261,7 +262,9 @@ export function MedicineAddedCelebrationModal({ data, onDismiss, colors, languag
               accessibilityRole="button"
               accessibilityLabel={isTr ? 'Harika, kapat' : 'Great, close'}
             >
-              <Text style={[styles.confirmBtnText, { color: colors.textOnPrimary }]}>{isTr ? 'Harika!' : 'Great!'}</Text>
+              <Text style={[styles.confirmBtnText, { color: colors.textOnPrimary }]}>
+                {isTr ? 'Harika!' : 'Great!'}
+              </Text>
             </TouchableOpacity>
           </Animated.View>
         </TouchableOpacity>

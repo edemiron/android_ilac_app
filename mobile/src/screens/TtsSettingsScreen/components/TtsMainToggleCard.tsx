@@ -5,7 +5,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Switch } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
 
 interface TtsMainToggleCardProps {
   ttsEnabled: boolean;
@@ -83,6 +83,8 @@ const styles = StyleSheet.create({
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    // Switch (native, ~27dp görünür) satırın tek etkileşimli öğesi: satır 48dp altında kalmasın.
+    minHeight: MIN_TOUCH_TARGET,
   },
   iconBg: {
     width: 44,

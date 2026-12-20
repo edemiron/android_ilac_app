@@ -9,6 +9,7 @@ import { AvatarGroup } from '../../../components/common/AvatarGroup';
 import type { CaregiverRelationship } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { primaryTintInk } from '../../../theme/primaryTint';
 
 // İzin çipi (kısa etiket) için en küçük yazı boyutu.
 const CHIP_FONT_SIZE = 12;
@@ -84,7 +85,7 @@ export function CaregiversList({
           <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.caregiversTitle}</Text>
           {caregivers.length > 0 && (
             <View style={[styles.countBadge, { backgroundColor: colors.primary + '20' }]}>
-              <Text style={[styles.countBadgeText, { color: colors.primary }]}>
+              <Text style={[styles.countBadgeText, { color: primaryTintInk(colors) }]}>
                 {caregivers.length}
               </Text>
             </View>
@@ -146,7 +147,7 @@ export function CaregiversList({
             >
               <View style={styles.caregiverItem}>
                 <View style={[styles.avatarContainer, { backgroundColor: colors.primary + '20' }]}>
-                  <Ionicons name="person" size={22} color={colors.primary} />
+                  <Ionicons name="person" size={22} color={primaryTintInk(colors)} />
                   <View style={styles.onlineDot} />
                 </View>
 

@@ -54,7 +54,8 @@ export function CustomAlert({
   // Kolay Mod: yalnız bayrak açıkken başlık/mesaj/düğme büyür (hook koşulsuz).
   const senior = useSeniorMode();
 
-  const config = alertConfig[type];
+  const config =
+    type === 'error' ? { ...alertConfig.error, color: colors.error } : alertConfig[type];
 
   const defaultButtons: AlertButton[] = buttons || [{ text: t('ok') || 'Tamam', onPress: onClose }];
 

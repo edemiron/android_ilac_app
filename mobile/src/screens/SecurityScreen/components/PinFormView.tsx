@@ -26,6 +26,7 @@ import type { PinMode } from '../hooks/useSecurityController';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { withAlpha, ALPHA } from '../../../utils/colors';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { primaryTintInk } from '../../../theme/primaryTint';
 
 const WEAK_PINS = [
   '123456',
@@ -231,8 +232,8 @@ export function PinFormView({
           {/* Göster / Gizle Butonu */}
           <View style={styles.cardTopRow}>
             <View style={styles.shieldBadge}>
-              <Ionicons name="shield-checkmark" size={16} color={colors.primary} />
-              <Text style={[styles.shieldBadgeText, { color: colors.primary }]}>
+              <Ionicons name="shield-checkmark" size={16} color={colors.primaryText} />
+              <Text style={[styles.shieldBadgeText, { color: colors.primaryText }]}>
                 {isTr ? 'Uçtan Uca Şifreli' : 'Encrypted'}
               </Text>
             </View>
@@ -245,9 +246,9 @@ export function PinFormView({
               <Ionicons
                 name={showPin ? 'eye-off-outline' : 'eye-outline'}
                 size={16}
-                color={colors.primary}
+                color={colors.primaryText}
               />
-              <Text style={[styles.toggleShowText, { color: colors.primary }]}>
+              <Text style={[styles.toggleShowText, { color: colors.primaryText }]}>
                 {showPin ? (isTr ? 'Gizle' : 'Hide') : isTr ? 'Göster' : 'Show'}
               </Text>
             </TouchableOpacity>
@@ -384,7 +385,7 @@ export function PinFormView({
                       ? colors.success || '#10B981'
                       : isMismatch
                         ? colors.error || '#EF4444'
-                        : colors.primary
+                        : primaryTintInk(colors)
                   }
                 />
                 <Text
@@ -395,7 +396,7 @@ export function PinFormView({
                         ? colors.success || '#10B981'
                         : isMismatch
                           ? colors.error || '#EF4444'
-                          : colors.primary,
+                          : primaryTintInk(colors),
                     },
                   ]}
                 >
