@@ -216,6 +216,9 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
           backgroundColor: `${colors.primary}12`,
           borderColor: colors.primary,
           borderWidth: 1.5,
+          // Yarı saydam zeminde Android gölgesi kartın içinden görünür (pembe leke); seçiliyken gölge kapalı.
+          elevation: 0,
+          shadowOpacity: 0,
         },
       ]}
     >

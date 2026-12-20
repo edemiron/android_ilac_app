@@ -135,6 +135,8 @@ const styles = StyleSheet.create({
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 48,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 12,

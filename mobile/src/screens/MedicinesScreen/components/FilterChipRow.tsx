@@ -102,6 +102,7 @@ export function FilterChipRow({
               ]}
               onPress={() => onSelectFilter(item.key)}
               activeOpacity={0.75}
+              hitSlop={{ top: 8, bottom: 8 }}
               accessibilityRole="button"
               accessibilityState={{ selected: isSelected }}
               accessibilityLabel={item.label}
