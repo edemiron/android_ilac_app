@@ -80,8 +80,11 @@ export function WeeklyDoseTracker({
           {visibleDays.map(item => {
             const isSelected = selectedDay === item;
             const hasMeds = item.total > 0;
-            const isFull = hasMeds && item.taken === item.total;
-            const isPartial = hasMeds && item.taken > 0 && item.taken < item.total;
+            // Bugunun bekleyen dozlari hapin paydasina girer (Ana ekran "1 / 3" ile ayni);
+            // bekleyen doz varken gun "tamam" (yesil) sayilmaz. Uyum orani degismez.
+            const dayPlanned = item.total + item.pending;
+            const isFull = hasMeds && item.pending === 0 && item.taken === item.total;
+            const isPartial = hasMeds && item.taken > 0 && item.taken < dayPlanned;
             const isZero = hasMeds && item.taken === 0;
             const hasPending = !hasMeds && item.pending > 0;
 
@@ -102,13 +105,13 @@ export function WeeklyDoseTracker({
               pillBorder = isDark ? '#FBBF24' : colors.warning || '#F59E0B';
               iconName = 'alert-circle';
               iconColor = isDark ? '#FBBF24' : colors.warning || '#F59E0B';
-              statusText = `${item.taken}/${item.total}`;
+              statusText = `${item.taken}/${dayPlanned}`;
             } else if (isZero) {
               pillBg = isDark ? 'rgba(248, 113, 113, 0.25)' : 'rgba(239, 68, 68, 0.15)';
               pillBorder = isDark ? '#F87171' : colors.error || '#EF4444';
               iconName = 'close-circle';
               iconColor = isDark ? '#F87171' : colors.error || '#EF4444';
-              statusText = `0/${item.total}`;
+              statusText = `0/${dayPlanned}`;
             } else if (hasPending) {
               // Planli doz var ama henuz log'u yok (bugun): "Yok" demek yaniltici; notr "bekliyor".
               iconName = 'time-outline';
@@ -121,9 +124,14 @@ export function WeeklyDoseTracker({
             const dayNumber = format(item.date, 'd', { locale });
             const dayA11yLabel = `${format(item.date, 'd MMMM EEEE', { locale })}, ${
               hasMeds
-                ? isTr
-                  ? `${item.total} dozdan ${item.taken} alındı`
-                  : `${item.taken} of ${item.total} doses taken`
+                ? (isTr
+                    ? `${item.total} dozdan ${item.taken} alındı`
+                    : `${item.taken} of ${item.total} doses taken`) +
+                  (item.pending > 0
+                    ? isTr
+                      ? `, ${item.pending} doz bekliyor`
+                      : `, ${item.pending} pending`
+                    : '')
                 : hasPending
                   ? isTr
                     ? `${item.pending} doz planlı, henüz alınan yok`

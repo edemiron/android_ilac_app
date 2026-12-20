@@ -214,6 +214,18 @@ describe('WeeklyDoseTracker', () => {
       );
       expect(r.getByText('1 dozdan 1 tanesi alındı (%100 başarı), 2 doz bekliyor')).toBeTruthy();
     });
+
+    it('bekleyen doz varken gun hapi "tamam" (1/1) gostermez; Ana ekranla ayni 1/3 der', () => {
+      const stats = makeStats();
+      stats[6] = { ...stats[6], taken: 1, missed: 0, total: 1, adherenceRate: 100, pending: 2 };
+      const r = render(
+        <WeeklyDoseTracker dailyStats={stats} colors={colors} isDark={false} language="tr" />
+      );
+      expect(r.getByText('1/3')).toBeTruthy();
+      expect(r.queryByText('1/1')).toBeNull();
+      expect(dayButtons(r)[6].props.accessibilityLabel).toContain('1 dozdan 1 alındı, 2 doz bekliyor');
+      expect(r.UNSAFE_queryAllByProps({ name: 'checkmark-circle' })).toHaveLength(5);
+    });
   });
 
   it('gun sutunlari esit paylasir (flex:1), sabit minWidth tasimaz, hedef >=48dp', () => {

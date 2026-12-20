@@ -82,7 +82,14 @@ export function ReminderTimes({
           {displayTimes.map((time, index) => (
             // Çip artık View: düzenle ve sil AYRI kardeş dokunmatikler. Eskiden silme
             // düğmesi düzenleme düğmesinin İÇİNDEYDİ (iç içe odak hedefi, 18dp, etiketsiz).
-            <View key={index} style={[styles.timeChip, { backgroundColor: selectedColor + '20' }]}>
+            <View
+              key={index}
+              style={[
+                styles.timeChip,
+                !useCustomTimes && styles.timeChipStatic,
+                { backgroundColor: selectedColor + '20' },
+              ]}
+            >
               <TouchableOpacity
                 style={styles.timeChipMain}
                 onPress={() => useCustomTimes && onEditTime(index, time)}
@@ -202,13 +209,19 @@ const createStyles = (colors: ThemeColors) =>
     timeChip: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingLeft: 14,
       paddingRight: 2,
       borderRadius: 24,
       minHeight: TARGET_TOUCH_TARGET,
     },
+    // Otomatik saatlerde sil düğmesi yok: sağ boşluk soldakiyle simetrik olsun.
+    timeChipStatic: {
+      paddingRight: 14,
+    },
+    // Sol iç boşluk düzenle hedefinin İÇİNDE: "08:00" (~35dp) + 14 >= 48dp genişlik.
     timeChipMain: {
       justifyContent: 'center',
+      paddingLeft: 14,
+      minWidth: TARGET_TOUCH_TARGET,
       minHeight: TARGET_TOUCH_TARGET,
     },
     timeChipText: {

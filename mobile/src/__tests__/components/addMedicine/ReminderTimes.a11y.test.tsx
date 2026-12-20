@@ -72,11 +72,12 @@ describe('ReminderTimes erişilebilirlik', () => {
     expect(flat.minHeight).toBeGreaterThanOrEqual(48);
   });
 
-  it('düzenleme düğmesi de en az 48dp yüksekliğinde', () => {
+  it('düzenleme düğmesi de en az 48x48dp (sol iç boşluk hedefin içinde)', () => {
     const { getByLabelText } = setup();
     const { style } = getByLabelText(/Saati düzenle/).props;
     const flat = Array.isArray(style) ? Object.assign({}, ...style) : style;
     expect(flat.minHeight).toBeGreaterThanOrEqual(48);
+    expect(flat.minWidth).toBeGreaterThanOrEqual(48);
   });
 
   it('sil yalnız onDeleteTime, düzenle yalnız onEditTime çağırır', () => {
