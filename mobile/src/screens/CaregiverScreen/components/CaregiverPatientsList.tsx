@@ -12,8 +12,11 @@ import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'rea
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { PatientInfo } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { AVATAR_INITIALS_TEXT_PROPS } from '../../../theme/a11y';
+import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE } from '../../../theme/a11y';
 import { CaregiverPatientDetailModal } from './CaregiverPatientDetailModal';
+
+// Sayaç / "CANLI TAKİP" / izin çipi gibi kısa rozet etiketleri için en küçük yazı boyutu.
+const BADGE_FONT_SIZE = 12;
 
 interface CaregiverPatientsListProps {
   patients: PatientInfo[];
@@ -109,7 +112,9 @@ export function CaregiverPatientsList({
           </Text>
           {patients.length > 0 && (
             <View style={[styles.countBadge, { backgroundColor: colors.primary }]}>
-              <Text style={styles.countBadgeText}>{patients.length}</Text>
+              <Text style={[styles.countBadgeText, { color: colors.textOnPrimary }]}>
+                {patients.length}
+              </Text>
             </View>
           )}
         </View>
@@ -305,8 +310,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   countBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   loadingContainer: {
@@ -316,7 +320,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   loadingText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
   },
   emptyCard: {
     borderRadius: 20,
@@ -340,8 +344,8 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   emptySubtitle: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     textAlign: 'center',
   },
   list: {
@@ -415,13 +419,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#16A34A',
   },
   liveBadgeText: {
-    fontSize: 9.5,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '800',
     color: '#15803D',
     letterSpacing: 0.3,
   },
   patientEmail: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   removeButton: {
@@ -445,13 +449,15 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   permissionText: {
-    fontSize: 11,
+    flexShrink: 1,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '600',
   },
   patientFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
     paddingTop: 8,
     borderTopWidth: 1,
     gap: 8,
@@ -460,12 +466,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 160,
   },
   footerText: {
     flex: 1,
-    fontSize: 11.5,
-    lineHeight: 15,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
   viewDetailBadge: {
     paddingHorizontal: 8,
@@ -474,7 +482,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(13, 148, 136, 0.1)',
   },
   viewDetailText: {
-    fontSize: 11.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
 });

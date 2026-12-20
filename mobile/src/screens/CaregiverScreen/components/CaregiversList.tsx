@@ -8,6 +8,10 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { AvatarGroup } from '../../../components/common/AvatarGroup';
 import type { CaregiverRelationship } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+
+// İzin çipi (kısa etiket) için en küçük yazı boyutu.
+const CHIP_FONT_SIZE = 12;
 
 interface CaregiversListProps {
   caregivers: CaregiverRelationship[];
@@ -278,7 +282,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   caregiverEmail: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   actionsColumn: {
@@ -315,7 +319,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   permissionText: {
-    fontSize: 11,
+    flexShrink: 1,
+    fontSize: CHIP_FONT_SIZE,
     fontWeight: '600',
   },
   emptyCard: {
@@ -339,9 +344,9 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   emptySub: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     textAlign: 'center',
-    lineHeight: 18,
+    lineHeight: 20,
   },
   emptyState: {
     alignItems: 'center',

@@ -38,7 +38,16 @@ import { getTelUri, formatPhoneNumber } from '../../../utils/phoneHelpers';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useHaptics } from '../../../hooks/useHaptics';
 import { findDoseLogOnLocalDate, getLocalDateKey } from '../../../domain/doseLog';
-import { AVATAR_INITIALS_TEXT_PROPS } from '../../../theme/a11y';
+import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
+
+// Rozet (CANLI / ALINDI / ATLANDI gibi kısa etiket) için en küçük yazı boyutu.
+const BADGE_FONT_SIZE = 12;
+
+// Hatırlatma gönder düğmesinin dolgusu; beyaz yazı bu nane tonunda 3,7:1 kalır,
+// bu yüzden yazı/ikon rengi dolgudan türetilir (koyu mürekkep >= 4,5:1).
+const NUDGE_FILL = '#0D9488';
+const NUDGE_ON_COLOR = pickOnColor(NUDGE_FILL);
 
 interface CaregiverPatientDetailModalProps {
   visible: boolean;
@@ -307,7 +316,7 @@ export function CaregiverPatientDetailModal({
                         { backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#DCFCE7' },
                       ]}
                     >
-                      <Ionicons name="call" size={10} color="#16A34A" />
+                      <Ionicons name="call" size={12} color="#16A34A" />
                       <Text style={styles.phoneBadgeText}>{formatPhoneNumber(phoneNumber)}</Text>
                     </View>
                   ) : null}
@@ -368,12 +377,12 @@ export function CaregiverPatientDetailModal({
               <Ionicons
                 name="calendar"
                 size={14}
-                color={activeTab === 'today' ? '#FFFFFF' : colors.textSecondary}
+                color={activeTab === 'today' ? colors.textOnPrimary : colors.textSecondary}
               />
               <Text
                 style={[
                   styles.tabText,
-                  { color: activeTab === 'today' ? '#FFFFFF' : colors.textSecondary },
+                  { color: activeTab === 'today' ? colors.textOnPrimary : colors.textSecondary },
                 ]}
               >
                 {isTr ? 'Bugünkü Dozlar' : "Today's Doses"}
@@ -395,12 +404,12 @@ export function CaregiverPatientDetailModal({
               <Ionicons
                 name="time"
                 size={14}
-                color={activeTab === 'history' ? '#FFFFFF' : colors.textSecondary}
+                color={activeTab === 'history' ? colors.textOnPrimary : colors.textSecondary}
               />
               <Text
                 style={[
                   styles.tabText,
-                  { color: activeTab === 'history' ? '#FFFFFF' : colors.textSecondary },
+                  { color: activeTab === 'history' ? colors.textOnPrimary : colors.textSecondary },
                 ]}
               >
                 {isTr ? 'İlaç Geçmişi' : 'History'}
@@ -422,12 +431,14 @@ export function CaregiverPatientDetailModal({
               <Ionicons
                 name="medkit"
                 size={14}
-                color={activeTab === 'medicines' ? '#FFFFFF' : colors.textSecondary}
+                color={activeTab === 'medicines' ? colors.textOnPrimary : colors.textSecondary}
               />
               <Text
                 style={[
                   styles.tabText,
-                  { color: activeTab === 'medicines' ? '#FFFFFF' : colors.textSecondary },
+                  {
+                    color: activeTab === 'medicines' ? colors.textOnPrimary : colors.textSecondary,
+                  },
                 ]}
               >
                 {isTr ? 'Tüm İlaçları' : 'Medicines'}
@@ -620,6 +631,7 @@ export function CaregiverPatientDetailModal({
                                     ]}
                                     onPress={() => handleOpenNudgeModal(dose)}
                                     activeOpacity={0.7}
+                                    hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
                                   >
                                     <Ionicons
                                       name="notifications"
@@ -644,6 +656,7 @@ export function CaregiverPatientDetailModal({
                                     ]}
                                     onPress={() => handleMarkAsTaken(dose.medicineName, dose.time)}
                                     activeOpacity={0.7}
+                                    hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
                                   >
                                     <Ionicons name="checkmark" size={13} color={colors.primary} />
                                     <Text style={[styles.markTakenText, { color: colors.primary }]}>
@@ -937,17 +950,17 @@ export function CaregiverPatientDetailModal({
 
               {/* Gönder Butonu */}
               <TouchableOpacity
-                style={[styles.sendNudgeBtn, { backgroundColor: '#0D9488' }]}
+                style={[styles.sendNudgeBtn, { backgroundColor: NUDGE_FILL }]}
                 onPress={handleSendNudge}
                 disabled={isSendingNudge}
                 activeOpacity={0.85}
               >
                 {isSendingNudge ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color={NUDGE_ON_COLOR} />
                 ) : (
                   <>
-                    <Ionicons name="paper-plane" size={17} color="#FFFFFF" />
-                    <Text style={styles.sendNudgeBtnText}>
+                    <Ionicons name="paper-plane" size={17} color={NUDGE_ON_COLOR} />
+                    <Text style={[styles.sendNudgeBtnText, { color: NUDGE_ON_COLOR }]}>
                       {isTr ? 'Hastanın Ekranına Gönder' : 'Send to Patient'}
                     </Text>
                   </>
@@ -1036,12 +1049,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#10B981',
   },
   liveBadgeText: {
-    fontSize: 10,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
     color: '#10B981',
   },
   patientEmail: {
-    fontSize: 12.5,
+    fontSize: MIN_FONT_SIZE,
   },
   contactRow: {
     flexDirection: 'row',
@@ -1059,7 +1072,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   phoneBadgeText: {
-    fontSize: 10.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     color: '#16A34A',
   },
@@ -1095,11 +1108,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
+    minHeight: 48,
     paddingVertical: 8,
+    paddingHorizontal: 4,
     borderRadius: 10,
   },
   tabText: {
-    fontSize: 12.5,
+    flexShrink: 1,
+    textAlign: 'center',
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   loadingBox: {
@@ -1109,7 +1126,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   loadingText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
   },
   scrollBody: {
@@ -1146,7 +1163,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   adherenceSubtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
   },
   sectionHeading: {
@@ -1196,22 +1213,25 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   doseTimeText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     marginLeft: 8,
   },
   doseDosageText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginBottom: 6,
   },
   statusRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginTop: 4,
   },
   actionsRightRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
   },
@@ -1224,31 +1244,31 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   doseStatusText: {
-    fontSize: 11.5,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   nudgeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3.5,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 8,
   },
   nudgeBtnText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   markTakenBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3.5,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 8,
   },
   markTakenText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   historyRow: {
@@ -1275,7 +1295,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   historySubText: {
-    fontSize: 11.5,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   historyBadge: {
@@ -1284,7 +1304,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   historyBadgeText: {
-    fontSize: 10,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '800',
   },
   medListCard: {
@@ -1296,7 +1316,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   stockText: {
-    fontSize: 11.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     marginTop: 3,
   },
@@ -1335,14 +1355,14 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   nudgeSubTitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   nudgeCloseBtn: {
     padding: 4,
   },
   nudgeSectionLabel: {
-    fontSize: 12.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     marginBottom: 8,
   },
@@ -1356,17 +1376,18 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   presetText: {
-    fontSize: 12.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     flex: 1,
-    lineHeight: 17,
+    lineHeight: 20,
   },
   customInput: {
     borderWidth: 1,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 13,
+    minHeight: 48,
+    fontSize: MIN_FONT_SIZE,
     marginBottom: 16,
   },
   sendNudgeBtn: {
@@ -1378,7 +1399,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sendNudgeBtnText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: '800',
   },

@@ -10,6 +10,10 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+
+// Sayaç rozeti (kısa sayı) için en küçük yazı boyutu.
+const BADGE_FONT_SIZE = 12;
 
 export type CaregiverTabRole = 'my_caregivers' | 'my_patients';
 
@@ -74,7 +78,7 @@ export function CaregiverRoleSegmentedControl({
               fontWeight: activeTab === 'my_caregivers' ? '700' : '500',
             },
           ]}
-          numberOfLines={1}
+          numberOfLines={2}
         >
           {isTr ? 'Beni İzleyenler' : 'My Caregivers'}
         </Text>
@@ -92,7 +96,8 @@ export function CaregiverRoleSegmentedControl({
               style={[
                 styles.badgeText,
                 {
-                  color: activeTab === 'my_caregivers' ? '#FFFFFF' : colors.textSecondary,
+                  color:
+                    activeTab === 'my_caregivers' ? colors.textOnPrimary : colors.textSecondary,
                 },
               ]}
             >
@@ -132,7 +137,7 @@ export function CaregiverRoleSegmentedControl({
               fontWeight: activeTab === 'my_patients' ? '700' : '500',
             },
           ]}
-          numberOfLines={1}
+          numberOfLines={2}
         >
           {isTr ? 'Takip Ettiğim Kişiler' : 'Patients I Care For'}
         </Text>
@@ -150,7 +155,7 @@ export function CaregiverRoleSegmentedControl({
               style={[
                 styles.badgeText,
                 {
-                  color: activeTab === 'my_patients' ? '#FFFFFF' : colors.textSecondary,
+                  color: activeTab === 'my_patients' ? colors.textOnPrimary : colors.textSecondary,
                 },
               ]}
             >
@@ -178,6 +183,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: 48,
     paddingVertical: 10,
     paddingHorizontal: 8,
     borderRadius: 12,
@@ -190,7 +196,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   tabText: {
-    fontSize: 13,
+    flexShrink: 1,
+    textAlign: 'center',
+    fontSize: MIN_FONT_SIZE,
     letterSpacing: -0.2,
   },
   badge: {
@@ -202,7 +210,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
 });
