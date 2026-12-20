@@ -782,7 +782,7 @@ export function CaregiverPatientDetailModal({
                             <Text
                               style={[
                                 styles.historyBadgeText,
-                                { color: isTaken ? '#10B981' : colors.error },
+                                { color: isTaken ? colors.successText : colors.error },
                               ]}
                             >
                               {isTaken ? (isTr ? 'ALINDI' : 'TAKEN') : isTr ? 'ATLANDI' : 'SKIPPED'}

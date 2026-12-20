@@ -91,7 +91,7 @@ export function NotificationShieldCard({
           <Ionicons
             name={permissions?.notifications ? 'checkmark-circle' : 'close-circle'}
             size={13}
-            color={permissions?.notifications ? '#10B981' : colors.error}
+            color={permissions?.notifications ? colors.successText : colors.error}
           />
           <Text
             style={[
@@ -116,7 +116,7 @@ export function NotificationShieldCard({
           <Ionicons
             name={permissions?.exactAlarm ? 'checkmark-circle' : 'close-circle'}
             size={13}
-            color={permissions?.exactAlarm ? '#10B981' : colors.error}
+            color={permissions?.exactAlarm ? colors.successText : colors.error}
           />
           <Text
             style={[
@@ -141,7 +141,7 @@ export function NotificationShieldCard({
           <Ionicons
             name={permissions?.batteryOptimization ? 'checkmark-circle' : 'alert-circle'}
             size={13}
-            color={permissions?.batteryOptimization ? '#10B981' : '#F59E0B'}
+            color={permissions?.batteryOptimization ? colors.successText : colors.warningText}
           />
           <Text
             style={[

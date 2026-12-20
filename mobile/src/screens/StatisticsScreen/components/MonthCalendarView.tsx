@@ -313,7 +313,7 @@ export function MonthCalendarView({
               </Text>
             )}
             {dose.skipReason && (
-              <Text style={styles.skipReasonText}>
+              <Text style={[styles.skipReasonText, { color: colors.warningText }]}>
                 ⚠️ {isTr ? 'Atlama Nedeni: ' : 'Skip: '}
                 {dose.skipReasonNote
                   ? `${dose.skipReason}: ${dose.skipReasonNote}`
@@ -351,14 +351,14 @@ export function MonthCalendarView({
                 styles.statusText,
                 {
                   color: isTaken
-                    ? '#10B981'
+                    ? colors.successText
                     : isSkipped
-                      ? '#F59E0B'
+                      ? colors.warningText
                       : isMissed
                         ? colors.error
                         : isDark
                           ? '#38BDF8'
-                          : '#0284C7',
+                          : '#0369A1',
                 },
               ]}
             >
@@ -432,7 +432,7 @@ export function MonthCalendarView({
                       { backgroundColor: 'rgba(16, 185, 129, 0.15)', borderColor: '#10B981' },
                     ]}
                   >
-                    <Text style={[styles.miniPillText, { color: '#10B981' }]}>
+                    <Text style={[styles.miniPillText, { color: colors.successText }]}>
                       ✓ {takenCount} {isTr ? 'Alındı' : 'Taken'}
                     </Text>
                   </View>
@@ -447,7 +447,7 @@ export function MonthCalendarView({
                       },
                     ]}
                   >
-                    <Text style={[styles.miniPillText, { color: isDark ? '#38BDF8' : '#0284C7' }]}>
+                    <Text style={[styles.miniPillText, { color: isDark ? '#38BDF8' : '#0369A1' }]}>
                       ⏳ {pendingCount} {isTr ? 'Bekliyor' : 'Pending'}
                     </Text>
                   </View>
@@ -459,7 +459,7 @@ export function MonthCalendarView({
                       { backgroundColor: 'rgba(245, 158, 11, 0.15)', borderColor: '#F59E0B' },
                     ]}
                   >
-                    <Text style={[styles.miniPillText, { color: '#F59E0B' }]}>
+                    <Text style={[styles.miniPillText, { color: colors.warningText }]}>
                       ⊘ {skippedCount} {isTr ? 'Atlandı' : 'Skipped'}
                     </Text>
                   </View>
@@ -580,7 +580,7 @@ export function MonthCalendarView({
                   { backgroundColor: 'rgba(16, 185, 129, 0.15)', borderColor: '#10B981' },
                 ]}
               >
-                <Text style={[styles.miniPillText, { color: '#10B981' }]}>
+                <Text style={[styles.miniPillText, { color: colors.successText }]}>
                   ✓ {takenCount} {isTr ? 'Alındı' : 'Taken'}
                 </Text>
               </View>
@@ -595,7 +595,7 @@ export function MonthCalendarView({
                   },
                 ]}
               >
-                <Text style={[styles.miniPillText, { color: isDark ? '#38BDF8' : '#0284C7' }]}>
+                <Text style={[styles.miniPillText, { color: isDark ? '#38BDF8' : '#0369A1' }]}>
                   ⏳ {pendingCount} {isTr ? 'Bekliyor' : 'Pending'}
                 </Text>
               </View>
@@ -607,7 +607,7 @@ export function MonthCalendarView({
                   { backgroundColor: 'rgba(245, 158, 11, 0.15)', borderColor: '#F59E0B' },
                 ]}
               >
-                <Text style={[styles.miniPillText, { color: '#F59E0B' }]}>
+                <Text style={[styles.miniPillText, { color: colors.warningText }]}>
                   ⊘ {skippedCount} {isTr ? 'Atlandı' : 'Skipped'}
                 </Text>
               </View>
@@ -711,7 +711,7 @@ export function MonthCalendarView({
                         </Text>
                       )}
                       {dose.skipReason && (
-                        <Text style={styles.skipReasonText}>
+                        <Text style={[styles.skipReasonText, { color: colors.warningText }]}>
                           ⚠️ {isTr ? 'Atlama Nedeni: ' : 'Skip: '}
                           {dose.skipReasonNote
                             ? `${dose.skipReason}: ${dose.skipReasonNote}`

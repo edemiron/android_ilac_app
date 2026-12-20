@@ -123,7 +123,7 @@ export function SecurityStatusCard({
               style={[
                 styles.value,
                 {
-                  color: item.isSuccess ? colors.success || '#10B981' : colors.textMuted,
+                  color: item.isSuccess ? colors.successText : colors.textMuted,
                   fontWeight: item.isSuccess ? '700' : '500',
                 },
               ]}

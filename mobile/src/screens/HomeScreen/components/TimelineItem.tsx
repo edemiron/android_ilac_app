@@ -141,13 +141,13 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({
 
         {isTaken ? (
           <View style={styles.statusRow}>
-            <Ionicons name="checkmark-circle" size={13} color="#10B981" />
-            <Text style={styles.takenText}>{language === 'tr' ? 'Alındı' : 'Taken'}</Text>
+            <Ionicons name="checkmark-circle" size={13} color={colors.successText} />
+            <Text style={[styles.takenText, { color: colors.successText }]}>{language === 'tr' ? 'Alındı' : 'Taken'}</Text>
           </View>
         ) : isSkipped ? (
           <View style={styles.statusRow}>
-            <Ionicons name="play-skip-forward" size={13} color="#F59E0B" />
-            <Text style={[styles.takenText, { color: '#F59E0B' }]}>
+            <Ionicons name="play-skip-forward" size={13} color={colors.warningText} />
+            <Text style={[styles.takenText, { color: colors.warningText }]}>
               {language === 'tr' ? 'Atlandı' : 'Skipped'}
             </Text>
           </View>

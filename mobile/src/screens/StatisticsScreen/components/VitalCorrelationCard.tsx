@@ -13,6 +13,7 @@ import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { Medicine } from '../../../types';
 import { MIN_TOUCH_TARGET, MIN_FONT_SIZE } from '../../../theme/a11y';
 import { useLargeFontScale } from '../../../hooks/useLargeFontScale';
+import { hexAlpha, inkOnTint } from '../../../theme/primaryTint';
 
 interface VitalCorrelationCardProps {
   /** Şu an kullanılmıyor; API uyumluluğu için korunur. */
@@ -117,6 +118,20 @@ const BP_STAGE_LABELS: Record<BloodPressureStage, { tr: string; en: string; colo
   stage2: { tr: 'Evre 2 Yüksek', en: 'Stage 2 High', color: '#EF4444' },
 };
 
+/** Rozet zemini = durum rengi + '20'; altındaki ölçüm kutusu (açık #F8FAFC / koyu ~#0F172A-#1E293B). */
+const BADGE_TINT = '20';
+const BADGE_SURFACES_LIGHT = ['#F8FAFC'];
+const BADGE_SURFACES_DARK = ['#0F172A', '#1E293B'];
+
+/**
+ * Rozet yazı rengi: durum renkleri (#10B981 2,5:1, #F59E0B 2,1:1, #3B82F6 3,3:1, gri ölçüm yok)
+ * tonlu zeminlerinde AA'yı geçmiyordu; ton korunarak >= 4,5:1'e türetilir.
+ */
+function vitalBadgeInk(color: string, isDark: boolean, tint: string = BADGE_TINT): string {
+  const surfaces = isDark ? BADGE_SURFACES_DARK : BADGE_SURFACES_LIGHT;
+  return inkOnTint(color, hexAlpha(tint), ...surfaces);
+}
+
 const INSIGHT_TONE_STYLES: Record<
   VitalInsightTone,
   { bgDark: string; bgLight: string; textDark: string; textLight: string; icon: string }
@@ -191,6 +206,13 @@ export function VitalCorrelationCard({
     bpColor = stage === 'stage2' ? colors.error : bp.color;
   }
 
+  const bpInk = vitalBadgeInk(bpColor, isDark);
+  const glucoseOk = avgGlucose !== null && avgGlucose <= 100;
+  const glucoseInk = avgGlucose
+    ? vitalBadgeInk(glucoseOk ? '#10B981' : '#F59E0B', isDark)
+    : vitalBadgeInk(colors.textMuted, isDark, '1A');
+  const pulseInk = vitalBadgeInk('#3B82F6', isDark);
+
   // İçgörü metni (nedensellik iddiası yok; bkz. buildVitalInsight)
   const insight = buildVitalInsight({
     stage,
@@ -259,7 +281,7 @@ export function VitalCorrelationCard({
               <Text style={styles.unitText}> mmHg</Text>
             </Text>
             <View style={[styles.badge, { backgroundColor: `${bpColor}20` }]}>
-              <Text style={[styles.badgeText, { color: bpColor }]}>
+              <Text style={[styles.badgeText, { color: bpInk }]}>
                 {isTr ? bpStatusTr : bpStatusEn}
               </Text>
             </View>
@@ -292,18 +314,7 @@ export function VitalCorrelationCard({
                 },
               ]}
             >
-              <Text
-                style={[
-                  styles.badgeText,
-                  {
-                    color: avgGlucose
-                      ? avgGlucose <= 100
-                        ? '#10B981'
-                        : '#F59E0B'
-                      : colors.textMuted,
-                  },
-                ]}
-              >
+              <Text style={[styles.badgeText, { color: glucoseInk }]}>
                 {avgGlucose
                   ? avgGlucose <= 100
                     ? isTr
@@ -335,7 +346,7 @@ export function VitalCorrelationCard({
               <Text style={styles.unitText}> bpm</Text>
             </Text>
             <View style={[styles.badge, { backgroundColor: '#3B82F620' }]}>
-              <Text style={[styles.badgeText, { color: '#3B82F6' }]}>
+              <Text style={[styles.badgeText, { color: pulseInk }]}>
                 {avgPulse ? (isTr ? 'Ortalama' : 'Average') : isTr ? 'Ölçüm Yok' : 'No Data'}
               </Text>
             </View>

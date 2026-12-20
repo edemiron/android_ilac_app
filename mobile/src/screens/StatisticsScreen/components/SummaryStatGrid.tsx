@@ -25,9 +25,9 @@ export function SummaryStatGrid({ overallStats, colors, t, language }: SummarySt
         <View
           style={[styles.statTileIcon, { backgroundColor: withAlpha(colors.success, ALPHA.fill) }]}
         >
-          <Ionicons name="checkmark-circle" size={20} color={colors.success} />
+          <Ionicons name="checkmark-circle" size={20} color={colors.successText} />
         </View>
-        <Text style={[styles.statTileValue, { color: colors.success }]}>{overallStats.taken}</Text>
+        <Text style={[styles.statTileValue, { color: colors.successText }]}>{overallStats.taken}</Text>
         <Text style={[styles.statTileLabel, { color: colors.textSecondary }]}>
           {t('home_taken')}
         </Text>
@@ -37,9 +37,9 @@ export function SummaryStatGrid({ overallStats, colors, t, language }: SummarySt
         <View
           style={[styles.statTileIcon, { backgroundColor: withAlpha(colors.warning, ALPHA.fill) }]}
         >
-          <Ionicons name="play-skip-forward" size={20} color={colors.warning} />
+          <Ionicons name="play-skip-forward" size={20} color={colors.warningText} />
         </View>
-        <Text style={[styles.statTileValue, { color: colors.warning }]}>
+        <Text style={[styles.statTileValue, { color: colors.warningText }]}>
           {overallStats.skipped}
         </Text>
         <Text style={[styles.statTileLabel, { color: colors.textSecondary }]}>

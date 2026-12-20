@@ -43,7 +43,10 @@ export function TtsMainToggleCard({
             {isTr ? 'Sesli Hatırlatıcı (TTS)' : 'Voice Reminder (TTS)'}
           </Text>
           <Text
-            style={[styles.cardSubtitle, { color: ttsEnabled ? '#10B981' : colors.textSecondary }]}
+            style={[
+              styles.cardSubtitle,
+              { color: ttsEnabled ? colors.successText : colors.textSecondary },
+            ]}
           >
             {ttsEnabled
               ? isTr

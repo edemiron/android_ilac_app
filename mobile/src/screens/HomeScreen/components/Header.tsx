@@ -334,7 +334,7 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     streakText: {
       fontSize: 14,
       fontWeight: '700',
-      color: '#D97706',
+      color: colors.warningText,
     },
     progressSubtitle: {
       fontSize: 14,

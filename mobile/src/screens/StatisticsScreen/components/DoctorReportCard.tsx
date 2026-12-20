@@ -11,6 +11,12 @@ import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'rea
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { ensureContrast } from '../../../theme/contrast';
+import { inkOnTint, primaryTintInk } from '../../../theme/primaryTint';
+
+/** WhatsApp düğmesi: açıkta opak #DCFCE7 zemin, koyuda %15 yeşil ton (colors.card üstünde). */
+const WHATSAPP_GREEN = '#22C55E';
+const WHATSAPP_LIGHT_BG = '#DCFCE7';
 
 interface DoctorReportCardProps {
   onShowPDFOptions: () => void;
@@ -30,6 +36,10 @@ export function DoctorReportCard({
   language,
 }: DoctorReportCardProps) {
   const isTr = language === 'tr';
+  // #16A34A / #DCFCE7 = 3,0:1 idi: yeşil ton korunarak zemine göre AA'ya türetilir.
+  const whatsappInk = isDark
+    ? inkOnTint(WHATSAPP_GREEN, 0.15, colors.card)
+    : ensureContrast('#16A34A', WHATSAPP_LIGHT_BG);
 
   return (
     <View style={styles.container}>
@@ -44,7 +54,7 @@ export function DoctorReportCard({
       >
         <View style={styles.headerRow}>
           <View style={[styles.iconBg, { backgroundColor: `${colors.primary}18` }]}>
-            <Ionicons name="fitness-outline" size={20} color={colors.primary} />
+            <Ionicons name="fitness-outline" size={20} color={primaryTintInk(colors)} />
           </View>
           <View style={styles.headerTextCol}>
             <Text style={[styles.title, { color: colors.text }]}>
@@ -88,15 +98,15 @@ export function DoctorReportCard({
               style={[
                 styles.whatsappBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(34, 197, 94, 0.15)' : '#DCFCE7',
+                  backgroundColor: isDark ? 'rgba(34, 197, 94, 0.15)' : WHATSAPP_LIGHT_BG,
                   borderColor: isDark ? 'rgba(34, 197, 94, 0.3)' : '#86EFAC',
                 },
               ]}
               onPress={onShareWhatsApp}
               activeOpacity={0.8}
             >
-              <Ionicons name="logo-whatsapp" size={18} color="#16A34A" />
-              <Text style={styles.whatsappBtnText}>
+              <Ionicons name="logo-whatsapp" size={18} color={whatsappInk} />
+              <Text style={[styles.whatsappBtnText, { color: whatsappInk }]}>
                 {isTr ? 'WhatsApp Özeti' : 'Share Summary'}
               </Text>
             </TouchableOpacity>

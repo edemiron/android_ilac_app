@@ -122,7 +122,7 @@ export function BatteryOptimizationCard({
           onPress={() => openMIUIBatterySettings()}
           activeOpacity={0.7}
         >
-          <Text style={[styles.quickSettingsText, { color: isDark ? '#38BDF8' : '#D97706' }]}>
+          <Text style={[styles.quickSettingsText, { color: isDark ? '#38BDF8' : colors.warningText }]}>
             {isTr ? 'Ayarları Aç' : 'Open Settings'}
           </Text>
         </TouchableOpacity>

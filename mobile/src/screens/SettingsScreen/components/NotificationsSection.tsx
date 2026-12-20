@@ -642,7 +642,7 @@ export function NotificationsSection({
             ]}
           >
             <Ionicons name="time" size={13} color="#F59E0B" style={{ marginRight: 6 }} />
-            <Text style={[styles.drawerHeaderText, { color: isDark ? '#FCD34D' : '#D97706' }]}>
+            <Text style={[styles.drawerHeaderText, { color: isDark ? '#FCD34D' : '#92400E' }]}>
               {isTr ? 'ERTELEME & TEKRAR KONTROLÜ' : 'SNOOZE & REPEAT CONTROL'}
             </Text>
           </View>

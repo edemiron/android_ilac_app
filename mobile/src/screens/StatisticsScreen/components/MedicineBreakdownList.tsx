@@ -153,7 +153,7 @@ export function MedicineBreakdownList({
                           : 'No records in this period'}
                     </Text>
                     {item.skipped > 0 && (
-                      <Text style={[styles.skippedText, { color: colors.warning || '#F59E0B' }]}>
+                      <Text style={[styles.skippedText, { color: colors.warningText }]}>
                         {item.skipped} {isTr ? 'atlandı' : 'skipped'}
                       </Text>
                     )}

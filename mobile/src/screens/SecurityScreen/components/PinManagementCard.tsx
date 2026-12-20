@@ -99,7 +99,7 @@ export function PinManagementCard({
               <Text
                 style={[
                   styles.badgeText,
-                  { color: hasPin ? colors.success || '#10B981' : '#F59E0B' },
+                  { color: hasPin ? colors.successText : colors.warningText },
                 ]}
               >
                 {hasPin ? (isTr ? '✓ Aktif' : '✓ Active') : isTr ? '+ Ayarla' : '+ Set'}
