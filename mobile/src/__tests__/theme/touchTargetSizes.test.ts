@@ -17,7 +17,10 @@ const SRC = path.resolve(__dirname, '..', '..');
 
 /** `  key: {` ile başlayan stil bloğunun gövdesi (ilk girintili `},`e kadar). */
 function styleBlock(source: string, key: string): string {
-  const match = new RegExp(`\\n(\\s+)${key}: \\{\\n([\\s\\S]*?)\\n\\1\\},`).exec(source);
+  // Windows'ta autocrlf ile CRLF gelen dosyalar için satır sonlarını normalle.
+  const match = new RegExp(`\\n(\\s+)${key}: \\{\\n([\\s\\S]*?)\\n\\1\\},`).exec(
+    source.replace(/\r\n/g, '\n')
+  );
   if (!match) throw new Error(`stil bloğu bulunamadı: ${key}`);
   return match[2];
 }
@@ -47,6 +50,10 @@ const TARGETS: Target[] = [
     square: true,
   },
   { file: 'screens/PermissionsScreen/components/OEMShieldCard.tsx', key: 'stepButton' },
+  {
+    file: 'screens/SettingsScreen/components/BatteryOptimizationModal.tsx',
+    key: 'stepActionBtn',
+  },
   { file: 'screens/StatisticsScreen/components/DoctorReportCard.tsx', key: 'exportBtn' },
   { file: 'screens/StatisticsScreen/components/DoctorReportCard.tsx', key: 'whatsappBtn' },
   { file: 'screens/PremiumScreen/components/PremiumActionButtons.tsx', key: 'restoreButton' },

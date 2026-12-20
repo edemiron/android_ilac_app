@@ -173,6 +173,7 @@ export const BatteryOptimizationModal: React.FC<BatteryOptimizationModalProps> =
                         style={[styles.stepActionBtn, { backgroundColor: colors.primary }]}
                         onPress={() => handleAction(step.actionType)}
                         activeOpacity={0.8}
+                        accessibilityRole="button"
                       >
                         <Ionicons
                           name="settings-outline"
@@ -391,6 +392,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
+    // 'Pil Ayarını Aç' (uiautomator 128x32): dolgu 6 + 14sp yazı 48dp'ye yetmiyordu.
+    minHeight: MIN_TOUCH_TARGET,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
