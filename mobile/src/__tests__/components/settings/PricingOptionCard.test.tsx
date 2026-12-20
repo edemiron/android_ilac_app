@@ -175,4 +175,24 @@ describe('PricingOptionCard Component', () => {
       expect(badgeRatio(getByText('%42 TASARRUF'))).toBeGreaterThanOrEqual(4.5);
     });
   });
+  describe('yazı boyutu tabanı', () => {
+    it('rozet en az 12sp, fiyat altı açıklaması MIN_FONT_SIZE (14sp)', () => {
+      const { getByText } = render(
+        <PricingOptionCard
+          period="lifetime"
+          isSelected={false}
+          onSelect={jest.fn()}
+          price="₺499,99"
+          colors={colors}
+          language="tr"
+        />
+      );
+      const badgeSize = flatten(getByText('⭐ EN POPÜLER — TEK SEFERLİK').props.style).fontSize;
+      const noteSize = flatten(
+        getByText('Abonelik yok, sonsuza dek kullanım').props.style
+      ).fontSize;
+      expect(Number(badgeSize)).toBeGreaterThanOrEqual(12);
+      expect(Number(noteSize)).toBeGreaterThanOrEqual(14);
+    });
+  });
 });

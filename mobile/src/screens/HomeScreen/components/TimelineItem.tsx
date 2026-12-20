@@ -298,6 +298,5 @@ const styles = StyleSheet.create({
   takeButtonText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#FFFFFF',
   },
 });

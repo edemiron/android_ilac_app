@@ -29,6 +29,7 @@ import { RecordSymptomModal } from '../components/common/RecordSymptomModal';
 // Presenter Hook
 import { useStatisticsController } from './StatisticsScreen/hooks/useStatisticsController';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
+import { MIN_FONT_SIZE } from '../theme/a11y';
 
 export default function StatisticsScreen() {
   const {
@@ -346,7 +347,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   tabButtonText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     flexShrink: 1,
     textAlign: 'center',
   },
@@ -371,12 +372,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   suggestionText: {
-    fontSize: 13.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     marginBottom: 2,
   },
   suggestionHint: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
 });

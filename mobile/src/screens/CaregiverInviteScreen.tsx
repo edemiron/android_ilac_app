@@ -24,6 +24,7 @@ import { CaregiverHowItWorksBox } from './CaregiverInviteScreen/components/Careg
 
 // Presenter Hook
 import { useCaregiverInviteController } from './CaregiverInviteScreen/hooks/useCaregiverInviteController';
+import { pickOnColor } from '../theme/contrast';
 
 interface CaregiverInviteScreenProps {
   route?: {
@@ -36,6 +37,11 @@ interface CaregiverInviteScreenProps {
 export default function CaregiverInviteScreen({ route }: CaregiverInviteScreenProps) {
   const { colors, t, code, setCode, isLoading, handleAccept, handleScan, handleClear } =
     useCaregiverInviteController({ route });
+
+  // Düğme zemini duruma göre değişir (etkin: primary, pasif/yükleniyor: textMuted);
+  // yazı/ikon rengi de zemine göre seçilir.
+  const acceptDisabled = code.length !== 6 || isLoading;
+  const acceptInk = acceptDisabled ? pickOnColor(colors.textMuted) : colors.textOnPrimary;
 
   return (
     <SafeAreaView
@@ -64,16 +70,16 @@ export default function CaregiverInviteScreen({ route }: CaregiverInviteScreenPr
           style={[
             styles.acceptButton,
             { backgroundColor: colors.primary, shadowColor: colors.primary },
-            (code.length !== 6 || isLoading) && { backgroundColor: colors.textMuted },
+            acceptDisabled && { backgroundColor: colors.textMuted },
           ]}
           onPress={handleAccept}
-          disabled={code.length !== 6 || isLoading}
+          disabled={acceptDisabled}
           activeOpacity={0.8}
         >
           {isLoading ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
+            <ActivityIndicator size="small" color={acceptInk} />
           ) : (
-            <Text style={styles.acceptButtonText}>{t.accept}</Text>
+            <Text style={[styles.acceptButtonText, { color: acceptInk }]}>{t.accept}</Text>
           )}
         </TouchableOpacity>
 
@@ -106,6 +112,5 @@ const styles = StyleSheet.create({
   acceptButtonText: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#FFFFFF',
   },
 });

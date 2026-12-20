@@ -24,7 +24,10 @@ import { SelectionActionBar } from './MedicinesScreen/components/SelectionAction
 
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 import { useSeniorMode } from '../hooks/useSeniorMode';
-import { MIN_TOUCH_TARGET, SENIOR_TOUCH_TARGET } from '../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET, SENIOR_TOUCH_TARGET } from '../theme/a11y';
+
+/** Büyük harfli kısa bölüm başlığı: 12sp altına inmez. */
+const SECTION_TITLE_FONT_SIZE = 12;
 
 // Presenter Hook
 import { useMedicinesController } from './MedicinesScreen/hooks/useMedicinesController';
@@ -570,7 +573,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   sectionTitle: {
-    fontSize: 11.5,
+    flexShrink: 1,
+    fontSize: SECTION_TITLE_FONT_SIZE,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
@@ -598,7 +602,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   modalMoreText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontStyle: 'italic',
     marginTop: 4,
     paddingLeft: 42,
@@ -621,7 +625,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   singleDeleteSubtitle: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   deleteWarningBox: {
@@ -635,8 +639,8 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   deleteWarningText: {
-    fontSize: 12.5,
-    lineHeight: 17,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     flex: 1,
     fontWeight: '500',
   },

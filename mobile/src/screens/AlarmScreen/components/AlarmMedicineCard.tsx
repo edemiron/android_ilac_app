@@ -18,6 +18,11 @@ import {
   withSeniorStyle,
 } from '../../../theme/a11y';
 import { getAlarmInk, type AlarmInk } from '../../../theme/alarmInk';
+import { pickOnColor } from '../../../theme/contrast';
+
+/** Hayati ilaç rozeti zemini; yazı/ikon rengi zeminden hesaplanır (kırmızı üstünde beyaz 4,83:1). */
+const CRITICAL_BADGE_BG = '#DC2626';
+const CRITICAL_BADGE_INK = pickOnColor(CRITICAL_BADGE_BG);
 
 interface AlarmMedicineCardProps {
   medicine: Medicine;
@@ -98,7 +103,12 @@ export function AlarmMedicineCard({
       {/* Hayati / Kritik İlaç Rozeti */}
       {medicine.isCritical && (
         <View style={styles.criticalBadge}>
-          <Ionicons name="shield-checkmark" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
+          <Ionicons
+            name="shield-checkmark"
+            size={16}
+            color={CRITICAL_BADGE_INK}
+            style={{ marginRight: 6 }}
+          />
           {/* v1.8.7: bastaki siren emojisi KALDIRILDI — solundaki kalkan
               ikonu ayni isi zaten yapiyordu, emoji MUKERRERDI. */}
           <Text style={styles.criticalBadgeText}>Hayati İlaç — Israrlı Alarm & Ses Kalkanı</Text>
@@ -154,7 +164,7 @@ export function AlarmMedicineCard({
           <Ionicons
             name="help-circle-outline"
             size={16}
-            color="#FFFFFF"
+            color={ALARM_ACTION_TEXT}
             style={{ marginRight: 6 }}
           />
           <Text
@@ -218,6 +228,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   instructionText: {
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -259,13 +270,13 @@ const styles = StyleSheet.create({
   criticalBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#DC2626',
+    backgroundColor: CRITICAL_BADGE_BG,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
     marginBottom: 16,
     borderWidth: 1.5,
-    borderColor: '#FFFFFF',
+    borderColor: CRITICAL_BADGE_INK,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
@@ -273,7 +284,8 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   criticalBadgeText: {
-    color: '#FFFFFF',
+    color: CRITICAL_BADGE_INK,
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: '800',
   },

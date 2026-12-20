@@ -4,6 +4,12 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useOemShieldStatus } from '../../../hooks/useOemShieldStatus';
 import { openOEMShieldSetting } from '../../../utils/oemShieldEngine';
 import { MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
+
+/** Eylem düğmesi zemini: #D97706 üstünde beyaz 3,19:1 idi, #B45309 üstünde 5,02:1. */
+const ACTION_BUTTON_BG = '#B45309';
+/** Yazı rengi zeminden hesaplanır; bu zeminde beyaz seçilir. */
+const ACTION_BUTTON_TEXT = pickOnColor(ACTION_BUTTON_BG);
 
 interface AlarmHealthBannerProps {
   language?: 'tr' | 'en';
@@ -177,8 +183,7 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
   },
   actionButton: {
-    // Beyaz yazı: #D97706 üstünde 3,19:1 idi, #B45309 üstünde 5,02:1.
-    backgroundColor: '#B45309',
+    backgroundColor: ACTION_BUTTON_BG,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
@@ -187,7 +192,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   actionButtonText: {
-    color: '#FFFFFF',
+    color: ACTION_BUTTON_TEXT,
     fontSize: 14,
     fontWeight: '600',
   },

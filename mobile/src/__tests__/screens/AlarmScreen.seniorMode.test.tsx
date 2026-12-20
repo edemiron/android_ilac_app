@@ -8,6 +8,7 @@
  */
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
+import { contrastRatio, MIN_TEXT_CONTRAST, pickOnColor } from '../../theme/contrast';
 
 jest.mock('react-native', () => ({
   __esModule: true,
@@ -175,7 +176,8 @@ function renderCard() {
 }
 
 const FALLBACK_BTN = { marginTop: 20, padding: 15, backgroundColor: '#4ECDC4', borderRadius: 10 };
-const FALLBACK_TEXT = { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' };
+// Yazı rengi zeminden hesaplanır: turkuaz (#4ECDC4) üstünde beyaz ~1,9:1 kalıyordu.
+const FALLBACK_TEXT = { color: pickOnColor('#4ECDC4'), fontSize: 16, fontWeight: 'bold' };
 
 function renderNotFound() {
   const onReturn = jest.fn();
@@ -264,6 +266,9 @@ describe('AlarmMedicineNotFound - Kolay Mod KAPALI (karakterizasyon)', () => {
     expect(btn.props.style).toEqual(FALLBACK_BTN);
     expect(Array.isArray(btn.props.style)).toBe(false);
     expect(text.props.style).toEqual(FALLBACK_TEXT);
+    expect(contrastRatio(FALLBACK_TEXT.color, '#4ECDC4') as number).toBeGreaterThanOrEqual(
+      MIN_TEXT_CONTRAST
+    );
     expect(btn.props.accessibilityRole).toBe('button');
     expect(btn.props.accessibilityLabel).toBe('Ana Ekrana Dön');
     fireEvent.press(btn);

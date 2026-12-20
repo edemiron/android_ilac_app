@@ -481,7 +481,6 @@ const styles = StyleSheet.create({
   takeBtnText: {
     fontWeight: '700',
     fontSize: 14,
-    color: '#FFFFFF',
     marginLeft: 4,
   },
   snoozeBtn: {
