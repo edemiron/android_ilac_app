@@ -7,7 +7,7 @@
  */
 
 import { useState, useMemo, useCallback } from 'react';
-import { format, subDays, eachDayOfInterval, isWithinInterval } from 'date-fns';
+import { format, subDays, eachDayOfInterval, isWithinInterval, isToday } from 'date-fns';
 import { tr, enUS } from 'date-fns/locale';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { useLanguage } from '../../../contexts/LanguageContext';
@@ -21,7 +21,12 @@ import {
   ReportOptions,
 } from '../../../services/pdfReportService';
 import { createScopedLogger } from '../../../utils/logger';
-import { buildMedicineBreakdown, type MedicineBreakdownItem, type Period } from '../helpers';
+import {
+  buildMedicineBreakdown,
+  countPendingDosesForDay,
+  type MedicineBreakdownItem,
+  type Period,
+} from '../helpers';
 // Uyum hesabinin TEK KAYNAGI (payda = PLANLANAN doz; veri yoksa null).
 import { summarizeAdherence } from '../../../domain/adherence';
 import { findTopMissedTimes } from '../chartHelpers';
@@ -41,6 +46,12 @@ export interface DailyStatItem {
    */
   hasData: boolean;
   adherenceRate: number;
+  /**
+   * Planli ama henuz cozumlenmemis (log'u olmayan) doz sayisi. Yalnizca BUGUN icin
+   * hesaplanir; gecmis gunlerde 0. Uyum oranina/paydaya GIRMEZ — sadece "bugun
+   * planli doz var, henuz alinmadi" durumunu dogru gostermek icindir.
+   */
+  pending: number;
 }
 
 export type { MedicineBreakdownItem };
@@ -56,6 +67,8 @@ export interface OverallStats {
   adherenceRate: number;
   currentStreak: number;
   bestStreak: number;
+  /** Bugunun bekleyen (log'u olmayan) planli doz sayisi; bkz. `DailyStatItem.pending`. */
+  pendingToday: number;
 }
 
 export function useStatisticsController() {
@@ -109,9 +122,12 @@ export function useStatisticsController() {
         // Arayuz `hasData` false iken "—" gosterir; buradaki 0 yalnizca
         // tip uyumu icin — GOSTERILECEK bir deger degil.
         adherenceRate: summary.rate ?? 0,
+        pending: isToday(day)
+          ? countPendingDosesForDay(medicines, reminderTimes, medicineLogs, day)
+          : 0,
       };
     });
-  }, [dateRange, medicineLogs]);
+  }, [dateRange, medicineLogs, medicines, reminderTimes]);
 
   const overallStats: OverallStats = useMemo(() => {
     const logs = medicineLogs.filter(l => isWithinInterval(new Date(l.scheduledTime), dateRange));
@@ -150,6 +166,7 @@ export function useStatisticsController() {
       adherenceRate: summary.rate ?? 0,
       currentStreak,
       bestStreak,
+      pendingToday: dailyStats.reduce((sum, d) => sum + d.pending, 0),
     };
   }, [dateRange, medicineLogs, dailyStats]);
 
@@ -159,6 +176,12 @@ export function useStatisticsController() {
     const total = overallStats.total;
     const taken = overallStats.taken;
     const isTr = language === 'tr';
+
+    if (total === 0 && overallStats.pendingToday > 0) {
+      return isTr
+        ? `Bugün ${overallStats.pendingToday} doz planlı, henüz alınan yok. İlk dozunuzu aldığınızda uyum oranınız burada görünecek.`
+        : `${overallStats.pendingToday} doses are scheduled today and none taken yet. Your adherence will appear here once you take your first dose.`;
+    }
 
     if (total === 0) {
       return isTr

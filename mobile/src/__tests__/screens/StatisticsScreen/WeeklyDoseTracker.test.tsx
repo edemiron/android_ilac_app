@@ -52,6 +52,7 @@ function makeStats(): DailyStatItem[] {
       total,
       hasData: total > 0,
       adherenceRate: total === 0 ? 0 : Math.round((taken / total) * 100),
+      pending: 0,
     } as DailyStatItem;
   });
 }
@@ -68,6 +69,7 @@ function makeMonthlyStats(): DailyStatItem[] {
       total: 2,
       hasData: true,
       adherenceRate: 100,
+      pending: 0,
     } as DailyStatItem;
   });
 }
@@ -160,6 +162,58 @@ describe('WeeklyDoseTracker', () => {
     expect(r.queryByText('20 Aralık Pazar')).toBeNull();
     expect(dayButtons(r)[0].props.accessibilityState).toMatchObject({ selected: true });
     expect(dayButtons(r)[6].props.accessibilityState).toMatchObject({ selected: false });
+  });
+
+  describe('bugun planli ama henuz alinmamis dozlar (log yok)', () => {
+    // 20 Aralik: hic log yok, ama 3 doz planli -> Ana ekran "0/3"; takvim "ilac yoktu" DEMEMELI
+    const pendingToday = (): DailyStatItem[] => {
+      const stats = makeStats();
+      stats[6] = { ...stats[6], taken: 0, missed: 0, total: 0, hasData: false, pending: 3 };
+      return stats;
+    };
+    const renderPending = (language = 'tr') =>
+      render(
+        <WeeklyDoseTracker
+          dailyStats={pendingToday()}
+          colors={colors}
+          isDark={false}
+          language={language}
+        />
+      );
+
+    it('detay metni "planlanmis ilac yoktu" yerine bekleyen dozu soyler', () => {
+      const r = renderPending();
+      expect(r.getByText('Bugün için 3 doz planlı, henüz alınan yok.')).toBeTruthy();
+      expect(r.queryByText('Bu gün için planlanmış ilaç yoktu.')).toBeNull();
+    });
+
+    it('gun sutunu etiketi ve hap metni bekleyen dozu yansitir', () => {
+      const r = renderPending();
+      const today = dayButtons(r)[6];
+      expect(today.props.accessibilityLabel).toContain('3 doz planlı, henüz alınan yok');
+      expect(today.props.accessibilityLabel).not.toContain('planlanmış doz yok');
+      expect(r.getByText('0/3')).toBeTruthy();
+    });
+
+    it('EN metni esdegerdir', () => {
+      const r = renderPending('en');
+      expect(r.getByText('3 doses scheduled for today, none taken yet.')).toBeTruthy();
+    });
+
+    it('gercekten dozu olmayan gun eski metni korur', () => {
+      const r = renderTracker();
+      fireEvent.press(dayButtons(r)[3]);
+      expect(r.getByText('Bu gün için planlanmış ilaç yoktu.')).toBeTruthy();
+    });
+
+    it('kismen islenmis gunde bekleyen sayisi detaya eklenir', () => {
+      const stats = makeStats();
+      stats[6] = { ...stats[6], taken: 1, missed: 0, total: 1, adherenceRate: 100, pending: 2 };
+      const r = render(
+        <WeeklyDoseTracker dailyStats={stats} colors={colors} isDark={false} language="tr" />
+      );
+      expect(r.getByText('1 dozdan 1 tanesi alındı (%100 başarı), 2 doz bekliyor')).toBeTruthy();
+    });
   });
 
   it('gun sutunlari esit paylasir (flex:1), sabit minWidth tasimaz, hedef >=48dp', () => {

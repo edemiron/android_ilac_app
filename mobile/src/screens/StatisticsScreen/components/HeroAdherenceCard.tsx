@@ -98,7 +98,15 @@ export function HeroAdherenceCard({
             </View>
 
             <Text style={[styles.heroTitle, { color: colors.text }]}>
-              {overallStats.taken}/{overallStats.total} {isTr ? 'doz alındı' : 'doses taken'}
+              {overallStats.total === 0
+                ? overallStats.pendingToday > 0
+                  ? isTr
+                    ? `Bugün ${overallStats.pendingToday} doz planlı, henüz alınan yok`
+                    : `${overallStats.pendingToday} doses scheduled today, none taken yet`
+                  : isTr
+                    ? 'Bu dönemde kayıtlı doz yok'
+                    : 'No logged doses in this period'
+                : `${overallStats.taken}/${overallStats.total} ${isTr ? 'doz alındı' : 'doses taken'}`}
             </Text>
 
             <View style={styles.heroStatsRow}>
