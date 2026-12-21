@@ -7,6 +7,9 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Fixed (2026-12-21 yazı ölçeği 1.30 eşiği, yayınlanmadı)
+- Büyük yazı yerleşimleri tam 1.30 ölçekte (Pixel 'Büyük') tetiklenmiyordu: Android float32 1.3 değeri 1.2999999523 geliyordu. Eşik karşılaştırmasına 0.001 tolerans eklendi.
+
 ### Changed (2026-12-21 Takvim %200 taşmaları, yayınlanmadı)
 - Takvim sekmeleri, uyum rozeti, Vital Bulgular başlığı ve Klinik Rapor düğmeleri büyük yazıda (≥1.3) yığılır/sarar.
 

@@ -125,6 +125,11 @@ describe('isLargeFontScale', () => {
     expect(isLargeFontScale(2)).toBe(true);
   });
 
+  it('Android float32 1.3 degerinde (1.2999999523) de true', () => {
+    expect(isLargeFontScale(Math.fround(1.3))).toBe(true);
+    expect(isLargeFontScale(1.299)).toBe(false);
+  });
+
   it('gecersiz degerde false (varsayilan yerlesim korunur)', () => {
     expect(isLargeFontScale(undefined)).toBe(false);
     expect(isLargeFontScale(null)).toBe(false);

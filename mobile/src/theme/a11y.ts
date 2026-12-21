@@ -127,12 +127,20 @@ export function meetsTouchTarget(size: number, target: number = MIN_TOUCH_TARGET
 export const LARGE_FONT_SCALE_THRESHOLD = 1.3;
 
 /**
+ * Android yazi olcegini float32 tutar: Pixel "Buyuk" adimi 1.3 JS'e
+ * 1.2999999523... olarak gelir ve `>= 1.3` yanlis false doner (emulatorde
+ * olculdu: tam 1.30'da yigilma tetiklenmiyor, 1.31'de tetikleniyor).
+ * Esik karsilastirmasi bu float32 yuvarlama payi kadar toleransli yapilir.
+ */
+const FONT_SCALE_EPSILON = 0.001;
+
+/**
  * Verilen sistem yazi olcegi "buyuk" sayilir mi? Sonlu olmayan / tanimsiz
  * deger `false` doner (varsayilan yerlesim degismez).
  */
 export function isLargeFontScale(fontScale: number | undefined | null): boolean {
   return typeof fontScale === 'number' && Number.isFinite(fontScale)
-    ? fontScale >= LARGE_FONT_SCALE_THRESHOLD
+    ? fontScale >= LARGE_FONT_SCALE_THRESHOLD - FONT_SCALE_EPSILON
     : false;
 }
 
