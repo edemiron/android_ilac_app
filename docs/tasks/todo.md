@@ -19,6 +19,8 @@ Ayrıntı: [docs/archive/v2.5.1_2026-12-20_01-40_acik-isler-karar-ve-uygulama.md
 - ✅ **fix17:** Takvim %200 taşmaları + Hekim Raporu kartı büyük yazı; emülatörde doğrulandı.
 - ✅ **fix18:** Tam 1.30 yazı ölçeğinde yığılma tetiklenmiyordu (Android float32 1.2999999523); `isLargeFontScale`'e tolerans eklendi. Emülatörde 1.30 yeniden ölçülmedi.
 - ✅ **fix19:** Karne/ilaç analizi dönemi gün sınırlarına hizalandı: erken alınan (ileri saate planlı) doz genel özet ve ilaç bazlı analizden düşüyordu (`buildStatsDateRange`).
+- ✅ **fix20:** Uyum Takvimi gün özeti büyük yazıda yığılır. fix18/fix19/fix20 emülatörde doğrulandı (arşiv 4k).
+- ⏳ Gerçek cihazda 'Ayarlar'dan font değiştir → uygulamaya dön' akışı: açıkken font değişiminde kartlarda geçici metin kırpılması gözlendi (yeniden başlatınca düzelir, arşiv 4k).
 - 🎨 **Kalan:** bakıcı bildirimi 'Hasta Aldı' verisi, Hero kartı boş durum, yeşil/amber metin kontrastı, gerçek cihaz (TalkBack, Xiaomi) doğrulaması.
 - 🚀 **Deploy sırası:** `firestore:indexes` → `functions` → `firestore:rules` → uygulama (SOS için `functions` uygulamadan önce).
 
