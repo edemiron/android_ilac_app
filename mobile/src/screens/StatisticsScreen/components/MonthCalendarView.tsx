@@ -19,6 +19,7 @@ import { useLanguage } from '../../../contexts/LanguageContext';
 import { isMedicineScheduledForDate } from '../../../utils/timeCalculator';
 import { isLogOnLocalDate } from '../../../domain/doseLog';
 import { useResponsiveLayout } from '../../../hooks/useResponsiveLayout';
+import { useLargeFontScale } from '../../../hooks/useLargeFontScale';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
 
 interface MonthCalendarViewProps {
@@ -51,6 +52,7 @@ export function MonthCalendarView({
   isDark,
 }: MonthCalendarViewProps) {
   const { language } = useLanguage();
+  const largeFont = useLargeFontScale();
   const dateLocale = language === 'tr' ? tr : enUS;
   const isTr = language === 'tr';
 
@@ -509,8 +511,8 @@ export function MonthCalendarView({
           },
         ]}
       >
-        <View style={styles.summaryTopRow}>
-          <View style={{ flex: 1 }}>
+        <View style={[styles.summaryTopRow, largeFont && styles.summaryTopRowStacked]}>
+          <View style={largeFont ? undefined : { flex: 1 }}>
             <Text style={[styles.summaryDateText, { color: colors.text }]}>
               📅 {format(selectedDate, 'd MMMM yyyy, EEEE', { locale: dateLocale })}
             </Text>
@@ -526,7 +528,11 @@ export function MonthCalendarView({
           {selectedDayDoses.length > 0 && (
             <TouchableOpacity
               onPress={() => setDoseModalVisible(true)}
-              style={[styles.inspectButton, { backgroundColor: colors.primary }]}
+              style={[
+                styles.inspectButton,
+                largeFont && styles.inspectButtonStacked,
+                { backgroundColor: colors.primary },
+              ]}
               activeOpacity={0.8}
             >
               <Text style={[styles.inspectButtonText, { color: colors.textOnPrimary }]}>
@@ -886,6 +892,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  // Buyuk yazida baslik ve dugme yan yana sigmaz: tarih 4 satira bolunuyordu.
+  summaryTopRowStacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 8,
+  },
+  inspectButtonStacked: {
+    alignSelf: 'stretch',
   },
   summaryDateText: {
     fontSize: 14,

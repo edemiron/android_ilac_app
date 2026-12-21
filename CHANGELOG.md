@@ -9,6 +9,7 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ## [Unreleased]
 ### Fixed (2026-12-21 istatistik dönemi, yayınlanmadı)
 - Sağlık Karnem başlığı ve ilaç bazlı analiz, bugün ileri saate planlı ama erken alınan dozları saymıyordu (%0 / 'kayıt yok'); dönem artık gün başı–gün sonuna hizalı, ilk günün sabah dozları da dahil.
+- Uyum Takvimi gün özeti büyük yazıda (≥1.3) yığılır; tarih artık dört satıra bölünmez.
 
 ### Fixed (2026-12-21 yazı ölçeği 1.30 eşiği, yayınlanmadı)
 - Büyük yazı yerleşimleri tam 1.30 ölçekte (Pixel 'Büyük') tetiklenmiyordu: Android float32 1.3 değeri 1.2999999523 geliyordu. Eşik karşılaştırmasına 0.001 tolerans eklendi.
