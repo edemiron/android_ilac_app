@@ -18,6 +18,7 @@ Ayrıntı: [docs/archive/v2.5.1_2026-12-20_01-40_acik-isler-karar-ve-uygulama.md
 - ✅ **fix13/fix14 emülatörde doğrulandı; fix15:** Alarm Teşhisi rozet kontrastı + kalan 48dp hedefler.
 - ✅ **fix17:** Takvim %200 taşmaları + Hekim Raporu kartı büyük yazı; emülatörde doğrulandı.
 - ✅ **fix18:** Tam 1.30 yazı ölçeğinde yığılma tetiklenmiyordu (Android float32 1.2999999523); `isLargeFontScale`'e tolerans eklendi. Emülatörde 1.30 yeniden ölçülmedi.
+- ✅ **fix19:** Karne/ilaç analizi dönemi gün sınırlarına hizalandı: erken alınan (ileri saate planlı) doz genel özet ve ilaç bazlı analizden düşüyordu (`buildStatsDateRange`).
 - 🎨 **Kalan:** bakıcı bildirimi 'Hasta Aldı' verisi, Hero kartı boş durum, yeşil/amber metin kontrastı, gerçek cihaz (TalkBack, Xiaomi) doğrulaması.
 - 🚀 **Deploy sırası:** `firestore:indexes` → `functions` → `firestore:rules` → uygulama (SOS için `functions` uygulamadan önce).
 

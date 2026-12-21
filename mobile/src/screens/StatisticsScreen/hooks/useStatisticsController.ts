@@ -7,7 +7,7 @@
  */
 
 import { useState, useMemo, useCallback } from 'react';
-import { format, subDays, eachDayOfInterval, isWithinInterval, isToday } from 'date-fns';
+import { format, eachDayOfInterval, isWithinInterval, isToday } from 'date-fns';
 import { tr, enUS } from 'date-fns/locale';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { useLanguage } from '../../../contexts/LanguageContext';
@@ -30,7 +30,7 @@ import {
 } from '../helpers';
 // Uyum hesabinin TEK KAYNAGI (payda = PLANLANAN doz; veri yoksa null).
 import { summarizeAdherence } from '../../../domain/adherence';
-import { findTopMissedTimes } from '../chartHelpers';
+import { findTopMissedTimes, buildStatsDateRange } from '../chartHelpers';
 
 const log = createScopedLogger('StatisticsController');
 
@@ -91,11 +91,7 @@ export function useStatisticsController() {
 
   const dateLocale = language === 'tr' ? tr : enUS;
 
-  const dateRange = useMemo(() => {
-    const end = new Date();
-    const start = selectedPeriod === 'weekly' ? subDays(end, 6) : subDays(end, 29);
-    return { start, end };
-  }, [selectedPeriod]);
+  const dateRange = useMemo(() => buildStatsDateRange(selectedPeriod), [selectedPeriod]);
 
   const dailyStats: DailyStatItem[] = useMemo(() => {
     const days = eachDayOfInterval(dateRange);
