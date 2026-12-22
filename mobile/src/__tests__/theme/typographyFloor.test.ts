@@ -20,7 +20,6 @@ const SRC_ROOT = path.resolve(__dirname, '..', '..');
 const FLOOR_FILES = [
   'components/common/ThemedText.tsx',
   'components/common/ClinicalButton.tsx',
-  'components/common/SegmentTabs.tsx',
   'components/common/ScreenHeader.tsx',
   'components/common/EmergencySosModal.tsx',
   'screens/PremiumScreen.tsx',

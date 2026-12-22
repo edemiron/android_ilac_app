@@ -151,14 +151,12 @@ jest.mock('../../components/settings', () => {
     ProfileHeaderCard: simpleMock,
     SettingsSection: ({ children }: any) => children || null,
     SettingRow: simpleMock,
-    OptionPicker: simpleMock,
     PremiumCard: simpleMock,
     DailyScheduleSection: (props: any) => {
       const React = require('react');
       const { View } = require('react-native');
       return React.createElement(View, { testID: 'mock-daily-schedule-section', ...props });
     },
-    CaregiverSection: simpleMock, // Sprint 90
     AppearanceSection: simpleMock,
     AccentColorSection: simpleMock,
     // NotificationSection KALDIRILDI (v1.7.1): tam ekran alarm anahtarini
@@ -170,9 +168,6 @@ jest.mock('../../components/settings', () => {
       return React.createElement(View, { testID: 'mock-quiet-hours-section', ...props });
     },
     AdditionalFeaturesSection: simpleMock,
-    BackupRestoreSection: simpleMock,
-    AccountSection: simpleMock,
-    AboutSection: simpleMock,
     createSettingsStyles: () => ({}),
   };
 });
