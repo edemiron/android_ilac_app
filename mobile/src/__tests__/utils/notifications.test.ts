@@ -6,15 +6,15 @@
 import notifee, { AndroidImportance } from '@notifee/react-native';
 import {
   scheduleMedicineNotification,
-  scheduleTestAlarmNotification,
   cancelNotification,
   cancelMedicineNotifications,
   cleanupOrphanNotifications,
-  isInQuietHours,
   requestExactAlarmPermission,
   stopAlarmVibration,
   scheduleSnoozeNotification,
 } from '../../utils/notifications';
+import { scheduleTestAlarmNotification } from '../../utils/notifications/schedule';
+import { isInQuietHours } from '../../utils/notifications/time';
 import { Medicine, ReminderTime, UserSettings } from '../../types';
 
 // Mock notifee

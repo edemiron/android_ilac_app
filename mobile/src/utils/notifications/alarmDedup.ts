@@ -207,13 +207,19 @@ export function markAlarmUrlConsumed(url: string, now: number = Date.now()): voi
   }
 }
 
-/** Yalnızca testler için. */
+/**
+ * Yalnızca testler için.
+ * @internal
+ */
 export function __resetAlarmDedupForTests(): void {
   navigatedAt.clear();
   consumedAlarmUrls.clear();
 }
 
-/** Yalnızca testler/teşhis için: o an tutulan anahtarlar. */
+/**
+ * Yalnızca testler/teşhis için: o an tutulan anahtarlar.
+ * @internal
+ */
 export function __getAlarmDedupKeysForTests(): string[] {
   return Array.from(navigatedAt.keys());
 }

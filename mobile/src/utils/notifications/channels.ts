@@ -76,7 +76,10 @@ export const PERSISTENT_CHANNEL_ID = `persistent-medicine-reminders-${CHANNEL_VE
  */
 export const SYNC_STATUS_CHANNEL_ID = `sync-status-${CHANNEL_VERSION}`;
 
-/** FCM varsayilan kanali. `res/values/strings.xml` ile AYNI olmali. */
+/**
+ * FCM varsayilan kanali. `res/values/strings.xml` ile AYNI olmali.
+ * @internal
+ */
 export const FCM_DEFAULT_CHANNEL_ID = REMINDER_CHANNEL_ID;
 
 export function getSoundResourceName(soundId?: string): string {

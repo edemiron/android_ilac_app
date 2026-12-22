@@ -162,6 +162,9 @@ jobs:
             exit 1
           fi
 
+      - name: Check for dead code (knip)
+        run: npm run knip
+
       - name: Run settings regression pack
         id: mobile_settings
         shell: bash

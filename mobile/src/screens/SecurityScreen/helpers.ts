@@ -38,6 +38,7 @@ export interface BiometricRequirementResult {
 /**
  * Biometric toggle prerequisite check.
  * hasPin olmadan biometric acilamaz.
+ * @beklemede "Biyometriden önce PIN şart" kuralı ekranda uygulanmıyor.
  */
 export function checkBiometricRequirement(
   enabled: boolean,

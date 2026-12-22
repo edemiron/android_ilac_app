@@ -290,7 +290,10 @@ export async function getOutboxSize(): Promise<number> {
   return entries.length;
 }
 
-/** Bekleyen girişlerin kopyası (teşhis/test için). */
+/**
+ * Bekleyen girişlerin kopyası (teşhis/test için).
+ * @internal
+ */
 export async function getOutboxEntries(): Promise<OutboxEntry[]> {
   const entries = await load();
   return entries.map(e => ({ ...e }));
@@ -314,7 +317,10 @@ export async function clearOutbox(): Promise<void> {
   }
 }
 
-/** Test izolasyonu için bellek önbelleğini sıfırlar (disk'e dokunmaz). */
+/**
+ * Test izolasyonu için bellek önbelleğini sıfırlar (disk'e dokunmaz).
+ * @internal
+ */
 export function __resetOutboxCacheForTests(): void {
   cache = null;
   loading = null;

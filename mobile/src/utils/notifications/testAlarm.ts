@@ -417,7 +417,10 @@ export async function runLockScreenAlarmTest(
   }
 }
 
-/** Yalnızca testler için: paylaşımlı durumu sıfırla. */
+/**
+ * Yalnızca testler için: paylaşımlı durumu sıfırla.
+ * @internal
+ */
 export function __resetTestAlarmStateForTests(): void {
   runState = INITIAL_STATE;
   listeners.clear();

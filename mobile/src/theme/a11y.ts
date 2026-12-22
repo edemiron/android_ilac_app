@@ -77,6 +77,7 @@ interface HitSlop {
  * var); tabanın altındaki her şey tabana yükselir, üstündeki hiçbir şeye
  * dokunulmaz. `NaN`/`undefined` gelirse taban döner — bir yazı boyutunun
  * `NaN` olması React Native'de metni GÖRÜNMEZ yapar.
+ * @beklemede Yazı boyutu tabanı koruması hiçbir bileşene bağlanmamış.
  */
 export function clampFontSize(size: number, min: number = MIN_FONT_SIZE): number {
   if (!Number.isFinite(size)) return min;

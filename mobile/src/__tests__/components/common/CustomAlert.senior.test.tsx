@@ -40,7 +40,7 @@ jest.mock('../../../contexts/LanguageContext', () => ({
 
 jest.mock('../../../hooks/useSeniorMode', () => ({ useSeniorMode: jest.fn(() => false) }));
 
-import { CustomAlert } from '../../../components/common/CustomAlert';
+import CustomAlert from '../../../components/common/CustomAlert';
 import { useSeniorMode } from '../../../hooks/useSeniorMode';
 
 const mockUseSeniorMode = useSeniorMode as jest.Mock;

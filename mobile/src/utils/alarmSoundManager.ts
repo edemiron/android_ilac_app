@@ -308,6 +308,7 @@ export async function stopAlarmSound(): Promise<void> {
   log.debug('Sound stopped and released');
 }
 
+/** @internal */
 export function isAlarmPlaying(): boolean {
   return isPlaying;
 }

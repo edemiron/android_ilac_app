@@ -327,6 +327,7 @@ export async function stopAdvancedSpeaking(): Promise<void> {
 
 /**
  * Manuel tekrar başlat (kullanıcı isteği üzerine)
+ * @beklemede "Tekrar dinle" düğmesi hiçbir ekranda yok.
  */
 export async function repeatLastMessage(): Promise<boolean> {
   if (!activeAlarmState) {

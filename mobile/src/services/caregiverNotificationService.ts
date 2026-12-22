@@ -178,6 +178,7 @@ export async function unsubscribeFromLegacyPatientTopics(patientIds: string[]): 
 
 /**
  * Bakıcı bildirimlerini aktif/pasif yap
+ * @beklemede Bakıcı bildirimini kapatma ayarının arayüzü yok.
  */
 export async function setCaregiverNotificationsEnabled(enabled: boolean): Promise<void> {
   try {

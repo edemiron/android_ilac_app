@@ -102,6 +102,7 @@ export function sanitizeDosage(dosage: string): string | null {
 /**
  * Validation: dosage formati kontrol et (rakam + birim).
  * Kabul edilen format: '500mg', '5ml', '1 tablet', '2 kapsül', '10mg/5ml' vs.
+ * @beklemede Doz biçimi denetimi kaydetme yoluna bağlı değil.
  */
 export function isValidDosageFormat(dosage: string): boolean {
   if (typeof dosage !== 'string') return false;
@@ -113,6 +114,7 @@ export function isValidDosageFormat(dosage: string): boolean {
 
 /**
  * Validation: reminder time dizisi bos mu / gecersiz saat iceriyor mu.
+ * @beklemede Hatırlatma saati denetimi kaydetme yoluna bağlı değil.
  */
 export function isValidReminderTimes(times: string[]): boolean {
   if (!Array.isArray(times) || times.length === 0) return false;

@@ -227,7 +227,10 @@ export async function cancelNativeAlarmResources(
   await cancelNativeAlarmNotification(target, kind);
 }
 
-/** STREAM_ALARM ses seviyesi bilgilerini döner (v1.9.3). */
+/**
+ * STREAM_ALARM ses seviyesi bilgilerini döner (v1.9.3).
+ * @beklemede Alarm sesi kısık/sessiz uyarısı hiçbir ekrana bağlanmamış.
+ */
 export async function getAlarmStreamVolume(): Promise<StreamVolumeInfo | null> {
   const alarmModule = getAlarmModule();
   if (!alarmModule?.getAlarmStreamVolume) return null;
@@ -304,7 +307,10 @@ export async function stopNativeAlarm(): Promise<boolean> {
   }
 }
 
-/** Tüm alarm ve bildirim izinlerinin durumunu sorgular */
+/**
+ * Tüm alarm ve bildirim izinlerinin durumunu sorgular
+ * @beklemede Toplu alarm izin teşhisi hiçbir ekrana bağlanmamış.
+ */
 export async function checkAllAlarmPermissions(): Promise<AlarmPermissionsStatus | null> {
   const alarmModule = getAlarmModule();
   if (!alarmModule?.checkAllAlarmPermissions) return null;

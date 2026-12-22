@@ -1,4 +1,4 @@
-import { isInQuietHours } from '../utils/notifications';
+import { isInQuietHours } from '../utils/notifications/time';
 import { UserSettings } from '../types';
 
 describe('isInQuietHours', () => {

@@ -39,7 +39,7 @@ const alertConfig: Record<AlertType, { icon: string; color: string }> = {
   confirm: { icon: 'help-circle', color: '#8B5CF6' },
 };
 
-export function CustomAlert({
+function CustomAlert({
   visible,
   type = 'info',
   title,

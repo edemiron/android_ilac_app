@@ -510,6 +510,7 @@ export async function analyzeNotificationDrift(
 /**
  * Tam diagnostics snapshot: drift + counts + settings summary.
  * Debug ekraninda gosterilebilir.
+ * @beklemede Bildirim teşhis özeti hiçbir ekrana bağlanmamış.
  */
 export async function getNotificationDiagnostics(
   state: NotificationStateSnapshot,

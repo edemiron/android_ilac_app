@@ -19,15 +19,8 @@ const SECURITY_STORAGE_KEY = '@security_settings';
 const PIN_HASH_KEY = 'security.pin.hash';
 const SALT_STORAGE_KEY = 'security.pin.salt';
 
-// Sprint 4.4: Pure PIN crypto helpers re-export ediliyor.
-// isValidPin burada inline tanimli (pattern detection iceren zengin hali);
-// diger pure helper'lar ./security/pinCrypto.ts'den geliyor.
-export {
-  constantTimeEqual,
-  generateSalt,
-  hashPinWithSalt,
-  generatePinHash,
-} from './security/pinCrypto';
+// Sprint 4.4: Pure PIN crypto helper'lari ./security/pinCrypto.ts'den geliyor;
+// isValidPin burada inline tanimli (pattern detection iceren zengin hali).
 import { constantTimeEqual, hashPinWithSalt, generatePinHash } from './security/pinCrypto';
 
 export { useScreenSecurity } from './security/screenSecurity';
