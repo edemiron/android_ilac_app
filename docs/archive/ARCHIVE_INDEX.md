@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-23 00:15** | v2.5.1 — SOS yanlış "iletildi", bakıcıda yanlış %100, son kullanma etiketi ve katalog yazması | [`v2.5.1_2026-12-23_00-15_sos-bakici-skt-katalog-duzeltmeleri.md`](./v2.5.1_2026-12-23_00-15_sos-bakici-skt-katalog-duzeltmeleri.md) | Hata düzeltme / Bakıcı / SOS |
 | `v2.5.1` | **2026-12-22 22:30** | v2.5.1 — Ölü kod temizliği (61 dosya, −13 bin satır) ve knip denetimi | [`v2.5.1_2026-12-22_22-30_olu-kod-temizligi.md`](./v2.5.1_2026-12-22_22-30_olu-kod-temizligi.md) | Kod sağlığı / CI |
 | `v2.5.1` | **2026-12-20 05:30** | v2.5.1 — Bakıcı ekranları "bugün"ü hastanın saat dilimine göre hesaplıyor (`users/{uid}.timeZone`) | [`v2.5.1_2026-12-20_05-30_bakici-ekranlari-hasta-saat-dilimi.md`](./v2.5.1_2026-12-20_05-30_bakici-ekranlari-hasta-saat-dilimi.md) | Bakıcı / saat dilimi |
 | `v2.5.1` | **2026-12-20 03:45** | v2.5.1 — Tasarım sprinti: palet AA, tipografi/tablet, Kolay Mod yayılımı ve emülatör görsel doğrulama düzeltmeleri | [`v2.5.1_2026-12-20_03-45_tasarim-sprinti-gorsel-dogrulama-ve-duzeltmeler.md`](./v2.5.1_2026-12-20_03-45_tasarim-sprinti-gorsel-dogrulama-ve-duzeltmeler.md) | Tasarım / erişilebilirlik |

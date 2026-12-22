@@ -570,7 +570,7 @@ Barkod bölümü ve nöbetçi eczane alanı; yarım kalmış özellik parçalar�
 
 # 4. Yol üstünde bulunan olası hatalar
 
-Temizlik kapsamında değil; ayrı iş olarak ele alınmalı. 2026-12-22'de incelendi, henüz düzeltilmedi. Hepsi temizlikten önce de vardı.
+Temizlik kapsamında değil; ayrı iş olarak ele alınmalı. 2026-12-22'de incelendi; ses tuşu dışındaki dört hata 2026-12-23'te düzeltildi ([arşiv kaydı](../archive/v2.5.1_2026-12-23_00-15_sos-bakici-skt-katalog-duzeltmeleri.md)). Aşağıdaki satır numaraları düzeltme öncesine aittir. Hepsi temizlikten önce de vardı.
 
 **İlk listedeki üç madde**
 

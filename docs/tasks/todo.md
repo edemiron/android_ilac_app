@@ -2,6 +2,18 @@
 
 **Son güncelleme:** 2026-12-22
 
+## 🩹 2026-12-23 Temizlikte bulunan dört hata
+
+Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [arşiv kaydı](../archive/v2.5.1_2026-12-23_00-15_sos-bakici-skt-katalog-duzeltmeleri.md)
+
+- [x] SOS yalnız sunucuda onaylanan bakıcıyı sayar; doğrulanamazsa 112'yi önerir; her ağ adımı 10 sn ile sınırlı
+- [x] Bakıcı, okunamayan programda yüzde yerine nedenini görür; okunamayan doz "Bilinmiyor"
+- [x] Son kullanma etiketi ile rengi aynı takvim gününü sayar; bozuk tarihte rozet çizilmez
+- [x] Hiç çalışmayan istemci katalog yazması silindi, kural kapalı kaldı
+- [ ] Gerçek cihazda dene: SOS (internet açık, kapalı, gönderirken kesilen) ve bakıcı ekranı (izin kapalı, çevrimdışı)
+- [ ] Bakıcı yüzdesi, kapatılmış hatırlatmaları ve pasif ilaçları da sayıyor; hasta ekranından düşük çıkabilir (`getPatientFullSchedule`)
+- [ ] Hatırlatma günü kayıtlı olmayan ilaçta liste 7, Ana Sayfa 30 gün varsayıyor (tek varsayılan seçilmeli)
+
 ## 🧹 2026-12-22 Ölü kod temizliği
 
 Kanıtlı liste: [olu-kod-raporu-2026-12-22.md](olu-kod-raporu-2026-12-22.md) · Sonuç: [arşiv kaydı](../archive/v2.5.1_2026-12-22_22-30_olu-kod-temizligi.md)
@@ -15,11 +27,7 @@ Kanıtlı liste: [olu-kod-raporu-2026-12-22.md](olu-kod-raporu-2026-12-22.md) ·
 - [x] Gereksiz `export`, `React` importu ve kullanılmayan değişkenler; kural artık `error`
 - [x] knip kuruldu, CI'a bağlandı
 - [ ] **Karar bekleyen:** K2, K3, K4, K6, K9, K10, K11, K12, K13 (kodda `@beklemede` ya da `mobile/knip.jsonc` istisnası)
-- [x] Olası hatalar incelendi (raporun 4. bölümü); ses tuşu hata değil, yarım özellik (K13)
-- [ ] **Düzelt:** SOS hiçbir kayıt gitmese de "iletildi" diyebiliyor, zaman aşımı yok (yüksek)
-- [ ] **Düzelt:** bakıcı, okuyamadığı programı "%100" görüyor (orta)
-- [ ] **Düzelt:** son kullanma etiketi ile rengi çelişiyor (düşük)
-- [ ] **Düzelt:** ilaç kataloğuna hiç çalışmayan yazma silinsin (düşük)
+- [x] Olası hatalar incelendi (raporun 4. bölümü) ve düzeltildi (yukarıda); ses tuşu hata değil, yarım özellik (K13)
 - [ ] Gerçek cihazda duman testi (alarm, erteleme, widget, bakıcı)
 
 ## ✅ 2026-12-20 Açık işlerin kapatılması (ürün kararları + uygulama)

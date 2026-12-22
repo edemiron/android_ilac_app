@@ -7,6 +7,12 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Fixed (2026-12-23, yayınlanmadı)
+- Acil durum (SOS) bildirimi hiçbir bakıcıya ulaşmasa da "iletildi" gösterilebiliyordu. Artık yalnız sunucuda onaylanan bakıcılar sayılır; doğrulanamazsa ekran 112'yi aramayı önerir ve bağlantı koptuğunda askıda kalmaz.
+- Bakıcı ekranı, izin kapalıyken ya da internet yokken hastanın programını "%100" tamamlanmış gösteriyordu; artık görüntülenemediğini söyler.
+- İlaçlarım ekranında son kullanma etiketi ile rengi, hatırlatma eşiğinden bir gün önce çelişiyordu.
+- Barkod araması, hiç çalışmayan katalog yazmasını artık denemiyor.
+
 ### Fixed (2026-12-21 istatistik dönemi, yayınlanmadı)
 - Sağlık Karnem başlığı ve ilaç bazlı analiz, bugün ileri saate planlı ama erken alınan dozları saymıyordu (%0 / 'kayıt yok'); dönem artık gün başı–gün sonuna hizalı, ilk günün sabah dozları da dahil.
 - Uyum Takvimi gün özeti büyük yazıda (≥1.3) yığılır; tarih artık dört satıra bölünmez.
