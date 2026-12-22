@@ -75,9 +75,40 @@ describe('getExpiryStatus', () => {
   });
 
   it('returns "unknown" for invalid date', () => {
-    // not-a-date parseISO NaN => daysUntil negative huge => still within threshold < 0
-    // Status text is implementation-defined; just check it doesn't crash
-    expect(() => getExpiryStatus('not-a-date')).not.toThrow();
+    expect(getExpiryStatus('not-a-date')).toBe('unknown');
+  });
+
+  describe('gün sınırları: yazı (getExpiryStatus) ile renk (getExpiryColor) aynı günü sayar', () => {
+    const palette = {
+      error: 'kırmızı',
+      warning: 'sarı',
+      success: 'yeşil',
+      textMuted: 'gri',
+    } as unknown as Parameters<typeof getExpiryColor>[2];
+
+    afterEach(() => jest.useRealTimers());
+
+    // Bugün 22 Aralık 2026, hatırlatma 7 gün önce.
+    const boundaries = [
+      ['2026-12-21', 'expired', 'kırmızı'],
+      ['2026-12-22', 'expiring', 'sarı'],
+      ['2026-12-29', 'expiring', 'sarı'],
+      ['2026-12-30', 'ok', 'yeşil'],
+    ] as const;
+    const clocks = [
+      [0, 30],
+      [9, 0],
+      [23, 30],
+    ] as const;
+
+    it.each(clocks.flatMap(([h, m]) => boundaries.map(b => [h, m, ...b] as const)))(
+      'saat %i:%i, son kullanma %s → %s / %s',
+      (hour, minute, expiryDate, status, color) => {
+        jest.useFakeTimers().setSystemTime(new Date(2026, 11, 22, hour, minute));
+        expect(getExpiryStatus(expiryDate, 7)).toBe(status);
+        expect(getExpiryColor(expiryDate, 7, palette).fg).toBe(color);
+      }
+    );
   });
 });
 

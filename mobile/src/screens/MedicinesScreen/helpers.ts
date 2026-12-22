@@ -8,7 +8,7 @@
  * export edildi — pure, testable, single source of truth.
  */
 
-import { differenceInDays, differenceInCalendarDays, parseISO } from 'date-fns';
+import { differenceInCalendarDays, isValid, parseISO } from 'date-fns';
 import type { Medicine } from '../../types';
 import { type ExpiryStatus, DEFAULT_REMINDER_DAYS } from './types';
 import type { ThemeColors } from '../../contexts/ThemeContext';
@@ -16,6 +16,7 @@ import type { ThemeColors } from '../../contexts/ThemeContext';
 /**
  * Medicine expiryDate + reminderDays ikilisine gore expiry status.
  * 'expired' / 'expiring' / 'ok' / 'unknown'.
+ * Takvim gunu sayilir (getExpiryColor ve Ana Sayfa uyarisi ile ayni).
  */
 export function getExpiryStatus(
   expiryDate: string | undefined,
@@ -24,7 +25,8 @@ export function getExpiryStatus(
   if (!expiryDate) return 'unknown';
   try {
     const expiry = parseISO(expiryDate);
-    const days = differenceInDays(expiry, new Date());
+    if (!isValid(expiry)) return 'unknown';
+    const days = differenceInCalendarDays(expiry, new Date());
     const reminder = reminderDays ?? DEFAULT_REMINDER_DAYS;
     if (days < 0) return 'expired';
     if (days <= reminder) return 'expiring';

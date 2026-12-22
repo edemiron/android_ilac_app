@@ -132,8 +132,8 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
 
   // SKT Rozeti
   const renderExpiryBadge = () => {
-    if (!medicine.expiryDate) return null;
     const status = expiryStatus;
+    if (!medicine.expiryDate || status === 'unknown') return null;
     const palette = getExpiryColor(medicine.expiryDate, medicine.expiryReminderDays, colors);
     const expiryIcon =
       status === 'expired'
