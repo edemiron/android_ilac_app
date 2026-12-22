@@ -34,7 +34,7 @@ jest.mock('../../services/cloudFunctions', () => ({
 }));
 
 import notifee from '@notifee/react-native';
-import { getDocs } from 'firebase/firestore';
+import { getDoc, getDocs } from 'firebase/firestore';
 import {
   cancelWatchForTakenDose,
   syncCaregiverWatchSchedules,
@@ -206,6 +206,34 @@ describe('syncCaregiverWatchSchedules', () => {
     expect(pendingReminders()).toEqual(['aksam', 'sabah']);
   });
 
+  it('kapatılıp saati geçince yeniden açılan dozun bildirimi yine kurulur', async () => {
+    await sync();
+    cloud.reminderTimes![0].isEnabled = false;
+    await sync();
+    jest.setSystemTime(new Date('2026-12-23T05:02:00.000Z')); // İstanbul 08:02
+    cloud.reminderTimes![0].isEnabled = true;
+    await sync();
+
+    expect(pendingReminders()).toEqual(['aksam', 'sabah']); // çalmadan iptal edilmişti
+  });
+
+  it('eski bildirimler iptal edilemese de yeni dozların bildirimi kurulur', async () => {
+    (notifee.getTriggerNotificationIds as jest.Mock).mockRejectedValueOnce(new Error('native'));
+    await sync();
+    expect(pendingReminders()).toEqual(['aksam', 'sabah']);
+  });
+
+  it('yanıtsız kalan okuma sonraki eşitlemeleri kilitlemez', async () => {
+    (getDocs as jest.Mock).mockReturnValueOnce(new Promise(() => {}));
+    const stuck = sync();
+    await jest.advanceTimersByTimeAsync(60_000);
+    await stuck;
+    expect(pendingReminders()).toEqual([]);
+
+    await sync();
+    expect(pendingReminders()).toEqual(['aksam', 'sabah']);
+  });
+
   it('üst üste gelen eşitlemelerde son durum kazanır', async () => {
     // İlk eşitleme eski veriyi okuyup yavaş kalırsa, iptal edilen bildirimi geri kurmamalı.
     let releaseSlowRead = () => {};
@@ -255,6 +283,20 @@ describe('cancelWatchForTakenDose (uygulama kapalıyken gelen "ilacını aldı" 
     expect(pendingReminders()).toEqual(['aksam']);
   });
 
+  it('hasta başka saat dilimindeyse dozun anını hastanın saatiyle eşler', async () => {
+    (getDoc as jest.Mock).mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({ timeZone: 'Asia/Tokyo' }),
+    });
+    await sync(); // Tokyo'da öğlen: yalnız 20:00 dozu kaldı
+    expect(pendingReminders()).toEqual(['aksam']);
+
+    await cancelWatchForTakenDose(
+      takenPush({ reminderTimeId: '', doseTime: '2026-12-23T11:00:00.000Z' })
+    );
+    expect(pendingReminders()).toEqual([]);
+  });
+
   it.each([
     ['doz atlandı', takenPush({ status: 'skipped' })],
     ['dünkü doz bugün işlendi', takenPush({ doseTime: '2026-12-22T08:00:00' })],
@@ -278,6 +320,15 @@ describe('cancelWatchForTakenDose (uygulama kapalıyken gelen "ilacını aldı" 
     await cancelWatchForTakenDose(takenPush({ patientId: patient.id }));
     await sync(patient);
     expect(pendingReminders()).toEqual(['aksam']);
+  });
+
+  it('çıkışta silinen bildirimler yeniden girişte, doz kayıtları okunamasa da kurulur', async () => {
+    const patient = { id: 'yeniden-giris', name: 'Can' };
+    cloud.medicineLogs = null;
+    await sync(patient);
+    pending.clear(); // çıkış yapıldı: bütün bildirimler silinir
+    await sync(patient);
+    expect(pendingReminders()).toEqual(['aksam', 'sabah']);
   });
 
   it('bildirim kitaplığı hata verse de fırlatmaz (push yine gösterilmeli)', async () => {

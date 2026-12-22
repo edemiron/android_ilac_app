@@ -107,6 +107,13 @@ describe('bakıcı: hastanın saat dilimi', () => {
       await expect(getPatientTimeZone('p1')).resolves.toBeNull();
     });
 
+    it('çevrimdışıyken son okunan saat dilimi korunur (dozlar bakıcının saatine kaymaz)', async () => {
+      mockUserDoc({ timeZone: 'America/New_York' });
+      await getPatientTimeZone('p1');
+      (getDoc as jest.Mock).mockRejectedValueOnce(new Error('client is offline'));
+      await expect(getPatientTimeZone('p1')).resolves.toBe('America/New_York');
+    });
+
     it('belge yok / okuma hatası / boş kimlik → null, fırlatmaz', async () => {
       mockUserDoc(null);
       await expect(getPatientTimeZone('p1')).resolves.toBeNull();

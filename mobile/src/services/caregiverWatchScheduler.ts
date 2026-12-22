@@ -20,6 +20,7 @@ import notifee, {
   AndroidVisibility,
 } from '@notifee/react-native';
 import { createScopedLogger } from '../utils/logger';
+import { withTimeout } from '../utils/withTimeout';
 import { getPatientFullSchedule } from './caregiverService';
 import type { PatientInfo } from '../types';
 import { findDoseLogOnLocalDate } from '../domain/doseLog';
@@ -33,8 +34,17 @@ const WATCH_NOTIFICATION_TYPE = 'caregiver_watch_dose';
 /** Bir hastanın bütün takip bildirimlerinin kimliği bu önekle başlar. */
 const watchIdPrefix = (patientId: string) => `caregiver_watch_${patientId}_`;
 
-/** Bu oturumda kurulmuş bildirimler (`kimlik@çalma anı`); çalan bildirim yeniden kurulmasın. */
-const scheduledWatches = new Set<string>();
+/** Hastanın programı bu sürede okunamazsa eşitleme bırakılır; sonraki eşitlemeleri kilitlemez. */
+const SCHEDULE_READ_TIMEOUT_MS = 30_000;
+
+/** Bu oturumda kurulan bildirimler (kimlik → doz anı): saati geçen, çalmıştır; yeniden kurulmaz. */
+const scheduledWatches = new Map<string, number>();
+
+/**
+ * "İlacını aldı" push'uyla iptal edilenler (kimlik → doz zamanı). Hasta geçmiş iznini
+ * kapattıysa eşitleme dozun alındığını göremez; bildirimi geri kurmasın.
+ */
+const takenByPush = new Map<string, string>();
 
 /** Hasta başına süren son eşitleme ve onun ardında bekleyen (henüz okumaya başlamamış) eşitleme. */
 const latestSync = new Map<string, Promise<void>>();
@@ -87,7 +97,11 @@ export async function syncCaregiverWatchSchedules(patients: PatientInfo[]): Prom
  */
 async function schedulePatientDoseWatches(patientId: string, patientName: string): Promise<void> {
   try {
-    const fullSchedule = await getPatientFullSchedule(patientId);
+    const fullSchedule = await withTimeout(
+      getPatientFullSchedule(patientId),
+      SCHEDULE_READ_TIMEOUT_MS,
+      'Hastanın programı zamanında okunamadı'
+    );
     // Okunamayan program "doz yok" demek değildir: kurulu bildirimlere dokunma.
     if (!fullSchedule.scheduleReadable) {
       log.debug('Hastanın programı okunamadı, kurulu bildirimler korunuyor', { patientId });
@@ -154,11 +168,11 @@ async function schedulePatientDoseWatches(patientId: string, patientName: string
         continue;
       }
 
-      // Zaten kurulmuştu: saati geldiyse çalmıştır, ikinci kez çaldırma. Doz kayıtları
-      // okunamıyorsa da kurma: "ilacını aldı" bildirimiyle iptal edilmiş olabilir.
       const { notifId } = dose;
-      const watchKey = `${notifId}@${doseTimeMs}`;
-      if (scheduledWatches.has(watchKey) && (doseTimeMs <= now || !fullSchedule.historyReadable)) {
+      const alreadyRang = doseTimeMs <= now && scheduledWatches.get(notifId) === doseTimeMs;
+      const takenUnseen =
+        !fullSchedule.historyReadable && takenByPush.get(notifId) === dose.scheduledTime;
+      if (alreadyRang || takenUnseen) {
         continue;
       }
 
@@ -202,11 +216,12 @@ async function schedulePatientDoseWatches(patientId: string, patientName: string
             // "Hasta Aldı" işleyicisinin okuduğu adlarla aynı veri (günlü yerel doz zamanı).
             doseTime: dose.scheduledTime,
             reminderTimeId: dose.reminderTimeId,
+            patientTimeZone: patientTimeZone ?? '',
           },
         },
         trigger
       );
-      scheduledWatches.add(watchKey);
+      scheduledWatches.set(notifId, doseTimeMs);
 
       log.debug('Hasta dozu için yerel takip bildirimi planlandı', {
         patientName,
@@ -220,16 +235,27 @@ async function schedulePatientDoseWatches(patientId: string, patientName: string
   }
 }
 
-/** Hastanın, `openIds` dışında kalan kurulu (henüz çalmamış) takip bildirimlerini iptal eder. */
+/**
+ * Hastanın, `openIds` dışında kalan kurulu (henüz çalmamış) takip bildirimlerini iptal eder.
+ * Hata fırlatmaz: iptal edilemeyen eski bildirim, geçerli dozların kurulmasını engellememeli.
+ */
 async function cancelStaleWatches(patientId: string, openIds: Set<string>): Promise<void> {
-  const pendingIds = await notifee.getTriggerNotificationIds();
-  const staleIds = pendingIds.filter(
-    id => id.startsWith(watchIdPrefix(patientId)) && !openIds.has(id)
-  );
-  if (staleIds.length === 0) return;
+  try {
+    const pendingIds = await notifee.getTriggerNotificationIds();
+    const staleIds = pendingIds.filter(
+      id => id.startsWith(watchIdPrefix(patientId)) && !openIds.has(id)
+    );
+    if (staleIds.length === 0) return;
 
-  await notifee.cancelTriggerNotifications(staleIds);
-  log.info('Geçersiz kalan takip bildirimleri iptal edildi', { patientId, count: staleIds.length });
+    await notifee.cancelTriggerNotifications(staleIds);
+    staleIds.forEach(id => scheduledWatches.delete(id));
+    log.info('Geçersiz kalan takip bildirimleri iptal edildi', {
+      patientId,
+      count: staleIds.length,
+    });
+  } catch (error) {
+    log.warn('Geçersiz kalan takip bildirimleri iptal edilemedi', { patientId, error });
+  }
 }
 
 /**
@@ -266,9 +292,12 @@ export async function cancelWatchForTakenDose(
           reminderTimeId: text(watch.reminderTimeId),
           time: time?.slice(0, 5),
         },
-        day
+        day,
+        text(watch.patientTimeZone) || undefined
       );
-      return isTaken && notification.id ? [notification.id] : [];
+      if (!isTaken || !notification.id) return [];
+      takenByPush.set(notification.id, text(watch.scheduledTime));
+      return [notification.id];
     });
     if (takenIds.length > 0) await notifee.cancelTriggerNotifications(takenIds);
   } catch (error) {

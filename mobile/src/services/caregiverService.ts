@@ -1271,20 +1271,24 @@ export async function getPatientMedicineLogs(
   }
 }
 
+const lastKnownTimeZones = new Map<string, string | null>();
+
 /**
  * Hastanın IANA saat dilimi (`users/{patientId}.timeZone`; hasta uygulaması yazar, bkz.
- * `services/userTimeZoneSync.ts`). Alan yoksa, geçersizse ya da okunamazsa `null`: çağıran
- * bakıcının cihaz saat dilimine (eski davranış) düşer.
+ * `services/userTimeZoneSync.ts`). Alan yoksa ya da geçersizse `null`: çağıran bakıcının cihaz
+ * saat dilimine (eski davranış) düşer. Okunamazsa son bilinen değer: bağlantı koptu diye
+ * hastanın dozları bakıcının saatine kaymasın.
  */
 export async function getPatientTimeZone(patientId: string): Promise<string | null> {
   try {
     if (!patientId) return null;
     const snap = await getDoc(doc(db, 'users', patientId));
-    if (!snap.exists()) return null;
-    return normalizeTimeZone(snap.data()?.timeZone);
+    const timeZone = snap.exists() ? normalizeTimeZone(snap.data()?.timeZone) : null;
+    lastKnownTimeZones.set(patientId, timeZone);
+    return timeZone;
   } catch (error) {
-    log.debug('getPatientTimeZone okunamadı; bakıcı saat dilimine düşülüyor', error);
-    return null;
+    log.debug('getPatientTimeZone okunamadı; son bilinen saat dilimi kullanılıyor', error);
+    return lastKnownTimeZones.get(patientId) ?? null;
   }
 }
 
