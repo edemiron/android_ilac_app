@@ -17,7 +17,7 @@ jest.mock('../../utils/logger', () => ({
 }));
 
 import { NativeModules } from 'react-native';
-import { wakeAndOpenApp, wakeScreenOnly } from '../../utils/notifications/wake';
+import { wakeAndOpenApp } from '../../utils/notifications/wake';
 
 describe('notifications/wake', () => {
   beforeEach(() => {
@@ -44,21 +44,6 @@ describe('notifications/wake', () => {
       };
       const result = await wakeAndOpenApp();
       expect(result).toBe(false);
-    });
-  });
-
-  describe('wakeScreenOnly', () => {
-    it('returns false when AlarmModule unavailable', async () => {
-      const result = await wakeScreenOnly();
-      expect(result).toBe(false);
-    });
-
-    it('returns true on successful AlarmModule call', async () => {
-      const wakeScreenOnlyMock = jest.fn().mockResolvedValue(undefined);
-      NativeModules.AlarmModule = { wakeScreenOnly: wakeScreenOnlyMock };
-      const result = await wakeScreenOnly();
-      expect(result).toBe(true);
-      expect(wakeScreenOnlyMock).toHaveBeenCalled();
     });
   });
 });

@@ -114,7 +114,6 @@ export function getSoundDisplayName(soundId?: string, language = 'tr'): string {
   return isTr ? 'Yumuşak Melodi' : 'Soft Chime';
 }
 
-let soundInstance: Sound | null = null;
 let isPlaying = false;
 let currentVolume = 0.8;
 let previewTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -123,7 +122,7 @@ let previewTimeout: ReturnType<typeof setTimeout> | null = null;
  * Her playAlarmSound cagrisina artan bir kusak (generation) numarasi verilir.
  *
  * Neden: `new Sound(file, base, cb)` yuklemesi asenkron ve callback modul
- * seviyesindeki `soundInstance` degiskenine kapaniyordu. Yukleme surerken ikinci
+ * seviyesindeki tek bir instance degiskenine kapaniyordu. Yukleme surerken ikinci
  * bir playAlarmSound gelirse, BIRINCI instance'in callback'i artik IKINCI
  * instance'i gorup `play()` cagiriyor; `stopAlarmSound()` ise sadece son
  * referansi durdurabiliyordu. Sonuc: calan ama artik referanslanmayan bir Sound
@@ -170,7 +169,6 @@ export async function playAlarmSound(
   for (const instance of Array.from(liveInstances)) {
     releaseInstance(instance);
   }
-  soundInstance = null;
 
   isPlaying = true;
   currentVolume = Math.max(0, Math.min(100, volume)) / 100;
@@ -182,13 +180,12 @@ export async function playAlarmSound(
     const basePath = Platform.OS === 'android' ? Sound.MAIN_BUNDLE : Sound.MAIN_BUNDLE;
 
     const loadAndPlay = (filename: string, isFallback: boolean = false) => {
-      // KRITIK: callback modul seviyesindeki `soundInstance` degiskenine DEGIL,
+      // KRITIK: callback modul seviyesindeki bir degiskene DEGIL,
       // kendi instance'ina bakar (bkz. playGeneration aciklamasi).
       let instance: Sound | undefined;
       let playWhenConstructed = false;
 
       const startPlayback = (target: Sound) => {
-        soundInstance = target;
         target.setVolume(currentVolume);
         target.setNumberOfLoops(loop ? -1 : 0);
 
@@ -302,7 +299,6 @@ export async function stopAlarmSound(): Promise<void> {
 
   // Kusagi ilerlet: yolda olan yukleme callback'leri artik oynatmayacak.
   playGeneration += 1;
-  soundInstance = null;
   originalVolumeBeforeDuck = null;
 
   for (const instance of Array.from(liveInstances)) {
@@ -314,16 +310,6 @@ export async function stopAlarmSound(): Promise<void> {
 
 export function isAlarmPlaying(): boolean {
   return isPlaying;
-}
-
-export async function setAlarmVolume(volume: number): Promise<void> {
-  currentVolume = Math.max(0, Math.min(100, volume)) / 100;
-  originalVolumeBeforeDuck = null;
-
-  if (soundInstance) {
-    soundInstance.setVolume(currentVolume);
-    log.debug('Volume updated', { volume: currentVolume });
-  }
 }
 
 let originalVolumeBeforeDuck: number | null = null;
@@ -368,17 +354,4 @@ export function unduckAlarmSound(): void {
       restored: target,
     });
   }
-}
-
-export function preloadAlarmSound(soundId: string = 'soft_chime'): void {
-  const soundFilename = resolveSoundFile(soundId);
-  const basePath = Sound.MAIN_BUNDLE;
-
-  new Sound(soundFilename, basePath, error => {
-    if (error) {
-      log.warn('Preload failed', error);
-    } else {
-      log.debug('Alarm sound preloaded', { soundFilename });
-    }
-  });
 }

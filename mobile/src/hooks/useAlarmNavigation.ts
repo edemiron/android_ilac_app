@@ -197,19 +197,3 @@ export function useAlarmNavigation(options: UseAlarmNavigationOptions): UseAlarm
     handleIncomingAlarm,
   };
 }
-
-/**
- * pendingAlarm hazir oldugunda navigateToAlarm callback'ini tetikle.
- * Bu hook, navigationRef ve navigateToAlarm callback'ini parametre alir.
- */
-export function usePendingAlarmTrigger(
-  pendingAlarm: PendingAlarmData | null,
-  onTrigger: (data: PendingAlarmData) => void,
-  isReady: () => boolean
-): void {
-  useEffect(() => {
-    if (pendingAlarm && isReady()) {
-      onTrigger(pendingAlarm);
-    }
-  }, [pendingAlarm, onTrigger, isReady]);
-}

@@ -56,7 +56,7 @@ export function calibrateSpeechRate(rate?: number): number {
   // Eski kayıttan 0.38 geliyorsa sakin hıza (0.85) eşle
   if (rate < 0.45) return 0.85;
   // Eski kayıttan 0.62 geliyorsa akıcı hıza (1.15) eşle
-  if (rate > 0.55 && rate <= 0.70) return 1.15;
+  if (rate > 0.55 && rate <= 0.7) return 1.15;
   // 0.7 ile 1.4 arası doğrudan kabul edilir
   return Math.max(0.7, Math.min(1.4, rate));
 }
@@ -157,17 +157,11 @@ export async function speakAdvancedMedicineReminder(
   currentRepeatCount = 0;
 
   // Mesajı klinik fonetik normalizasyon ile oluştur
-  const message = buildNormalizedReminderSentence(
-    medicineName,
-    dosage,
-    instruction,
-    language,
-    {
-      speakMedicineName,
-      speakDosage,
-      speakInstructions,
-    }
-  );
+  const message = buildNormalizedReminderSentence(medicineName, dosage, instruction, language, {
+    speakMedicineName,
+    speakDosage,
+    speakInstructions,
+  });
 
   // İlk seslendirme
   await speakWithPromise(message, language, calibratedRate, pitch, voiceId);
@@ -246,7 +240,7 @@ function speakWithPromise(
       .then(() => {
         Tts.speak(message);
       })
-      .catch((err) => {
+      .catch(err => {
         cleanupListeners();
         reject(err);
       });
@@ -336,20 +330,6 @@ export async function stopAdvancedSpeaking(): Promise<void> {
 }
 
 /**
- * Hâlâ konuşuyor mu?
- */
-export function isCurrentlySpeaking(): boolean {
-  return isSpeaking;
-}
-
-/**
- * Kalan tekrar sayısı
- */
-export function getRemainingRepeats(): number {
-  return Math.max(0, maxRepeatCount - currentRepeatCount);
-}
-
-/**
  * Manuel tekrar başlat (kullanıcı isteği üzerine)
  */
 export async function repeatLastMessage(): Promise<boolean> {
@@ -359,17 +339,11 @@ export async function repeatLastMessage(): Promise<boolean> {
 
   const { medicineName, dosage, instruction, language, speechRate, voiceId } = activeAlarmState;
 
-  const message = buildNormalizedReminderSentence(
-    medicineName,
-    dosage,
-    instruction,
-    language,
-    {
-      speakMedicineName: true,
-      speakDosage: true,
-      speakInstructions: true,
-    }
-  );
+  const message = buildNormalizedReminderSentence(medicineName, dosage, instruction, language, {
+    speakMedicineName: true,
+    speakDosage: true,
+    speakInstructions: true,
+  });
 
   await speakWithPromise(message, language, speechRate ?? 1.0, currentPitch, voiceId);
   return true;

@@ -9,8 +9,6 @@
  * Sprint 3 tamamlandiginda alarmNavigation.ts'deki import buraya yonlendirilecek.
  */
 
-import type { Medicine, ReminderTime } from '../../types';
-
 /**
  * 3-parametreli snooze ID — notifications.ts uyumlulugu icin
  */
@@ -23,29 +21,10 @@ export function buildSnoozeNotificationId(
 }
 
 /**
- * 2-parametreli snooze ID — alarmNavigation.ts gibi snoozeId bilinmediğinde
- * kullanılır. Aynı medicine+reminder icin tek bir snooze ID uretilir
- * (cancelled/created durumlarinda deterministik davranis korunur).
- */
-export function getSnoozeNotificationId(medicineId: string, reminderTimeId: string): string {
-  return `snooze-${medicineId}-${reminderTimeId}`;
-}
-
-/**
  * 2-parametreli alarm ID — medicineId + reminderTimeId
  */
 export function getAlarmNotificationId(medicineId: string, reminderTimeId: string): string {
   return `alarm-${medicineId}-${reminderTimeId}`;
-}
-
-/**
- * 3-parametreli alarm ID — medicine + reminderTime object'leri
- */
-export function buildAlarmNotificationId(
-  medicine: Pick<Medicine, 'id'>,
-  reminderTime: Pick<ReminderTime, 'id'>
-): string {
-  return `alarm-${medicine.id}-${reminderTime.id}`;
 }
 
 /**

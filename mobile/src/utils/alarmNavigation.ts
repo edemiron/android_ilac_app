@@ -16,14 +16,8 @@ import { isDoseLogged } from '../domain/doseLog';
 import { buildAlarmDedupKey } from './notifications/alarmDedup';
 import {
   getAlarmNotificationId,
-  getSnoozeNotificationId,
   buildSnoozeNotificationId as buildSnoozeNotificationIdWithSnoozeId,
 } from './notifications/ids';
-
-// Re-export ID builder'lar (geriye uyumluluk): alarmNavigation.ts eski
-// implementasyonlari notifications/ids.ts modulune tasindi.
-export { getAlarmNotificationId as buildAlarmNotificationId };
-export { getSnoozeNotificationId as buildSnoozeNotificationId };
 
 export interface AlarmNavigationData {
   medicineId: string;

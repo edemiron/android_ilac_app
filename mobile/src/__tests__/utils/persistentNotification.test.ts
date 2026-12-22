@@ -39,7 +39,6 @@ jest.mock('../../utils/logger', () => ({
 import notifee from '@notifee/react-native';
 import {
   createPersistentNotificationChannel,
-  dismissPersistentNotification,
   dismissAllPersistentNotifications,
 } from '../../utils/persistentNotification';
 
@@ -57,20 +56,6 @@ describe('persistentNotification', () => {
 
     it('does not throw', async () => {
       await expect(createPersistentNotificationChannel()).resolves.not.toThrow();
-    });
-  });
-
-  describe('dismissPersistentNotification', () => {
-    it('cancels the persistent notification for given medicine', async () => {
-      await dismissPersistentNotification('med-1', 'rt-1');
-      expect(notifee.cancelDisplayedNotification).toHaveBeenCalledWith('persistent-med-1-rt-1');
-    });
-
-    it('does not throw when notification does not exist', async () => {
-      (notifee.cancelDisplayedNotification as jest.Mock).mockRejectedValueOnce(
-        new Error('Not found')
-      );
-      await expect(dismissPersistentNotification('m', 'r')).resolves.not.toThrow();
     });
   });
 

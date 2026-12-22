@@ -5,14 +5,11 @@
  * Sprint 3 (notifications.ts modular).
  */
 
-import { createScopedLogger } from '../logger';
 import { createDefaultUserSettings } from '../defaultSettings';
 import { isInQuietHours } from './time';
 import { getVibrationPattern } from './vibration';
 import { getAlarmChannelId, getReminderChannelId, getSoundResourceName } from './channels';
 import type { Medicine, UserSettings } from '../../types';
-
-const _log = createScopedLogger('NotificationBehavior');
 
 export type NotificationSettingsInput = UserSettings | Partial<UserSettings> | boolean | undefined;
 

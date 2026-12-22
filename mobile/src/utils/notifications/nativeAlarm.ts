@@ -79,8 +79,6 @@ interface AlarmModuleShape {
     soundName: string | null
   ) => Promise<boolean>;
   stopNativeAlarm?: () => Promise<boolean>;
-  isAlarmServiceRunning?: () => Promise<boolean>;
-  triggerTestAlarm?: (delaySeconds: number) => Promise<boolean>;
   checkAllAlarmPermissions?: () => Promise<AlarmPermissionsStatus>;
   cancelNativeAlarm?: (
     medicineId: string,
@@ -92,14 +90,10 @@ interface AlarmModuleShape {
     reminderTimeId: string,
     alarmKind: NativeAlarmKind
   ) => Promise<boolean>;
-  getDirectBootAlarmCount?: () => Promise<number>;
   getAlarmStreamVolume?: () => Promise<StreamVolumeInfo | null>;
   ensureSafeAlarmVolume?: (minRatio: number) => Promise<VolumeAdjustmentResult | null>;
   restoreAlarmVolume?: () => Promise<boolean>;
   cancelAllNativeAlarms?: () => Promise<boolean>;
-  clearAllDirectBootAlarms?: () => Promise<number>;
-  canUseFullScreenIntent?: () => Promise<boolean>;
-  openFullScreenIntentSettings?: () => Promise<boolean>;
 }
 
 export interface StreamVolumeInfo {
@@ -233,18 +227,6 @@ export async function cancelNativeAlarmResources(
   await cancelNativeAlarmNotification(target, kind);
 }
 
-/** Direct Boot DE storage alanındaki kayıtlı alarm sayısını döner (v1.9.3). */
-export async function getDirectBootAlarmCount(): Promise<number> {
-  const alarmModule = getAlarmModule();
-  if (!alarmModule?.getDirectBootAlarmCount) return 0;
-  try {
-    return await alarmModule.getDirectBootAlarmCount();
-  } catch (error) {
-    log.debug('DirectBoot alarm sayısı okunamadı', { error: String(error) });
-    return 0;
-  }
-}
-
 /** STREAM_ALARM ses seviyesi bilgilerini döner (v1.9.3). */
 export async function getAlarmStreamVolume(): Promise<StreamVolumeInfo | null> {
   const alarmModule = getAlarmModule();
@@ -310,42 +292,6 @@ export async function cancelAllNativeAlarms(): Promise<boolean> {
   }
 }
 
-/** Direct Boot DE SharedPreferences alanındaki tüm kayıtları temizler (v2.0.1). */
-export async function clearAllDirectBootAlarms(): Promise<number> {
-  const alarmModule = getAlarmModule();
-  if (!alarmModule?.clearAllDirectBootAlarms) return 0;
-  try {
-    return await alarmModule.clearAllDirectBootAlarms();
-  } catch (error) {
-    log.debug('clearAllDirectBootAlarms başarısız', { error: String(error) });
-    return 0;
-  }
-}
-
-/** Android 14+ Tam Ekran Bildirim (FullScreenIntent) iznini sorgular (v2.0.1). */
-export async function canUseFullScreenIntent(): Promise<boolean> {
-  const alarmModule = getAlarmModule();
-  if (!alarmModule?.canUseFullScreenIntent) return true;
-  try {
-    return await alarmModule.canUseFullScreenIntent();
-  } catch (error) {
-    log.debug('canUseFullScreenIntent başarısız', { error: String(error) });
-    return true;
-  }
-}
-
-/** Android 14+ Tam Ekran Bildirim İzinleri Ayar Ekranını Açar (v2.0.1). */
-export async function openFullScreenIntentSettings(): Promise<boolean> {
-  const alarmModule = getAlarmModule();
-  if (!alarmModule?.openFullScreenIntentSettings) return false;
-  try {
-    return await alarmModule.openFullScreenIntentSettings();
-  } catch (error) {
-    log.debug('openFullScreenIntentSettings başarısız', { error: String(error) });
-    return false;
-  }
-}
-
 /** DEMİR KUBBE: Native Foreground Alarm Ses Servisini Güvenle Kapatır */
 export async function stopNativeAlarm(): Promise<boolean> {
   const alarmModule = getAlarmModule();
@@ -354,30 +300,6 @@ export async function stopNativeAlarm(): Promise<boolean> {
     return await alarmModule.stopNativeAlarm();
   } catch (error) {
     log.debug('stopNativeAlarm başarısız', { error: String(error) });
-    return false;
-  }
-}
-
-/** Native AlarmAudioService çalışıyor mu kontrol eder */
-export async function isAlarmServiceRunning(): Promise<boolean> {
-  const alarmModule = getAlarmModule();
-  if (!alarmModule?.isAlarmServiceRunning) return false;
-  try {
-    return await alarmModule.isAlarmServiceRunning();
-  } catch (error) {
-    log.debug('isAlarmServiceRunning başarısız', { error: String(error) });
-    return false;
-  }
-}
-
-/** Kullanıcının canlı alarm testini başlatır (Örn: 5 saniye sonra) */
-export async function triggerTestAlarm(delaySeconds: number = 5): Promise<boolean> {
-  const alarmModule = getAlarmModule();
-  if (!alarmModule?.triggerTestAlarm) return false;
-  try {
-    return await alarmModule.triggerTestAlarm(delaySeconds);
-  } catch (error) {
-    log.debug('triggerTestAlarm başarısız', { error: String(error) });
     return false;
   }
 }
@@ -393,4 +315,3 @@ export async function checkAllAlarmPermissions(): Promise<AlarmPermissionsStatus
     return null;
   }
 }
-

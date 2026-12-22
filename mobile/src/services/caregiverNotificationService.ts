@@ -139,39 +139,6 @@ export async function setupCaregiverNotifications(userId: string): Promise<strin
 }
 
 /**
- * Takip edilen hastaların bildirimlerine abone ol.
- *
- * ⚠️ v1.8.5 — ARTIK HİÇBİR ŞEY YAPMIYOR, ve bu bilinçli.
- *
- * Eski hâli:
- *
- *     await messaging().subscribeToTopic(`patient_${pId}`);
- *
- * FCM topic aboneliği **istemci tarafındadır ve kimlik doğrulaması
- * gerektirmez.** Bu döngü, istemcinin verdiği hasta kimliğine körlemesine
- * abone oluyordu; sunucuda da "bu kişi gerçekten bu hastanın bakıcısı mı"
- * diye soran hiçbir yer yoktu. Sonuç: bir uid'i bilen herkes
- * `subscribeToTopic('patient_<uid>')` çağırıp o hastanın ilaç
- * bildirimlerini — SOS'ta telefon numarası ve konumu da — alabiliyordu.
- *
- * Gönderim artık sunucuda `caregiverRelationships` üzerinden yetki
- * denetlenerek TOKEN'a yapılıyor (bkz. `server/functions/notify.js`).
- * İstemcinin yapması gereken tek şey token'ını ilişki dokümanına yazmak;
- * onu `setupCaregiverPushNotifications` zaten yapıyor.
- *
- * Fonksiyon SİLİNMEDİ çünkü çağıranları var ve boş bir gövde, çağrı
- * noktalarını tek tek gezmekten daha güvenli bir geçiş. Bir sonraki
- * temizlikte çağıranlarla birlikte kaldırılacak.
- */
-export async function subscribeToPatientTopics(patientIds: string[]): Promise<void> {
-  if (patientIds.length) {
-    log.debug('subscribeToPatientTopics artik no-op (v1.8.5 — topic sizintisi)', {
-      count: patientIds.length,
-    });
-  }
-}
-
-/**
  * Eski (v1.8.4 ve öncesi) topic aboneliklerini temizler.
  *
  * Güncelleyen kullanıcılar `user_{uid}` ve `patient_{...}` konularına zaten
@@ -206,18 +173,6 @@ export async function unsubscribeFromLegacyPatientTopics(patientIds: string[]): 
     } catch (error) {
       log.debug('Eski hasta konusu kaldirilamadi (onemsiz)', { error: String(error) });
     }
-  }
-}
-
-/**
- * Kayıtlı FCM token'ı getir (SecureStore)
- */
-export async function getStoredFcmToken(): Promise<string | null> {
-  try {
-    return await SecureStore.getItemAsync(FCM_TOKEN_KEY);
-  } catch (error) {
-    log.error('FCM token okuma hatası', error);
-    return null;
   }
 }
 

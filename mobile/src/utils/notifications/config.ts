@@ -39,5 +39,3 @@ export const PRESS_ACTION = {
   id: 'default',
   launchActivity: 'default',
 };
-
-export const ANDROID_TRIGGER_INTROSPECTION_LIMIT = 50;

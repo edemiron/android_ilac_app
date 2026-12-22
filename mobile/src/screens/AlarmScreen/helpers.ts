@@ -8,9 +8,6 @@
 import type { MedicineInstruction } from '../../types';
 import { getLocalDateKey, parseScheduledTime } from '../../domain/doseLog';
 
-export const DEFAULT_SNOOZE_DURATION = 5;
-export const DEFAULT_MAX_SNOOZE_COUNT = 3;
-
 export interface InstructionDisplay {
   tr: string;
   en: string;
@@ -73,47 +70,6 @@ export function getInstructionIcon(instruction: MedicineInstruction | undefined)
   return INSTRUCTION_ICONS[instruction] ?? null;
 }
 
-/**
- * Alarm countdown text — TR ve EN formatlarinda "X dakika X saniye".
- */
-export function formatCountdownText(seconds: number, language: 'tr' | 'en'): string {
-  if (seconds <= 0) return language === 'tr' ? 'Şimdi' : 'Now';
-  const minutes = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  if (language === 'tr') {
-    return minutes > 0 ? `${minutes} dk ${secs} sn` : `${secs} sn`;
-  }
-  return minutes > 0 ? `${minutes}m ${secs}s` : `${secs}s`;
-}
-
-/**
- * Snooze limit text — kalan erteleme hakki.
- */
-export function formatSnoozeRemainingText(
-  current: number,
-  max: number,
-  language: 'tr' | 'en'
-): string {
-  const remaining = Math.max(0, max - current);
-  if (language === 'tr') {
-    return `${remaining} ${remaining === 1 ? 'erteleme hakkı' : 'erteleme hakkı'} kaldı`;
-  }
-  return `${remaining} snooze${remaining === 1 ? '' : 's'} left`;
-}
-
-/**
- * Settings fallback degerleri (medicineStore'dan gelen undefined durumlar icin).
- */
-export function resolveSnoozeSettings(
-  snoozeDuration: number | undefined,
-  maxSnoozeCount: number | undefined
-): { snoozeDuration: number; maxSnoozeCount: number } {
-  return {
-    snoozeDuration: snoozeDuration ?? DEFAULT_SNOOZE_DURATION,
-    maxSnoozeCount: maxSnoozeCount ?? DEFAULT_MAX_SNOOZE_COUNT,
-  };
-}
-
 export interface SnoozeRights {
   /** Erteleme yapilabilir mi? */
   canSnooze: boolean;
@@ -161,23 +117,6 @@ export function resolveSnoozeRights(
 
   return { canSnooze, remainingSnoozes, limitReached: !canSnooze };
 }
-
-/**
- * Alarm screen critical-level labels (TR + EN).
- */
-export const ALARM_TAKE_ACTION_LABELS = {
-  takenTitle: { tr: 'İlaç alındı', en: 'Medicine taken' },
-  skippedTitle: { tr: 'İlaç atlandı', en: 'Medicine skipped' },
-  snoozedTitle: { tr: 'Ertelendi', en: 'Snoozed' },
-  takenMessage: {
-    tr: 'İlaç kaydınız oluşturuldu.',
-    en: 'Medicine log saved successfully.',
-  },
-  skippedMessage: {
-    tr: 'Atlandı olarak işaretlendi.',
-    en: 'Marked as skipped.',
-  },
-} as const;
 
 export interface DoseLogTimeInput {
   /** Ertelemelerde ASIL dozun zamani (route `originalScheduledTime`). */

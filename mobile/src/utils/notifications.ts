@@ -4,7 +4,6 @@
 
 export {
   buildSnoozeNotificationId,
-  buildAlarmNotificationId,
   getAlarmNotificationId,
   isAlarmNotificationId,
   isSnoozeNotificationId,
@@ -28,17 +27,15 @@ export type {
 
 // Permissions — runtime ve ayri type'lar
 export {
-  getPowerManagerInfo,
   openPowerManagerSettings,
   checkAllPermissions,
   openFullScreenIntentSettings,
   requestNotificationPermissions,
   requestExactAlarmPermission,
   requestBatteryOptimizationPermission,
-  openDndSettings,
   openNotificationSettings,
 } from './notifications/permissions';
-export type { PermissionStatus, PowerManagerInfo } from './notifications/permissions';
+export type { PermissionStatus } from './notifications/permissions';
 
 // Schedule — runtime + ScheduleSnoozeParams type
 export {
@@ -91,6 +88,6 @@ export {
 export { requestNotificationPermissions as setupNotificationCategories } from './notifications/permissions';
 
 // MIUI Helper re-exports
-export { isMIUIDevice, getMIUIInstructions, openMIUIAutoStartSettings } from './miuiHelper';
+export { isMIUIDevice } from './miuiHelper';
 
-export { wakeAndOpenApp, wakeScreenOnly } from './notifications/wake';
+export { wakeAndOpenApp } from './notifications/wake';

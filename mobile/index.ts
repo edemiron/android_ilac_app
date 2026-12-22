@@ -242,15 +242,6 @@ export async function isAlarmHandled(alarmKey: string): Promise<boolean> {
   return false;
 }
 
-export async function clearHandledAlarms(): Promise<void> {
-  handledAlarmsMemory.clear();
-  try {
-    await AsyncStorage.removeItem(STORAGE_KEYS.HANDLED_ALARMS);
-  } catch (_e) {
-    /* ignore */
-  }
-}
-
 // ============================================================
 // HELPER: Snooze ayarlarını AsyncStorage'dan oku
 // ============================================================

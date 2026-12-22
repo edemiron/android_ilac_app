@@ -75,10 +75,6 @@ function emit(patch: Partial<OemShieldState>): void {
   }
 }
 
-export function getOemShieldState(): OemShieldState {
-  return sharedState;
-}
-
 /**
  * Durumu yenile.
  *
@@ -219,17 +215,4 @@ export function useOemShieldStatus(): UseOemShieldStatusResult {
     refresh: () => refreshOemShieldStatus({ force: true }),
     notifySettingsOpened,
   };
-}
-
-/** Yalnızca testler için: paylaşımlı state'i sıfırla. */
-export function __resetOemShieldStatusForTests(): void {
-  sharedState = INITIAL_STATE;
-  listeners.clear();
-  inFlight = null;
-  forceNextForegroundRefresh = false;
-  subscriberCount = 0;
-  if (appStateSubscription) {
-    appStateSubscription.remove();
-    appStateSubscription = null;
-  }
 }

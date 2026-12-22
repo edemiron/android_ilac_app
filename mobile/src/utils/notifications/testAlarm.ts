@@ -43,7 +43,6 @@ export const TEST_ALARM_NOTIFICATION_ID = `alarm-${TEST_ALARM_MEDICINE_ID}-${TES
 
 /** Kullanıcıya sunulan süre seçenekleri (saniye). */
 export const TEST_ALARM_DURATIONS = [5, 10, 30] as const;
-export type TestAlarmDuration = (typeof TEST_ALARM_DURATIONS)[number];
 
 /** Alarm kurulduktan sonra "armed" göstergesinin ekstra bekleme payı. */
 const ARMED_GRACE_MS = 3000;

@@ -1,6 +1,4 @@
 import {
-  buildAlarmNotificationId,
-  buildSnoozeNotificationId,
   getAlarmKey,
   getNotificationIdForAlarmData,
   hasAlarmBeenLoggedToday,
@@ -12,18 +10,6 @@ import {
 import type { Medicine, ReminderTime, Snooze, MedicineLog } from '../../types';
 
 describe('alarmNavigation utils', () => {
-  describe('buildAlarmNotificationId', () => {
-    it('formats as alarm-{medicineId}-{reminderTimeId}', () => {
-      expect(buildAlarmNotificationId('med-1', 'rt-1')).toBe('alarm-med-1-rt-1');
-    });
-  });
-
-  describe('buildSnoozeNotificationId', () => {
-    it('formats as snooze-{medicineId}-{reminderTimeId}', () => {
-      expect(buildSnoozeNotificationId('med-1', 'rt-1')).toBe('snooze-med-1-rt-1');
-    });
-  });
-
   describe('getAlarmKey', () => {
     it('builds minute-level unique key', () => {
       const data: AlarmNavigationData = {
