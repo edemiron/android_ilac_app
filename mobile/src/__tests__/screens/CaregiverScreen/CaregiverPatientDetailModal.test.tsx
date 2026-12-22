@@ -42,7 +42,7 @@ const colors = {
 
 const emptySchedule = {
   medicines: [],
-  reminderTimes: [],
+  todayReminderTimes: [],
   logs: [],
   todayCompletedCount: 0,
   todayTotalCount: 0,
@@ -89,7 +89,7 @@ describe('CaregiverPatientDetailModal', () => {
       historyReadable: false,
       todayPercent: null,
       medicines: [{ id: 'med-1', name: 'Aspirin' }],
-      reminderTimes: [{ id: 'rt-1', medicineId: 'med-1', time: '08:00' }],
+      todayReminderTimes: [{ id: 'rt-1', medicineId: 'med-1', time: '08:00' }],
       todayTotalCount: 1,
     });
 

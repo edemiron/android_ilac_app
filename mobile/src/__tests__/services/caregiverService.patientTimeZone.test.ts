@@ -240,7 +240,7 @@ describe('bakıcı: hastanın saat dilimi', () => {
         historyReadable: false,
         todayPercent: null,
         medicines: [],
-        reminderTimes: [],
+        todayReminderTimes: [],
         logs: [],
       });
     });
@@ -258,6 +258,42 @@ describe('bakıcı: hastanın saat dilimi', () => {
         todayPercent: null,
         todayTotalCount: 1,
       });
+    });
+
+    it('yüzde ve liste yalnız hastanın bugün alacağı dozları sayar', async () => {
+      (getDocs as jest.Mock)
+        .mockResolvedValueOnce(
+          rows([
+            { id: 'med-1', name: 'Aspirin', isActive: true },
+            { id: 'med-2', name: 'Bitmiş kür', isActive: false },
+          ])
+        )
+        .mockResolvedValueOnce(
+          rows([
+            { id: 'rt-am', medicineId: 'med-1', time: '08:00', isEnabled: true },
+            { id: 'rt-kapali', medicineId: 'med-1', time: '20:00', isEnabled: false },
+            { id: 'rt-pasif', medicineId: 'med-2', time: '09:00', isEnabled: true },
+          ])
+        )
+        .mockResolvedValueOnce(
+          rows([
+            {
+              id: 'log-1',
+              medicineId: 'med-1',
+              reminderTimeId: 'rt-am',
+              scheduledTime: `${getLocalDateKey(new Date())}T08:00:00`,
+              status: 'taken',
+            },
+          ])
+        );
+
+      const schedule = await getPatientFullSchedule('p1');
+      expect(schedule).toMatchObject({
+        todayCompletedCount: 1,
+        todayTotalCount: 1,
+        todayPercent: 100,
+      });
+      expect(schedule.todayReminderTimes.map(rt => rt.id)).toEqual(['rt-am']);
     });
 
     it('okunabilen ama boş program eskisi gibi %100', async () => {

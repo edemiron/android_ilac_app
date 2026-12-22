@@ -50,6 +50,7 @@ import {
   CAREGIVER_ACTION_SOURCE,
   projectCaregiverLogs,
 } from '../domain/caregiverLog';
+import { selectDueReminderTimes } from '../domain/caregiverSchedule';
 import { normalizeTimeZone } from '../domain/timeZone';
 
 const log = createScopedLogger('CaregiverService');
@@ -1290,7 +1291,8 @@ export async function getPatientTimeZone(patientId: string): Promise<string | nu
 /** `getPatientFullSchedule` sonucu. */
 export interface PatientFullSchedule {
   medicines: any[];
-  reminderTimes: any[];
+  /** Hastanın BUGÜN alacağı dozlar (kapalı hatırlatma, pasif ilaç, günü olmayan ilaç hariç). */
+  todayReminderTimes: any[];
   logs: any[];
   todayCompletedCount: number;
   todayTotalCount: number;
@@ -1336,6 +1338,12 @@ export async function getPatientFullSchedule(patientId: string): Promise<Patient
     const logs = patientTimeZone
       ? projectCaregiverLogs(rawLogs, medicines, reminderTimes, patientTimeZone)
       : rawLogs;
+    const todayReminderTimes = selectDueReminderTimes<any>(
+      medicines,
+      reminderTimes,
+      todayStr,
+      patientTimeZone
+    );
     // Doz başına sayım: bugünkü her hatırlatma için o dozun kaydı (bkz.
     // `findDoseLogOnLocalDate`). Eskiden bugünün kayıtları tek tek sayılıyordu;
     // bakıcı "Hasta aldı" dediğinde bulutta aynı doz için İKİ kayıt oluyor
@@ -1345,7 +1353,7 @@ export async function getPatientFullSchedule(patientId: string): Promise<Patient
     const medicineNames = new Map<string, string>(
       medicines.map((m: any) => [m?.id, m?.name] as [string, string])
     );
-    const todayCompleted = reminderTimes.filter((rt: any) => {
+    const todayCompleted = todayReminderTimes.filter((rt: any) => {
       const matching = findDoseLogOnLocalDate<any>(
         logs,
         {
@@ -1359,14 +1367,14 @@ export async function getPatientFullSchedule(patientId: string): Promise<Patient
       );
       return matching?.status === 'taken';
     }).length;
-    const todayTotal = reminderTimes.length;
+    const todayTotal = todayReminderTimes.length;
     const knownPercent =
       todayTotal > 0 ? Math.min(100, Math.round((todayCompleted / todayTotal) * 100)) : 100;
     const todayPercent = scheduleReadable && historyReadable ? knownPercent : null;
 
     return {
       medicines,
-      reminderTimes,
+      todayReminderTimes,
       logs,
       todayCompletedCount: todayCompleted,
       todayTotalCount: todayTotal,
@@ -1380,7 +1388,7 @@ export async function getPatientFullSchedule(patientId: string): Promise<Patient
     log.error('getPatientFullSchedule hata', error);
     return {
       medicines: [],
-      reminderTimes: [],
+      todayReminderTimes: [],
       logs: [],
       todayCompletedCount: 0,
       todayTotalCount: 0,

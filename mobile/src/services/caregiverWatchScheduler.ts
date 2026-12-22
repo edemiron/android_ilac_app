@@ -58,7 +58,11 @@ export async function syncCaregiverWatchSchedules(patients: PatientInfo[]): Prom
 async function schedulePatientDoseWatches(patientId: string, patientName: string): Promise<void> {
   try {
     const fullSchedule = await getPatientFullSchedule(patientId);
-    if (!fullSchedule || !fullSchedule.reminderTimes || fullSchedule.reminderTimes.length === 0) {
+    if (
+      !fullSchedule ||
+      !fullSchedule.todayReminderTimes ||
+      fullSchedule.todayReminderTimes.length === 0
+    ) {
       log.debug('Hasta için planlanacak doz bulunamadı', { patientId });
       return;
     }
@@ -70,7 +74,7 @@ async function schedulePatientDoseWatches(patientId: string, patientName: string
     const todayStr = fullSchedule.todayKey;
     const patientTimeZone = fullSchedule.patientTimeZone;
 
-    const todayDoses = (fullSchedule.reminderTimes || [])
+    const todayDoses = (fullSchedule.todayReminderTimes || [])
       .map((rt: any) => {
         const med = (fullSchedule.medicines || []).find((m: any) => m.id === rt.medicineId) || {
           name: rt.medicineName || 'İlaç',

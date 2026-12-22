@@ -78,7 +78,7 @@ export function CaregiverPatientDetailModal({
   const [phoneNumber, setPhoneNumber] = useState('');
   const [scheduleData, setScheduleData] = useState<Omit<PatientFullSchedule, 'todayKey'>>({
     medicines: [],
-    reminderTimes: [],
+    todayReminderTimes: [],
     logs: [],
     todayCompletedCount: 0,
     todayTotalCount: 0,
@@ -244,7 +244,7 @@ export function CaregiverPatientDetailModal({
   const showPatientZoneNote =
     !!patientTimeZone && !!deviceTimeZone && patientTimeZone !== deviceTimeZone;
 
-  const todayDoses = scheduleData.reminderTimes
+  const todayDoses = scheduleData.todayReminderTimes
     .map(rt => {
       const med = scheduleData.medicines.find(m => m.id === rt.medicineId) || {
         name: (rt as any).medicineName || 'İlaç',
