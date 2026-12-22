@@ -275,6 +275,44 @@ function buildMapsUrl(location) {
   return valid ? `https://maps.google.com/?q=${lat},${lng}` : '';
 }
 
+/** Bakıcı hastanın programını görebilir mi — `firestore.rules` `caregiverHasPermission` ile aynı. */
+function resolveCanViewSchedule(data) {
+  const nested = data.permissions && data.permissions.canViewSchedule;
+  return (data.canViewSchedule ?? nested ?? true) === true;
+}
+
+/**
+ * "Program değişti" sessiz push'unun gideceği cihazlar.
+ *
+ * Mesajı tanımayan eski sürümler onu boş metinli bildirim olarak gösterir. Tanıyan sürüm
+ * cihaz token'ını `users/{bakıcı}.scheduleSyncToken` alanına da yazar; yalnız ilişkideki
+ * token bununla aynıysa gönderilir. `canReceiveAlerts` ARANMAZ: mesaj uyarı değildir, o
+ * bakıcının telefonunda da kurulu doz bildirimi vardır.
+ *
+ * @returns {Promise<{ tokens: string[], relationshipRefs: Map<string, string[]> }>}
+ */
+async function getScheduleSyncTokens(db, patientId) {
+  const snapshot = await db
+    .collection('caregiverRelationships')
+    .where('patientId', '==', patientId)
+    .where('status', '==', 'active')
+    .get();
+
+  const relationshipRefs = new Map();
+  await Promise.all(
+    snapshot.docs.map(async (doc) => {
+      const { caregiverId, caregiverFcmToken: token } = doc.data();
+      if (!token || !caregiverId || !resolveCanViewSchedule(doc.data())) return;
+
+      const caregiver = await db.collection('users').doc(caregiverId).get();
+      if (!caregiver.exists || caregiver.data().scheduleSyncToken !== token) return;
+
+      relationshipRefs.set(token, [...(relationshipRefs.get(token) || []), doc.id]);
+    })
+  );
+  return { tokens: [...relationshipRefs.keys()], relationshipRefs };
+}
+
 /**
  * Token listesine gönderir; geçersiz token'ları temizler.
  *
@@ -389,6 +427,7 @@ module.exports = {
   resolveCanReceiveAlerts,
   isActiveAlertRecipient,
   getAuthorizedCaregiverTokens,
+  getScheduleSyncTokens,
   getPatientToken,
   getPatientIdentity,
   sanitizeAlertNote,

@@ -739,6 +739,9 @@ export async function updateCaregiverFcmToken(
           pushToken: fcmToken,
           caregiverFcmToken: fcmToken,
           fcmToken: fcmToken,
+          // Bu sürüm sessiz "program değişti" push'unu tanır; sunucu eski sürümlere göndermez
+          // (server/functions/notify.js getScheduleSyncTokens).
+          scheduleSyncToken: fcmToken,
           updatedAt: new Date().toISOString(),
         },
         { merge: true }

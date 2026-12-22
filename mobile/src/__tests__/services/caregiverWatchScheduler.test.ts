@@ -11,9 +11,14 @@ jest.mock('firebase/firestore', () => ({
     exists: () => true,
     data: () => ({ timeZone: 'Europe/Istanbul' }),
   }),
-  query: jest.fn(),
+  query: jest.fn((path: string) => path),
   where: jest.fn(),
   getDocs: jest.fn(),
+}));
+
+jest.mock('../../config/firebase', () => ({
+  db: {},
+  auth: { currentUser: { uid: 'bakici' }, authStateReady: jest.fn().mockResolvedValue(undefined) },
 }));
 
 jest.mock('../../utils/logger', () => ({
@@ -35,8 +40,10 @@ jest.mock('../../services/cloudFunctions', () => ({
 
 import notifee from '@notifee/react-native';
 import { getDoc, getDocs } from 'firebase/firestore';
+import { auth } from '../../config/firebase';
 import {
   cancelWatchForTakenDose,
+  resyncWatchesFromPush,
   syncCaregiverWatchSchedules,
 } from '../../services/caregiverWatchScheduler';
 
@@ -47,7 +54,10 @@ type Pending = {
 };
 
 /** Hastanın buluttaki verisi; `null` koleksiyon okunamıyor (izin kapalı / bağlantı yok). */
-let cloud: { medicines: Row[] | null; reminderTimes: Row[] | null; medicineLogs: Row[] | null };
+let cloud: Record<
+  'medicines' | 'reminderTimes' | 'medicineLogs' | 'caregiverRelationships',
+  Row[] | null
+>;
 /** Telefonda kurulu, henüz çalmamış bildirimler. */
 let pending: Map<string, Pending>;
 
@@ -56,7 +66,6 @@ const sync = (...patients: object[]) =>
   syncCaregiverWatchSchedules((patients.length ? patients : [PATIENT]) as never);
 const pendingReminders = () =>
   [...pending.values()].map(({ notification }) => notification.data.reminderTimeId).sort();
-const created = () => (notifee.createTriggerNotification as jest.Mock).mock.calls.length;
 
 const takenLog = (fields: Row = {}): Row => ({
   id: 'log-1',
@@ -91,6 +100,9 @@ beforeEach(() => {
       { id: 'aksam', medicineId: 'gunluk', time: '20:00', isEnabled: true },
     ],
     medicineLogs: [],
+    caregiverRelationships: [
+      { id: 'r1', patientId: 'p1', caregiverId: 'bakici', patientName: 'Ayşe', status: 'active' },
+    ],
   };
   (getDocs as jest.Mock).mockImplementation(async (path: string) => {
     const list = cloud[path.split('/').pop() as keyof typeof cloud];
@@ -186,16 +198,12 @@ describe('syncCaregiverWatchSchedules', () => {
     expect(ids).toContain('alarm-gunluk-sabah');
   });
 
-  it('saati gelip çalmış bildirimi yeniden eşitlemede ikinci kez çaldırmaz', async () => {
+  it('saati geçmiş doz için bildirim kurmaz (çalmış bildirim ikinci kez çalmasın)', async () => {
+    // Süreç yeni başlamış olabilir: bakıcı bildirime dokunup uygulamayı açtı ya da
+    // sessiz push uygulamayı arka planda uyandırdı. İstanbul 08:02.
+    jest.setSystemTime(new Date('2026-12-23T05:02:00.000Z'));
     await sync();
-    const createdBefore = created();
-    pending.delete('caregiver_watch_p1_gunluk_sabah_0800'); // 08:00'de çaldı
-    jest.setSystemTime(new Date('2026-12-23T05:02:00.000Z')); // İstanbul 08:02, bakıcı dokundu
-
-    await sync();
-
     expect(pendingReminders()).toEqual(['aksam']);
-    expect(created()).toBe(createdBefore + 1); // yalnız akşam dozu tazelendi
   });
 
   it('saati gelmiş ama henüz çalmamış bildirimi iptal etmez', async () => {
@@ -204,17 +212,6 @@ describe('syncCaregiverWatchSchedules', () => {
     await sync();
 
     expect(pendingReminders()).toEqual(['aksam', 'sabah']);
-  });
-
-  it('kapatılıp saati geçince yeniden açılan dozun bildirimi yine kurulur', async () => {
-    await sync();
-    cloud.reminderTimes![0].isEnabled = false;
-    await sync();
-    jest.setSystemTime(new Date('2026-12-23T05:02:00.000Z')); // İstanbul 08:02
-    cloud.reminderTimes![0].isEnabled = true;
-    await sync();
-
-    expect(pendingReminders()).toEqual(['aksam', 'sabah']); // çalmadan iptal edilmişti
   });
 
   it('eski bildirimler iptal edilemese de yeni dozların bildirimi kurulur', async () => {
@@ -335,4 +332,65 @@ describe('cancelWatchForTakenDose (uygulama kapalıyken gelen "ilacını aldı" 
     (notifee.getTriggerNotifications as jest.Mock).mockRejectedValueOnce(new Error('native'));
     await expect(cancelWatchForTakenDose(takenPush())).resolves.toBeUndefined();
   });
+});
+
+describe('resyncWatchesFromPush (uygulama kapalıyken gelen sessiz "program değişti" mesajı)', () => {
+  const push = (fields: Row = {}) => ({
+    type: 'caregiver_schedule_changed',
+    patientId: 'p1',
+    ...fields,
+  });
+
+  it('kapatılan hatırlatmanın bildirimini iptal eder; mesaj ekranda gösterilmez', async () => {
+    await sync();
+    cloud.reminderTimes![0].isEnabled = false;
+
+    await expect(resyncWatchesFromPush(push())).resolves.toBe(true);
+
+    expect(auth.authStateReady).toHaveBeenCalled(); // soğuk açılışta oturum beklenir
+    expect(pendingReminders()).toEqual(['aksam']);
+  });
+
+  it('saati değişen dozu yeni saatine kurar, hastanın adını korur', async () => {
+    await sync();
+    cloud.reminderTimes![0].time = '09:30';
+    await resyncWatchesFromPush(push());
+
+    const moved = [...pending.values()].find(p => p.notification.data.reminderTimeId === 'sabah')!;
+    expect(moved.notification.data).toMatchObject({
+      doseTime: '2026-12-23T09:30:00',
+      patientName: 'Ayşe',
+    });
+  });
+
+  it.each<[string, () => void, Row]>([
+    ['takip edilmeyen hasta', () => {}, push({ patientId: 'yabanci' })],
+    ['ilişki okunamıyor', () => void (cloud.caregiverRelationships = null), push()],
+    ['program okunamıyor', () => void (cloud.medicines = null), push()],
+  ])('%s → kurulu bildirimlere dokunmaz, mesajı yine göstermez', async (_label, arrange, data) => {
+    await sync();
+    cloud.reminderTimes![0].isEnabled = false;
+    arrange();
+    await expect(resyncWatchesFromPush(data)).resolves.toBe(true);
+    expect(pendingReminders()).toEqual(['aksam', 'sabah']);
+  });
+
+  it('oturum yoksa ya da açılamazsa sessizce biter', async () => {
+    await sync();
+    (getDocs as jest.Mock).mockClear();
+    (auth.authStateReady as jest.Mock).mockRejectedValueOnce(new Error('auth'));
+    await expect(resyncWatchesFromPush(push())).resolves.toBe(true);
+
+    Object.assign(auth, { currentUser: null });
+    await expect(resyncWatchesFromPush(push())).resolves.toBe(true);
+    Object.assign(auth, { currentUser: { uid: 'bakici' } });
+    expect(getDocs).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, takenPush(), { type: 'emergency_sos' }])(
+    'başka mesajlara karışmaz (%#)',
+    async data => {
+      await expect(resyncWatchesFromPush(data)).resolves.toBe(false);
+    }
+  );
 });

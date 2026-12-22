@@ -21,7 +21,8 @@ import notifee, {
 } from '@notifee/react-native';
 import { createScopedLogger } from '../utils/logger';
 import { withTimeout } from '../utils/withTimeout';
-import { getPatientFullSchedule } from './caregiverService';
+import { auth } from '../config/firebase';
+import { getPatientFullSchedule, getPatientsForCaregiver } from './caregiverService';
 import type { PatientInfo } from '../types';
 import { findDoseLogOnLocalDate } from '../domain/doseLog';
 import { zonedWallTimeToDate } from '../domain/timeZone';
@@ -36,9 +37,6 @@ const watchIdPrefix = (patientId: string) => `caregiver_watch_${patientId}_`;
 
 /** Hastanın programı bu sürede okunamazsa eşitleme bırakılır; sonraki eşitlemeleri kilitlemez. */
 const SCHEDULE_READ_TIMEOUT_MS = 30_000;
-
-/** Bu oturumda kurulan bildirimler (kimlik → doz anı): saati geçen, çalmıştır; yeniden kurulmaz. */
-const scheduledWatches = new Map<string, number>();
 
 /**
  * "İlacını aldı" push'uyla iptal edilenler (kimlik → doz zamanı). Hasta geçmiş iznini
@@ -163,16 +161,16 @@ async function schedulePatientDoseWatches(patientId: string, patientName: string
         new Date(dose.scheduledTime);
       const doseTimeMs = scheduledDate.getTime();
 
-      // Geçmiş dozları atla (son 5 dakikadan eski olanlar)
-      if (doseTimeMs < now - 5 * 60 * 1000) {
+      // Saati geçmiş dozu atla: bildirimi çalmıştır. Eşitleme, bakıcı o bildirime dokunup
+      // uygulamayı açınca ya da sessiz push gelince de çalışır; ikinci kez çaldırmamalı.
+      if (doseTimeMs <= now) {
         continue;
       }
 
       const { notifId } = dose;
-      const alreadyRang = doseTimeMs <= now && scheduledWatches.get(notifId) === doseTimeMs;
       const takenUnseen =
         !fullSchedule.historyReadable && takenByPush.get(notifId) === dose.scheduledTime;
-      if (alreadyRang || takenUnseen) {
+      if (takenUnseen) {
         continue;
       }
 
@@ -221,7 +219,6 @@ async function schedulePatientDoseWatches(patientId: string, patientName: string
         },
         trigger
       );
-      scheduledWatches.set(notifId, doseTimeMs);
 
       log.debug('Hasta dozu için yerel takip bildirimi planlandı', {
         patientName,
@@ -248,7 +245,6 @@ async function cancelStaleWatches(patientId: string, openIds: Set<string>): Prom
     if (staleIds.length === 0) return;
 
     await notifee.cancelTriggerNotifications(staleIds);
-    staleIds.forEach(id => scheduledWatches.delete(id));
     log.info('Geçersiz kalan takip bildirimleri iptal edildi', {
       patientId,
       count: staleIds.length,
@@ -303,4 +299,27 @@ export async function cancelWatchForTakenDose(
   } catch (error) {
     log.warn('Alınan dozun takip bildirimi iptal edilemedi', { error });
   }
+}
+
+/**
+ * Sessiz "hastanın programı değişti" push'u (server/functions/scheduleChange.js): programı
+ * yeniden okuyup kurulu bildirimleri eşitler. Uygulama kapalıyken arka plan işleyicisinden
+ * çağrılır. Mesaj bu türdense `true` döner; içeriği yoktur, ekranda gösterilmemeli.
+ */
+export async function resyncWatchesFromPush(
+  push: Record<string, unknown> | undefined
+): Promise<boolean> {
+  if (push?.type !== 'caregiver_schedule_changed') return false;
+
+  try {
+    await auth.authStateReady();
+    const caregiverId = auth.currentUser?.uid;
+    if (caregiverId) {
+      const patients = await getPatientsForCaregiver(caregiverId);
+      await syncCaregiverWatchSchedules(patients.filter(({ id }) => id === push.patientId));
+    }
+  } catch (error) {
+    log.warn('Program değişikliği işlenemedi', { error });
+  }
+  return true;
 }

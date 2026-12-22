@@ -7,7 +7,7 @@ const { setGlobalOptions } = require('firebase-functions/v2');
 setGlobalOptions({ region: 'europe-west1', maxInstances: 10 });
 
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
-const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { onDocumentCreated, onDocumentWritten } = require('firebase-functions/v2/firestore');
 const axios = require('axios');
 const admin = require('firebase-admin');
 
@@ -688,3 +688,16 @@ exports.onCaregiverAlertCreated = onDocumentCreated('users/{caregiverId}/caregiv
     console.error('[onCaregiverAlertCreated] Hata:', error);
   }
 });
+
+/**
+ * ⚡ OTOMATİK CLOUD TRIGGER: Hasta programını değiştirince (hatırlatmayı/ilacı kapatma, silme,
+ * saat ya da gün değişikliği) bakıcının telefonundaki kurulu doz bildirimleri eşitlensin.
+ */
+const { handleScheduleWrite } = require('./scheduleChange');
+
+exports.onMedicineWritten = onDocumentWritten('users/{userId}/medicines/{medicineId}', (event) =>
+  handleScheduleWrite('medicines', event)
+);
+exports.onReminderTimeWritten = onDocumentWritten('users/{userId}/reminderTimes/{timeId}', (event) =>
+  handleScheduleWrite('reminderTimes', event)
+);

@@ -56,6 +56,7 @@ import {
   migrateCaregiverRelationshipIds,
   getCaregivers,
   getPatientsForCaregiver,
+  updateCaregiverFcmToken,
 } from '../../services/caregiverService';
 import { callFunction } from '../../services/cloudFunctions';
 import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
@@ -426,6 +427,18 @@ describe('caregiverService', () => {
         const res = await sendEmergencySosToCaregivers('patient_1', 'Enes');
         expect(res).toMatchObject({ success: false, reason: 'unconfirmed' });
         expect(res.error).toBeUndefined();
+      });
+    });
+  });
+
+  describe('updateCaregiverFcmToken', () => {
+    it('cihazı "program değişti" mesajını anlıyor diye işaretler (sunucu eski sürümlere göndermez)', async () => {
+      const token = 'fcm-token_0123456789:abc';
+      (getDocs as jest.Mock).mockResolvedValueOnce({ docs: [] });
+      await updateCaregiverFcmToken('bakici', token);
+      expect((setDoc as jest.Mock).mock.lastCall![1]).toMatchObject({
+        caregiverFcmToken: token,
+        scheduleSyncToken: token,
       });
     });
   });
