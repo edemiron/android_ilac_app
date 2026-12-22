@@ -1,11 +1,9 @@
 /**
- * CRUD + Filter helpers (12).
+ * CRUD + Filter helpers.
  *
  * Sprint 34.1: medicineStoreHelpers.ts 5 alt moduleye bolundu. Bu dosya CRUD
- * (5) ve Filter (7) kategorilerini icerir.
+ * ve Filter kategorilerini icerir.
  */
-
-import type { Medicine, ReminderTime } from '../../types';
 
 // =====================================================================
 // CRUD HELPERS
@@ -20,18 +18,6 @@ export function findMedicineById<T extends { id: string }>(
 ): T | undefined {
   if (!id) return undefined;
   return medicines.find(m => m.id === id);
-}
-
-/**
- * ID ile eslesen ilaci bulur, bulamazsa null doner. findMedicineById'in
- * null-donen versiyonu. Optional ID context'leri icin.
- */
-export function findMedicineOrNull<T extends { id: string }>(
-  medicines: T[],
-  id: string | null | undefined
-): T | null {
-  if (!id) return null;
-  return medicines.find(m => m.id === id) ?? null;
 }
 
 /**
@@ -67,17 +53,6 @@ export function removeMedicineById<T extends { id: string }>(medicines: T[], id:
   return medicines.filter(m => m.id !== id);
 }
 
-/**
- * ID listesine gore ilaclari filtreler (bulk delete).
- */
-export function filterMedicinesByIds<T extends { id: string }>(
-  medicines: T[],
-  ids: readonly string[]
-): T[] {
-  const idSet = new Set(ids);
-  return medicines.filter(m => !idSet.has(m.id));
-}
-
 // =====================================================================
 // FILTER HELPERS
 // =====================================================================
@@ -102,13 +77,6 @@ export function filterReminderTimesByMedicine<T extends { medicineId: string }>(
  */
 export function filterActiveMedicines<T extends { isActive: boolean }>(medicines: T[]): T[] {
   return medicines.filter(m => m.isActive);
-}
-
-/**
- * Pasif ilaclari filtreler.
- */
-export function filterInactiveMedicines<T extends { isActive: boolean }>(medicines: T[]): T[] {
-  return medicines.filter(m => !m.isActive);
 }
 
 /**
@@ -184,6 +152,3 @@ export function filterSnoozesByMedicineId<T extends { medicineId: string }>(
     return exclude ? !match : match;
   });
 }
-
-// Re-export for compatibility
-export type { Medicine, ReminderTime };

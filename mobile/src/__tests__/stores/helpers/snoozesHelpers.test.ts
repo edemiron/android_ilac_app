@@ -25,10 +25,7 @@ import {
   buildMedicineLogBase,
   buildSelfHealNoDriftResult,
   buildSelfHealRepairContext,
-  buildSyncSuccessPatch,
   buildValidatedSyncState,
-  countWhere,
-  createMedicineTimestamps,
   uniqueNotificationIds,
   withTakenAt,
   MEDICINE_STORE_STORAGE_KEYS,
@@ -144,10 +141,7 @@ describe('Sprint 35.2: helpers/builders.ts alt modulu', () => {
     expect(result.takenAt).toBe('2026-07-06T08:00:00Z');
   });
 
-  it('buildSyncSuccessPatch + countWhere + uniqueNotificationIds + getMedicineStoreStorageKeysForRemoval', () => {
-    const patch = buildSyncSuccessPatch('2026-07-06T12:00:00Z');
-    expect(patch.isSyncing).toBe(false);
-    expect(countWhere([1, 2, 3, 4], n => n > 2)).toBe(2);
+  it('uniqueNotificationIds + getMedicineStoreStorageKeysForRemoval', () => {
     expect(uniqueNotificationIds(['a', 'b', 'a'])).toEqual(['a', 'b']);
     // ⚠️ v1.8.0 — SAYI DEGIL ANLAM dogrulanir.
     // Bu iddia `toHaveLength(3)` idi ve v1.8.0'da slice store'lar
@@ -168,11 +162,6 @@ describe('Sprint 35.2: helpers/builders.ts alt modulu', () => {
 
     const ctx = buildSelfHealRepairContext([], [], [], [], 0, 0, 0);
     expect(ctx.cancelledCount).toBe(0);
-  });
-
-  it('createMedicineTimestamps equal createdAt + updatedAt', () => {
-    const ts = createMedicineTimestamps();
-    expect(ts.createdAt).toBe(ts.updatedAt);
   });
 
   // Sprint 40.2: filterSnoozesExcluding helper test

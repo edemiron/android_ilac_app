@@ -834,12 +834,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     marginBottom: 8,
   },
-  weekdayText: {
-    minWidth: 36,
-    textAlign: 'center',
-    fontSize: BADGE_FONT_SIZE,
-    fontWeight: '600',
-  },
   calendarGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -856,16 +850,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 10,
     marginVertical: 2,
-  },
-  selectedDayCell: {
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
-  },
-  todayCell: {
-    borderWidth: 1.5,
   },
   dayNumber: {
     fontSize: MIN_FONT_SIZE,

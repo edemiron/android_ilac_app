@@ -283,39 +283,4 @@ const createStyles = (colors: ThemeColors) =>
       fontWeight: '600',
       color: colors.primary,
     },
-    previewNote: {
-      fontSize: MIN_FONT_SIZE,
-      color: colors.textMuted,
-      marginTop: 12,
-      fontStyle: 'italic',
-    },
-    timePickerContainer: {
-      backgroundColor: colors.card,
-      borderRadius: 12,
-      marginTop: 12,
-      overflow: 'hidden',
-    },
-    timePickerHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.divider,
-    },
-    timePickerTitle: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: colors.text,
-    },
-    timePickerCancel: {
-      fontSize: 16,
-      color: colors.error,
-    },
-    timePickerConfirm: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: colors.primary,
-    },
   });

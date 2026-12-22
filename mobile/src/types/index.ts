@@ -74,16 +74,6 @@ export type MissedDoseRule =
   | 'skip_if_close_to_next' // Sonraki doza yakınsa atla
   | 'never_double_dose'; // Asla çift doz alma
 
-export interface FoodInteractionInfo {
-  type: FoodInteractionType;
-  icon: string;
-  titleTr: string;
-  titleEn: string;
-  warningTr: string;
-  warningEn: string;
-  severity: 'critical' | 'moderate' | 'info';
-}
-
 export interface EReceteItem {
   name: string;
   dosage: string;
@@ -273,16 +263,6 @@ export interface Snooze {
   createdAt: string;
 }
 
-// Günlük özet
-export interface DailySummary {
-  date: string; // "YYYY-MM-DD"
-  totalReminders: number;
-  takenCount: number;
-  skippedCount: number;
-  missedCount: number;
-  adherenceRate: number; // 0-100 arası yüzde
-}
-
 // Alarm durumu
 export interface AlarmState {
   isActive: boolean;
@@ -364,13 +344,6 @@ export interface PatientInfo {
   canViewSchedule?: boolean;
   canViewHistory?: boolean;
   canReceiveAlerts?: boolean;
-  // İstatistikler (günlük)
-  todaySummary?: {
-    totalReminders: number;
-    takenCount: number;
-    missedCount: number;
-    adherenceRate: number;
-  };
 }
 
 // Navigation tipleri
@@ -401,7 +374,6 @@ export type RootStackParamList = {
     prefillManufacturer?: string;
     prefillGenericName?: string;
   };
-  MedicineDetail: { medicineId: string };
   MedicineProspectus: { medicineId?: string; medicineName: string; dosage?: string };
   Alarm: {
     medicineId: string;
@@ -419,7 +391,7 @@ export type RootStackParamList = {
   Settings: undefined;
   History: undefined;
   Interactions: undefined;
-  BarcodeScanner: { returnScreen?: string; mode?: 'assign' } | undefined;
+  BarcodeScanner: { mode?: 'assign' } | undefined;
   Premium: undefined;
   Security: undefined;
   TtsSettings: undefined;
@@ -511,16 +483,6 @@ export interface ActiveIngredient {
 
 // ============ AI YAPILANDIRMASI ============
 
-export type AIProvider = 'gemini' | 'openai';
-
-export interface AIConfig {
-  provider: AIProvider;
-  geminiApiKey?: string;
-  openaiApiKey?: string;
-  model?: string;
-  maxTokens?: number;
-}
-
 // AI arama sonucu
 export interface AISearchResult {
   success: boolean;
@@ -528,44 +490,6 @@ export interface AISearchResult {
   confidence: number; // 0-100 arası güven skoru
   source?: string; // Veri kaynağı
   error?: string;
-}
-
-// ============ HİBRİT ARAMA SİSTEMİ ============
-
-// Arama kaynağı
-export type SearchSource =
-  | 'firebase' // Firebase globalMedicines
-  | 'titck_cache' // TİTCK Excel cache
-  | 'open_food_facts' // Open Food Facts API
-  | 'ai' // AI (Gemini/OpenAI)
-  | 'manual'; // Kullanıcı manuel girişi
-
-// Hibrit arama sonucu
-export interface HybridSearchResult {
-  success: boolean;
-  medicine?: Partial<GlobalMedicine>;
-  source: SearchSource;
-  confidence: number; // 0-100
-  message?: string;
-  searchDuration?: number; // ms
-}
-
-// Arama ilerleme durumu
-export interface SearchProgress {
-  currentStep: number;
-  totalSteps: number;
-  currentSource: SearchSource;
-  message: string;
-}
-
-// TİTCK ilaç verisi (Excel'den)
-export interface TITCKMedicine {
-  barcode: string;
-  name: string;
-  manufacturer: string;
-  price: number;
-  atcCode?: string;
-  dosage?: string;
 }
 
 // ============ ABONELİK SİSTEMİ ============
@@ -601,13 +525,6 @@ export interface UserSubscription {
 }
 
 // ============ ARAMA VE ÖNERİ ============
-
-export interface MedicineSearchQuery {
-  query: string;
-  type: 'name' | 'barcode' | 'ingredient';
-  country?: string;
-  limit?: number;
-}
 
 export interface MedicineAutocompleteResult {
   id: string;

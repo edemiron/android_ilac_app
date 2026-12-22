@@ -650,5 +650,3 @@ export function CaregiverEventBridge() {
   // Modallar App.tsx içinde tek ve merkezi olarak render edilir (çift modal açılmasını engeller).
   return null;
 }
-
-export default CaregiverEventBridge;

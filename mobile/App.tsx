@@ -1707,11 +1707,6 @@ const styles = StyleSheet.create({
   gestureRoot: {
     flex: 1,
   },
-  securityContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
   pinOverlay: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: 'center',

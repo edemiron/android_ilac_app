@@ -35,7 +35,6 @@ import {
   seniorLineHeight,
   touchTargetHitSlop,
   withSeniorStyle,
-  meetsTouchTarget,
 } from '../../theme/a11y';
 
 describe('a11y sabitleri', () => {
@@ -104,15 +103,6 @@ describe('touchTargetHitSlop', () => {
 
   it('hedef degistirilebilir', () => {
     expect(touchTargetHitSlop(24, 48)).toEqual({ top: 12, bottom: 12, left: 12, right: 12 });
-  });
-});
-
-describe('meetsTouchTarget', () => {
-  it('tabana gore karar verir', () => {
-    expect(meetsTouchTarget(48)).toBe(true);
-    expect(meetsTouchTarget(44)).toBe(false);
-    expect(meetsTouchTarget(47)).toBe(false);
-    expect(meetsTouchTarget(NaN)).toBe(false);
   });
 });
 

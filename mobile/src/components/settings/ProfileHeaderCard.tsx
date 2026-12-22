@@ -279,5 +279,3 @@ const styles = StyleSheet.create({
     letterSpacing: 0.1,
   },
 });
-
-export default ProfileHeaderCard;

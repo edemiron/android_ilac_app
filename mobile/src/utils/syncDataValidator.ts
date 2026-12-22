@@ -356,16 +356,3 @@ export function validateSyncData(data: unknown): ValidationResult {
     ),
   };
 }
-
-/**
- * Validates and throws if invalid (for use cases where exception is preferred)
- */
-export function validateSyncDataOrThrow(data: unknown): ValidatedSyncData {
-  const result = validateSyncData(data);
-
-  if (!result.success) {
-    throw result.error;
-  }
-
-  return result.data;
-}

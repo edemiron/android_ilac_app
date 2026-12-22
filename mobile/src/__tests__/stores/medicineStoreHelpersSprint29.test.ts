@@ -9,7 +9,6 @@
 import {
   filterReminderTimesByMedicine,
   filterActiveMedicines,
-  filterInactiveMedicines,
   hasActiveMedicineById,
 } from '../../stores/medicineStoreHelpers';
 
@@ -53,20 +52,6 @@ describe('filterActiveMedicines', () => {
 
   it('returns empty for empty list', () => {
     expect(filterActiveMedicines([])).toEqual([]);
-  });
-});
-
-describe('filterInactiveMedicines', () => {
-  const medicines = [
-    { id: 'm1', isActive: true },
-    { id: 'm2', isActive: false },
-    { id: 'm3', isActive: false },
-  ];
-
-  it('returns only inactive medicines', () => {
-    const result = filterInactiveMedicines(medicines);
-    expect(result).toHaveLength(2);
-    expect(result.map(m => m.id)).toEqual(['m2', 'm3']);
   });
 });
 

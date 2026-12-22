@@ -78,24 +78,6 @@ export function adjustTimesForConflicts(
 }
 
 /**
- * Medicine kayitli zamanlarini normalize et (siraya koy, unique yap).
- */
-export function normalizeMedicineTimes(times: string[]): string[] {
-  return Array.from(new Set(times)).sort();
-}
-
-/**
- * HH:mm formatinda saat kiyaslamasi.
- * '08:00' < '08:30' < '09:00'.
- */
-export function compareTimeStrings(a: string, b: string): number {
-  const [ah, am] = parseTimeString(a);
-  const [bh, bm] = parseTimeString(b);
-  if (ah !== bh) return ah - bh;
-  return am - bm;
-}
-
-/**
  * Sanitize: medicine name'i normalize et.
  * - Leading/trailing whitespace trim
  * - Multiple spaces tek space'e indir
@@ -144,21 +126,4 @@ export function isValidClockTime(time: string): boolean {
   const [hours, minutes] = parseTimeString(time);
   if (Number.isNaN(hours) || Number.isNaN(minutes)) return false;
   return hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59;
-}
-
-/**
- * Form state ozet bilgisi (debug/log icin).
- */
-export function summarizeFormState(formState: {
-  name?: string;
-  dosage?: string;
-  frequency?: number;
-  useCustomTimes?: boolean;
-  customTimes?: string[];
-}): string {
-  const name = formState.name?.trim() || '(no-name)';
-  const dosage = formState.dosage?.trim() || '?';
-  const freq = formState.frequency ?? 0;
-  const times = formState.useCustomTimes ? (formState.customTimes?.length ?? 0) : freq;
-  return `${name} | ${dosage} | ${freq}x/gün | ${times} alarm`;
 }

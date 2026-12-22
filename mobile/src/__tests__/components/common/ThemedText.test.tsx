@@ -31,11 +31,35 @@ jest.mock('../../../contexts/ThemeContext', () => ({
 // Kolay Mod kancasi (store import zinciri bu kismi react-native mock'unda yuklenmesin)
 jest.mock('../../../hooks/useSeniorMode', () => ({ useSeniorMode: jest.fn(() => false) }));
 
-import { ThemedText, ThemedTextStyles } from '../../../components/common/ThemedText';
+import { ThemedText } from '../../../components/common/ThemedText';
 import type { ThemedTextVariant } from '../../../components/common/ThemedText';
+import type { TextStyle } from 'react-native';
 import { useSeniorMode } from '../../../hooks/useSeniorMode';
 
 const mockUseSeniorMode = useSeniorMode as jest.Mock;
+
+// CC spec olcegi — bilesenin GERCEK ciktisi bu tabloyla karsilastirilir.
+const VARIANT_SPEC: Record<ThemedTextVariant, TextStyle> = {
+  headlineLg: {
+    fontFamily: 'HankenGroteskBold',
+    fontSize: 28,
+    fontWeight: '700',
+    letterSpacing: -0.4,
+    lineHeight: 36,
+  },
+  headlineMd: {
+    fontFamily: 'HankenGroteskSemiBold',
+    fontSize: 22,
+    fontWeight: '600',
+    letterSpacing: -0.2,
+    lineHeight: 28,
+  },
+  bodyLg: { fontFamily: 'InterRegular', fontSize: 16, fontWeight: '400', lineHeight: 24 },
+  bodyMd: { fontFamily: 'InterRegular', fontSize: 14, fontWeight: '400', lineHeight: 20 },
+  labelMd: { fontFamily: 'InterMedium', fontSize: 14, fontWeight: '500', lineHeight: 20 },
+  // 14: a11y MIN_FONT_SIZE tabani
+  labelSm: { fontFamily: 'InterMedium', fontSize: 14, fontWeight: '500', lineHeight: 20 },
+};
 
 function flatTextProps(variant: ThemedTextVariant) {
   const { UNSAFE_root } = render(<ThemedText variant={variant}>Metin</ThemedText>);
@@ -46,44 +70,12 @@ function flatTextProps(variant: ThemedTextVariant) {
 
 describe('ThemedText', () => {
   describe('variant styles (CC spec)', () => {
-    it('headlineLg: 28/700/-0.4, HankenGroteskBold', () => {
-      expect(ThemedTextStyles.headlineLg.fontSize).toBe(28);
-      expect(ThemedTextStyles.headlineLg.fontWeight).toBe('700');
-      expect(ThemedTextStyles.headlineLg.letterSpacing).toBe(-0.4);
-      expect(ThemedTextStyles.headlineLg.fontFamily).toBe('HankenGroteskBold');
-    });
-
-    it('headlineMd: 22/600/-0.2, HankenGroteskSemiBold', () => {
-      expect(ThemedTextStyles.headlineMd.fontSize).toBe(22);
-      expect(ThemedTextStyles.headlineMd.fontWeight).toBe('600');
-      expect(ThemedTextStyles.headlineMd.letterSpacing).toBe(-0.2);
-      expect(ThemedTextStyles.headlineMd.fontFamily).toBe('HankenGroteskSemiBold');
-    });
-
-    it('bodyLg: 16/400, InterRegular', () => {
-      expect(ThemedTextStyles.bodyLg.fontSize).toBe(16);
-      expect(ThemedTextStyles.bodyLg.fontWeight).toBe('400');
-      expect(ThemedTextStyles.bodyLg.fontFamily).toBe('InterRegular');
-    });
-
-    it('bodyMd: 14/400, InterRegular', () => {
-      expect(ThemedTextStyles.bodyMd.fontSize).toBe(14);
-      expect(ThemedTextStyles.bodyMd.fontWeight).toBe('400');
-      expect(ThemedTextStyles.bodyMd.fontFamily).toBe('InterRegular');
-    });
-
-    it('labelMd: 14/500, InterMedium', () => {
-      expect(ThemedTextStyles.labelMd.fontSize).toBe(14);
-      expect(ThemedTextStyles.labelMd.fontWeight).toBe('500');
-      expect(ThemedTextStyles.labelMd.fontFamily).toBe('InterMedium');
-    });
-
-    it('labelSm: 14/500, InterMedium (a11y MIN_FONT_SIZE tabani)', () => {
-      expect(ThemedTextStyles.labelSm.fontSize).toBe(14);
-      expect(ThemedTextStyles.labelSm.lineHeight).toBe(20);
-      expect(ThemedTextStyles.labelSm.fontWeight).toBe('500');
-      expect(ThemedTextStyles.labelSm.fontFamily).toBe('InterMedium');
-    });
+    it.each(Object.keys(VARIANT_SPEC) as ThemedTextVariant[])(
+      '%s: boyut, kalinlik, font',
+      variant => {
+        expect(flatTextProps(variant).flat).toMatchObject(VARIANT_SPEC[variant]);
+      }
+    );
   });
 
   describe('render', () => {
@@ -139,11 +131,11 @@ describe('ThemedText', () => {
 
     it('kapaliyken tum varyantlar baz boyutta ve stil dizisi eskisiyle ayni', () => {
       mockUseSeniorMode.mockReturnValue(false);
-      const variants = Object.keys(ThemedTextStyles) as ThemedTextVariant[];
+      const variants = Object.keys(VARIANT_SPEC) as ThemedTextVariant[];
       for (const variant of variants) {
         const { text, flat } = flatTextProps(variant);
-        expect(flat.fontSize).toBe(ThemedTextStyles[variant].fontSize);
-        expect(flat.lineHeight).toBe(ThemedTextStyles[variant].lineHeight);
+        expect(flat.fontSize).toBe(VARIANT_SPEC[variant].fontSize);
+        expect(flat.lineHeight).toBe(VARIANT_SPEC[variant].lineHeight);
         // [baseStyle, null, { color }, undefined]: ek stil ogesi eklenmez
         expect(text.props.style[1]).toBeNull();
         // Basliklar 1.5, govde/etiket 2.0 (WCAG 1.4.4)

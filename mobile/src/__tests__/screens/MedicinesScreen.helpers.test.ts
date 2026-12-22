@@ -7,7 +7,6 @@
 
 import {
   getExpiryStatus,
-  getExpiryDetails,
   decodeDosage,
   getMedicineFormIcon,
   getExpiryColor,
@@ -79,24 +78,6 @@ describe('getExpiryStatus', () => {
     // not-a-date parseISO NaN => daysUntil negative huge => still within threshold < 0
     // Status text is implementation-defined; just check it doesn't crash
     expect(() => getExpiryStatus('not-a-date')).not.toThrow();
-  });
-});
-
-describe('getExpiryDetails', () => {
-  it('returns daysUntil for valid date', () => {
-    const soon = new Date();
-    soon.setDate(soon.getDate() + 5);
-    const result = getExpiryDetails(soon.toISOString());
-    // Timezone offset ±1 day tolerance
-    expect(result.daysUntil).toBeGreaterThanOrEqual(4);
-    expect(result.daysUntil).toBeLessThanOrEqual(5);
-    expect(result.status).toBe('expiring');
-  });
-
-  it('returns null daysUntil for missing date', () => {
-    const result = getExpiryDetails(undefined);
-    expect(result.daysUntil).toBeNull();
-    expect(result.status).toBe('unknown');
   });
 });
 

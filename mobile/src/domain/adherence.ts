@@ -37,10 +37,6 @@
  */
 
 import type { MedicineLog } from '../types';
-import { getLocalDateKey, isLogOnLocalDate } from './doseLog';
-
-/** Uyum paydasina giren durumlar — yani "planlanmis ve sonuclanmis" dozlar. */
-const PLANNED_STATUSES: ReadonlyArray<MedicineLog['status']> = ['taken', 'skipped', 'missed'];
 
 export interface DoseOutcomes {
   taken: number;
@@ -101,24 +97,3 @@ export function summarizeAdherence(logs: ReadonlyArray<AdherenceLog>): Adherence
     hasData: outcomes.planned > 0,
   };
 }
-
-/**
- * Belirli bir YEREL gunun uyum ozeti.
- *
- * Gun karsilastirmasi `doseLog.isLogOnLocalDate` ile yapilir — dize oneki ile
- * degil. Gerekce: `doseLog.ts` dosya basi (UTC/yerel karisikligi).
- */
-export function summarizeAdherenceForLocalDate(
-  logs: ReadonlyArray<AdherenceLog>,
-  day: Date
-): AdherenceSummary {
-  const key = getLocalDateKey(day);
-  return summarizeAdherence((logs || []).filter(log => isLogOnLocalDate(log, key)));
-}
-
-/** Bir gun "tam uyum" mu? Veri yoksa HAYIR (seri uydurulmaz). */
-export function isFullAdherenceDay(summary: AdherenceSummary): boolean {
-  return summary.hasData && summary.taken === summary.planned;
-}
-
-export { PLANNED_STATUSES };

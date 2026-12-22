@@ -13,7 +13,7 @@ import fs from 'fs';
 import path from 'path';
 
 import { MIN_FONT_SIZE } from '../../theme/a11y';
-import { typography, layout } from '../../theme/tokens';
+import { layout } from '../../theme/tokens';
 
 const SRC_ROOT = path.resolve(__dirname, '..', '..');
 
@@ -27,19 +27,6 @@ const FLOOR_FILES = [
 ];
 
 describe('tipografi tabani', () => {
-  it('tokens.typography: tum yazi boyutlari >= MIN_FONT_SIZE', () => {
-    const offenders = Object.entries(typography)
-      .filter(([key]) => !key.startsWith('lineHeight'))
-      .filter(([, value]) => value < MIN_FONT_SIZE)
-      .map(([key, value]) => `${key}=${value}`);
-    expect(offenders).toEqual([]);
-  });
-
-  it('tokens.typography: satir yuksekligi yazi boyutundan kucuk degil', () => {
-    expect(typography.lineHeightBody).toBeGreaterThanOrEqual(typography.body);
-    expect(typography.lineHeightTitle).toBeGreaterThanOrEqual(typography.headline);
-  });
-
   it('kapsanan dosyalar bulunuyor (kapinin bos calismadiginin kaniti)', () => {
     const existing = FLOOR_FILES.filter(rel => fs.existsSync(path.join(SRC_ROOT, rel)));
     expect(existing).toEqual(FLOOR_FILES);

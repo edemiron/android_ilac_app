@@ -10,5 +10,4 @@ export { DevTestSection } from './DevTestSection';
 export { QuietHoursSection } from './QuietHoursSection';
 
 export { createSettingsStyles } from './styles';
-export type { SettingsStyles } from './styles';
 export type * from './types';

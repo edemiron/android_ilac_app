@@ -1,11 +1,4 @@
-import {
-  type DateParts,
-  clampInt,
-  compareParts,
-  daysInMonth,
-  isValidParts,
-  partsToIso,
-} from './dateParts';
+import { type DateParts, clampInt, compareParts, daysInMonth, isValidParts } from './dateParts';
 
 export type WheelColumnId = 'day' | 'month' | 'year';
 
@@ -15,7 +8,6 @@ export interface DateRange {
   readonly max: DateParts;
 }
 
-export const ABSOLUTE_MAX_YEAR = 2100;
 export const MAX_AGE_YEARS = 125;
 
 /** min > max ise null döner — sessizce takas ETMEZ. */
@@ -33,26 +25,6 @@ function buildContiguous(from: number, to: number): readonly number[] {
 
 export function buildYearValues(range: DateRange): readonly number[] {
   return buildContiguous(range.min.year, range.max.year);
-}
-
-export const MONTH_VALUES: readonly number[] = buildContiguous(1, 12);
-export const DAY_VALUES: readonly number[] = buildContiguous(1, 31);
-
-export function isMonthSelectable(year: number, month: number, range: DateRange): boolean {
-  const lo: DateParts = { year, month, day: 1 };
-  const hi: DateParts = { year, month, day: daysInMonth(year, month) };
-  return compareParts(hi, range.min) >= 0 && compareParts(lo, range.max) <= 0;
-}
-
-export function isDaySelectable(
-  year: number,
-  month: number,
-  day: number,
-  range: DateRange
-): boolean {
-  if (day > daysInMonth(year, month)) return false;
-  const p: DateParts = { year, month, day };
-  return compareParts(p, range.min) >= 0 && compareParts(p, range.max) <= 0;
 }
 
 export interface EnabledSpan {
@@ -108,36 +80,6 @@ export const MONTH_LABELS_EN: readonly string[] = Object.freeze([
   'Oct',
   'Nov',
   'Dec',
-]);
-
-export const MONTH_LABELS_TR_FULL: readonly string[] = Object.freeze([
-  'Ocak',
-  'Şubat',
-  'Mart',
-  'Nisan',
-  'Mayıs',
-  'Haziran',
-  'Temmuz',
-  'Ağustos',
-  'Eylül',
-  'Ekim',
-  'Kasım',
-  'Aralık',
-]);
-
-export const MONTH_LABELS_EN_FULL: readonly string[] = Object.freeze([
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
 ]);
 
 const labelCache = new Map<number, readonly string[]>();
@@ -287,22 +229,6 @@ export function buildColumns(
   ];
 }
 
-export type WheelDateValidation =
-  | {
-      readonly ok: true;
-      readonly iso: string;
-      readonly parts: DateParts;
-      readonly age: number | null;
-    }
-  | {
-      readonly ok: false;
-      readonly code: WheelDateErrorCode;
-      readonly messageTr: string;
-      readonly messageEn: string;
-    };
-
-export type WheelDateErrorCode = 'INVALID_PARTS' | 'OUT_OF_RANGE' | 'FUTURE_DATE';
-
 export function ageFromParts(birth: DateParts, today: DateParts): number | null {
   if (compareParts(birth, today) > 0) return null;
   let age = today.year - birth.year;
@@ -310,35 +236,4 @@ export function ageFromParts(birth: DateParts, today: DateParts): number | null 
     today.month > birth.month || (today.month === birth.month && today.day >= birth.day);
   if (!hadBirthdayThisYear) age -= 1;
   return age >= 0 && age <= MAX_AGE_YEARS ? age : null;
-}
-
-export function validateParts(parts: DateParts, range: DateRange): WheelDateValidation {
-  if (!isValidParts(parts)) {
-    return {
-      ok: false,
-      code: 'INVALID_PARTS',
-      messageTr: 'Geçersiz takvim tarihi',
-      messageEn: 'Invalid calendar date',
-    };
-  }
-  if (compareParts(parts, range.min) < 0 || compareParts(parts, range.max) > 0) {
-    return {
-      ok: false,
-      code: 'OUT_OF_RANGE',
-      messageTr: 'Tarih izin verilen aralık dışında',
-      messageEn: 'Date is outside allowed range',
-    };
-  }
-  return {
-    ok: true,
-    iso: partsToIso(parts),
-    parts,
-    age: ageFromParts(parts, range.max),
-  };
-}
-
-export function shiftYears(parts: DateParts, n: number): DateParts {
-  const targetYear = parts.year + n;
-  const day = clampInt(parts.day, 1, daysInMonth(targetYear, parts.month));
-  return { year: targetYear, month: parts.month, day };
 }

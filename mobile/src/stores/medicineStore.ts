@@ -27,7 +27,6 @@
  */
 
 import { create } from 'zustand';
-import { useShallow } from 'zustand/react/shallow';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { format } from 'date-fns';
@@ -2459,53 +2458,4 @@ export function waitForMedicineStoreHydration(timeoutMs = 3000): Promise<void> {
       resolve();
     });
   });
-}
-
-// ============ SELECTOR HOOKS ============
-// Bu hook'lar performans için optimize edilmiş selector'ler sağlar
-// Component'ler bu hook'ları kullanarak gereksiz re-render'ları önleyebilir
-
-/**
- * Aktif ilaçları getir.
- * useShallow ile shallow equality: aynı ilaç listesi olduğunda re-render tetiklenmez.
- */
-// Sprint 29.2: pure helper'a delege edildi (filterActiveMedicines)
-export function useActiveMedicines(): Medicine[] {
-  return useMedicineStore(useShallow(state => filterActiveMedicines(state.medicines)));
-}
-
-/**
- * Bugünkü hatırlatmaları getir.
- *
- * useShallow kullanırız: getTodayReminders her çağrıda yeni bir array döndürür
- * (içeride filter+map+sort var). useShallow olmadan Zustand her render'da
- * yeni array'i "değişti" sanıp consumer'ı re-render eder. useShallow ile
- * shallow equality kontrol edilir; aynı içerikte referans değişse bile
- * re-render tetiklenmez.
- */
-export function useTodayReminders(): ReturnType<MedicineState['getTodayReminders']> {
-  return useMedicineStore(useShallow(state => state.getTodayReminders()));
-}
-
-/**
- * Stok azalan ilaçları getir
- */
-export function useLowStockMedicines(): Medicine[] {
-  return useMedicineStore(useShallow(state => state.getLowStockMedicines()));
-}
-
-/**
- * Uyum oranını getir (sayısal, primitive). useShallow gerekmez çünkü
- * sonuç primitive (number). Ancak dependency array'e days parametresini
- * eklememiz gerekir; Zustand bunu otomatik halleder.
- */
-export function useAdherenceRate(days = 7): number {
-  return useMedicineStore(state => state.getAdherenceRate(days));
-}
-
-/**
- * Mevcut seriyi getir (primitive)
- */
-export function useCurrentStreak(): number {
-  return useMedicineStore(state => state.getCurrentStreak());
 }

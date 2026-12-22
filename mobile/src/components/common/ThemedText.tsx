@@ -10,7 +10,7 @@
  */
 
 import React from 'react';
-import { Text, StyleSheet, type TextStyle, type StyleProp } from 'react-native';
+import { Text, type TextStyle, type StyleProp } from 'react-native';
 import * as ThemeContextModule from '../../contexts/ThemeContext';
 import * as ResponsiveLayoutModule from '../../hooks/useResponsiveLayout';
 import { useSeniorMode } from '../../hooks/useSeniorMode';
@@ -190,6 +190,3 @@ export function ThemedText({
     </Text>
   );
 }
-
-// Style referansı için dışa açık (testlerde veya override'larda kullanılabilir)
-export const ThemedTextStyles = StyleSheet.create(VARIANT_STYLES);

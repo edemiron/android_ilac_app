@@ -7,14 +7,11 @@
 
 import {
   buildAlarmNotificationId,
-  buildCaregiverNotificationArgs,
   buildEmptyMedicineStoreState,
   buildMedicineLogBase,
   buildSelfHealNoDriftResult,
   buildSelfHealRepairContext,
-  buildSyncSuccessPatch,
   buildValidatedSyncState,
-  createMedicineTimestamps,
   withTakenAt,
   MEDICINE_STORE_STORAGE_KEYS,
   getMedicineStoreStorageKeysForRemoval,
@@ -23,8 +20,6 @@ import {
 // Type alias declarations (as any workaround)
 type AlarmStateFixture = { isActive: boolean };
 type UserSettingsFixture = Record<string, unknown>;
-type MedicineFixture = { name: string };
-type LogFixture = { scheduledTime: string };
 
 describe('buildAlarmNotificationId', () => {
   it('formats alarm ID with template', () => {
@@ -66,20 +61,6 @@ describe('buildEmptyMedicineStoreState', () => {
     const settings: UserSettingsFixture = { theme: 'dark' };
     const state = buildEmptyMedicineStoreState(alarm as never, settings as never);
     expect(state.settings).toBe(settings);
-  });
-});
-
-describe('buildSyncSuccessPatch', () => {
-  it('uses nowISO by default', () => {
-    const patch = buildSyncSuccessPatch();
-    expect(patch.isSyncing).toBe(false);
-    expect(patch.syncError).toBeNull();
-    expect(typeof patch.lastSyncAt).toBe('string');
-  });
-
-  it('uses provided now string', () => {
-    const patch = buildSyncSuccessPatch('2026-01-01T00:00:00Z');
-    expect(patch.lastSyncAt).toBe('2026-01-01T00:00:00Z');
   });
 });
 
@@ -134,28 +115,6 @@ describe('withTakenAt', () => {
   });
 });
 
-describe('buildCaregiverNotificationArgs', () => {
-  it('returns tuple [name, scheduledTime, name, missed]', () => {
-    const med: MedicineFixture = { name: 'Aspirin' };
-    const log: LogFixture = { scheduledTime: '08:00' };
-    expect(buildCaregiverNotificationArgs(med, log)).toEqual([
-      'Aspirin',
-      '08:00',
-      'Aspirin',
-      'missed',
-    ]);
-  });
-
-  it('preserves medicine name + log scheduledTime', () => {
-    expect(buildCaregiverNotificationArgs({ name: 'X' }, { scheduledTime: '20:00' })).toEqual([
-      'X',
-      '20:00',
-      'X',
-      'missed',
-    ]);
-  });
-});
-
 describe('buildSelfHealNoDriftResult', () => {
   it('preserves drift fields', () => {
     const drift = { hasDrift: false, missingNotificationIds: ['a'] };
@@ -192,14 +151,6 @@ describe('buildSelfHealRepairContext', () => {
   it('handles all empty arrays', () => {
     const ctx = buildSelfHealRepairContext([], [], [], [], 0, 0, 0);
     expect(ctx.missingCount).toBe(0);
-  });
-});
-
-describe('createMedicineTimestamps', () => {
-  it('returns equal createdAt + updatedAt', () => {
-    const ts = createMedicineTimestamps();
-    expect(ts.createdAt).toBe(ts.updatedAt);
-    expect(typeof ts.createdAt).toBe('string');
   });
 });
 

@@ -15,7 +15,6 @@ export const COLUMN_WIDTHS: Record<WheelColumnId, number> = {
   year: 104,
 };
 
-export const VELOCITY_SETTLE_THRESHOLD = 0.05;
 export const HAPTIC_MIN_INTERVAL_MS = 70;
 
 export type WheelItemTier = 0 | 1 | 2;

@@ -510,27 +510,6 @@ export async function getLastActiveTime(): Promise<string | null> {
 }
 
 /**
- * Karmaşık güvenlik doğrulama (PIN + Biyometrik)
- */
-export async function authenticateWithPin(
-  pin: string
-): Promise<SecurityCheckResult & { remainingAttempts?: number }> {
-  const result = await verifyPin(pin);
-
-  if (result.success) {
-    log.debug('PIN doğrulama başarılı');
-    return { success: true };
-  } else {
-    log.debug('PIN doğrulama başarısız');
-    return {
-      success: false,
-      error: result.error || 'Yanlış PIN',
-      remainingAttempts: result.remainingAttempts,
-    };
-  }
-}
-
-/**
  * Güvenlik ayarlarını kaydet
  */
 export interface SecuritySettings {
@@ -620,41 +599,4 @@ export async function isPinSet(): Promise<boolean> {
     log.error('PIN durum kontrolü hatası', error);
     return false;
   }
-}
-
-/**
- * Uygulama açılışında güvenlik kontrolü
- */
-export async function performSecurityCheck(
-  settings: SecuritySettings
-): Promise<SecurityCheckResult> {
-  // Güvenlik kapalıysa devam et
-  if (!settings.securityEnabled || settings.securityType === 'none') {
-    return { success: true };
-  }
-
-  // Kilitleme süresi kontrolü
-  const lastActiveTime = await getLastActiveTime();
-  const shouldLock = await shouldLockApp(settings.lockTimeout, lastActiveTime ?? undefined);
-  if (!shouldLock) {
-    return { success: true };
-  }
-
-  // Biyometrik kontrol
-  if (settings.securityType === 'biometric' || settings.securityType === 'both') {
-    const bioResult = await authenticateWithBiometrics();
-    if (bioResult.success) {
-      return { success: true };
-    }
-    // Biyometrik başarısız oldu ama "both" modundaysak PIN'e düş
-    if (settings.securityType === 'biometric') {
-      return bioResult;
-    }
-  }
-
-  // PIN kontrolü - PIN ekranına yönlendirme gerektiğini belirt
-  return {
-    success: false,
-    error: 'PIN_REQUIRED',
-  };
 }

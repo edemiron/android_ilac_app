@@ -45,8 +45,6 @@ export const DEVICE_LOCAL_SETTING_KEYS = [
   'lastActiveTime',
 ] as const satisfies ReadonlyArray<keyof UserSettings>;
 
-export type DeviceLocalSettingKey = (typeof DEVICE_LOCAL_SETTING_KEYS)[number];
-
 const DEVICE_LOCAL_KEY_SET: ReadonlySet<string> = new Set(DEVICE_LOCAL_SETTING_KEYS);
 
 export function isDeviceLocalSettingKey(key: string): boolean {
@@ -78,11 +76,4 @@ export function stripDeviceLocalSettingsFromCloud<T extends Record<string, unkno
 ): Partial<T> {
   if (!cloudSettings) return {};
   return stripDeviceLocalSettings(cloudSettings);
-}
-
-/**
- * Bu yukte buluta GITMEMESI gereken bir alan var mi? (teshis/test icin)
- */
-export function findLeakedDeviceLocalKeys(payload: Record<string, unknown>): string[] {
-  return Object.keys(payload || {}).filter(isDeviceLocalSettingKey);
 }

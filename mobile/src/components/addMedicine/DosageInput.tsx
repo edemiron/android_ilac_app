@@ -58,8 +58,6 @@ interface Props {
   label: string;
   colors: ThemeColors;
   language: 'tr' | 'en';
-  legacyDosage?: string;
-  onLegacyDosageChange?: (text: string) => void;
 }
 
 export function DosageInput({

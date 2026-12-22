@@ -110,11 +110,6 @@ export function touchTargetHitSlop(actualSize: number, target: number = MIN_TOUC
   return { top: perSide, bottom: perSide, left: perSide, right: perSide };
 }
 
-/** Kutu ölçüsü dokunma hedefini karşılıyor mu? */
-export function meetsTouchTarget(size: number, target: number = MIN_TOUCH_TARGET): boolean {
-  return Number.isFinite(size) && size >= target;
-}
-
 // ---------------------------------------------------------------------------
 // BUYUK SISTEM YAZI OLCEGI — yerlesim esigi.
 //

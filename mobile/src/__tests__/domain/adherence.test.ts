@@ -10,8 +10,6 @@ import {
   countDoseOutcomes,
   adherenceRate,
   summarizeAdherence,
-  summarizeAdherenceForLocalDate,
-  isFullAdherenceDay,
   type AdherenceLog,
 } from '../../domain/adherence';
 
@@ -85,38 +83,5 @@ describe('summarizeAdherence — ASIL REGRESYON', () => {
     const summary = summarizeAdherence([log('pending'), log('pending')]);
     expect(summary.hasData).toBe(false);
     expect(summary.rate).toBeNull();
-  });
-});
-
-describe('summarizeAdherenceForLocalDate', () => {
-  it('gun karsilastirmasi YEREL yapilir, dize oneki ile degil', () => {
-    // Yerel 3 Eylul 01:00 -> UTC 2 Eylul 22:00. Dize oneki bunu 09-02
-    // sayardi; yerel gun anahtari 09-03 der.
-    const geceYarisiSonrasi = new Date(2026, 8, 3, 1, 0, 0);
-    const logs = [
-      { status: 'taken', scheduledTime: geceYarisiSonrasi.toISOString() } as AdherenceLog,
-    ];
-    expect(summarizeAdherenceForLocalDate(logs, new Date(2026, 8, 3)).planned).toBe(1);
-    expect(summarizeAdherenceForLocalDate(logs, new Date(2026, 8, 2)).planned).toBe(0);
-  });
-
-  it('baska gunun loglari sayilmaz', () => {
-    const logs = [log('taken', '2026-09-01T08:00:00'), log('taken', '2026-09-02T08:00:00')];
-    expect(summarizeAdherenceForLocalDate(logs, new Date(2026, 8, 2)).planned).toBe(1);
-  });
-});
-
-describe('isFullAdherenceDay (seri hesabi)', () => {
-  it('tum dozlar alinmissa true', () => {
-    expect(isFullAdherenceDay(summarizeAdherence([log('taken'), log('taken')]))).toBe(true);
-  });
-
-  it('VERI YOKSA seri UYDURULMAZ', () => {
-    // Eskiden kayit girilmemis gun %100 sayilip seriyi buyutuyordu.
-    expect(isFullAdherenceDay(summarizeAdherence([]))).toBe(false);
-  });
-
-  it('bir doz kacirilmissa false', () => {
-    expect(isFullAdherenceDay(summarizeAdherence([log('taken'), log('missed')]))).toBe(false);
   });
 });

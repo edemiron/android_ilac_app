@@ -208,8 +208,4 @@ const styles = StyleSheet.create({
     fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
   },
-  barcodeInputContainer: {
-    flex: 1,
-    paddingTop: 8,
-  },
 });

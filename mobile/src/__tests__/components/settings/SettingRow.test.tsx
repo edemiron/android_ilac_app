@@ -112,9 +112,7 @@ describe('SettingRow Component', () => {
     const styles = createSettingsStyles(mockColors, false);
 
     expect(styles.container).toBeDefined();
-    expect(styles.section).toBeDefined();
     expect(styles.settingRow).toBeDefined();
-    expect(styles.pickerContainer).toBeDefined();
   });
 
   it('should export types', () => {

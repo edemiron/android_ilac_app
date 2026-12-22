@@ -17,8 +17,6 @@ import {
   getTimeString,
   nowISO,
   updateMedicineInList,
-  buildSyncSuccessPatch,
-  createMedicineTimestamps,
 } from '../../stores/medicineStoreHelpers';
 
 import { Medicine, MedicineLog, ReminderTime, Snooze } from '../../types';
@@ -270,31 +268,5 @@ describe('updateMedicineInList', () => {
     const list = [{ id: 'm1', updatedAt: 'x' }];
     const result = updateMedicineInList(list, 'nope', { stockCount: 0 });
     expect(result).toEqual(list);
-  });
-});
-
-describe('createMedicineTimestamps', () => {
-  it('returns equal createdAt and updatedAt', () => {
-    const ts = createMedicineTimestamps();
-    expect(ts.createdAt).toBe(ts.updatedAt);
-  });
-  it('returns valid ISO strings', () => {
-    const ts = createMedicineTimestamps();
-    expect(ts.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-  });
-});
-
-describe('buildSyncSuccessPatch', () => {
-  it('returns success state shape', () => {
-    const patch = buildSyncSuccessPatch('2026-07-06T12:00:00Z');
-    expect(patch).toEqual({
-      isSyncing: false,
-      lastSyncAt: '2026-07-06T12:00:00Z',
-      syncError: null,
-    });
-  });
-  it('uses nowISO by default when no arg given', () => {
-    const patch = buildSyncSuccessPatch();
-    expect(typeof patch.lastSyncAt).toBe('string');
   });
 });

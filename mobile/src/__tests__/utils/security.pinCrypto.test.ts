@@ -1,7 +1,7 @@
 /**
  * security/pinCrypto testleri.
  *
- * Pure crypto helper'lar (constantTimeEqual, isValidPin) Async olmadan
+ * Pure crypto helper'lar (constantTimeEqual, tuz, hash) Async olmadan
  * direkt test edilir; generateSalt + hashPinWithSalt mock'lu Crypto
  * ile test edilir.
  */
@@ -16,40 +16,10 @@ jest.mock('expo-crypto', () => ({
 import * as Crypto from 'expo-crypto';
 import {
   constantTimeEqual,
-  isValidPin,
   generateSalt,
   hashPinWithSalt,
   generatePinHash,
 } from '../../utils/security/pinCrypto';
-
-describe('isValidPin', () => {
-  it('accepts 4-6 digit numeric pin', () => {
-    expect(isValidPin('1234')).toBe(true);
-    expect(isValidPin('12345')).toBe(true);
-    expect(isValidPin('123456')).toBe(true);
-  });
-
-  it('rejects too short pins', () => {
-    expect(isValidPin('123')).toBe(false);
-    expect(isValidPin('')).toBe(false);
-  });
-
-  it('rejects too long pins', () => {
-    expect(isValidPin('1234567')).toBe(false);
-  });
-
-  it('rejects non-numeric pins', () => {
-    expect(isValidPin('abcd')).toBe(false);
-    expect(isValidPin('12a4')).toBe(false);
-    expect(isValidPin('12-4')).toBe(false);
-  });
-
-  it('rejects non-string values', () => {
-    expect(isValidPin(1234 as unknown as string)).toBe(false);
-    expect(isValidPin(null as unknown as string)).toBe(false);
-    expect(isValidPin(undefined as unknown as string)).toBe(false);
-  });
-});
 
 describe('constantTimeEqual', () => {
   it('returns true for identical strings', () => {

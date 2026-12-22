@@ -153,5 +153,3 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
 });
-
-export default DevTestSection;
