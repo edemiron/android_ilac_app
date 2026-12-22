@@ -8,7 +8,7 @@
  * 1. Firebase globalMedicines DB (en güvenilir, doğrulanmış)
  * 2. TİTCK Excel Cache (resmi Türkiye listesi)
  *
- * Her aşamada bulunan ilaç Firebase'e kaydedilir (caching).
+ * Katalog istemciden yazılmaz: `firestore.rules` globalMedicines'e yazmayı kapatır.
  */
 
 import { GlobalMedicine } from '../types';
@@ -90,11 +90,6 @@ export async function searchByBarcode(
         const searchDuration = Date.now() - startTime;
         log.debug('Bulundu', { source, searchDuration });
 
-        // Firebase dışındaki kaynaklardan geldiyse, Firebase'e kaydet
-        if (source !== 'firebase' && result.name) {
-          await saveToFirebase(result, source, barcode);
-        }
-
         return {
           success: true,
           medicine: result,
@@ -139,46 +134,6 @@ async function searchInSource(
 
     default:
       return null;
-  }
-}
-
-/**
- * Bulunan ilacı Firebase'e kaydet (caching)
- */
-async function saveToFirebase(
-  medicine: Partial<GlobalMedicine>,
-  source: SearchSource,
-  barcode: string
-): Promise<void> {
-  try {
-    // Sadece yeterli bilgi varsa kaydet
-    if (!medicine.name || medicine.name === 'Bilinmeyen Urun') {
-      log.debug('Yetersiz bilgi, Firebase kaydedilmiyor');
-      return;
-    }
-
-    // AI kaldırıldığı için tüm kaynaklar 'user' olarak kaydedilir
-    // firebase kaynağı zaten var, yeniden kaydetmeye gerek yok
-    const addedBy = source === 'firebase' ? 'user' : 'user';
-
-    await globalMedicineService.addMedicine(
-      {
-        barcode,
-        name: medicine.name,
-        genericName: medicine.genericName,
-        dosage: medicine.dosage || '',
-        form: medicine.form || 'other',
-        manufacturer: medicine.manufacturer || 'Bilinmiyor',
-        country: medicine.country || 'TR',
-        imageUrl: medicine.imageUrl,
-      },
-      addedBy
-    );
-
-    log.debug('Firebase kaydedildi', { name: medicine.name });
-  } catch (error) {
-    log.error('Firebase kayıt hatası', error);
-    // Hata olsa bile ana akışı bozma
   }
 }
 

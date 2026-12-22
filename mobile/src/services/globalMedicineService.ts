@@ -1,15 +1,4 @@
-import {
-  collection,
-  doc,
-  setDoc,
-  getDoc,
-  getDocs,
-  query,
-  where,
-  orderBy,
-  limit,
-  Timestamp,
-} from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { GlobalMedicine, MedicineAutocompleteResult } from '../types';
 import { createScopedLogger } from '../utils/logger';
@@ -145,41 +134,5 @@ export async function getMedicineById(id: string): Promise<GlobalMedicine | null
   } catch (error) {
     log.error('Ilac detayi getirme hatasi', error);
     return null;
-  }
-}
-
-// ============ YENİ İLAÇ EKLE ============
-
-/**
- * Yeni ilaç ekle (AI veya kullanıcı tarafından)
- */
-export async function addMedicine(
-  medicine: Omit<
-    GlobalMedicine,
-    'id' | 'createdAt' | 'updatedAt' | 'searchCount' | 'isVerified' | 'addedBy' | 'addedByUserId'
-  >,
-  addedBy: 'ai' | 'user' | 'admin',
-  userId?: string
-): Promise<string> {
-  try {
-    const now = Timestamp.now();
-    const medicinesRef = getGlobalMedicinesRef();
-    const newDocRef = doc(medicinesRef);
-
-    const newMedicine: Omit<GlobalMedicine, 'id'> = {
-      ...medicine,
-      addedBy,
-      addedByUserId: userId,
-      isVerified: addedBy === 'admin', // Sadece admin eklediğinde doğrulanmış
-      searchCount: 0,
-      createdAt: now.toDate().toISOString(),
-      updatedAt: now.toDate().toISOString(),
-    };
-
-    await setDoc(newDocRef, newMedicine);
-    return newDocRef.id;
-  } catch (error) {
-    log.error('Ilac ekleme hatasi', error);
-    throw error;
   }
 }
