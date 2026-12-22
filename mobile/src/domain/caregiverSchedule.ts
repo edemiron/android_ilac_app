@@ -8,7 +8,7 @@
 
 import type { Medicine, ReminderTime } from '../types';
 import { isMedicineScheduledForDate } from '../utils/timeCalculator';
-import { getDateKeyInFrame } from './doseLog';
+import { endDateToLocalDateKey, getDateKeyInFrame } from './doseLog';
 
 /**
  * İlacın hastanın saat dilimindeki başlangıç günü. Tarih yoksa ya da bozuksa hastanın
@@ -40,6 +40,7 @@ export function selectDueReminderTimes<T extends Pick<ReminderTime, 'medicineId'
             // Alanı taşımayan eski kayıt gizlenmez: eksik doz göstermek, göstermemekten güvenlidir.
             isActive: medicine.isActive !== false,
             startDate: `${getPatientStartDay(medicine, todayKey, patientTimeZone)}T00:00:00`,
+            endDate: endDateToLocalDateKey(medicine.endDate, patientTimeZone) ?? undefined,
           },
           today
         )

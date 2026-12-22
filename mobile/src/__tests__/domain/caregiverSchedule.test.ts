@@ -85,6 +85,13 @@ describe('selectDueReminderTimes', () => {
     expect(dueIds([medicine({ startDate })], [reminder()], '2020-01-01')).toEqual(['rt-1']);
   });
 
+  it('saat damgalı eski bitiş tarihi hastanın saat dilimindeki güne göre biter', () => {
+    // Auckland'da 23 Aralık 00:30; bakıcının cihazında (ve UTC'de) hâlâ 22 Aralık.
+    const lastDayIsToday = medicine({ endDate: '2026-12-22T11:30:00.000Z' });
+    expect(dueIds([lastDayIsToday], [reminder()], TODAY, 'Pacific/Auckland')).toEqual(['rt-1']);
+    expect(dueIds([lastDayIsToday], [reminder()], '2026-12-24', 'Pacific/Auckland')).toEqual([]);
+  });
+
   it('etkinlik alanı taşımayan eski kayıt gizlenmez', () => {
     expect(
       dueIds([medicine({ isActive: undefined })], [reminder({ isEnabled: undefined })])
