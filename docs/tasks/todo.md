@@ -13,8 +13,10 @@ Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [
 - [ ] Gerçek cihazda dene: SOS (internet açık, kapalı, gönderirken kesilen) ve bakıcı ekranı (izin kapalı, çevrimdışı)
 - [x] Bakıcının sayımı, doz listesi ve "İlaç saati geldi" bildirimi yalnız hastanın bugün alacağı dozları kapsar ([arşiv kaydı](../archive/v2.5.1_2026-12-23_00-45_bakici-bugunun-dozlari.md))
 - [x] Bakıcının telefonuna kurulmuş "İlaç saati geldi" bildirimi, doz alınınca ya da kapatılınca iptal edilir ([arşiv kaydı](../archive/v2.5.1_2026-12-23_02-00_bakici-bildirim-iptali.md))
-- [ ] Bakıcının uygulaması kapalıyken kapatılan hatırlatma/ilaç: telefon bunu ancak uygulama açılınca öğrenir; sunucu push'u gerekir (eski sürümler boş bildirim gösterir, önce sürüm planı)
-- [ ] Gerçek cihazda dene: bakıcının uygulaması kapalıyken hasta dozu erken alınca bildirim çalmamalı
+- [x] Bakıcının uygulaması kapalıyken kapatılan hatırlatma/ilaç: sunucu sessiz mesaj gönderir, telefon bildirimleri eşitler ([arşiv kaydı](../archive/v2.5.1_2026-12-23_01-45_bakici-sessiz-program-mesaji.md))
+- [ ] Sunucu işlevlerini yayına al: `firebase deploy --only functions:onMedicineWritten,functions:onReminderTimeWritten` (depo kökünde)
+- [ ] Gerçek cihazda dene: bakıcının uygulaması kapalıyken hasta dozu erken alınca ya da hatırlatmayı kapatınca bildirim çalmamalı
+- [ ] İlişkisi biten ya da hesabını silen hastanın o gün için kurulmuş bildirimleri bakıcının telefonunda kalıyor
 - [ ] Hatırlatma günü kayıtlı olmayan ilaçta liste 7, Ana Sayfa 30 gün varsayıyor (tek varsayılan seçilmeli)
 
 ## 🧹 2026-12-22 Ölü kod temizliği
