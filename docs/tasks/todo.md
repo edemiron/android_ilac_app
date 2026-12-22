@@ -15,7 +15,11 @@ Kanıtlı liste: [olu-kod-raporu-2026-12-22.md](olu-kod-raporu-2026-12-22.md) ·
 - [x] Gereksiz `export`, `React` importu ve kullanılmayan değişkenler; kural artık `error`
 - [x] knip kuruldu, CI'a bağlandı
 - [ ] **Karar bekleyen:** K2, K3, K4, K6, K9, K10, K11, K12, K13 (kodda `@beklemede` ya da `mobile/knip.jsonc` istisnası)
-- [ ] **Olası hatalar:** ses tuşuyla susturma hiç etkinleştirilmiyor; ilaç kataloğuna yazma kural tarafından reddediliyor; son kullanma etiketi ile rengi farklı gün hesaplıyor (raporun 4. bölümü)
+- [x] Olası hatalar incelendi (raporun 4. bölümü); ses tuşu hata değil, yarım özellik (K13)
+- [ ] **Düzelt:** SOS hiçbir kayıt gitmese de "iletildi" diyebiliyor, zaman aşımı yok (yüksek)
+- [ ] **Düzelt:** bakıcı, okuyamadığı programı "%100" görüyor (orta)
+- [ ] **Düzelt:** son kullanma etiketi ile rengi çelişiyor (düşük)
+- [ ] **Düzelt:** ilaç kataloğuna hiç çalışmayan yazma silinsin (düşük)
 - [ ] Gerçek cihazda duman testi (alarm, erteleme, widget, bakıcı)
 
 ## ✅ 2026-12-20 Açık işlerin kapatılması (ürün kararları + uygulama)

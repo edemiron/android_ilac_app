@@ -570,11 +570,18 @@ Barkod bölümü ve nöbetçi eczane alanı; yarım kalmış özellik parçalar�
 
 # 4. Yol üstünde bulunan olası hatalar
 
-Temizlik kapsamında değil; ayrı iş olarak ele alınmalı.
+Temizlik kapsamında değil; ayrı iş olarak ele alınmalı. 2026-12-22'de incelendi, henüz düzeltilmedi. Hepsi temizlikten önce de vardı.
 
-- **Ses tuşuyla alarmı susturma çalışmıyor:** Kotlin tarafı hazır (AlarmModule.kt:336), JS hiç etkinleştirmiyor.
-- **İlaç kataloğuna yazma hep reddediliyor:** `medicineSearchOrchestrator.ts:99` yazıyor, `firestore.rules:319` izin vermiyor.
-- **Son kullanma etiketi ile rengi farklı hesaplanıyor:** `MedicinesScreen/helpers.ts:27` ve `:123` farklı gün hesabı kullanıyor.
+**İlk listedeki üç madde**
+
+- **Son kullanma etiketi ile rengi çelişiyor (gerçek hata, düşük):** `MedicinesScreen/helpers.ts:27` `differenceInDays`, `:108` `differenceInCalendarDays` kullanıyor. Hatırlatma eşiğinden bir gün önce (30 günlük ayarda 31 gün kala) yazı "SKT Yakında", renk yeşil. Geçersiz tarih de `unknown` yerine `ok` dönüyor. Çözüm: `:27`de takvim günü + `isValid`.
+- **İlaç kataloğuna yazma hiç çalışmıyor (gerçek hata, görünür etkisi yok):** Bu maddenin ilk hâli yanlıştı; istek `firestore.rules:319`a ulaşmıyor. `addedByUserId` hep `undefined` olduğu için SDK, isteği göndermeden `invalid-argument` veriyor. Yalnız `undefined` düzeltilirse çevrimdışı barkod araması takılır (`await setDoc` onay bekler). Çözüm: `saveToFirebase` ve `addMedicine` silinsin, kural kapalı kalsın.
+- **Ses tuşuyla susturma (hata değil, yarım özellik):** Kotlin yarısı var, JS yarısı git geçmişinde hiç yok; kullanıcıya vaat eden metin bulunmadı. K13 kararı geçerli.
+
+**İnceleme sırasında bulunanlar**
+
+- **SOS, hiçbir kayıt gitmese de "iletildi" diyebiliyor (yüksek):** `caregiverService.ts:683` `catch` içinde de `sentCount++` yapıyor, `:688` sayıyı bakıcı sayısına tamamlıyor, sonuç hep `success: true`. Yazma askıda kalırsa zaman aşımı yok, ekran "gönderiliyor"da kalıyor. Bakıcı listesi okunamazsa da "bakıcı bulunamadı" deniyor (`getCaregivers` hatada `[]` döner).
+- **Bakıcı, okuyamadığı programı "%100" görüyor (orta):** `getPatientMedicines` / `getPatientReminderTimes` hatada `[]` dönüyor, `getPatientFullSchedule` boş listeyi %100 sayıyor (`CaregiverPatientDetailModal.tsx:507`).
 - **`server/functions/diagnose.js`** elle çalıştırılınca kullanıcı adlarını, e-postalarını ve token'ların ilk 20 karakterini konsola yazıyor (silme listesinde).
 
 # 5. Büyük dosyalar (yalnız öneri)
