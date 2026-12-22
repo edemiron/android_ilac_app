@@ -5,7 +5,6 @@
  * bağlı ilaçlar ve en yakın nöbetçi eczaneye hızlı erişim sağlar.
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { getPrescriptionStatus } from '../../../services/prescriptionService';

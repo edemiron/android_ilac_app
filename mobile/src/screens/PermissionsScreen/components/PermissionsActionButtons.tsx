@@ -2,7 +2,6 @@
  * PermissionsActionButtons — Devam Et ve Şimdilik Atla Butonları
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';

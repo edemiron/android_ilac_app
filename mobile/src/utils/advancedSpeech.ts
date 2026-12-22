@@ -64,11 +64,7 @@ export function calibrateSpeechRate(rate?: number): number {
 /**
  * TTS motorunu başlatır ve ayarları uygular
  */
-export async function initTts(
-  rate: number = 1.0,
-  pitch: number = 1.0,
-  voiceId?: string
-): Promise<void> {
+async function initTts(rate: number = 1.0, pitch: number = 1.0, voiceId?: string): Promise<void> {
   const calibratedRate = calibrateSpeechRate(rate);
   currentSpeechRate = calibratedRate;
   currentPitch = pitch;

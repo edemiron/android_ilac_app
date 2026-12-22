@@ -17,7 +17,7 @@ import { spacing, radius } from '../../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { ModalSheet } from './ModalSheet';
 
-export interface ConfirmDialogProps {
+interface ConfirmDialogProps {
   visible: boolean;
   title: string;
   message?: string;

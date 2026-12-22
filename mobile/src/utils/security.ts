@@ -30,14 +30,14 @@ export {
 } from './security/pinCrypto';
 import { constantTimeEqual, hashPinWithSalt, generatePinHash } from './security/pinCrypto';
 
-export { setScreenSecurity, useScreenSecurity } from './security/screenSecurity';
+export { useScreenSecurity } from './security/screenSecurity';
 
-export interface SecurityCheckResult {
+interface SecurityCheckResult {
   success: boolean;
   error?: string;
 }
 
-export interface BiometricAvailability {
+interface BiometricAvailability {
   available: boolean;
   biometricsType: LocalAuthentication.AuthenticationType[];
   error?: string;
@@ -189,7 +189,7 @@ async function migratePinHashIfNeeded(
  * PIN hash'le (güvenli saklama için)
  * Salt oluşturur ve PBKDF2 ile hash'ler
  */
-export async function hashPin(pin: string): Promise<{ hash: string; salt: string }> {
+async function hashPin(pin: string): Promise<{ hash: string; salt: string }> {
   return generatePinHash(pin);
 }
 
@@ -533,7 +533,7 @@ export async function saveSecuritySettings(settings: SecuritySettings): Promise<
 /**
  * Güvenlik ayarlarını al
  */
-export async function getSecuritySettings(): Promise<SecuritySettings | null> {
+async function getSecuritySettings(): Promise<SecuritySettings | null> {
   try {
     const settings = await AsyncStorage.getItem(SECURITY_STORAGE_KEY);
     if (settings) {

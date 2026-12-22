@@ -154,7 +154,7 @@ export function isLegacyManagedChannelId(id: string, managed: string[]): boolean
  * Kullanicinin bildirim ayarlari ekraninda artik kullanilmayan kanallari
  * gormesi, hangi kanali sustursa ne olacagini bilemez hale getiriyor.
  */
-export async function cleanupLegacyNotificationChannels(): Promise<number> {
+async function cleanupLegacyNotificationChannels(): Promise<number> {
   if (Platform.OS !== 'android') return 0;
 
   let deleted = 0;

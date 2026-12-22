@@ -2,7 +2,6 @@
  * TtsRepeatCountCard — Tekrar Sayısı (1x, 2x, 3x) Kartı
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';

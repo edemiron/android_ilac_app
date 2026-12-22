@@ -12,7 +12,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 
 import { MIN_FONT_SIZE } from '../../theme/a11y';
-export interface WheelTimePickerModalProps {
+interface WheelTimePickerModalProps {
   visible: boolean;
   initialTime?: string | Date; // 'HH:mm' veya Date
   title?: string;

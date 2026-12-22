@@ -222,7 +222,7 @@ export async function deleteMedicineFromCloud(userId: string, medicineId: string
 }
 
 // Tüm ilaçları getir
-export async function getMedicinesFromCloud(userId: string): Promise<Medicine[]> {
+async function getMedicinesFromCloud(userId: string): Promise<Medicine[]> {
   const medicinesRef = buildMedicinesCollectionRef(firestoreDb, userId);
   const snapshot = await getDocs(medicinesRef);
 
@@ -293,7 +293,7 @@ export async function syncReminderTimesToCloud(
 }
 
 // Tüm hatırlatma zamanlarını getir
-export async function getReminderTimesFromCloud(userId: string): Promise<ReminderTime[]> {
+async function getReminderTimesFromCloud(userId: string): Promise<ReminderTime[]> {
   const timesRef = buildReminderTimesCollectionRef(firestoreDb, userId);
   const snapshot = await getDocs(timesRef);
 
@@ -476,7 +476,7 @@ export async function getMedicineLogsFromCloud(userId: string): Promise<Medicine
  * uretiliyordu ve eksik alanlar VARSAYILANLA doldurulup yerel degerleri
  * eziyordu.
  */
-export type CloudUserSettings = Partial<UserSettings>;
+type CloudUserSettings = Partial<UserSettings>;
 
 /**
  * Ayarları buluta yaz.
@@ -602,7 +602,7 @@ export interface SyncData {
  * `UserSettings` gonderir, indirme ise bulutta gercekten yazili olani dondurur
  * — bu ayrim olmadan eksik bulut alanlari yerel degerleri eziyordu.
  */
-export interface CloudSyncData extends Omit<SyncData, 'settings'> {
+interface CloudSyncData extends Omit<SyncData, 'settings'> {
   settings: CloudUserSettings;
 }
 
@@ -690,7 +690,7 @@ export async function syncDeletionsToCloud(
 }
 
 /** Silme kayitlarini buluttan oku. Dokuman yoksa BOS kayit doner. */
-export async function getDeletionsFromCloud(userId: string): Promise<DeletionRegistries> {
+async function getDeletionsFromCloud(userId: string): Promise<DeletionRegistries> {
   const docRef = buildDeletionsDocRef(firestoreDb, userId);
   const snapshot = await getDoc(docRef);
   if (!snapshot.exists()) return { medicines: {}, reminderTimes: {} };

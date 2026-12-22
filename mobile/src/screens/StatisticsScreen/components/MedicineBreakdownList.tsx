@@ -7,7 +7,6 @@
  * - Net oranlar ve eksik doz uyarıları
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';

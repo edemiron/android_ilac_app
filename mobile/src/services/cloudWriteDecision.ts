@@ -22,7 +22,7 @@
  *   3. Aksi halde yaz.
  */
 
-export type CloudWriteDecision = 'write' | 'skip-same' | 'skip-cloud-newer';
+type CloudWriteDecision = 'write' | 'skip-same' | 'skip-cloud-newer';
 
 /** Karsilastirmada yok sayilan alanlar (senkron damgalari, icerik degil). */
 const IGNORED_KEYS: ReadonlySet<string> = new Set(['updatedAt']);

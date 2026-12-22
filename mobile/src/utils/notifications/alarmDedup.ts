@@ -73,7 +73,7 @@ const log = createScopedLogger('AlarmDedup');
  */
 export const INGRESS_WINDOW_MS = 60_000;
 
-export interface AlarmDedupIdentity {
+interface AlarmDedupIdentity {
   medicineId: string;
   reminderTimeId: string;
   /** notifee/FCM yükü string taşır: `'true'` erteleme demektir. */

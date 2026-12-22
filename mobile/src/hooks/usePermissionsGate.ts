@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const PERMISSIONS_SHOWN_KEY = '@permissions_shown';
 
-export interface UsePermissionsGateResult {
+interface UsePermissionsGateResult {
   /**
    * null: henüz AsyncStorage kontrol edilmedi (loading)
    * true: izin ekranı gösterilmeli

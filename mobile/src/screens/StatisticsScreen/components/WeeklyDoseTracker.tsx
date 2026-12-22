@@ -7,7 +7,7 @@
  * - Seçilen güne göre interaktif detay vurgusu
  */
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { format } from 'date-fns';
 import { tr, enUS } from 'date-fns/locale';

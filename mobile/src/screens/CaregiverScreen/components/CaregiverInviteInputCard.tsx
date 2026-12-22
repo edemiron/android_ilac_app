@@ -2,7 +2,6 @@
  * CaregiverInviteInputCard — E-posta ile bakıcı daveti gönderme kartı
  */
 
-import React from 'react';
 import {
   View,
   Text,

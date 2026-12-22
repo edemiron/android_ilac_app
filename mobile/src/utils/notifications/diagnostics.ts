@@ -33,7 +33,7 @@ export interface NotificationStateSnapshot {
   settings: UserSettings;
 }
 
-export interface ExpectedNotificationSnapshot {
+interface ExpectedNotificationSnapshot {
   id: string;
   type: 'alarm' | 'snooze';
   medicineId: string;
@@ -48,7 +48,7 @@ export interface ExpectedNotificationSnapshot {
   storedNotificationId?: string;
 }
 
-export interface ScheduledNotificationSnapshot {
+interface ScheduledNotificationSnapshot {
   id: string;
   type: 'alarm' | 'snooze';
   medicineId?: string;

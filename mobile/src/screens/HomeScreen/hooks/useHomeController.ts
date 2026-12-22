@@ -45,7 +45,7 @@ import type { Medicine } from '../../../types';
 
 const log = createScopedLogger('HomeController');
 
-export type FilterTab = 'all' | 'pending' | 'taken' | 'missed';
+type FilterTab = 'all' | 'pending' | 'taken' | 'missed';
 
 export function useHomeController() {
   const { colors, isDark } = useTheme();

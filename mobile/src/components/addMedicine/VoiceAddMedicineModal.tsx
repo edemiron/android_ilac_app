@@ -6,7 +6,7 @@
  * analiz ederek form alanlarını otomatik doldurur.
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,

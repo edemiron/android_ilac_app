@@ -7,7 +7,7 @@
  * - Zengin boş durum (Empty State) tasarımı
  */
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { PatientInfo } from '../../../types';

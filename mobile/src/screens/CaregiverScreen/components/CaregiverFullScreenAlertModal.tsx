@@ -5,7 +5,7 @@
  * canlı kutlama/bilgilendirme modalı olarak belirir.
  */
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Modal,
   View,

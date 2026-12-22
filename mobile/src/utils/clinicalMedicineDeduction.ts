@@ -11,7 +11,7 @@
 import type { MedicineForm, MedicineInstruction } from '../types';
 import { getInitialAutoTimes } from '../hooks/useAddMedicineHelpers';
 
-export interface DeduceMedicineInput {
+interface DeduceMedicineInput {
   name?: string;
   rawDosage?: string;
   titckForm?: string;
@@ -20,7 +20,7 @@ export interface DeduceMedicineInput {
   manufacturer?: string;
 }
 
-export interface DeduceMedicineResult {
+interface DeduceMedicineResult {
   form: MedicineForm;
   dosage: string;
   dosageAmount: string;
@@ -229,9 +229,10 @@ export function deduceDosage(
   // Dozaj metni boşsa varsayılan biçim
   if (!detectedDosage) {
     if (form === 'drops') {
-      detectedDosage = normCombined.includes('flakon') || normCombined.includes('tek doz')
-        ? '1 flakon'
-        : `${dosageAmount} damla`;
+      detectedDosage =
+        normCombined.includes('flakon') || normCombined.includes('tek doz')
+          ? '1 flakon'
+          : `${dosageAmount} damla`;
     } else {
       detectedDosage = `${dosageAmount} ${form === 'tablet' ? 'tablet' : form === 'capsule' ? 'kapsül' : 'doz'}`;
     }

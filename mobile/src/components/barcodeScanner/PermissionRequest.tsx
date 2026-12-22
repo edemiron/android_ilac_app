@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useTheme } from '../../contexts/ThemeContext';
 import { scannerStyles, permissionStyles } from './styles';

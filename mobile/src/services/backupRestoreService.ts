@@ -16,7 +16,7 @@ const log = createScopedLogger('BackupRestoreService');
 
 export const BACKUP_SCHEMA_VERSION = 1;
 
-export interface BackupPayload {
+interface BackupPayload {
   version: number;
   exportDate: string;
   appName: string;
@@ -26,7 +26,7 @@ export interface BackupPayload {
   settings: UserSettings;
 }
 
-export interface ValidationResult {
+interface ValidationResult {
   isValid: boolean;
   payload?: BackupPayload;
   error?: string;

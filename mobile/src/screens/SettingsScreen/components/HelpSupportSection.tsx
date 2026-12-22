@@ -2,7 +2,6 @@
  * HelpSupportSection — SSS (FAQ), Sürüm Bilgisi ve Geliştirici Modu
  */
 
-import React from 'react';
 import { SettingsSection, SettingRow } from '../../../components/settings';
 import { APP_VERSION } from '../../../config/version';
 

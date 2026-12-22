@@ -7,7 +7,6 @@
  * - Akıcı yatay kaydırma desteği
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import type { FilterMode } from '../hooks/useMedicinesController';

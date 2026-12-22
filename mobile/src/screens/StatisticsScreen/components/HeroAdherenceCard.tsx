@@ -7,7 +7,6 @@
  * - İnsani Klinik Motivasyon ve İçgörü Kutusu
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -29,7 +28,6 @@ interface HeroAdherenceCardProps {
 
 export function HeroAdherenceCard({
   overallStats,
-  selectedPeriod,
   healthInsight,
   colors,
   isDark,

@@ -8,7 +8,7 @@ import { spacing, radius } from '../../theme/tokens';
 /** Alt başlık ikincil metindir: %200 yazıda başlığı 3. satıra itmesin diye 1.3x ile sınırlı. */
 const SUBTITLE_MAX_FONT_SIZE_MULTIPLIER = 1.3;
 
-export interface ScreenHeaderProps {
+interface ScreenHeaderProps {
   title: string;
   subtitle?: string;
   showBack?: boolean;

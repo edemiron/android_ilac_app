@@ -115,8 +115,8 @@ const HEADLINE_VARIANTS: ReadonlySet<ThemedTextVariant> = new Set<ThemedTextVari
 ]);
 
 /** Sistem yazı boyutu tavanları (Kolay Mod kapalıyken). Gövde/etiket %200 (WCAG 1.4.4). */
-export const HEADLINE_MAX_FONT_SIZE_MULTIPLIER = 1.5;
-export const BODY_MAX_FONT_SIZE_MULTIPLIER = 2;
+const HEADLINE_MAX_FONT_SIZE_MULTIPLIER = 1.5;
+const BODY_MAX_FONT_SIZE_MULTIPLIER = 2;
 
 function useResponsiveMultiplier(): number {
   try {

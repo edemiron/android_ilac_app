@@ -37,8 +37,8 @@ import type { UserSettings } from '../../types';
 
 const log = createScopedLogger('TestAlarm');
 
-export const TEST_ALARM_MEDICINE_ID = 'test-medicine';
-export const TEST_ALARM_REMINDER_ID = 'test-reminder';
+const TEST_ALARM_MEDICINE_ID = 'test-medicine';
+const TEST_ALARM_REMINDER_ID = 'test-reminder';
 export const TEST_ALARM_NOTIFICATION_ID = `alarm-${TEST_ALARM_MEDICINE_ID}-${TEST_ALARM_REMINDER_ID}`;
 
 /** Kullanıcıya sunulan süre seçenekleri (saniye). */
@@ -47,7 +47,7 @@ export const TEST_ALARM_DURATIONS = [5, 10, 30] as const;
 /** Alarm kurulduktan sonra "armed" göstergesinin ekstra bekleme payı. */
 const ARMED_GRACE_MS = 3000;
 
-export type TestAlarmStepId =
+type TestAlarmStepId =
   | 'notifications'
   | 'exact-alarm'
   | 'full-screen-intent'
@@ -55,7 +55,7 @@ export type TestAlarmStepId =
   | 'battery'
   | 'scheduled';
 
-export type TestAlarmStepStatus = 'ok' | 'warn' | 'fail';
+type TestAlarmStepStatus = 'ok' | 'warn' | 'fail';
 
 export interface TestAlarmStep {
   id: TestAlarmStepId;
@@ -65,10 +65,7 @@ export interface TestAlarmStep {
 }
 
 /** Test hiç kurulamadıysa somut sebep. */
-export type TestAlarmFailureReason =
-  | 'notifications-denied'
-  | 'exact-alarm-denied'
-  | 'schedule-failed';
+type TestAlarmFailureReason = 'notifications-denied' | 'exact-alarm-denied' | 'schedule-failed';
 
 export interface TestAlarmResult {
   /** true = test kuruldu (uyarılar olabilir), false = hiç kurulamadı. */
@@ -90,7 +87,7 @@ export interface TestAlarmRunState {
   lastResult: TestAlarmResult | null;
 }
 
-export interface RunLockScreenAlarmTestOptions {
+interface RunLockScreenAlarmTestOptions {
   /** Kaç saniye sonra çalsın (varsayılan 5). */
   seconds?: number;
   language?: 'tr' | 'en';

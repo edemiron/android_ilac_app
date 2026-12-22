@@ -2,7 +2,6 @@
  * AccessibilitySection — Kolay Mod (Senior Mode) Ayarları
  */
 
-import React from 'react';
 import { Switch } from 'react-native';
 import { SettingsSection, SettingRow } from '../../../components/settings';
 import type { UserSettings } from '../../../types';

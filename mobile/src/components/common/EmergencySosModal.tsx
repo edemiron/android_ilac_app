@@ -5,7 +5,7 @@
  * yüksek öncelikli canlı alarm ve konum gönderme, acil arama ve panik sireni.
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Modal,
   View,

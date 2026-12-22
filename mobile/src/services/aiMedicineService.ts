@@ -124,7 +124,7 @@ export async function getMedicineInfoAI(
 
 // ============ FOTOĞRAFLA / KUTU OCR İLE İLAÇ TANIMA ============
 
-export interface MedicineBoxOcrResult {
+interface MedicineBoxOcrResult {
   success: boolean;
   name?: string;
   dosage?: string;

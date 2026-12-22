@@ -6,7 +6,6 @@
  * Presenter Hook'una devredilmiştir. Bu dosya yalnızca UI düzeni ve sekme organizasyonunu koordine eder.
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';

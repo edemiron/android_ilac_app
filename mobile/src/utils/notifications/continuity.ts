@@ -54,7 +54,7 @@ import type { Medicine, MedicineLog, ReminderTime, UserSettings } from '../../ty
 const log = createScopedLogger('NotificationContinuity');
 
 /** `ensureUpcomingAlarms` icin gereken en kucuk durum kesiti. */
-export interface AlarmContinuityState {
+interface AlarmContinuityState {
   medicines: Medicine[];
   reminderTimes: ReminderTime[];
   medicineLogs?: MedicineLog[];

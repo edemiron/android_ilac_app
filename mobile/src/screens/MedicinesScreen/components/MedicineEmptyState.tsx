@@ -2,7 +2,6 @@
  * MedicineEmptyState — İlaç listesi boş durum ve başlangıç rehberi
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Section } from './Section';

@@ -21,7 +21,6 @@ import {
   detectOEMShieldStatus,
   getOEMGuide,
   openOEMShieldSetting,
-  OEMShieldStatus,
   OEMShieldGuide,
 } from '../../../utils/oemShieldEngine';
 import { runLockScreenAlarmTest } from '../../../utils/notifications/testAlarm';
@@ -49,7 +48,6 @@ export const BatteryOptimizationModal: React.FC<BatteryOptimizationModalProps> =
   language,
 }) => {
   const isTr = language === 'tr';
-  const [oemStatus, setOemStatus] = useState<OEMShieldStatus | null>(null);
   const [oemGuide, setOemGuide] = useState<OEMShieldGuide | null>(null);
   const [isTesting, setIsTesting] = useState(false);
   const [testScheduled, setTestScheduled] = useState(false);
@@ -57,7 +55,6 @@ export const BatteryOptimizationModal: React.FC<BatteryOptimizationModalProps> =
   useEffect(() => {
     if (visible) {
       detectOEMShieldStatus().then(status => {
-        setOemStatus(status);
         setOemGuide(getOEMGuide(status.oem, language));
       });
     }

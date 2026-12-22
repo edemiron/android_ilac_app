@@ -5,7 +5,7 @@
  * tek ekranda görmesini, 14 günlük projeksiyonu incelemesini ve 5 saniyelik test alarmı kurmasını sağlar.
  */
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   View,
   Text,

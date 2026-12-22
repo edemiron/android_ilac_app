@@ -69,7 +69,7 @@ export type FoodInteractionType =
   | 'vitamin_k' // K Vitamini / Yeşil sebzeler (Varfarin/Coumadin antagonizmi)
   | 'tyramine'; // Tiramin / Fermente gıdalar (MAOI hipertansif kriz)
 
-export type MissedDoseRule =
+type MissedDoseRule =
   | 'take_now_if_half_time' // Yarı zaman geçmediyse hemen al
   | 'skip_if_close_to_next' // Sonraki doza yakınsa atla
   | 'never_double_dose'; // Asla çift doz alma
@@ -273,10 +273,10 @@ export interface AlarmState {
 
 // ===== CAREGIVER (BAKICI) MODU =====
 // Bakıcı ilişkisi durumu
-export type CaregiverStatus = 'pending' | 'active' | 'paused' | 'removed';
+type CaregiverStatus = 'pending' | 'active' | 'paused' | 'removed';
 
 // Bakıcı davet durumu
-export type InviteStatus = 'pending' | 'accepted' | 'expired' | 'declined';
+type InviteStatus = 'pending' | 'accepted' | 'expired' | 'declined';
 
 // Bakıcı ilişkisi
 export interface CaregiverRelationship {
@@ -476,7 +476,7 @@ export interface MedicineProspectus {
 }
 
 // Etken madde
-export interface ActiveIngredient {
+interface ActiveIngredient {
   name: string;
   amount: string; // örn: "500mg"
 }

@@ -5,7 +5,7 @@
  * yapıştırma destekli ve SGK SMS metinlerini anında ayrıştıran modern modal.
  */
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   View,
   Text,

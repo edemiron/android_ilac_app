@@ -2,7 +2,6 @@
  * CitySelectorBar — Popüler şehirler ve En Yakınlar yatay filtreleme çipleri
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, FlatList } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';

@@ -8,7 +8,7 @@ const log = createScopedLogger('AlarmSoundManager');
 // Sound kategorisini ayarla (sadece bir kez yapılmalı)
 Sound.setCategory('Alarm', true);
 
-export interface SoundOption {
+interface SoundOption {
   id: AlarmSoundType;
   nameTr: string;
   nameEn: string;

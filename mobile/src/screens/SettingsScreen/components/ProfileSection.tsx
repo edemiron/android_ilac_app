@@ -2,7 +2,6 @@
  * ProfileSection — Hesap Bilgileri, PIN/Güvenlik Ayarları
  */
 
-import React from 'react';
 import { SettingsSection, SettingRow } from '../../../components/settings';
 import { useTheme } from '../../../contexts/ThemeContext';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';

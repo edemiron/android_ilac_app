@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ScheduleType } from '../../types';
@@ -153,7 +152,12 @@ export function ScheduleSelector({
                     },
                   ]}
                 >
-                  <Text style={[styles.dayText, { color: isSelected ? colors.textOnPrimary : colors.text }]}>
+                  <Text
+                    style={[
+                      styles.dayText,
+                      { color: isSelected ? colors.textOnPrimary : colors.text },
+                    ]}
+                  >
                     {isTr ? d.labelTr : d.labelEn}
                   </Text>
                 </TouchableOpacity>
@@ -185,7 +189,10 @@ export function ScheduleSelector({
                   ]}
                 >
                   <Text
-                    style={[styles.presetText, { color: isSelected ? colors.textOnPrimary : colors.text }]}
+                    style={[
+                      styles.presetText,
+                      { color: isSelected ? colors.textOnPrimary : colors.text },
+                    ]}
                   >
                     {isTr ? `${preset} Günde 1` : `Every ${preset}d`}
                   </Text>
@@ -222,7 +229,10 @@ export function ScheduleSelector({
                   ]}
                 >
                   <Text
-                    style={[styles.presetText, { color: isSelected ? colors.textOnPrimary : colors.text }]}
+                    style={[
+                      styles.presetText,
+                      { color: isSelected ? colors.textOnPrimary : colors.text },
+                    ]}
                   >
                     {c.label}
                   </Text>
@@ -266,7 +276,10 @@ export function ScheduleSelector({
                 ]}
               >
                 <Text
-                  style={[styles.endDateChipText, { color: isSelected ? colors.textOnPrimary : colors.text }]}
+                  style={[
+                    styles.endDateChipText,
+                    { color: isSelected ? colors.textOnPrimary : colors.text },
+                  ]}
                 >
                   {opt.label}
                 </Text>

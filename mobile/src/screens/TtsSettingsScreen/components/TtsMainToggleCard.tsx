@@ -2,7 +2,6 @@
  * TtsMainToggleCard — Ana Sesli Bildirim Aç/Kapa Kartı
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';

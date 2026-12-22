@@ -2,7 +2,6 @@
  * PremiumActionButtons — Satın Al, Geri Yükle ve Şartlar Bildirimi
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';

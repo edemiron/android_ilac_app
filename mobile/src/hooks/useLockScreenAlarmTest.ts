@@ -17,7 +17,7 @@ import {
   type TestAlarmRunState,
 } from '../utils/notifications/testAlarm';
 
-export interface UseLockScreenAlarmTestResult extends TestAlarmRunState {
+interface UseLockScreenAlarmTestResult extends TestAlarmRunState {
   /** Testi başlat. Ayarlar motor tarafından store'dan okunur. */
   run: (seconds: number) => Promise<TestAlarmResult>;
   cancel: () => Promise<void>;

@@ -25,7 +25,7 @@ export const DOSE_ACTION_MIN_CONTRAST = 4.6;
 const SKIP_DARK_TINT_ALPHA = 0.1;
 const SKIP_LIGHT_SURFACE = '#FEF2F2';
 
-export interface SkipButtonColors {
+interface SkipButtonColors {
   /** Düğmenin GÖRÜNEN opak zemini. */
   surface: string;
   /** Kenarlık (süs). */

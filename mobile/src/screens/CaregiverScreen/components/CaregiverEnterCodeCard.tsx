@@ -7,7 +7,6 @@
  * - Anında doğrulama ve hasta takip çemberine bağlanma
  */
 
-import React from 'react';
 import {
   View,
   Text,

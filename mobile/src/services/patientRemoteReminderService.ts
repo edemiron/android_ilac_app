@@ -13,7 +13,7 @@ import { createScopedLogger } from '../utils/logger';
 
 const log = createScopedLogger('PatientRemoteReminderService');
 
-export const PATIENT_REMOTE_REMINDERS_CHANNEL_ID = 'patient-remote-reminders-v1';
+const PATIENT_REMOTE_REMINDERS_CHANNEL_ID = 'patient-remote-reminders-v1';
 
 type PatientReminderListener = (reminder: RemoteReminderData | null) => void;
 const reminderListeners = new Set<PatientReminderListener>();
@@ -22,7 +22,7 @@ let currentActiveReminder: RemoteReminderData | null = null;
 /**
  * Android bildirim kanalını güvenceye al
  */
-export async function ensurePatientRemoteReminderChannel(): Promise<void> {
+async function ensurePatientRemoteReminderChannel(): Promise<void> {
   try {
     await notifee.createChannel({
       id: PATIENT_REMOTE_REMINDERS_CHANNEL_ID,

@@ -9,7 +9,6 @@
  * Token-aware: backgrounds from theme palette, foregrounds from MD3 container.
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -19,10 +18,10 @@ import { withAlpha, ALPHA } from '../../utils/colors';
 const PILL_LABEL_FONT_SIZE = 12;
 const PILL_LABEL_FONT_SIZE_MD = 13;
 
-export type PillVariant = 'success' | 'warning' | 'error' | 'info' | 'muted' | 'primary';
-export type PillSize = 'xs' | 'sm' | 'md';
+type PillVariant = 'success' | 'warning' | 'error' | 'info' | 'muted' | 'primary';
+type PillSize = 'xs' | 'sm' | 'md';
 
-export interface PillProps {
+interface PillProps {
   label: string;
   variant?: PillVariant;
   size?: PillSize;
@@ -93,8 +92,7 @@ export function Pill({
     }
   })();
 
-  const sizeStyle =
-    size === 'xs' ? styles.xs : size === 'sm' ? styles.sm : styles.md;
+  const sizeStyle = size === 'xs' ? styles.xs : size === 'sm' ? styles.sm : styles.md;
   const labelSize = size === 'md' ? PILL_LABEL_FONT_SIZE_MD : PILL_LABEL_FONT_SIZE;
   const computedIconSize = iconSize ?? (size === 'xs' ? 10 : size === 'sm' ? 11 : 13);
 
@@ -112,12 +110,7 @@ export function Pill({
           style={styles.icon}
         />
       )}
-      <Text
-        style={[
-          styles.label,
-          { fontSize: labelSize, color: palette.fg, letterSpacing: 0.3 },
-        ]}
-      >
+      <Text style={[styles.label, { fontSize: labelSize, color: palette.fg, letterSpacing: 0.3 }]}>
         {label}
       </Text>
     </View>

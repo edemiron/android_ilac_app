@@ -347,7 +347,6 @@ describe('caregiverService', () => {
   describe('phone number management', () => {
     const {
       updateUserPhoneNumber,
-      getUserPhoneNumber,
       getPatientPhoneNumber,
     } = require('../../services/caregiverService');
 

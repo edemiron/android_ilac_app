@@ -8,7 +8,7 @@
 import { startOfDay, endOfDay, subDays } from 'date-fns';
 import { resolveLocalDoseMoment } from '../../domain/doseLog';
 
-export type Period = 'weekly' | 'monthly';
+type Period = 'weekly' | 'monthly';
 
 /**
  * Istatistik donemi — GUN SINIRLARINA hizali.

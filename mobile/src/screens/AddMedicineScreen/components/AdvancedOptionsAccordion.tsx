@@ -6,7 +6,7 @@
  * Varsayılan olarak kapalıdır; form boyunu %60 kısaltarak bilişsel yükü sıfırlar.
  */
 
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform, UIManager } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';

@@ -38,7 +38,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { radius } from '../../theme/tokens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-export interface ModalSheetProps {
+interface ModalSheetProps {
   visible: boolean;
   title?: string;
   showHandle?: boolean;

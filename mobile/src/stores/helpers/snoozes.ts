@@ -118,7 +118,7 @@ export function filterSnoozesExcluding<T extends { id: string }>(
 // nottur; uyum oranina girmez.
 
 /** `doseSnoozeCounts` icinde tutulan en fazla kayit. */
-export const MAX_DOSE_SNOOZE_ENTRIES = 1500;
+const MAX_DOSE_SNOOZE_ENTRIES = 1500;
 
 /**
  * Bir dozun harita anahtari: `<reminderTimeId>|<yyyy-MM-dd>` (YEREL gun).

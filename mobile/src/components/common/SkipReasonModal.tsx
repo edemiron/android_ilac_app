@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   View,
   Text,
@@ -16,14 +16,14 @@ import { pickOnColor } from '../../theme/contrast';
 
 // 'Atla ve Kaydet' dolgusu; yazı rengi dolgudan kontrastla türetilir (beyaz bu kırmızıda 3,76:1).
 const CONFIRM_FILL = '#EF4444';
-export interface SkipReasonOption {
+interface SkipReasonOption {
   key: string;
   icon: string;
   labelTr: string;
   labelEn: string;
 }
 
-export const SKIP_REASONS: SkipReasonOption[] = [
+const SKIP_REASONS: SkipReasonOption[] = [
   {
     key: 'side_effect',
     icon: 'warning-outline',

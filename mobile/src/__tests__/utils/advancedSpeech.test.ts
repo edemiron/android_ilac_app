@@ -16,7 +16,7 @@ jest.mock('react-native-tts', () => {
     setDefaultRate: jest.fn().mockResolvedValue('success'),
     setDefaultPitch: jest.fn().mockResolvedValue('success'),
     setDefaultVoice: jest.fn().mockResolvedValue('success'),
-    speak: jest.fn((text: string) => {
+    speak: jest.fn(() => {
       // Simulate finish event asynchronously
       setTimeout(() => {
         if (listeners['tts-finish']) {

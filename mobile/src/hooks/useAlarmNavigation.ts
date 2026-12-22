@@ -27,7 +27,7 @@ import {
  * uyguluyordu (JS'te tesadufen calisiyordu). Navigation parametreleri artik
  * `AlarmScreenNavigationParams` ile tasiniyor.
  */
-export interface PendingAlarmData {
+interface PendingAlarmData {
   medicineId: string;
   reminderTimeId: string;
   scheduledTime: string;
@@ -57,7 +57,7 @@ export interface PendingAlarmData {
  *   - navigateToAlarmScreen
  *   - cancelMedicineNotifications
  */
-export interface UseAlarmNavigationOptions {
+interface UseAlarmNavigationOptions {
   /** NavigationContainerRef — App.tsx'ten gelir */
   isNavigationReady: () => boolean;
   /**
@@ -80,7 +80,7 @@ export interface UseAlarmNavigationOptions {
   cancelMedicineNotifications: (medicineId: string) => void;
 }
 
-export interface UseAlarmNavigationResult {
+interface UseAlarmNavigationResult {
   /** Siradan cikmis ama henuz navigate edilmemis alarm verisi */
   pendingAlarm: PendingAlarmData | null;
   /** Pending alarm'i set et (notification listener veya initial load'dan) */

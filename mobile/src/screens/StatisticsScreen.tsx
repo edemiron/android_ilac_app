@@ -38,7 +38,6 @@ export default function StatisticsScreen() {
     isDark,
     t,
     language,
-    dateLocale,
     selectedPeriod,
     setSelectedPeriod,
     activeStatsTab,

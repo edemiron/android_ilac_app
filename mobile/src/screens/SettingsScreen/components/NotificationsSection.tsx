@@ -2,7 +2,7 @@
  * NotificationsSection — Alarm Melodisi Seçimi, Canlı Ses Seviyesi Testi, Kritik Hatırlatıcılar & Canlı Kilit Ekranı Testi, Bakıcı ve TTS
  */
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Switch } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SettingsSection, SettingRow } from '../../../components/settings';
@@ -91,7 +91,6 @@ export function NotificationsSection({
   updateSettings,
   pickerState,
   togglePicker,
-  closePicker,
   isDark,
   navigation,
   language,

@@ -16,7 +16,7 @@ import { DEFAULT_ACCENT, AccentId, ACCENT_PALETTES } from '../theme/palettes';
 
 const log = createScopedLogger('useUserProfile');
 
-export interface UserProfile {
+interface UserProfile {
   accentColor: AccentId;
   hapticsEnabled: boolean;
   version: number;

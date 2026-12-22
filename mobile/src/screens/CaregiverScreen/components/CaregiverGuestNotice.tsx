@@ -5,7 +5,6 @@
  * ve Google/E-posta ile oturum açılması gerektiğini kullanıcıya zarif bir şekilde bildirir.
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
@@ -22,7 +21,6 @@ interface CaregiverGuestNoticeProps {
 }
 
 export function CaregiverGuestNotice({
-  colors,
   isDark,
   language,
   onGoogleSignIn,

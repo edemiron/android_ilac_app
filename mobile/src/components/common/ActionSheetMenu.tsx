@@ -11,7 +11,6 @@
  *   - CaregiverScreen inline action menu
  */
 
-import React from 'react';
 import { MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { TouchableOpacity, Text, View, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -29,7 +28,7 @@ export interface ActionSheetMenuAction {
   onPress: () => void;
 }
 
-export interface ActionSheetMenuProps {
+interface ActionSheetMenuProps {
   visible: boolean;
   title?: string;
   message?: string;

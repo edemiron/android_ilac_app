@@ -13,7 +13,7 @@ import { Platform } from 'react-native';
 
 const log = createScopedLogger('PDFReportService');
 
-export interface ReportData {
+interface ReportData {
   medicines: Medicine[];
   logs: MedicineLog[];
   settings: UserSettings;

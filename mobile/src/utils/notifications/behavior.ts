@@ -43,9 +43,7 @@ export interface ResolvedNotificationBehavior {
  * Settings'i normalize et: boolean -> fullScreenAlarmEnabled toggle,
  * undefined -> default, object -> partial override.
  */
-export function resolveNotificationSettings(
-  settingsOrFlag?: NotificationSettingsInput
-): UserSettings {
+function resolveNotificationSettings(settingsOrFlag?: NotificationSettingsInput): UserSettings {
   if (typeof settingsOrFlag === 'boolean') {
     return createDefaultUserSettings({ fullScreenAlarmEnabled: settingsOrFlag });
   }

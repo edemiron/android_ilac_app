@@ -75,7 +75,7 @@ export interface OutboxEntry {
 }
 
 /** Tek bir girişin nasıl teslim edileceği. Başarısızlık için throw etmeli. */
-export type OutboxDelivery = (entry: OutboxEntry) => Promise<void>;
+type OutboxDelivery = (entry: OutboxEntry) => Promise<void>;
 
 let cache: OutboxEntry[] | null = null;
 let loading: Promise<OutboxEntry[]> | null = null;
@@ -92,7 +92,7 @@ let flushing: Promise<FlushResult> | null = null;
  */
 let generation = 0;
 
-export interface FlushResult {
+interface FlushResult {
   delivered: number;
   failed: number;
   remaining: number;

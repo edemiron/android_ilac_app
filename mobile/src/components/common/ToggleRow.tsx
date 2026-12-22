@@ -25,7 +25,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-export interface TogglePressableProps {
+interface TogglePressableProps {
   value: boolean;
   onValueChange: (value: boolean) => void;
   /** Ekran okuyucunun okuyacağı ayar adı. */
@@ -82,7 +82,7 @@ export function InertControl({ children }: { children: React.ReactNode }) {
   );
 }
 
-export interface ToggleRowProps
+interface ToggleRowProps
   extends
     Pick<SwitchProps, 'trackColor' | 'thumbColor' | 'ios_backgroundColor'>,
     Omit<TogglePressableProps, 'children'> {

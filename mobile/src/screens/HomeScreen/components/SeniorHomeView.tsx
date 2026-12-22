@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   View,
   Text,
@@ -26,7 +26,7 @@ const SOS_PILL_BG = '#DC2626';
 const SOS_PILL_INK = pickOnColor(SOS_PILL_BG);
 import { getInstructionText } from '../../../utils/timeCalculator';
 
-export interface SeniorHomeViewProps {
+interface SeniorHomeViewProps {
   displayName?: string;
   todayReminders: TodayReminder[];
   lowStockMedicines?: import('../../../types').Medicine[];

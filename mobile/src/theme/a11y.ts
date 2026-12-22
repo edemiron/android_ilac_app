@@ -63,7 +63,7 @@ export const MIN_TOUCH_TARGET = 48;
 /** Hedeflenen dokunma hedefi (yeni kod bunu kullanmalı). */
 export const TARGET_TOUCH_TARGET = 48;
 
-export interface HitSlop {
+interface HitSlop {
   top: number;
   bottom: number;
   left: number;

@@ -5,7 +5,7 @@
  * kısıtlamalarını görsel rozetler ve açıklayıcı uyarılarla sunar.
  */
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Modal } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { FoodInteractionType } from '../../types';

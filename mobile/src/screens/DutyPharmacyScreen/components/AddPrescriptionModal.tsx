@@ -2,7 +2,7 @@
  * AddPrescriptionModal — Yeni Reçete Ekleme ve Düzenleme Modalı
  */
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -128,7 +128,7 @@ export function AddPrescriptionModal({
 
       await onSave(payload, editingPrescription?.id);
       onClose();
-    } catch (err) {
+    } catch {
       Alert.alert(
         isTr ? 'Hata' : 'Error',
         isTr ? 'Reçete kaydedilemedi.' : 'Could not save prescription.'

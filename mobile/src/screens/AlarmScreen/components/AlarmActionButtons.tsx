@@ -2,7 +2,6 @@
  * AlarmActionButtons — Alarm ekranı eylem butonları (Aldım, Ertele, Sesli Yanıtla, Atla)
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { TranslationKey } from '../../../contexts/LanguageContext';

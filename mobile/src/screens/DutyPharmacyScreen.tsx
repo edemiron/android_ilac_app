@@ -8,7 +8,6 @@
  * - 📋 Reçete & E-Reçete Takibi, Bitiş Hatırlatmaları ve Eczane Köprüsü
  */
 
-import React from 'react';
 import {
   View,
   Text,

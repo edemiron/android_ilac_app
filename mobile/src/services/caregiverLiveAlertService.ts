@@ -13,7 +13,7 @@ import { playAlarmSound, stopAlarmSound } from '../utils/alarmSoundManager';
 
 const log = createScopedLogger('CaregiverLiveAlertService');
 
-export const CAREGIVER_ALERTS_CHANNEL_ID = 'caregiver-live-alerts-v1';
+const CAREGIVER_ALERTS_CHANNEL_ID = 'caregiver-live-alerts-v1';
 
 export interface LiveCaregiverAlertData {
   alertId?: string;
@@ -58,7 +58,7 @@ export function isCaregiverAlertDismissed(data: Partial<LiveCaregiverAlertData>)
 /**
  * Bakıcı bildirim kanalını hazırla
  */
-export async function ensureCaregiverAlertChannel(): Promise<void> {
+async function ensureCaregiverAlertChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
   try {
     await notifee.createChannel({

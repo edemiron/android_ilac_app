@@ -2,7 +2,6 @@
  * PeriodSelector — Haftalık / Aylık dönem seçim bileşeni
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { withAlpha, ALPHA } from '../../../utils/colors';

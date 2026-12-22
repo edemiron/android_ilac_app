@@ -2,7 +2,6 @@
  * PinManagementCard — PIN Ayarla / Değiştir kartı
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';

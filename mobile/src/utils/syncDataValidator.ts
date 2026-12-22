@@ -302,12 +302,12 @@ void _schemaCoversDomainTypes;
 /**
  * Type inferred from Zod schema
  */
-export type ValidatedSyncData = z.infer<typeof SyncDataSchema>;
+type ValidatedSyncData = z.infer<typeof SyncDataSchema>;
 
 /**
  * Custom error class for validation errors
  */
-export class SyncDataValidationError extends Error {
+class SyncDataValidationError extends Error {
   constructor(
     message: string,
     public readonly issues: z.ZodIssue[]
@@ -320,7 +320,7 @@ export class SyncDataValidationError extends Error {
 /**
  * Validation result type
  */
-export type ValidationResult =
+type ValidationResult =
   | { success: true; data: ValidatedSyncData }
   | { success: false; error: SyncDataValidationError };
 

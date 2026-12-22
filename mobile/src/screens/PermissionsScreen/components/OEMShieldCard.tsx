@@ -29,7 +29,6 @@ interface OEMShieldCardProps {
 }
 
 export const OEMShieldCard: React.FC<OEMShieldCardProps> = ({
-  oemShieldStatus,
   oemGuide,
   colors,
   isDark,

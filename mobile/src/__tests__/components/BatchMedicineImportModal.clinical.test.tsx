@@ -40,9 +40,7 @@ const mockGetMedicineById = jest.fn();
 
 const mockStoreState = {
   settings: { wakeUpTime: '08:00', sleepTime: '23:00', fullScreenAlarmEnabled: true },
-  medicines: [
-    { id: 'existing-1', name: 'Coraspin', isActive: true, color: '#4ECDC4' },
-  ],
+  medicines: [{ id: 'existing-1', name: 'Coraspin', isActive: true, color: '#4ECDC4' }],
   addMedicine: mockAddMedicine,
   getReminderTimesForMedicine: mockGetReminderTimes,
   getMedicineById: mockGetMedicineById,
@@ -113,7 +111,7 @@ describe('BatchMedicineImportModal — Klinik Güvenlik & Çoklu Ekleme', () => 
   beforeEach(() => {
     jest.clearAllMocks();
     mockAlert.mockClear();
-    mockAddMedicine.mockImplementation((data: any) => `med-${Date.now()}-${Math.random()}`);
+    mockAddMedicine.mockImplementation(() => `med-${Date.now()}-${Math.random()}`);
     mockGetReminderTimes.mockReturnValue([{ id: 'rt-1', time: '09:00' }]);
     mockGetMedicineById.mockImplementation((id: string) => ({ id, name: 'Test Med' }));
   });
@@ -131,9 +129,7 @@ describe('BatchMedicineImportModal — Klinik Güvenlik & Çoklu Ekleme', () => 
   });
 
   it('2. Form (Şurup, Kapsül vb.) ve Kullanım Talimatı (Aç/Tok) seçilebilir', async () => {
-    const { getByText } = render(
-      <BatchMedicineImportModal visible={true} onClose={jest.fn()} />
-    );
+    const { getByText } = render(<BatchMedicineImportModal visible={true} onClose={jest.fn()} />);
 
     fireEvent.press(getByText('⚡ Hızlı Toplu Giriş Formunu Aç'));
 
@@ -198,9 +194,7 @@ describe('BatchMedicineImportModal — Klinik Güvenlik & Çoklu Ekleme', () => 
   });
 
   it('5. Planlanan alarm saatleri önizleme hapında doğru gösterilir', () => {
-    const { getByText } = render(
-      <BatchMedicineImportModal visible={true} onClose={jest.fn()} />
-    );
+    const { getByText } = render(<BatchMedicineImportModal visible={true} onClose={jest.fn()} />);
 
     fireEvent.press(getByText('⚡ Hızlı Toplu Giriş Formunu Aç'));
 
@@ -220,11 +214,7 @@ describe('BatchMedicineImportModal — Klinik Güvenlik & Çoklu Ekleme', () => 
     const mockOnClose = jest.fn();
 
     const { getByText, getByPlaceholderText } = render(
-      <BatchMedicineImportModal
-        visible={true}
-        onClose={mockOnClose}
-        onSuccess={mockOnSuccess}
-      />
+      <BatchMedicineImportModal visible={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />
     );
 
     // 1. İlacı ekle

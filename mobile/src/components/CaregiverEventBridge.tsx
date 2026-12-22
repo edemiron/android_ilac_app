@@ -74,9 +74,6 @@ export function CaregiverEventBridge() {
   const [patients, setPatients] = useState<PatientInfo[]>([]);
   const [lastActionAt, setLastActionAt] = useState<number | null>(null);
   const seenCaregiverActionLogIds = useRef<Set<string>>(new Set());
-  const seenCaregiverAlertIds = useRef<Set<string>>(new Set());
-  const seenPatientEmergencyAlertIds = useRef<Set<string>>(new Set());
-  const isFirstCaregiverAlertSnapshot = useRef<boolean>(true);
 
   // Canlı Doz ve Uzaktan Hatırlatıcı Watcher'larını mount et
   useCaregiverRealtimeWatcher(patients, true);

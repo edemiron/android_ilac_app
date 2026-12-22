@@ -2,7 +2,6 @@
  * ActiveMedicinesCard — Kontrol Edilen Aktif İlaçların Listesi
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { Medicine } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';

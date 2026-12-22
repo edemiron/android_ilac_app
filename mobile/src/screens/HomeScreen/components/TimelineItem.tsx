@@ -29,8 +29,6 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({
   colors,
   language,
   onTakeNow,
-  hasActiveSnooze = false,
-  snoozeTriggerTime = null,
 }) => {
   const { log } = reminder;
   const { isDark } = useTheme();
@@ -44,7 +42,6 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({
     text: relativeTime,
   } = getRelativeTimeText(reminder.reminderTime.time, language, log);
   const isMissed = isPast && !isTaken && !isSkipped;
-  const isCompleted = isTaken || isSkipped;
   const isTooEarly = !isPast && !isNow && minutesDiff > 45;
   const [showEarlyConfirm, setShowEarlyConfirm] = useState(false);
 

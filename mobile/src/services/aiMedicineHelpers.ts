@@ -116,17 +116,17 @@ export function parseNameSearchResponse(response: string, source: string): AISea
 // (`instructions`) içerdiği için sınırsızdı: çok ilaçlı bir hastada MEŞRU akış
 // sessizce kırılıyordu. Liste bu sabitlerle sınırlanır; prompt şablonu
 // (~1,6K karakter) + MAX_MED_LIST_CHARS, 8000'in altında kalır.
-export const MAX_MED_NAME_CHARS = 80;
-export const MAX_MED_DOSAGE_CHARS = 40;
-export const MAX_MED_INSTRUCTIONS_CHARS = 100;
-export const MAX_MED_LIST_CHARS = 5500;
+const MAX_MED_NAME_CHARS = 80;
+const MAX_MED_DOSAGE_CHARS = 40;
+const MAX_MED_INSTRUCTIONS_CHARS = 100;
+const MAX_MED_LIST_CHARS = 5500;
 
 const clip = (value: string | undefined, max: number): string => {
   const text = (value ?? '').replace(/\s+/g, ' ').trim();
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 };
 
-export interface MedicationPromptList {
+interface MedicationPromptList {
   /** Prompt'a girecek, numaralı satırlar. */
   text: string;
   /** Prompt'a GİREN ilaçların adları (analiz kapsamı). */

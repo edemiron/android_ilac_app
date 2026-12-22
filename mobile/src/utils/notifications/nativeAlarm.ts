@@ -47,13 +47,13 @@ export type NativeAlarmKind =
   | typeof ALARM_KIND_SNOOZE
   | (typeof ALARM_KIND_BACKUPS)[number];
 
-export interface MedicineAlarmDetails {
+interface MedicineAlarmDetails {
   medicineName?: string;
   dosage?: string;
   soundName?: string;
 }
 
-export interface AlarmPermissionsStatus {
+interface AlarmPermissionsStatus {
   canScheduleExactAlarms: boolean;
   canUseFullScreenIntent: boolean;
   isIgnoringBatteryOptimizations: boolean;
@@ -96,14 +96,14 @@ interface AlarmModuleShape {
   cancelAllNativeAlarms?: () => Promise<boolean>;
 }
 
-export interface StreamVolumeInfo {
+interface StreamVolumeInfo {
   currentVolume: number;
   maxVolume: number;
   volumePercent: number;
   isMuted: boolean;
 }
 
-export interface VolumeAdjustmentResult {
+interface VolumeAdjustmentResult {
   previousVolume: number;
   currentVolume: number;
   maxVolume: number;
@@ -178,7 +178,7 @@ export async function scheduleNativeAlarm(
 }
 
 /** AlarmManager'daki alarmı iptal et. */
-export async function cancelNativeAlarm(
+async function cancelNativeAlarm(
   target: AlarmNotificationTarget,
   kind: NativeAlarmKind = ALARM_KIND_MAIN
 ): Promise<boolean> {

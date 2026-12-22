@@ -6,7 +6,7 @@
  * discriminated union. Caller'lar tur guvenli erisim saglar.
  */
 
-export type ServiceErrorCode =
+type ServiceErrorCode =
   | 'NETWORK_OFFLINE'
   | 'AUTH_REQUIRED'
   | 'AUTH_FAILED'
@@ -19,7 +19,7 @@ export type ServiceErrorCode =
   | 'TIMEOUT'
   | 'UNKNOWN';
 
-export interface ServiceError {
+interface ServiceError {
   code: ServiceErrorCode;
   message: string;
   /** Orijinal hata objesi (debug icin). */

@@ -2,7 +2,6 @@
  * AuthHeader — Giriş / Kayıt Ekranları Üst Başlık & Logo
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../contexts/ThemeContext';

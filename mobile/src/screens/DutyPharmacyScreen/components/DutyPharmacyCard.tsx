@@ -2,7 +2,6 @@
  * DutyPharmacyCard — Eczane kartı, mesafe rozeti, nöbetçi durumu, ara & yol tarifi
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { formatDistance, type DutyPharmacy } from '../../../services/pharmacyService';

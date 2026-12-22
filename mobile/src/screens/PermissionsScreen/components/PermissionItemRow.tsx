@@ -2,7 +2,6 @@
  * PermissionItemRow — Tekil İzin Satırı (İkon, Başlık, Açıklama, İzin Butonu veya Onay İkonu)
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { withAlpha, ALPHA } from '../../../utils/colors';

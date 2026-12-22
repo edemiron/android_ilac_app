@@ -9,7 +9,7 @@
  * 3. Tedavi & Doz Geçmişi İnceleme
  */
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Modal, View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { ToggleRow } from '../../../components/common/ToggleRow';
 import Ionicons from 'react-native-vector-icons/Ionicons';

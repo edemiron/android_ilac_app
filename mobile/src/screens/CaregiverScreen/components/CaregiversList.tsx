@@ -2,7 +2,6 @@
  * CaregiversList — Mevcut bakıcılar listesi, izinler, yetki düzenleme ve silme aksiyonu
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { AvatarGroup } from '../../../components/common/AvatarGroup';

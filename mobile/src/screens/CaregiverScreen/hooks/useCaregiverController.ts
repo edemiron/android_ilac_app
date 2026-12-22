@@ -41,7 +41,6 @@ export function useCaregiverController({ navigation }: UseCaregiverControllerPro
     qrCodeData,
     showQRModal,
     createInvite,
-    acceptInvite,
     removeCaregiverRel,
     removePatientRel,
     cancelInviteRel,

@@ -51,7 +51,7 @@ export async function createPersistentNotificationChannel(): Promise<void> {
 /**
  * Kalıcı bildirim göster - İlaç alınana kadar silinmez
  */
-export async function showPersistentMedicineNotification(
+async function showPersistentMedicineNotification(
   medicine: Medicine,
   reminderTime: ReminderTime,
   scheduledTime: string
@@ -146,7 +146,7 @@ export async function showPersistentMedicineNotification(
 /**
  * Toplu kalıcı bildirim göster (birden fazla ilaç için)
  */
-export async function showPersistentGroupNotification(
+async function showPersistentGroupNotification(
   medicines: Array<{ medicine: Medicine; reminderTime: ReminderTime; scheduledTime: string }>
 ): Promise<string | null> {
   if (medicines.length === 0) return null;

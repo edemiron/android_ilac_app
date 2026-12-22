@@ -1,5 +1,4 @@
-﻿export { SettingIcon } from './SettingIcon';
-export { SettingRow } from './SettingRow';
+﻿export { SettingRow } from './SettingRow';
 export { SettingsSection } from './SettingsSection';
 export { PremiumCard } from './PremiumCard';
 export { ProfileHeaderCard } from './ProfileHeaderCard';

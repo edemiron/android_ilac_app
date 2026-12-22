@@ -6,7 +6,6 @@
  * işlemleri `useCaregiverInviteController` Presenter Hook'una aktarılmıştır.
  */
 
-import React from 'react';
 import {
   Text,
   StyleSheet,

@@ -35,7 +35,7 @@ export interface InteractionCheckResult {
   coverage?: InteractionCoverage;
 }
 
-export type InteractionCoverage = 'full' | 'limited' | 'failed';
+type InteractionCoverage = 'full' | 'limited' | 'failed';
 
 /**
  * RxNav API çağrısının sonucu.
@@ -380,7 +380,7 @@ export function checkInteractionLocal(drug1: string, drug2: string): DrugInterac
   return null;
 }
 
-export interface ActiveInteractionCheckItem {
+interface ActiveInteractionCheckItem {
   severity: 'low' | 'moderate' | 'high';
   description: string;
   sourceMedicineName: string;
@@ -573,7 +573,7 @@ function createTimeoutSignal(timeoutMs: number): AbortSignal {
 }
 
 // İlacın adından RxNorm Concept Unique Identifier (RxCUI) kodunu bulur
-export async function getRxCuiForDrug(drugName: string): Promise<string | null> {
+async function getRxCuiForDrug(drugName: string): Promise<string | null> {
   try {
     const url = `https://rxnav.nlm.nih.gov/REST/rxcui.json?name=${encodeURIComponent(drugName)}`;
     const response = await fetch(url, { signal: createTimeoutSignal(6000) });

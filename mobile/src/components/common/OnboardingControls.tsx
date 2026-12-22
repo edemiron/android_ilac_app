@@ -7,7 +7,6 @@
  * Davranış: sıfır (render birebir korunur).
  */
 
-import React from 'react';
 import {
   View,
   Text,
@@ -20,7 +19,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { spacing } from '../../theme/tokens';
 
-export interface OnboardingControlsProps {
+interface OnboardingControlsProps {
   total: number;
   currentIndex: number;
   isLast: boolean;

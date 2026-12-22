@@ -8,7 +8,7 @@
 import type { MedicineInstruction } from '../../types';
 import { getLocalDateKey, parseScheduledTime } from '../../domain/doseLog';
 
-export interface InstructionDisplay {
+interface InstructionDisplay {
   tr: string;
   en: string;
 }
@@ -70,7 +70,7 @@ export function getInstructionIcon(instruction: MedicineInstruction | undefined)
   return INSTRUCTION_ICONS[instruction] ?? null;
 }
 
-export interface SnoozeRights {
+interface SnoozeRights {
   /** Erteleme yapilabilir mi? */
   canSnooze: boolean;
   /** Kalan hak sayisi (0'in altina inmez). */
@@ -118,7 +118,7 @@ export function resolveSnoozeRights(
   return { canSnooze, remainingSnoozes, limitReached: !canSnooze };
 }
 
-export interface DoseLogTimeInput {
+interface DoseLogTimeInput {
   /** Ertelemelerde ASIL dozun zamani (route `originalScheduledTime`). */
   originalScheduledTime?: string | null;
   /** Bu calmanin zamani (route `scheduledTime`). Ertelemede erteleme zamanidir. */

@@ -2,7 +2,6 @@
  * TtsPreviewCard — Canlı Ses Kontrol Merkezi & Canlı Test Oynatıcısı
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';

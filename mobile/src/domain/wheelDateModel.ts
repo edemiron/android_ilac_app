@@ -23,27 +23,27 @@ function buildContiguous(from: number, to: number): readonly number[] {
   return Object.freeze(out);
 }
 
-export function buildYearValues(range: DateRange): readonly number[] {
+function buildYearValues(range: DateRange): readonly number[] {
   return buildContiguous(range.min.year, range.max.year);
 }
 
-export interface EnabledSpan {
+interface EnabledSpan {
   readonly first: number; // indeks (değer değil)
   readonly last: number; // indeks, kapalı
 }
 
-export function yearEnabledSpan(range: DateRange): EnabledSpan {
+function yearEnabledSpan(range: DateRange): EnabledSpan {
   const len = range.max.year - range.min.year + 1;
   return { first: 0, last: len - 1 };
 }
 
-export function monthEnabledSpan(year: number, range: DateRange): EnabledSpan {
+function monthEnabledSpan(year: number, range: DateRange): EnabledSpan {
   const first = year === range.min.year ? range.min.month : 1;
   const last = year === range.max.year ? range.max.month : 12;
   return { first: first - 1, last: last - 1 };
 }
 
-export function dayEnabledSpan(year: number, month: number, range: DateRange): EnabledSpan {
+function dayEnabledSpan(year: number, month: number, range: DateRange): EnabledSpan {
   const calendarMax = daysInMonth(year, month);
   const atMin = year === range.min.year && month === range.min.month;
   const atMax = year === range.max.year && month === range.max.month;
@@ -52,7 +52,7 @@ export function dayEnabledSpan(year: number, month: number, range: DateRange): E
   return { first: firstValue - 1, last: Math.max(lastValue, firstValue) - 1 };
 }
 
-export const MONTH_LABELS_TR: readonly string[] = Object.freeze([
+const MONTH_LABELS_TR: readonly string[] = Object.freeze([
   'Oca',
   'Şub',
   'Mar',
@@ -67,7 +67,7 @@ export const MONTH_LABELS_TR: readonly string[] = Object.freeze([
   'Ara',
 ]);
 
-export const MONTH_LABELS_EN: readonly string[] = Object.freeze([
+const MONTH_LABELS_EN: readonly string[] = Object.freeze([
   'Jan',
   'Feb',
   'Mar',
@@ -83,7 +83,7 @@ export const MONTH_LABELS_EN: readonly string[] = Object.freeze([
 ]);
 
 const labelCache = new Map<number, readonly string[]>();
-export function numericLabels(count: number, pad = false): readonly string[] {
+function numericLabels(count: number, pad = false): readonly string[] {
   const key = count * 2 + (pad ? 1 : 0);
   const hit = labelCache.get(key);
   if (hit) return hit;
@@ -169,7 +169,7 @@ export function createWheelDateReducer(range: DateRange) {
   };
 }
 
-export interface WheelColumnModel {
+interface WheelColumnModel {
   readonly id: WheelColumnId;
   readonly labels: readonly string[];
   readonly firstEnabled: number;
@@ -179,7 +179,7 @@ export interface WheelColumnModel {
 }
 
 const yearLabelCache = new Map<string, readonly string[]>();
-export function yearLabels(range: DateRange): readonly string[] {
+function yearLabels(range: DateRange): readonly string[] {
   const key = `${range.min.year}-${range.max.year}`;
   const hit = yearLabelCache.get(key);
   if (hit) return hit;

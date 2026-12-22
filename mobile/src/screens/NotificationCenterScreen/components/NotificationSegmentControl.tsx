@@ -4,7 +4,6 @@
  * "Bildirim Akışı (Geçmiş)" ve "Sıradaki Alarmlar" arasında akıcı geçiş sağlayan kontrol çubuğu.
  */
 
-import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../contexts/ThemeContext';

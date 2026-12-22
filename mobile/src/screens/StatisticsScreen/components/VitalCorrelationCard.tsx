@@ -5,7 +5,6 @@
  * disipliniyle yan yana gösterir; nedensellik iddiası yapmaz (v2.0.0).
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useSymptomStore } from '../../../stores/symptomStore';
@@ -25,7 +24,7 @@ interface VitalCorrelationCardProps {
   language: 'tr' | 'en';
 }
 
-export type BloodPressureStage = 'optimal' | 'normal' | 'stage1' | 'stage2';
+type BloodPressureStage = 'optimal' | 'normal' | 'stage1' | 'stage2';
 
 /**
  * Sistolik ve diyastolik değerlerden TEK bir evre üretir; iki değerden hangisi
@@ -39,7 +38,7 @@ export function classifyBloodPressure(systolic: number, diastolic: number): Bloo
   return 'optimal';
 }
 
-export type VitalInsightTone = 'info' | 'caution' | 'alert';
+type VitalInsightTone = 'info' | 'caution' | 'alert';
 
 interface VitalInsightInput {
   stage: BloodPressureStage | null;

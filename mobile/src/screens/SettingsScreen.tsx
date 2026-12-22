@@ -7,7 +7,7 @@
  * Bu dosya yalnızca alt bileşenleri koordine eden salt bir görünüm katmanıdır.
  */
 
-import React, { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -64,7 +64,6 @@ export default function SettingsScreen() {
     navigation,
     colors,
     isDark,
-    theme,
     setTheme,
     language,
     setLanguage,

@@ -2,7 +2,6 @@
  * AccentColorSection — 6 Klinik Vurgu Rengi Seçici
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SettingsSection } from './SettingsSection';
@@ -52,7 +51,9 @@ export function AccentColorSection() {
                 accessibilityState={{ selected: isSelected }}
                 activeOpacity={0.8}
               >
-                {isSelected && <Ionicons name="checkmark" size={18} color={pickOnColor(palette.preview)} />}
+                {isSelected && (
+                  <Ionicons name="checkmark" size={18} color={pickOnColor(palette.preview)} />
+                )}
               </TouchableOpacity>
             );
           })}

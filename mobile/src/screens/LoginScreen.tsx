@@ -6,7 +6,6 @@
  * `useLoginController` Presenter Hook'una aktarılmıştır.
  */
 
-import React from 'react';
 import {
   View,
   Text,

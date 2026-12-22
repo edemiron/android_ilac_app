@@ -55,10 +55,7 @@ export async function syncCaregiverWatchSchedules(patients: PatientInfo[]): Prom
 /**
  * Belirli bir hasta için bugünkü dozları yerel olarak planla
  */
-export async function schedulePatientDoseWatches(
-  patientId: string,
-  patientName: string
-): Promise<void> {
+async function schedulePatientDoseWatches(patientId: string, patientName: string): Promise<void> {
   try {
     const fullSchedule = await getPatientFullSchedule(patientId);
     if (!fullSchedule || !fullSchedule.reminderTimes || fullSchedule.reminderTimes.length === 0) {

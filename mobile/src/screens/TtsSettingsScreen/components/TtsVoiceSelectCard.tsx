@@ -6,12 +6,11 @@
  * listelemesine ve varsayılan ses ile özel Google TTS sesleri arasında seçim yapmasına olanak tanır.
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
-export interface VoiceOption {
+interface VoiceOption {
   id: string;
   name: string;
   language: string;

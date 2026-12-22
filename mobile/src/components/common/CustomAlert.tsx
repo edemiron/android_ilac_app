@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -22,7 +21,7 @@ export interface AlertItem {
   subtitle?: string;
 }
 
-export interface CustomAlertProps {
+interface CustomAlertProps {
   visible: boolean;
   type?: AlertType;
   title: string;

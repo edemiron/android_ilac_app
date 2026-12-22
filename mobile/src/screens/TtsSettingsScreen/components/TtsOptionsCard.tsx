@@ -2,7 +2,6 @@
  * TtsOptionsCard — Ne Söylensin? (İlaç Adı, Dozaj, Talimatlar)
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';

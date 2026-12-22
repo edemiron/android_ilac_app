@@ -8,7 +8,7 @@
  * - "✓ Şimdi Aldım" tek dokunuşla dozu alma ve bakıcıya bildirme butonu
  */
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Modal,
   View,

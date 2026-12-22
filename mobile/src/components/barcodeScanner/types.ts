@@ -3,7 +3,7 @@ import { SearchSource } from '../../services/medicineSearchOrchestrator';
 
 export type SearchStatus = 'idle' | 'searching' | 'found' | 'not_found' | 'error';
 
-export interface BarcodeScannerState {
+interface BarcodeScannerState {
   scanned: boolean;
   searchStatus: SearchStatus;
   statusMessage: string;
@@ -16,7 +16,7 @@ export interface BarcodeScannerState {
   confidence: number;
 }
 
-export interface BarcodeScannerActions {
+interface BarcodeScannerActions {
   handleBarCodeScanned: (result: { data: string }) => Promise<void>;
   handleConfirmMedicine: () => Promise<void>;
   handleEditMedicine: () => void;

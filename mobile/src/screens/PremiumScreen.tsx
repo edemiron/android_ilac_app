@@ -7,7 +7,6 @@
  * Bu dosya yalnızca UI elemanlarının deklaratif kompozisyonundan sorumludur.
  */
 
-import React from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { layout } from '../theme/tokens';

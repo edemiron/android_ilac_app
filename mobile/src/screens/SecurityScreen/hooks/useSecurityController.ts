@@ -31,7 +31,7 @@ import type { RootStackParamList } from '../../../types';
 const log = createScopedLogger('SecurityController');
 
 // Yaygın/zayıf PIN listesi
-export const WEAK_PINS = [
+const WEAK_PINS = [
   '1234',
   '1111',
   '0000',

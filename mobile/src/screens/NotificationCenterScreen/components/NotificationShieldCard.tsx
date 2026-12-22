@@ -4,7 +4,6 @@
  * Canlı bildirim koruma kalkanı, izin rozetleri ve "Canlı Test Bildirimi Gönder" butonu.
  */
 
-import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../contexts/ThemeContext';

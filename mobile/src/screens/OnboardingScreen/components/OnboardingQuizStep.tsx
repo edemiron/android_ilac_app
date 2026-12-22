@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';
@@ -6,7 +5,7 @@ import { MIN_FONT_SIZE } from '../../../theme/a11y';
 /** Büyük harfli adım rozeti — rozet için 12–13sp aralığı. */
 const BADGE_FONT_SIZE = 13;
 
-export interface QuizOption {
+interface QuizOption {
   id: string;
   icon: string;
   titleTr: string;

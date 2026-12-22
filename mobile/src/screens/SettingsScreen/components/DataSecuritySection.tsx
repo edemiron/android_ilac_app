@@ -2,7 +2,6 @@
  * DataSecuritySection — Sağlık Araçları, Veri Yedekleme, Eczaneler ve Etkileşimler
  */
 
-import React from 'react';
 import { SettingsSection, SettingRow } from '../../../components/settings';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../types';

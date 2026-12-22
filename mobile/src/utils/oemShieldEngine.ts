@@ -12,15 +12,7 @@ import { createScopedLogger } from './logger';
 
 const log = createScopedLogger('OEMShieldEngine');
 
-export type OEMType =
-  | 'samsung'
-  | 'xiaomi'
-  | 'huawei'
-  | 'oppo'
-  | 'vivo'
-  | 'oneplus'
-  | 'pixel'
-  | 'generic';
+type OEMType = 'samsung' | 'xiaomi' | 'huawei' | 'oppo' | 'vivo' | 'oneplus' | 'pixel' | 'generic';
 
 export interface OEMShieldStatus {
   oem: OEMType;
@@ -35,7 +27,7 @@ export interface OEMShieldStatus {
   hasCustomOEMShield: boolean;
 }
 
-export interface OEMGuideStep {
+interface OEMGuideStep {
   id: string;
   stepNumber: number;
   title: string;

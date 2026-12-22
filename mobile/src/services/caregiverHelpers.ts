@@ -65,7 +65,7 @@ export function isValidInviteCode(code: string): boolean {
  * Caregiver bildirim icerigi (TR/EN) — pure helper (I/O bagimsiz).
  * Sprint 12.4: notifyCaregivers'in content builder logic'i.
  */
-export interface CaregiverNotificationContent {
+interface CaregiverNotificationContent {
   title: string;
   body: string;
   type: 'missed' | 'skipped' | 'taken' | 'snoozed';
@@ -137,7 +137,7 @@ export function isValidFcmToken(token: string | null | undefined): boolean {
  * ilişkide okumaya izin verir (eski davranış), sunucudaki bildirim yolu
  * (`notify.js`) ise fail-closed'dur (alert izni yoksa gönderilmez).
  */
-export type CaregiverPermissionKey = 'canViewSchedule' | 'canViewHistory' | 'canReceiveAlerts';
+type CaregiverPermissionKey = 'canViewSchedule' | 'canViewHistory' | 'canReceiveAlerts';
 
 const PERMISSION_DEFAULTS: Record<CaregiverPermissionKey, boolean> = {
   canViewSchedule: true,

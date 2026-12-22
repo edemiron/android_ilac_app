@@ -43,7 +43,7 @@ export interface SearchProgress {
   message: string;
 }
 
-export type SearchProgressCallback = (progress: SearchProgress) => void;
+type SearchProgressCallback = (progress: SearchProgress) => void;
 
 // ============ CONFIDENCE SCORES ============
 

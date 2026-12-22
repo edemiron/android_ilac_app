@@ -169,11 +169,10 @@ const TAB_LABEL_TEXT_PROPS = {
 // Custom Tab Bar with Center Raised Squircle FAB (+ Ekle)
 interface CustomTabBarProps {
   state: any;
-  descriptors: any;
   navigation: any;
 }
 
-function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
+function CustomTabBar({ state, navigation }: CustomTabBarProps) {
   const { colors, isDark } = useTheme();
   const { language } = useLanguage();
   const haptics = useHaptics();

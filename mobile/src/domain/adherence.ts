@@ -38,7 +38,7 @@
 
 import type { MedicineLog } from '../types';
 
-export interface DoseOutcomes {
+interface DoseOutcomes {
   taken: number;
   skipped: number;
   missed: number;
@@ -81,7 +81,7 @@ export function adherenceRate(taken: number, planned: number): number | null {
   return Math.round((Math.min(safeTaken, planned) / planned) * 100);
 }
 
-export interface AdherenceSummary extends DoseOutcomes {
+interface AdherenceSummary extends DoseOutcomes {
   /** 0–100 ya da veri yoksa `null`. */
   rate: number | null;
   /** Kolaylik: `planned > 0`. Arayuzde "—" karari icin. */

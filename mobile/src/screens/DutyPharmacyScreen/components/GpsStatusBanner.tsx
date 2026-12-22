@@ -2,7 +2,6 @@
  * GpsStatusBanner — GPS aktif veya konum arama durumu banner'ı
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { UserCoordinates } from '../../../services/pharmacyService';

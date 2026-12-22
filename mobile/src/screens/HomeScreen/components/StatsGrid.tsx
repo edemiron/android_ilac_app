@@ -6,7 +6,6 @@
  * 4. hücre (Stok Uyarısı) tıklanabilir → MedicinesScreen.
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MotiView } from 'moti';
 import { useNavigation } from '@react-navigation/native';
@@ -20,7 +19,7 @@ import { IconBadge } from './IconBadge';
 
 import type { StyleProp, ViewStyle } from 'react-native';
 
-export interface StatsGridProps {
+interface StatsGridProps {
   /** Bugünkü toplam doz sayısı. */
   totalCount: number;
   /** Alınan doz sayısı. */

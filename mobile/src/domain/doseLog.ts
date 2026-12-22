@@ -157,7 +157,7 @@ export type DoseFrame = number | string | null | undefined;
  * Çerçevenin `instant` anındaki UTC ofseti (dakika). Cihaz çerçevesi (ya da çözülemeyen saat
  * dilimi) için `undefined`: çağıran cihazın yerel `Date` alanlarını kullanır.
  */
-export function resolveFrameOffsetMinutes(frame: DoseFrame, instant: Date): number | undefined {
+function resolveFrameOffsetMinutes(frame: DoseFrame, instant: Date): number | undefined {
   if (typeof frame === 'number') return frame;
   const zone = normalizeTimeZone(frame);
   if (!zone) return undefined;
@@ -175,7 +175,7 @@ export function getDateKeyInFrame(date: Date, frame: DoseFrame = undefined): str
 }
 
 /** Bir doz zamanının YEREL günü ve (varsa) YEREL saati. */
-export interface LocalDoseMoment {
+interface LocalDoseMoment {
   /** Yerel gün anahtarı (`yyyy-MM-dd`). */
   dateKey: string;
   /** Yerel saat (`HH:mm`); metin yalnız gün içeriyorsa `null`. */
@@ -506,7 +506,7 @@ export function resolvePatientDoseTime(
   return completeTimeNearAnchor(time, anchor, frame);
 }
 
-export interface DoseIdentity {
+interface DoseIdentity {
   /** Dozun kimliği. VARSA eşleşme YALNIZCA buna göre yapılır. */
   reminderTimeId?: string | null;
   /** Yalnızca `reminderTimeId` yoksa devreye giren geri düşüş. */

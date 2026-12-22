@@ -10,7 +10,7 @@
  * - Büyük, erişilebilir dokunmatik butonlar (WCAG AAA)
  */
 
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   View,
   Text,
