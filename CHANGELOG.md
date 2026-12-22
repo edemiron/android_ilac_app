@@ -10,6 +10,7 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ### Fixed (2026-12-23, yayınlanmadı)
 - Acil durum (SOS) bildirimi hiçbir bakıcıya ulaşmasa da "iletildi" gösterilebiliyordu. Artık yalnız sunucuda onaylanan bakıcılar sayılır; doğrulanamazsa ekran 112'yi aramayı önerir ve bağlantı koptuğunda askıda kalmaz.
 - Bakıcı ekranı, izin kapalıyken ya da internet yokken hastanın programını "%100" tamamlanmış gösteriyordu; artık görüntülenemediğini söyler.
+- Bakıcı ekranı kapatılmış hatırlatmaları, pasif ilaçları ve o gün alınmayacak ilaçları (haftanın belirli günleri, X günde bir, kür arası, bitmiş ya da başlamamış tedavi) da bugünün dozu sayıyordu; yüzde düşük çıkıyor, yanlış gün "İlaç saati geldi" bildirimi kuruluyordu. Artık hastanın Ana Sayfasıyla aynı dozları gösterir.
 - İlaçlarım ekranında son kullanma etiketi ile rengi, hatırlatma eşiğinden bir gün önce çelişiyordu.
 - Barkod araması, hiç çalışmayan katalog yazmasını artık denemiyor.
 

@@ -1,6 +1,6 @@
 # Proje TODO ve Sprint Durumu
 
-**Son güncelleme:** 2026-12-22
+**Son güncelleme:** 2026-12-23
 
 ## 🩹 2026-12-23 Temizlikte bulunan dört hata
 
@@ -11,7 +11,8 @@ Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [
 - [x] Son kullanma etiketi ile rengi aynı takvim gününü sayar; bozuk tarihte rozet çizilmez
 - [x] Hiç çalışmayan istemci katalog yazması silindi, kural kapalı kaldı
 - [ ] Gerçek cihazda dene: SOS (internet açık, kapalı, gönderirken kesilen) ve bakıcı ekranı (izin kapalı, çevrimdışı)
-- [ ] Bakıcı yüzdesi, kapatılmış hatırlatmaları ve pasif ilaçları da sayıyor; hasta ekranından düşük çıkabilir (`getPatientFullSchedule`)
+- [x] Bakıcının sayımı, doz listesi ve "İlaç saati geldi" bildirimi yalnız hastanın bugün alacağı dozları kapsar ([arşiv kaydı](../archive/v2.5.1_2026-12-23_00-45_bakici-bugunun-dozlari.md))
+- [ ] Bakıcının telefonuna kurulmuş "İlaç saati geldi" bildirimi, doz sonradan alınsa ya da kapatılsa da iptal edilmiyor (`caregiverWatchScheduler.ts`)
 - [ ] Hatırlatma günü kayıtlı olmayan ilaçta liste 7, Ana Sayfa 30 gün varsayıyor (tek varsayılan seçilmeli)
 
 ## 🧹 2026-12-22 Ölü kod temizliği
