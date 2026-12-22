@@ -96,6 +96,8 @@ describe('CaregiverPatientDetailModal', () => {
     expect(await findByText(/dozların alınıp alınmadığı bilinmiyor/)).toBeTruthy();
     expect(queryByText(/%/)).toBeNull();
     expect(getByText(/Aspirin/)).toBeTruthy();
+    expect(getByText('Bilinmiyor')).toBeTruthy();
+    expect(queryByText('Bekliyor')).toBeNull();
   });
 
   it('okunabilen programda yüzde ve sayım gösterilir', async () => {

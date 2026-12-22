@@ -642,7 +642,9 @@ export function CaregiverPatientDetailModal({
                                       ? 'checkmark-circle'
                                       : isSkipped
                                         ? 'close-circle'
-                                        : 'time-outline'
+                                        : scheduleData.historyReadable
+                                          ? 'time-outline'
+                                          : 'help-circle-outline'
                                   }
                                   size={13}
                                   color={isTaken ? '#10B981' : isSkipped ? colors.error : '#F59E0B'}
@@ -667,9 +669,13 @@ export function CaregiverPatientDetailModal({
                                       ? isTr
                                         ? 'Atlandı'
                                         : 'Skipped'
-                                      : isTr
-                                        ? 'Bekliyor'
-                                        : 'Pending'}
+                                      : scheduleData.historyReadable
+                                        ? isTr
+                                          ? 'Bekliyor'
+                                          : 'Pending'
+                                        : isTr
+                                          ? 'Bilinmiyor'
+                                          : 'Unknown'}
                                 </Text>
                               </View>
 

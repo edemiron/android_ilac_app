@@ -407,6 +407,19 @@ describe('caregiverService', () => {
         );
       });
 
+      it('hasta kimliğiyle liste okunamazsa oturum kimliğiyle yeniden dener', async () => {
+        const { auth } = require('../../config/firebase');
+        const previousUser = auth.currentUser;
+        auth.currentUser = { uid: 'oturum_1' };
+        (getDocs as jest.Mock)
+          .mockImplementationOnce(denied)
+          .mockResolvedValueOnce(relationships('cg_1'));
+
+        const res = await sendEmergencySosToCaregivers('patient_1', 'Enes');
+        auth.currentUser = previousUser;
+        expect(res).toMatchObject({ success: true, sentCount: 1 });
+      });
+
       it('çevrimdışıyken "bakıcınız yok" demez: SDK önbellekten boş liste döner', async () => {
         (getDocs as jest.Mock).mockResolvedValueOnce({ docs: [], metadata: { fromCache: true } });
 

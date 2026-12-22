@@ -610,11 +610,13 @@ export async function sendEmergencySosToCaregivers(
     ]);
     let caregivers = ownCaregivers;
     if (
-      caregivers?.length === 0 &&
+      !caregivers?.length &&
       auth.currentUser?.uid &&
       auth.currentUser.uid !== resolvedPatientId
     ) {
-      caregivers = await readCaregiversForSos(auth.currentUser.uid);
+      const sessionCaregivers = await readCaregiversForSos(auth.currentUser.uid);
+      // Listelerden biri okunamadıysa boş olan diğeri "bakıcı yok" anlamına gelmez.
+      caregivers = sessionCaregivers?.length ? sessionCaregivers : caregivers && sessionCaregivers;
     }
 
     if (!caregivers) {
@@ -637,6 +639,8 @@ export async function sendEmergencySosToCaregivers(
     }
 
     const resolvedPatientName = patientName || auth.currentUser?.displayName || 'Hastanız';
+    // Her denemede yeni kimlik: kural, aynı kimliğe ikinci yazmayı `update` sayıp reddeder ve
+    // ilk denemede ulaşmış SOS "ulaşmadı" görünürdü.
     const alertId = generateId();
     const nowIso = new Date().toISOString();
 
