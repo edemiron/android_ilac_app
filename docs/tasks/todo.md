@@ -1,6 +1,22 @@
 # Proje TODO ve Sprint Durumu
 
-**Son güncelleme:** 2026-12-20
+**Son güncelleme:** 2026-12-22
+
+## 🧹 2026-12-22 Ölü kod temizliği
+
+Kanıtlı liste: [olu-kod-raporu-2026-12-22.md](olu-kod-raporu-2026-12-22.md) · Sonuç: [arşiv kaydı](../archive/v2.5.1_2026-12-22_22-30_olu-kod-temizligi.md)
+
+- [x] Başlangıç ölçümü, aday çıkarma ve çürütme
+- [x] Kullanıcı onayı: kesin ölü listenin tamamı + K1, K5, K7, K8
+- [x] Kullanılmayan 23 dosya ve testleri
+- [x] Native yöntemler, betikler ve 3 bağımlılık
+- [x] A/B ana ekran düzeni ve sesli komut
+- [x] Servis, alarm/bildirim, ekran ve hook'lardaki ölü bildirimler
+- [x] Gereksiz `export`, `React` importu ve kullanılmayan değişkenler; kural artık `error`
+- [x] knip kuruldu, CI'a bağlandı
+- [ ] **Karar bekleyen:** K2, K3, K4, K6, K9, K10, K11, K12, K13 (kodda `@beklemede` ya da `mobile/knip.jsonc` istisnası)
+- [ ] **Olası hatalar:** ses tuşuyla susturma hiç etkinleştirilmiyor; ilaç kataloğuna yazma kural tarafından reddediliyor; son kullanma etiketi ile rengi farklı gün hesaplıyor (raporun 4. bölümü)
+- [ ] Gerçek cihazda duman testi (alarm, erteleme, widget, bakıcı)
 
 ## ✅ 2026-12-20 Açık işlerin kapatılması (ürün kararları + uygulama)
 

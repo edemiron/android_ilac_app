@@ -41,12 +41,12 @@ mobile/
 │   ├── components/                       # Paylaşılan Atomik ve Moleküler UI Bileşenleri
 │   │   ├── common/                       # ScreenHeader, ClinicalCard, ClinicalButton, SkipReasonModal...
 │   │   ├── addMedicine/                  # ScheduleSelector, DrugInteractionWarningBanner, ReminderTimes...
-│   │   ├── settings/                     # ProfileHeaderCard, BackupRestoreSection, AppearanceSection...
+│   │   ├── settings/                     # ProfileHeaderCard, DailyScheduleSection, AppearanceSection...
 │   │   └── home/                         # SeniorHomeView, StatsGrid, TimeSlotGrid...
 │   ├── contexts/                         # React Context Katmanı (Auth, Theme, Language, Alert)
 │   ├── screens/                          # 20 Ekran (çoğu Presenter deseninde; HomeScreen/MedicinesScreen hâlâ ağır)
 │   │   ├── HomeScreen/                   # useHomeController.ts + Modüler Zaman Çizelgesi
-│   │   ├── StatisticsScreen/             # useStatisticsController.ts + AdherenceLineChart, MonthCalendarView
+│   │   ├── StatisticsScreen/             # useStatisticsController.ts + HeroAdherenceCard, MonthCalendarView
 │   │   ├── MedicinesScreen/              # useMedicinesController.ts + FilterChipRow, MedicineRow
 │   │   ├── AlarmScreen/                  # useAlarmController.ts + Ses, Titreşim, TTS ve Notifee İzolasyonu
 │   │   ├── SecurityScreen/               # useSecurityController.ts + PinFormView, AutoLockCard
@@ -97,14 +97,14 @@ mobile/
 | Ekran | Controller Hook | Modüler Alt Bileşenler | Sorumluluk |
 | :--- | :--- | :--- | :--- |
 | **`HomeScreen`** | `useHomeController` | `Header`, `SeniorHomeView`, `WeeklyCalendarStrip`, `TimeSlotGrid`, `TimeSlotModal` | Günlük ilaç doz takibi, kıdemli modu, zaman dilimi takibi |
-| **`StatisticsScreen`** | `useStatisticsController` | `HeroAdherenceCard`, `SummaryStatGrid`, `AdherenceLineChart`, `MonthCalendarView`, `DoctorReportCard` | Uyum istatistikleri, takvim görünümü, PDF rapor üretimi |
+| **`StatisticsScreen`** | `useStatisticsController` | `HeroAdherenceCard`, `WeeklyDoseTracker`, `MedicineBreakdownList`, `MonthCalendarView`, `DoctorReportCard` | Uyum istatistikleri, takvim görünümü, PDF rapor üretimi |
 | **`MedicinesScreen`** | `useMedicinesController` | `FilterChipRow`, `MedicineRow`, `SelectionActionBar`, `MedicineEmptyState` | İlaç listeleme, çoklu seçim, arama, filtreleme, stok uyarısı |
 | **`AlarmScreen`** | `useAlarmController` | `AlarmActionButtons`, `AlarmHeader`, `MedicineInfoCard` | Tam ekran alarm, ses/titreşim döngüsü, TTS motoru, erteleme |
 | **`SecurityScreen`** | `useSecurityController` | `SecurityStatusCard`, `SecurityToggleCard`, `PinFormView`, `AutoLockCard`, `PinManagementCard` | PIN belirleme, biyometrik yetkilendirme, otomatik kilit |
 | **`CaregiverScreen`** | `useCaregiverController` | `CaregiverInviteInputCard`, `PendingInvitesList`, `CaregiversList`, `CaregiverQRModal` | Bakıcı yönetimi, QR kod oluşturma, davet listesi |
 | **`DutyPharmacyScreen`** | `useDutyPharmacyController` | `CitySelectorBar`, `GpsStatusBanner`, `PharmacySearchBar`, `DutyPharmacyCard` | Nöbetçi eczaneler, GPS konumu, telefon ve yol tarifi |
 | **`TtsSettingsScreen`** | `useTtsSettingsController` | `TtsMainToggleCard`, `TtsVolumeCard`, `TtsRepeatCountCard`, `TtsOptionsCard`, `TtsPreviewCard` | Sesli hatırlatıcı ayarları, ses seviyesi, ses önizleme |
-| **`SettingsScreen`** | `useSettingsController` | `ProfileSection`, `AccessibilitySection`, `DataSecuritySection`, `NotificationsSection`, `BackupRestoreSection` | Genel ayarlar, tema/dil seçimi, JSON yedekleme |
+| **`SettingsScreen`** | `useSettingsController` | `ProfileSection`, `AccessibilitySection`, `DataSecuritySection`, `NotificationsSection` | Genel ayarlar, tema/dil seçimi, JSON yedekleme |
 | **`PermissionsScreen`** | `usePermissionsController` | `PermissionsHeader`, `PermissionsInfoBox`, `PermissionItemRow`, `PermissionsActionButtons` | Alarm, bildirim, pil optimizasyonu, OEM rehberleri |
 | **`PremiumScreen`** | `usePremiumController` | `PremiumHeader`, `PremiumFeaturesCard`, `PricingOptionCard`, `PremiumActionButtons`, `PremiumActiveView` | IAP paketleri, üyelik durumu, satın alma/restore |
 | **`MedicineProspectusScreen`**| `useMedicineProspectusController`| `ProspectusHeader`, `ProspectusSectionCard`, `ProspectusErrorCard` | Gemini AI destekli prospektüs analizi ve doz rehberi |
@@ -114,7 +114,7 @@ mobile/
 | **`CaregiverInviteScreen`** | `useCaregiverInviteController`| `CaregiverInviteCard`, `QrScannerModal` | Bakıcı davet kodu / QR ile eşleşme |
 | **`AddMedicineScreen`** | `useAddMedicineController` | `BasicInfoCard`, `ScheduleSelector`, `ReminderTimes`, `AdvancedSettingsCard`, `DrugInteractionWarningBanner` | 5 kartlı modüler ilaç tanımlama ve etkileşim kontrolü |
 | **`BarcodeScannerScreen`** | `useBarcodeScannerController` | `ScannerHeader`, `CameraPreviewView`, `ManualEntryModal` | VisionCamera ile barkod tarama ve manuel giriş |
-| **`OnboardingScreen`** | `useOnboardingController` | `OnboardingSlide`, `PaginationDots`, `OnboardingActionButtons` | İlk açılış tanıtımı ve kritik izin akışı |
+| **`OnboardingScreen`** | `useOnboardingController` | `OnboardingQuizStep`, `OnboardingAnalysisResult` | İlk açılış tanıtımı ve kritik izin akışı |
 
 ---
 
