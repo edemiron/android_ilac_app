@@ -12,7 +12,9 @@ Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [
 - [x] Hiç çalışmayan istemci katalog yazması silindi, kural kapalı kaldı
 - [ ] Gerçek cihazda dene: SOS (internet açık, kapalı, gönderirken kesilen) ve bakıcı ekranı (izin kapalı, çevrimdışı)
 - [x] Bakıcının sayımı, doz listesi ve "İlaç saati geldi" bildirimi yalnız hastanın bugün alacağı dozları kapsar ([arşiv kaydı](../archive/v2.5.1_2026-12-23_00-45_bakici-bugunun-dozlari.md))
-- [ ] Bakıcının telefonuna kurulmuş "İlaç saati geldi" bildirimi, doz sonradan alınsa ya da kapatılsa da iptal edilmiyor (`caregiverWatchScheduler.ts`)
+- [x] Bakıcının telefonuna kurulmuş "İlaç saati geldi" bildirimi, doz alınınca ya da kapatılınca iptal edilir ([arşiv kaydı](../archive/v2.5.1_2026-12-23_02-00_bakici-bildirim-iptali.md))
+- [ ] Bakıcının uygulaması kapalıyken kapatılan hatırlatma/ilaç: telefon bunu ancak uygulama açılınca öğrenir; sunucu push'u gerekir (eski sürümler boş bildirim gösterir, önce sürüm planı)
+- [ ] Gerçek cihazda dene: bakıcının uygulaması kapalıyken hasta dozu erken alınca bildirim çalmamalı
 - [ ] Hatırlatma günü kayıtlı olmayan ilaçta liste 7, Ana Sayfa 30 gün varsayıyor (tek varsayılan seçilmeli)
 
 ## 🧹 2026-12-22 Ölü kod temizliği
