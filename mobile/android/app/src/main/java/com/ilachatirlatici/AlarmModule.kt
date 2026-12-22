@@ -868,51 +868,6 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
     }
 
     /**
-     * Üreticiye Özel Arka Plan / Uyku Kısıtlamaları Ekranını Aç
-     */
-    @ReactMethod
-    fun openOEMBatterySettings(promise: Promise) {
-        val context = reactApplicationContext
-        val batteryIntents = listOf(
-            // Xiaomi PowerKeeper (Kısıtlama Yok / No Restrictions)
-            Intent().setComponent(ComponentName("com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity")).apply {
-                putExtra("package_name", context.packageName)
-                putExtra("package_label", "İlaç Hatırlatıcı")
-            },
-            // Samsung Battery & Never Sleeping Apps
-            Intent().setComponent(ComponentName("com.samsung.android.sm", "com.samsung.android.sm.battery.ui.BatteryActivity")),
-            Intent().setComponent(ComponentName("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity")),
-            // Huawei PowerGenie / Battery
-            Intent().setComponent(ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.power.ui.HwPowerManagerActivity")),
-            // Standart Battery Optimizations
-            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-        )
-
-        for (intent in batteryIntents) {
-            try {
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                context.startActivity(intent)
-                Log.d(TAG, "openOEMBatterySettings: Intent başarıyla açıldı: ${intent.component}")
-                promise.resolve(true)
-                return
-            } catch (_e: Exception) {
-                // Denemeye devam et
-            }
-        }
-
-        try {
-            val appDetailsIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.parse("package:${context.packageName}")
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(appDetailsIntent)
-            promise.resolve(true)
-        } catch (e: Exception) {
-            promise.resolve(false)
-        }
-    }
-
-    /**
      * Xiaomi / OEM Arka Planda Açılır Pencere Gösterme (Display Pop-up) İzin Ekranını Aç
      */
     @ReactMethod
@@ -987,23 +942,6 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
     }
 
     /**
-     * Tüm sistem bildirimlerini (Native NotificationManager dahil) ve döngüsel sesleri sustur
-     */
-    @ReactMethod
-    fun dismissAllNativeNotifications(promise: Promise) {
-        try {
-            val context = reactApplicationContext
-            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-            notificationManager?.cancelAll()
-            Log.d(TAG, "dismissAllNativeNotifications: All notifications cancelled")
-            promise.resolve(true)
-        } catch (e: Exception) {
-            Log.e(TAG, "dismissAllNativeNotifications hatası", e)
-            promise.resolve(false)
-        }
-    }
-
-    /**
      * Kilit ekranı üzerindeki Aktivite bayraklarını sıfırla (Pencereyi normale döndür)
      */
     @ReactMethod
@@ -1028,26 +966,6 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                     promise.resolve(true)
                 } catch (e: Exception) {
                     Log.e(TAG, "clearLockScreenFlags error", e)
-                    promise.resolve(false)
-                }
-            }
-        } else {
-            promise.resolve(false)
-        }
-    }
-
-    /**
-     * Uygulama penceresini kilit ekranı arkasına iade et (moveTaskToBack)
-     */
-    @ReactMethod
-    fun moveAppToBack(promise: Promise) {
-        val activity = reactApplicationContext.currentActivity
-        if (activity != null) {
-            activity.runOnUiThread {
-                try {
-                    activity.moveTaskToBack(true)
-                    promise.resolve(true)
-                } catch (e: Exception) {
                     promise.resolve(false)
                 }
             }

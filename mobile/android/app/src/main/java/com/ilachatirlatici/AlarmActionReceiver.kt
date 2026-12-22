@@ -24,7 +24,6 @@ class AlarmActionReceiver : BroadcastReceiver() {
         private const val TAG = "AlarmActionReceiver"
         const val ACTION_TAKE_DOSE = "com.ilachatirlatici.ACTION_TAKE_DOSE"
         const val ACTION_SNOOZE = "com.ilachatirlatici.ACTION_SNOOZE"
-        const val ACTION_DISMISS = "com.ilachatirlatici.ACTION_DISMISS"
 
         const val SNOOZE_DURATION_MS = 10 * 60 * 1000L // 10 Dakika
     }
@@ -73,10 +72,6 @@ class AlarmActionReceiver : BroadcastReceiver() {
                 Log.d(TAG, "ACTION_SNOOZE (10 dk) executed directly from notification")
                 scheduleNativeSnooze(context, medicineId, reminderTimeId, SNOOZE_DURATION_MS)
                 AlarmModule.recordAlarmAction(context, "snooze", medicineId, reminderTimeId)
-            }
-
-            ACTION_DISMISS -> {
-                Log.d(TAG, "ACTION_DISMISS executed")
             }
         }
     }
