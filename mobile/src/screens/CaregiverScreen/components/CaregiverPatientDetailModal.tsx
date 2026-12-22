@@ -33,6 +33,7 @@ import {
   subscribeToPatientLiveLogs,
   logMedicineTakenByCaregiver,
   sendRemoteReminderToPatient,
+  type PatientFullSchedule,
 } from '../../../services/caregiverService';
 import { getTelUri, formatPhoneNumber } from '../../../utils/phoneHelpers';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -75,22 +76,15 @@ export function CaregiverPatientDetailModal({
   const [activeTab, setActiveTab] = useState<'today' | 'history' | 'medicines'>('today');
   const [isLoading, setIsLoading] = useState(true);
   const [phoneNumber, setPhoneNumber] = useState('');
-  const [scheduleData, setScheduleData] = useState<{
-    medicines: any[];
-    reminderTimes: any[];
-    logs: any[];
-    todayCompletedCount: number;
-    todayTotalCount: number;
-    todayPercent: number;
-    /** Hastanın IANA saat dilimi; bilinmiyorsa `null` (gün bakıcının saat dilimine göre). */
-    patientTimeZone: string | null;
-  }>({
+  const [scheduleData, setScheduleData] = useState<Omit<PatientFullSchedule, 'todayKey'>>({
     medicines: [],
     reminderTimes: [],
     logs: [],
     todayCompletedCount: 0,
     todayTotalCount: 0,
-    todayPercent: 0,
+    todayPercent: null,
+    scheduleReadable: false,
+    historyReadable: false,
     patientTimeZone: null,
   });
 
@@ -280,6 +274,35 @@ export function CaregiverPatientDetailModal({
       };
     })
     .sort((a, b) => a.time.localeCompare(b.time));
+
+  const scheduleUnreadableTitle = isTr
+    ? 'İlaç programı görüntülenemiyor'
+    : 'Medicine schedule unavailable';
+  const historyUnreadableTitle = isTr
+    ? 'Doz kayıtları görüntülenemiyor'
+    : 'Dose records unavailable';
+  const unreadableHint = isTr
+    ? 'Hasta izni kapatmış ya da internet bağlantınız kopmuş olabilir.'
+    : 'The patient may have turned off this permission, or you may be offline.';
+  // Okunamayan veri "0 doz" / "%100" gibi gösterilmez; bakıcı bilinmediğini görmeli.
+  const adherenceNote = !scheduleData.scheduleReadable
+    ? `${scheduleUnreadableTitle}. ${unreadableHint}`
+    : !scheduleData.historyReadable
+      ? `${historyUnreadableTitle}, ${
+          isTr
+            ? 'dozların alınıp alınmadığı bilinmiyor'
+            : 'so it is unknown whether doses were taken'
+        }. ${unreadableHint}`
+      : `${scheduleData.todayCompletedCount} / ${scheduleData.todayTotalCount} ${
+          isTr ? 'doz tamamlandı.' : 'doses completed.'
+        }`;
+
+  const renderUnreadable = (title: string) => (
+    <View style={styles.emptyDoseBox}>
+      <Ionicons name="cloud-offline-outline" size={40} color={colors.textSecondary} />
+      <Text style={[styles.emptyDoseTitle, { color: colors.textSecondary }]}>{title}</Text>
+    </View>
+  );
 
   const screenHeight = (() => {
     try {
@@ -504,7 +527,7 @@ export function CaregiverPatientDetailModal({
                         {isTr ? 'Bugünkü İlaç Uyumu' : "Today's Adherence"}
                       </Text>
                       <Text style={[styles.adherencePercent, { color: colors.primary }]}>
-                        %{scheduleData.todayPercent}
+                        {scheduleData.todayPercent === null ? '—' : `%${scheduleData.todayPercent}`}
                       </Text>
                     </View>
 
@@ -519,7 +542,7 @@ export function CaregiverPatientDetailModal({
                         style={[
                           styles.progressBarFill,
                           {
-                            width: `${scheduleData.todayPercent}%`,
+                            width: `${scheduleData.todayPercent ?? 0}%`,
                             backgroundColor: colors.primary,
                           },
                         ]}
@@ -527,8 +550,7 @@ export function CaregiverPatientDetailModal({
                     </View>
 
                     <Text style={[styles.adherenceSubtitle, { color: colors.textSecondary }]}>
-                      {scheduleData.todayCompletedCount} / {scheduleData.todayTotalCount}{' '}
-                      {isTr ? 'doz tamamlandı.' : 'doses completed.'}
+                      {adherenceNote}
                     </Text>
                   </View>
 
@@ -544,7 +566,9 @@ export function CaregiverPatientDetailModal({
                     </Text>
                   )}
 
-                  {todayDoses.length === 0 ? (
+                  {!scheduleData.scheduleReadable ? (
+                    renderUnreadable(scheduleUnreadableTitle)
+                  ) : todayDoses.length === 0 ? (
                     <View style={styles.emptyDoseBox}>
                       <Ionicons name="checkmark-done-circle" size={48} color="#10B981" />
                       <Text style={[styles.emptyDoseTitle, { color: colors.text }]}>
@@ -725,7 +749,9 @@ export function CaregiverPatientDetailModal({
                     {isTr ? 'Son İlaç Hareketleri' : 'Recent Medicine Logs'}
                   </Text>
 
-                  {scheduleData.logs.length === 0 ? (
+                  {!scheduleData.historyReadable ? (
+                    renderUnreadable(historyUnreadableTitle)
+                  ) : scheduleData.logs.length === 0 ? (
                     <View style={styles.emptyDoseBox}>
                       <Ionicons
                         name="document-text-outline"
@@ -825,7 +851,9 @@ export function CaregiverPatientDetailModal({
                     {isTr ? 'Kayıtlı İlaç Listesi' : 'Active Prescriptions'}
                   </Text>
 
-                  {scheduleData.medicines.length === 0 ? (
+                  {!scheduleData.scheduleReadable ? (
+                    renderUnreadable(scheduleUnreadableTitle)
+                  ) : scheduleData.medicines.length === 0 ? (
                     <View style={styles.emptyDoseBox}>
                       <Ionicons name="medkit-outline" size={40} color={colors.textSecondary} />
                       <Text style={[styles.emptyDoseTitle, { color: colors.textSecondary }]}>

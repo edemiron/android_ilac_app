@@ -1210,43 +1210,49 @@ export async function getPatientPhoneNumber(patientId: string): Promise<string> 
 }
 
 /**
- * Hastanın kayıtlı ilaçlarını getir
+ * Hastanın kayıtlı ilaçlarını getir; okunamadıysa (izin kapalı, hata ya da çevrimdışı) `null`.
  */
-export async function getPatientMedicines(patientId: string): Promise<any[]> {
+export async function getPatientMedicines(patientId: string): Promise<any[] | null> {
   try {
-    if (!patientId) return [];
+    if (!patientId) return null;
     const medsRef = collection(db, 'users', patientId, 'medicines');
     const snap = await getDocs(medsRef);
+    if (isUnansweredSnapshot(snap)) return null;
     return snap.docs.map(d => ({ ...d.data(), id: d.id }));
   } catch (error) {
     log.error('getPatientMedicines hata', error);
-    return [];
+    return null;
   }
 }
 
 /**
- * Hastanın hatırlatma saatlerini getir
+ * Hastanın hatırlatma saatlerini getir; okunamadıysa (izin kapalı, hata ya da çevrimdışı) `null`.
  */
-export async function getPatientReminderTimes(patientId: string): Promise<any[]> {
+export async function getPatientReminderTimes(patientId: string): Promise<any[] | null> {
   try {
-    if (!patientId) return [];
+    if (!patientId) return null;
     const timesRef = collection(db, 'users', patientId, 'reminderTimes');
     const snap = await getDocs(timesRef);
+    if (isUnansweredSnapshot(snap)) return null;
     return snap.docs.map(d => ({ ...d.data(), id: d.id }));
   } catch (error) {
     log.error('getPatientReminderTimes hata', error);
-    return [];
+    return null;
   }
 }
 
 /**
- * Hastanın ilaç kullanım loglarını getir
+ * Hastanın ilaç kullanım loglarını getir; okunamadıysa (izin kapalı, hata ya da çevrimdışı) `null`.
  */
-export async function getPatientMedicineLogs(patientId: string, limitCount = 60): Promise<any[]> {
+export async function getPatientMedicineLogs(
+  patientId: string,
+  limitCount = 60
+): Promise<any[] | null> {
   try {
-    if (!patientId) return [];
+    if (!patientId) return null;
     const logsRef = collection(db, 'users', patientId, MEDICINE_LOGS_SUBCOLLECTION);
     const snap = await getDocs(logsRef);
+    if (isUnansweredSnapshot(snap)) return null;
     const logs = snap.docs.map(d => ({ ...d.data(), id: d.id }));
     return logs
       .sort(
@@ -1256,7 +1262,7 @@ export async function getPatientMedicineLogs(patientId: string, limitCount = 60)
       .slice(0, limitCount);
   } catch (error) {
     log.error('getPatientMedicineLogs hata', error);
-    return [];
+    return null;
   }
 }
 
@@ -1284,7 +1290,12 @@ export interface PatientFullSchedule {
   logs: any[];
   todayCompletedCount: number;
   todayTotalCount: number;
-  todayPercent: number;
+  /** Program ya da doz kayıtları okunamadıysa `null`: bilinmeyen uyum %100 (ya da %0) gösterilmez. */
+  todayPercent: number | null;
+  /** İlaçlar ve hatırlatma saatleri okunabildi mi (hastanın `canViewSchedule` izni, bağlantı). */
+  scheduleReadable: boolean;
+  /** Doz kayıtları okunabildi mi (hastanın `canViewHistory` izni, bağlantı). */
+  historyReadable: boolean;
   /** Hastanın IANA saat dilimi; bilinmiyorsa `null` (gün bakıcının cihaz saat dilimine göre). */
   patientTimeZone: string | null;
   /** Hastanın "bugün"ü (`yyyy-MM-dd`) — `patientTimeZone`, yoksa bakıcının saat dilimi. */
@@ -1300,12 +1311,17 @@ export interface PatientFullSchedule {
  */
 export async function getPatientFullSchedule(patientId: string): Promise<PatientFullSchedule> {
   try {
-    const [medicines, reminderTimes, rawLogs, patientTimeZone] = await Promise.all([
+    const [medicinesRead, reminderTimesRead, logsRead, patientTimeZone] = await Promise.all([
       getPatientMedicines(patientId),
       getPatientReminderTimes(patientId),
       getPatientMedicineLogs(patientId, 100),
       getPatientTimeZone(patientId),
     ]);
+    const scheduleReadable = medicinesRead !== null && reminderTimesRead !== null;
+    const historyReadable = logsRead !== null;
+    const medicines = medicinesRead ?? [];
+    const reminderTimes = reminderTimesRead ?? [];
+    const rawLogs = logsRead ?? [];
 
     // ⚠️ v1.7.10 — YEREL gun (bkz. domain/doseLog.ts: UTC/yerel karisikligi). Gün hastanın
     // saat diliminde; saat dilimi yoksa `getDateKeyInFrame` cihaz gününe düşer.
@@ -1340,8 +1356,9 @@ export async function getPatientFullSchedule(patientId: string): Promise<Patient
       return matching?.status === 'taken';
     }).length;
     const todayTotal = reminderTimes.length;
-    const todayPercent =
+    const knownPercent =
       todayTotal > 0 ? Math.min(100, Math.round((todayCompleted / todayTotal) * 100)) : 100;
+    const todayPercent = scheduleReadable && historyReadable ? knownPercent : null;
 
     return {
       medicines,
@@ -1350,6 +1367,8 @@ export async function getPatientFullSchedule(patientId: string): Promise<Patient
       todayCompletedCount: todayCompleted,
       todayTotalCount: todayTotal,
       todayPercent,
+      scheduleReadable,
+      historyReadable,
       patientTimeZone,
       todayKey: todayStr,
     };
@@ -1361,7 +1380,9 @@ export async function getPatientFullSchedule(patientId: string): Promise<Patient
       logs: [],
       todayCompletedCount: 0,
       todayTotalCount: 0,
-      todayPercent: 0,
+      todayPercent: null,
+      scheduleReadable: false,
+      historyReadable: false,
       patientTimeZone: null,
       todayKey: getDateKeyInFrame(new Date()),
     };
