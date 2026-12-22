@@ -12,6 +12,7 @@ import {
 import { db } from '../config/firebase';
 import { Medicine, ReminderTime, MedicineLog, UserSettings } from '../types';
 import { createScopedLogger } from '../utils/logger';
+import { withTimeout } from '../utils/withTimeout';
 // Silme kayitlarinin (tombstone) tek kaynagi — bkz. domain/deletions.ts.
 import {
   normalizeDeletions,
@@ -605,29 +606,6 @@ export interface SyncData {
 interface CloudSyncData extends Omit<SyncData, 'settings'> {
   settings: CloudUserSettings;
 }
-
-/**
- * Timeout wrapper fonksiyonu - memory leak'i önler
- */
-const withTimeout = <T>(
-  promise: Promise<T>,
-  timeoutMs: number,
-  errorMessage: string
-): Promise<T> => {
-  let timer: ReturnType<typeof setTimeout> | null = null;
-
-  return Promise.race([
-    promise.finally(() => {
-      if (timer) {
-        clearTimeout(timer);
-        timer = null;
-      }
-    }),
-    new Promise<T>((_, reject) => {
-      timer = setTimeout(() => reject(new Error(errorMessage)), timeoutMs);
-    }),
-  ]);
-};
 
 // Tüm verileri buluta yükle
 export async function uploadAllDataToCloud(userId: string, data: SyncData): Promise<void> {

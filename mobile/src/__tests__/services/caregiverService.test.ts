@@ -58,7 +58,7 @@ import {
   getPatientsForCaregiver,
 } from '../../services/caregiverService';
 import { callFunction } from '../../services/cloudFunctions';
-import { getDoc, getDocs, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 
 describe('caregiverService', () => {
   beforeEach(() => {
@@ -341,6 +341,79 @@ describe('caregiverService', () => {
       const res = await sendEmergencySosToCaregivers('patient_1', 'Enes', 'Yardım lütfen!');
       expect(res.success).toBe(true);
       expect(res.sentCount).toBe(1);
+    });
+
+    describe('ulaştığı doğrulanamayan SOS başarı sayılmaz', () => {
+      const { sendEmergencySosToCaregivers } = require('../../services/caregiverService');
+      const relationships = (...caregiverIds: string[]) => ({
+        docs: caregiverIds.map(caregiverId => ({
+          id: `patient_1__${caregiverId}`,
+          data: () => ({ patientId: 'patient_1', caregiverId, status: 'active' }),
+        })),
+      });
+      const denied = () =>
+        Promise.reject(Object.assign(new Error('denied'), { code: 'permission-denied' }));
+      /** Yazma sonucunu hedef yola göre belirler (`doc` yolu metin olarak döner). */
+      const writesResolveBy = (outcome: (path: string) => Promise<void>) => {
+        (doc as jest.Mock).mockImplementation((_db, ...segments: string[]) => segments.join('/'));
+        (setDoc as jest.Mock).mockImplementation((path: string) => outcome(path));
+      };
+
+      beforeEach(() => {
+        jest.spyOn(console, 'warn').mockImplementation(() => {});
+      });
+
+      afterEach(() => {
+        jest.useRealTimers();
+        (doc as jest.Mock).mockReset();
+        (setDoc as jest.Mock).mockReset().mockResolvedValue(undefined);
+        (console.warn as jest.Mock).mockRestore();
+      });
+
+      it('bütün yazmalar reddedilirse başarısız döner', async () => {
+        (getDocs as jest.Mock).mockResolvedValueOnce(relationships('cg_1', 'cg_2'));
+        writesResolveBy(denied);
+
+        const res = await sendEmergencySosToCaregivers('patient_1', 'Enes');
+        expect(res).toMatchObject({ success: false, sentCount: 0, reason: 'unconfirmed' });
+      });
+
+      it('yalnız gerçekten yazılan bakıcıyı sayar', async () => {
+        (getDocs as jest.Mock).mockResolvedValueOnce(relationships('cg_1', 'cg_2'));
+        writesResolveBy(path => (path.includes('cg_2') ? denied() : Promise.resolve()));
+
+        const res = await sendEmergencySosToCaregivers('patient_1', 'Enes');
+        expect(res).toMatchObject({ success: true, sentCount: 1 });
+      });
+
+      it('aynı bakıcının iki ilişki belgesi varsa bir kez sayar', async () => {
+        (getDocs as jest.Mock).mockResolvedValueOnce(relationships('cg_1', 'cg_1'));
+
+        const res = await sendEmergencySosToCaregivers('patient_1', 'Enes');
+        expect(res).toMatchObject({ success: true, sentCount: 1 });
+      });
+
+      it('bağlantı koparsa (yazma sözü çözülmezse) askıda kalmaz', async () => {
+        (getDocs as jest.Mock).mockResolvedValueOnce(relationships('cg_1'));
+        writesResolveBy(() => new Promise(() => {}));
+        jest.useFakeTimers();
+
+        const onSettled = jest.fn();
+        sendEmergencySosToCaregivers('patient_1', 'Enes').then(onSettled);
+        await jest.advanceTimersByTimeAsync(20_000);
+
+        expect(onSettled).toHaveBeenCalledWith(
+          expect.objectContaining({ success: false, reason: 'unconfirmed' })
+        );
+      });
+
+      it('çevrimdışıyken "bakıcınız yok" demez: SDK önbellekten boş liste döner', async () => {
+        (getDocs as jest.Mock).mockResolvedValueOnce({ docs: [], metadata: { fromCache: true } });
+
+        const res = await sendEmergencySosToCaregivers('patient_1', 'Enes');
+        expect(res).toMatchObject({ success: false, reason: 'unconfirmed' });
+        expect(res.error).toBeUndefined();
+      });
     });
   });
 

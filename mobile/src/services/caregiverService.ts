@@ -23,11 +23,13 @@ import {
   onSnapshot,
   getDocs,
   serverTimestamp,
+  type QuerySnapshot,
 } from 'firebase/firestore';
 import { db, auth } from '../config/firebase';
 import { callFunction } from './cloudFunctions';
 import { generateId } from '../utils/idGenerator';
 import { createScopedLogger } from '../utils/logger';
+import { withTimeout } from '../utils/withTimeout';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { cleanPhoneNumber, formatPhoneNumber, isValidPhoneNumber } from '../utils/phoneHelpers';
 // Sprint 7.3: Pure helper'lar ./caregiverHelpers.ts'e tasindi.
@@ -348,27 +350,36 @@ export async function acceptCaregiverInvite(
 }
 
 /**
- * Kullanıcının bakıcı ilişkilerini getir
+ * Sunucu yanıt vermediyse `true`. Çevrimdışıyken `getDocs` hata vermez, önbellekten
+ * BOŞ liste döner; bu, "kayıt yok" ile karıştırılmamalı.
  */
-export async function getCaregivers(patientId: string): Promise<CaregiverRelationship[]> {
+function isUnansweredSnapshot(snapshot: QuerySnapshot): boolean {
+  return snapshot.docs.length === 0 && !!snapshot.metadata?.fromCache;
+}
+
+/** Bakıcı ilişkilerini okur; okunamadıysa (hata ya da çevrimdışı) `null`. */
+async function readCaregivers(patientId: string): Promise<CaregiverRelationship[] | null> {
   try {
     const q = query(collection(db, RELATIONSHIPS_COLLECTION), where('patientId', '==', patientId));
 
     const snapshot = await getDocs(q);
-    const caregivers: CaregiverRelationship[] = [];
+    if (isUnansweredSnapshot(snapshot)) return null;
 
-    snapshot.forEach(doc => {
-      caregivers.push({
-        ...withResolvedPermissions(doc.data() as CaregiverRelationship),
-        id: doc.id,
-      });
-    });
-
-    return caregivers;
+    return snapshot.docs.map(d => ({
+      ...withResolvedPermissions(d.data() as CaregiverRelationship),
+      id: d.id,
+    }));
   } catch (error) {
     log.error('Bakıcıları getirme hatası', error);
-    return [];
+    return null;
   }
+}
+
+/**
+ * Kullanıcının bakıcı ilişkilerini getir
+ */
+export async function getCaregivers(patientId: string): Promise<CaregiverRelationship[]> {
+  return (await readCaregivers(patientId)) ?? [];
 }
 
 /**
@@ -550,35 +561,73 @@ export function subscribeToPatientsForCaregiver(
   }
 }
 
+/** SOS'un her ağ adımı en çok bu kadar bekler; bağlantı koparsa ekran askıda kalmaz. */
+const SOS_STEP_TIMEOUT_MS = 10_000;
+
+export interface EmergencySosResult {
+  success: boolean;
+  /** Kaydı sunucuda onaylanan bakıcı sayısı. */
+  sentCount: number;
+  alertId?: string;
+  error?: string;
+  /** `unconfirmed`: SOS'un hiçbir bakıcıya ulaştığı doğrulanamadı (red, zaman aşımı, çevrimdışı). */
+  reason?: 'unconfirmed';
+}
+
+const readCaregiversForSos = (patientId: string) =>
+  withTimeout(
+    readCaregivers(patientId),
+    SOS_STEP_TIMEOUT_MS,
+    'SOS: bakıcı listesi zaman aşımı'
+  ).catch(() => null);
+
 /**
  * Hastadan tüm bağlı bakıcılara ACİL DURUM (SOS) Panik Çağrısı gönder
+ *
+ * `success` yalnız en az bir bakıcının kutusuna yazıldığı ONAYLANIRSA `true` olur:
+ * ulaşmamış bir SOS'u "iletildi" göstermek, kullanıcıyı 112'yi aramaktan alıkoyar.
  */
 export async function sendEmergencySosToCaregivers(
   patientId: string,
   patientName: string,
   customNote?: string,
   location?: { latitude: number; longitude: number }
-): Promise<{ success: boolean; sentCount: number; alertId?: string; error?: string }> {
+): Promise<EmergencySosResult> {
   try {
     const resolvedPatientId = patientId || auth.currentUser?.uid;
     if (!resolvedPatientId) {
       return { success: false, sentCount: 0, error: 'Hasta kimliği bulunamadı' };
     }
 
-    // 1. Bakıcı ilişkilerini getir
-    let caregivers = await getCaregivers(resolvedPatientId);
+    // 1. Bakıcı ilişkilerini ve (bakıcı geri arayabilsin diye) hastanın telefonunu getir
+    const [ownCaregivers, patientPhone] = await Promise.all([
+      readCaregiversForSos(resolvedPatientId),
+      withTimeout(
+        getUserPhoneNumber(resolvedPatientId),
+        SOS_STEP_TIMEOUT_MS,
+        'SOS: telefon numarası zaman aşımı'
+      ).catch(() => ''),
+    ]);
+    let caregivers = ownCaregivers;
     if (
-      caregivers.length === 0 &&
+      caregivers?.length === 0 &&
       auth.currentUser?.uid &&
       auth.currentUser.uid !== resolvedPatientId
     ) {
-      caregivers = await getCaregivers(auth.currentUser.uid);
+      caregivers = await readCaregiversForSos(auth.currentUser.uid);
+    }
+
+    if (!caregivers) {
+      log.warn('SOS gönderilemedi: bakıcı listesi okunamadı', { patientId: resolvedPatientId });
+      return { success: false, sentCount: 0, reason: 'unconfirmed' };
     }
 
     // YALNIZCA aktif ve geçerli bakıcıları hedefle (silinmiş veya duraklatılmışlara sızdırılamaz)
-    const effectiveCaregivers = caregivers.filter(c => c.status === 'active');
+    const caregiverIds = [
+      ...new Set(caregivers.filter(c => c.status === 'active').map(c => c.caregiverId || c.id)),
+    ];
 
-    if (effectiveCaregivers.length === 0) {
+    if (caregiverIds.length === 0) {
       return {
         success: false,
         sentCount: 0,
@@ -590,7 +639,6 @@ export async function sendEmergencySosToCaregivers(
     const resolvedPatientName = patientName || auth.currentUser?.displayName || 'Hastanız';
     const alertId = generateId();
     const nowIso = new Date().toISOString();
-    const patientPhone = await getUserPhoneNumber(resolvedPatientId);
 
     const alertData: EmergencySosAlert = {
       id: alertId,
@@ -614,85 +662,43 @@ export async function sendEmergencySosToCaregivers(
       };
     }
 
-    // 2. Hasta alt koleksiyonuna SOS kaydı yaz
-    try {
-      const patientAlertRef = doc(
-        db,
-        'users',
-        resolvedPatientId,
-        EMERGENCY_ALERTS_COLLECTION,
-        alertId
+    const writeAlert = async (ownerId: string, subcollection: string, data: object) =>
+      withTimeout(
+        setDoc(doc(db, 'users', ownerId, subcollection, alertId), data),
+        SOS_STEP_TIMEOUT_MS,
+        'SOS: yazma zaman aşımı'
       );
-      await setDoc(patientAlertRef, alertData);
-      console.warn(
-        '🚨 [sendEmergencySosToCaregivers] Successfully wrote to emergencyAlerts:',
-        resolvedPatientId,
-        alertId
-      );
-    } catch (_pErr) {
-      console.warn(
-        '🚨 [sendEmergencySosToCaregivers] Failed to write to emergencyAlerts:',
-        resolvedPatientId,
-        _pErr
-      );
-    }
 
-    let sentCount = 0;
+    // 2. Hastanın kendi kaydı (sunucu buradan push gönderir) ile bakıcı kutuları birlikte
+    // yazılır; biri takılsa da diğerleri beklemez.
+    const [ownWrite, ...caregiverWrites] = await Promise.allSettled([
+      writeAlert(resolvedPatientId, EMERGENCY_ALERTS_COLLECTION, alertData),
+      ...caregiverIds.map(caregiverId =>
+        writeAlert(caregiverId, 'caregiverAlerts', {
+          ...alertData,
+          caregiverId,
+          type: 'emergency_sos',
+          seen: false,
+        })
+      ),
+    ]);
 
-    // 3. Her bir bakıcıya alert kaydı yaz ve push bildirimi ilet
-    for (const caregiver of effectiveCaregivers) {
-      const caregiverTargetId = caregiver.caregiverId || caregiver.id;
-
-      try {
-        if (caregiverTargetId) {
-          const caregiverAlertDoc: Record<string, any> = {
-            ...alertData,
-            caregiverId: caregiverTargetId,
-            type: 'emergency_sos',
-            seen: false,
-          };
-
-          // Bakıcının caregiverAlerts koleksiyonuna SOS kaydı yaz
-          await setDoc(
-            doc(db, 'users', caregiverTargetId, 'caregiverAlerts', alertId),
-            caregiverAlertDoc
-          );
-          console.warn(
-            '🚨 [sendEmergencySosToCaregivers] Successfully wrote to caregiverAlerts:',
-            caregiverTargetId
-          );
-
-          // Eğer caregiver.id ile caregiver.caregiverId farklıysa ikisine de yaz
-          if (caregiver.id && caregiver.id !== caregiverTargetId) {
-            try {
-              await setDoc(doc(db, 'users', caregiver.id, 'caregiverAlerts', alertId), {
-                ...caregiverAlertDoc,
-                caregiverId: caregiver.id,
-              });
-            } catch (_subErr) {
-              /* yutulan hata: bu adim best-effort, basarisizligi akisi bozmamali */
-            }
-          }
-        }
-        sentCount++;
-      } catch (caregiverErr) {
-        log.warn('Bakıcıya SOS iletim uyarısı', {
-          caregiverTargetId,
-          caregiverErr,
-        });
-        sentCount++;
-      }
-    }
-
-    // Nihai gönderilen sayısı en az hedef bakıcı listesi kadardır
-    const finalSentCount = Math.max(sentCount, effectiveCaregivers.length);
-
-    log.info('Acil durum SOS çağrısı tamamlandı', {
+    const sentCount = caregiverWrites.filter(w => w.status === 'fulfilled').length;
+    const outcome = {
       patientId: resolvedPatientId,
-      sentCount: finalSentCount,
       alertId,
-    });
-    return { success: true, sentCount: finalSentCount, alertId };
+      sentCount,
+      targetCount: caregiverIds.length,
+      ownRecordWritten: ownWrite.status === 'fulfilled',
+    };
+
+    if (sentCount === 0) {
+      log.warn('Acil durum SOS çağrısının ulaştığı doğrulanamadı', outcome);
+      return { success: false, sentCount: 0, alertId, reason: 'unconfirmed' };
+    }
+
+    log.info('Acil durum SOS çağrısı tamamlandı', outcome);
+    return { success: true, sentCount, alertId };
   } catch (error: any) {
     log.error('Acil durum SOS genel hatası', error);
     return {
