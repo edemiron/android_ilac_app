@@ -48,6 +48,8 @@ export function useCaregiverRealtimeWatcher(patients: PatientInfo[], enabled = t
     patients.forEach(patient => {
       if (!patient.id) return;
 
+      // Eşitleme aynı koleksiyonları okur; Firestore bunu buradaki açık dinleyicilerin verisinden
+      // karşılar. Sorguya sınır/sıralama eklemek paylaşımı bozar ve ek okuma doğurur.
       const resyncWatches = () => void syncCaregiverWatchSchedules([patient]);
       const onScheduleError = (err: Error) =>
         log.warn('Hasta programı dinlenemedi', { patientId: patient.id, error: err?.message });

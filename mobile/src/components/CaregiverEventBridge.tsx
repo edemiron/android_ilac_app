@@ -49,7 +49,10 @@ import {
   setupCaregiverMessageListener,
 } from '../services/caregiverNotificationService';
 import { triggerCaregiverLiveAlert, isAlertDismissed } from '../services/caregiverLiveAlertService';
-import { syncCaregiverWatchSchedules } from '../services/caregiverWatchScheduler';
+import {
+  cancelWatchForTakenDose,
+  syncCaregiverWatchSchedules,
+} from '../services/caregiverWatchScheduler';
 import type { PatientInfo } from '../types';
 
 const log = createScopedLogger('CaregiverEventBridge');
@@ -93,6 +96,8 @@ export function CaregiverEventBridge() {
     const unsub = setupCaregiverMessageListener(message => {
       try {
         const data = message?.data || message?.request?.content?.data || {};
+        // Hasta geçmiş iznini kapattıysa dozun alındığını yalnız bu mesaj söyler.
+        void cancelWatchForTakenDose(data);
         if (data?.type === 'emergency_sos') {
           console.warn(
             '🚨 [CaregiverEventBridge] Foreground acil durum SOS mesajı yakalandı',

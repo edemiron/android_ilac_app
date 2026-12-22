@@ -148,10 +148,10 @@ async function schedulePatientDoseWatches(patientId: string, patientName: string
           scheduledTime: `${todayStr}T${rt.time || '12:00'}:00`,
         };
       })
-      .filter((dose: any) => dose.status !== 'taken')
-      .sort((a: any, b: any) => a.time.localeCompare(b.time));
+      .filter(dose => dose.status !== 'taken')
+      .sort((a, b) => a.time.localeCompare(b.time));
 
-    await cancelStaleWatches(patientId, new Set(openDoses.map((dose: any) => dose.notifId)));
+    await cancelStaleWatches(patientId, new Set(openDoses.map(dose => dose.notifId)));
 
     const now = Date.now();
 
