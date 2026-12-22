@@ -1338,7 +1338,7 @@ export async function getPatientFullSchedule(patientId: string): Promise<Patient
     const logs = patientTimeZone
       ? projectCaregiverLogs(rawLogs, medicines, reminderTimes, patientTimeZone)
       : rawLogs;
-    const todayReminderTimes = selectDueReminderTimes<any>(
+    const todayReminderTimes = selectDueReminderTimes(
       medicines,
       reminderTimes,
       todayStr,
