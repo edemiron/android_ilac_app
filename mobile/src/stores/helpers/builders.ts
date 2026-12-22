@@ -10,6 +10,7 @@ import type { RescheduledSnoozeNotification } from './reschedule';
 import { nowISO } from './dateTime';
 // K5: kalıcı yazma kuyruğunun AsyncStorage anahtarı — hesap silme listesinde
 // tek kaynaktan referans veriliyor (bkz. MEDICINE_STORE_STORAGE_KEYS).
+import { STORAGE_KEYS } from '../../constants';
 import { OUTBOX_STORAGE_KEY } from '../../utils/outboxStore';
 
 // =====================================================================
@@ -196,6 +197,8 @@ export const MEDICINE_STORE_STORAGE_KEYS = [
   // (KVKK m.7 / GDPR Art. 17). Anahtar literal olarak değil `outboxStore`'dan
   // import ediliyor ki iki yerde ayrı yazılıp ayrışamasın.
   OUTBOX_STORAGE_KEY,
+  // Bakıcının izlediği hastaların kimliklerini taşır.
+  STORAGE_KEYS.CAREGIVER_TAKEN_WATCHES,
 ] as const;
 
 /**

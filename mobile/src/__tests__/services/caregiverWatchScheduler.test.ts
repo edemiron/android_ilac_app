@@ -39,6 +39,7 @@ jest.mock('../../services/cloudFunctions', () => ({
 }));
 
 import notifee from '@notifee/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getDoc, getDocs } from 'firebase/firestore';
 import { auth } from '../../config/firebase';
 import {
@@ -86,8 +87,25 @@ const takenPush = (fields: Row = {}) => ({
   ...fields,
 });
 
-beforeEach(() => {
+/** Süreç ölüp yeniden başlamış gibi: modülün belleği boş, telefondaki ve buluttaki veri aynı. */
+function afterProcessRestart(): typeof import('../../services/caregiverWatchScheduler') {
+  let scheduler!: typeof import('../../services/caregiverWatchScheduler');
+  const shared = [
+    '@notifee/react-native',
+    '@react-native-async-storage/async-storage',
+    'firebase/firestore',
+    '../../config/firebase',
+  ].map(name => [name, jest.requireMock(name)] as const);
+  jest.isolateModules(() => {
+    shared.forEach(([name, mocked]) => jest.doMock(name, () => mocked));
+    scheduler = require('../../services/caregiverWatchScheduler');
+  });
+  return scheduler;
+}
+
+beforeEach(async () => {
   jest.clearAllMocks();
+  await AsyncStorage.clear();
   // 23 Aralık 2026 Çarşamba, İstanbul 06:00
   jest.useFakeTimers({ now: new Date('2026-12-23T03:00:00.000Z'), doNotFake: ['nextTick'] });
 
@@ -308,23 +326,63 @@ describe('cancelWatchForTakenDose (uygulama kapalıyken gelen "ilacını aldı" 
   });
 
   it('doz kayıtları okunamıyorsa sonraki eşitleme iptal edilen bildirimi geri kurmaz', async () => {
-    // Kurulan bildirimler modül belleğinde izlenir: diğer testlerden bağımsız bir hasta.
-    const patient = { id: 'gecmis-kapali', name: 'Can' };
     cloud.medicineLogs = null; // hasta geçmiş iznini kapatmış
-    await sync(patient);
+    await sync();
     expect(pendingReminders()).toEqual(['aksam', 'sabah']);
 
-    await cancelWatchForTakenDose(takenPush({ patientId: patient.id }));
-    await sync(patient);
+    await cancelWatchForTakenDose(takenPush());
+    await sync();
     expect(pendingReminders()).toEqual(['aksam']);
   });
 
-  it('çıkışta silinen bildirimler yeniden girişte, doz kayıtları okunamasa da kurulur', async () => {
-    const patient = { id: 'yeniden-giris', name: 'Can' };
+  it('süreç ölse de alınan dozların bildirimi, sessiz "program değişti" mesajıyla geri kurulmaz', async () => {
+    cloud.medicineLogs = null; // hasta geçmiş iznini kapatmış
+    cloud.reminderTimes!.push({ id: 'gece', medicineId: 'gunluk', time: '22:00', isEnabled: true });
+    await sync();
+
+    // İki doz birlikte alındı: mesajlar aynı anda işlenir, kayıtları birbirini ezmemeli.
+    await Promise.all([
+      cancelWatchForTakenDose(takenPush()),
+      cancelWatchForTakenDose(
+        takenPush({ reminderTimeId: 'aksam', doseTime: '2026-12-23T20:00:00' })
+      ),
+    ]);
+    await afterProcessRestart().resyncWatchesFromPush({
+      type: 'caregiver_schedule_changed',
+      patientId: 'p1',
+    });
+
+    expect(pendingReminders()).toEqual(['gece']);
+  });
+
+  it('dünkü "aldı" mesajı aynı hatırlatmanın bugünkü bildirimini engellemez', async () => {
     cloud.medicineLogs = null;
-    await sync(patient);
+    await sync();
+    await cancelWatchForTakenDose(takenPush());
+
+    jest.setSystemTime(new Date('2026-12-24T03:00:00.000Z'));
+    await sync();
+    expect(pendingReminders()).toEqual(['aksam', 'sabah']);
+  });
+
+  it('telefonun deposu hata verse de alınan dozun bildirimi iptal edilir, diğerleri kurulur', async () => {
+    cloud.medicineLogs = null;
+    await sync();
+    (AsyncStorage.mergeItem as jest.Mock).mockRejectedValueOnce(new Error('disk'));
+    await cancelWatchForTakenDose(takenPush());
+    expect(pendingReminders()).toEqual(['aksam']);
+
+    pending.clear();
+    (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error('disk'));
+    await sync();
+    expect(pendingReminders()).toContain('aksam');
+  });
+
+  it('çıkışta silinen bildirimler yeniden girişte, doz kayıtları okunamasa da kurulur', async () => {
+    cloud.medicineLogs = null;
+    await sync();
     pending.clear(); // çıkış yapıldı: bütün bildirimler silinir
-    await sync(patient);
+    await sync();
     expect(pendingReminders()).toEqual(['aksam', 'sabah']);
   });
 

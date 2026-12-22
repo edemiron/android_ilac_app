@@ -19,6 +19,8 @@ import notifee, {
   AndroidImportance,
   AndroidVisibility,
 } from '@notifee/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { STORAGE_KEYS } from '../constants';
 import { createScopedLogger } from '../utils/logger';
 import { withTimeout } from '../utils/withTimeout';
 import { auth } from '../config/firebase';
@@ -39,10 +41,28 @@ const watchIdPrefix = (patientId: string) => `caregiver_watch_${patientId}_`;
 const SCHEDULE_READ_TIMEOUT_MS = 30_000;
 
 /**
- * "İlacını aldı" push'uyla iptal edilenler (kimlik → doz zamanı). Hasta geçmiş iznini
- * kapattıysa eşitleme dozun alındığını göremez; bildirimi geri kurmasın.
+ * "İlacını aldı" push'uyla iptal edilen bildirimler (kimlik → doz zamanı). Hasta geçmiş iznini
+ * kapattıysa eşitleme dozun alındığını göremez; bildirimi geri kurmasın. Diskte tutulur, çünkü
+ * kapalı uygulamanın süreci iki push arasında ölür. Kayıt sayısı hatırlatma sayısıyla sınırlıdır:
+ * kimlik her gün aynıdır, yalnız zamanı değişir.
  */
-const takenByPush = new Map<string, string>();
+async function readTakenByPush(): Promise<Record<string, string>> {
+  try {
+    return JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.CAREGIVER_TAKEN_WATCHES)) ?? '{}');
+  } catch (error) {
+    log.warn('Alınan dozların kaydı okunamadı', { error });
+    return {};
+  }
+}
+
+/** Birleştirerek yazar: aynı anda işlenen iki push birbirinin kaydını ezmez. */
+async function rememberTakenByPush(taken: Record<string, string>): Promise<void> {
+  try {
+    await AsyncStorage.mergeItem(STORAGE_KEYS.CAREGIVER_TAKEN_WATCHES, JSON.stringify(taken));
+  } catch (error) {
+    log.warn('Alınan dozların kaydı yazılamadı', { error });
+  }
+}
 
 /** Hasta başına süren son eşitleme ve onun ardında bekleyen (henüz okumaya başlamamış) eşitleme. */
 const latestSync = new Map<string, Promise<void>>();
@@ -112,6 +132,7 @@ async function schedulePatientDoseWatches(patientId: string, patientName: string
     // (`getPatientFullSchedule`); saat dilimi bilinmiyorsa bakicinin saat dilimi.
     const todayStr = fullSchedule.todayKey;
     const patientTimeZone = fullSchedule.patientTimeZone;
+    const takenByPush = fullSchedule.historyReadable ? {} : await readTakenByPush();
 
     const openDoses = fullSchedule.todayReminderTimes
       .map((rt: any) => {
@@ -146,7 +167,7 @@ async function schedulePatientDoseWatches(patientId: string, patientName: string
           scheduledTime: `${todayStr}T${rt.time || '12:00'}:00`,
         };
       })
-      .filter(dose => dose.status !== 'taken')
+      .filter(dose => dose.status !== 'taken' && takenByPush[dose.notifId] !== dose.scheduledTime)
       .sort((a, b) => a.time.localeCompare(b.time));
 
     await cancelStaleWatches(patientId, new Set(openDoses.map(dose => dose.notifId)));
@@ -168,12 +189,6 @@ async function schedulePatientDoseWatches(patientId: string, patientName: string
       }
 
       const { notifId } = dose;
-      const takenUnseen =
-        !fullSchedule.historyReadable && takenByPush.get(notifId) === dose.scheduledTime;
-      if (takenUnseen) {
-        continue;
-      }
-
       const timeStr = dose.time;
 
       const trigger: TimestampTrigger = {
@@ -276,9 +291,10 @@ export async function cancelWatchForTakenDose(
     };
 
     const pending = await notifee.getTriggerNotifications();
-    const takenIds = pending.flatMap(({ notification }) => {
+    const taken: Record<string, string> = {};
+    for (const { notification } of pending) {
       const watch = notification.data;
-      if (watch?.type !== WATCH_NOTIFICATION_TYPE || watch.patientId !== push.patientId) return [];
+      if (watch?.type !== WATCH_NOTIFICATION_TYPE || watch.patientId !== push.patientId) continue;
       const [day, time] = text(watch.scheduledTime).split('T');
       const isTaken = findDoseLogOnLocalDate(
         [takenLog],
@@ -291,11 +307,14 @@ export async function cancelWatchForTakenDose(
         day,
         text(watch.patientTimeZone) || undefined
       );
-      if (!isTaken || !notification.id) return [];
-      takenByPush.set(notification.id, text(watch.scheduledTime));
-      return [notification.id];
-    });
-    if (takenIds.length > 0) await notifee.cancelTriggerNotifications(takenIds);
+      if (isTaken && notification.id) taken[notification.id] = text(watch.scheduledTime);
+    }
+    const takenIds = Object.keys(taken);
+    if (takenIds.length === 0) return;
+
+    // Kayıt iptalden ÖNCE yazılır: araya giren eşitleme bildirimi geri kuramasın.
+    await rememberTakenByPush(taken);
+    await notifee.cancelTriggerNotifications(takenIds);
   } catch (error) {
     log.warn('Alınan dozun takip bildirimi iptal edilemedi', { error });
   }

@@ -16,6 +16,7 @@ import {
   MEDICINE_STORE_STORAGE_KEYS,
   getMedicineStoreStorageKeysForRemoval,
 } from '../../stores/helpers/builders';
+import { STORAGE_KEYS } from '../../constants';
 
 // Type alias declarations (as any workaround)
 type AlarmStateFixture = { isActive: boolean };
@@ -165,5 +166,9 @@ describe('MEDICINE_STORE_STORAGE_KEYS', () => {
 describe('getMedicineStoreStorageKeysForRemoval', () => {
   it('returns same array', () => {
     expect(getMedicineStoreStorageKeysForRemoval()).toEqual(MEDICINE_STORE_STORAGE_KEYS);
+  });
+
+  it('bakıcının izlediği hastalara ait "alındı" kaydını da siler', () => {
+    expect(getMedicineStoreStorageKeysForRemoval()).toContain(STORAGE_KEYS.CAREGIVER_TAKEN_WATCHES);
   });
 });
