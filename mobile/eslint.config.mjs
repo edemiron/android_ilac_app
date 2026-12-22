@@ -146,7 +146,6 @@ export default [
       'src/components/common/SkipReasonModal.tsx',
       'src/components/common/MissedDoseTriageModal.tsx',
       'src/components/common/CustomAlert.tsx',
-      'src/components/layouts/HomeScreenLayoutA.tsx',
     ],
     rules: {
       /**

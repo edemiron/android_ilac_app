@@ -208,7 +208,6 @@ const CRITICAL_PATHS = [
   'components/common/SkipReasonModal.tsx',
   'components/common/MissedDoseTriageModal.tsx',
   'components/common/CustomAlert.tsx',
-  'components/layouts/HomeScreenLayoutA.tsx',
   'screens/HomeScreen',
   // DIKKAT: 'screens/HomeScreen' YALNIZCA klasoru kapsiyor; ekranin kendisi
   // ayri bir dosya ve ilk gecisimde bu yuzden ATLANMISTI (8 kucuk yazi

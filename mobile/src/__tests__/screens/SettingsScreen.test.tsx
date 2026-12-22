@@ -113,8 +113,7 @@ jest.mock('../../contexts/AlertContext', () => ({
 
 jest.mock('../../hooks/useUserProfile', () => ({
   useUserProfile: () => ({
-    profile: { layout: 'A', accentColor: 'mint', version: 2, updatedAt: new Date().toISOString() },
-    setLayout: jest.fn(),
+    profile: { accentColor: 'mint', version: 2, updatedAt: new Date().toISOString() },
     setAccentColor: jest.fn(),
     isLoading: false,
   }),
@@ -167,7 +166,6 @@ jest.mock('../../components/settings', () => {
       const { View } = require('react-native');
       return React.createElement(View, { testID: 'mock-quiet-hours-section', ...props });
     },
-    AdditionalFeaturesSection: simpleMock,
     createSettingsStyles: () => ({}),
   };
 });
@@ -193,17 +191,6 @@ jest.mock('../../contexts/AccentContext', () => ({
       darkPrimary: '#2DD4BF',
       preview: '#14B8A6',
     },
-  }),
-}));
-
-jest.mock('../../hooks/useLowStockDismiss', () => ({
-  useLowStockDismiss: () => ({
-    isLoading: false,
-    isDismissed: false,
-    dismissedAt: null,
-    checkDismissed: () => false,
-    dismiss: jest.fn(),
-    reset: jest.fn(),
   }),
 }));
 

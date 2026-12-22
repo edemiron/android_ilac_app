@@ -71,7 +71,6 @@ import {
 } from '../helpers';
 import { evaluateMissedDoseAction } from '../../../utils/clinicalSafetyEngine';
 import type { RootStackParamList, ReminderTime, Medicine } from '../../../types';
-import type { VoiceCommandIntent } from '../../../utils/voiceRecognition';
 
 const log = createScopedLogger('AlarmController');
 
@@ -267,7 +266,6 @@ export function useAlarmController() {
   const [skipModalVisible, setSkipModalVisible] = useState(false);
   // Artirildiginda ses/titresim/TTS effect'i yeniden calisir (atlama iptali).
   const [alarmRestartNonce, setAlarmRestartNonce] = useState(0);
-  const [voiceModalVisible, setVoiceModalVisible] = useState(false);
 
   // Pulse animasyonu (sistemde "hareketi azalt" aciksa durgun)
   useEffect(() => {
@@ -738,17 +736,6 @@ export function useAlarmController() {
     })();
   };
 
-  const handleVoiceCommand = (intent: VoiceCommandIntent) => {
-    log.info('Sesli komut algılandı', { intent });
-    if (intent === 'TAKE') {
-      handleTake();
-    } else if (intent === 'SNOOZE') {
-      handleSnooze();
-    } else if (intent === 'SKIP') {
-      handleSkip();
-    }
-  };
-
   const handleSnooze = async () => {
     if (isSnoozingRef.current) {
       log.debug('handleSnooze zaten çalışıyor, atlanıyor');
@@ -1005,8 +992,6 @@ export function useAlarmController() {
     skipModalVisible,
     setSkipModalVisible,
     handleCancelSkip,
-    voiceModalVisible,
-    setVoiceModalVisible,
     missedDoseModalVisible,
     setMissedDoseModalVisible,
     missedDoseEvaluation,
@@ -1014,7 +999,6 @@ export function useAlarmController() {
     handleSkip,
     handleConfirmSkip,
     handleSnooze,
-    handleVoiceCommand,
     stopAlarm,
   };
 }

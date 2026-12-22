@@ -205,24 +205,6 @@ const styles = StyleSheet.create({
     color: ALARM_ACTION_TEXT,
     textDecorationLine: 'underline',
   },
-  voiceButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    backgroundColor: 'rgba(78, 205, 196, 0.25)',
-    borderWidth: 1,
-    borderColor: '#4ECDC4',
-    borderRadius: 25,
-    marginTop: 10,
-    marginBottom: 4,
-  },
-  voiceButtonText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '600',
-  },
 });
 
 /**

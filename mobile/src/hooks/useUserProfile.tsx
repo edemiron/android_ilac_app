@@ -1,13 +1,12 @@
 /**
  * useUserProfile — Sprint 58 + 63 + 64 + 77.
  *
- * Kullanıcı deneyim seviyesi (A: sade / B: detaylı), accent palette, haptics.
+ * Kullanıcı tercihleri: accent palette, haptics.
  * AsyncStorage'da saklanır, ThemeContext pattern'i uygulanır.
  *
  * Sprint 63: accentColor + version migration (v1 → v2).
  * Sprint 64: hapticsEnabled + version migration (v2 → v3).
- * Sprint 77: Layout 3 varyanttan 2'ye indirildi ('A' Sade, 'B' Detaylı).
- *   Eski 'C' değeri 'A' (sade) olarak migrate edilir.
+ * Eski kayıtlardaki `layout` alanı artık kullanılmıyor; okunurken yok sayılır.
  */
 
 import { useState, useEffect, useCallback, createContext, useContext, ReactNode } from 'react';
@@ -17,19 +16,7 @@ import { DEFAULT_ACCENT, AccentId, ACCENT_PALETTES } from '../theme/palettes';
 
 const log = createScopedLogger('useUserProfile');
 
-/**
- * Layout varyasyonu. preferredLayout ile eşleşir.
- * - A: Detaylı (CircularProgress + stat tile + streak + collapsed plan)
- * - B: Sade (kompakt hero + bugünün planı)
- */
-export type LayoutVariant = 'A' | 'B';
-
-function normalizeLayout(value: unknown): LayoutVariant {
-  return value === 'B' ? 'B' : 'A';
-}
-
 export interface UserProfile {
-  layout: LayoutVariant;
   accentColor: AccentId;
   hapticsEnabled: boolean;
   version: number;
@@ -37,10 +24,9 @@ export interface UserProfile {
 }
 
 const PROFILE_STORAGE_KEY = '@app_user_profile';
-const PROFILE_VERSION = 3; // v1 = layout, v2 = +accent, v3 = +haptics
+const PROFILE_VERSION = 3; // v1 = layout (kaldırıldı), v2 = +accent, v3 = +haptics
 
 const DEFAULT_PROFILE: UserProfile = {
-  layout: 'A',
   accentColor: DEFAULT_ACCENT,
   hapticsEnabled: true,
   version: PROFILE_VERSION,
@@ -49,7 +35,6 @@ const DEFAULT_PROFILE: UserProfile = {
 
 interface UserProfileContextValue {
   profile: UserProfile;
-  setLayout: (layout: LayoutVariant) => Promise<void>;
   setAccentColor: (color: AccentId) => Promise<void>;
   setHapticsEnabled: (enabled: boolean) => Promise<void>;
   isLoading: boolean;
@@ -62,7 +47,7 @@ interface ProviderProps {
 }
 
 /**
- * v1 (layout) → v2 (+accent) → v3 (+haptics) migration.
+ * v1 → v2 (+accent) → v3 (+haptics) migration.
  * Bilinmeyen accent id'leri default'a düşer (graceful fallback).
  */
 function migrateProfile(
@@ -73,7 +58,6 @@ function migrateProfile(
     return {
       ...DEFAULT_PROFILE,
       ...parsed,
-      layout: normalizeLayout(parsed.layout),
       accentColor: DEFAULT_ACCENT,
       hapticsEnabled: true,
       version: PROFILE_VERSION,
@@ -84,19 +68,17 @@ function migrateProfile(
     return {
       ...DEFAULT_PROFILE,
       ...parsed,
-      layout: normalizeLayout(parsed.layout),
       hapticsEnabled: parsed.hapticsEnabled ?? true,
       version: PROFILE_VERSION,
     } as UserProfile;
   }
-  // v3+ — accent + haptics validation + Sprint 77 layout normalize
+  // v3+ — accent + haptics validation
   const accent = parsed.accentColor;
   const validAccent: AccentId =
     accent && accent in ACCENT_PALETTES ? (accent as AccentId) : DEFAULT_ACCENT;
   return {
     ...DEFAULT_PROFILE,
     ...parsed,
-    layout: normalizeLayout(parsed.layout),
     accentColor: validAccent,
     hapticsEnabled: parsed.hapticsEnabled ?? true,
     version: PROFILE_VERSION,
@@ -145,13 +127,6 @@ export function UserProfileProvider({ children }: ProviderProps) {
     [profile]
   );
 
-  const setLayout = useCallback(
-    async (layout: LayoutVariant) => {
-      await updateProfile({ layout });
-    },
-    [updateProfile]
-  );
-
   const setAccentColor = useCallback(
     async (color: AccentId) => {
       await updateProfile({ accentColor: color });
@@ -167,9 +142,7 @@ export function UserProfileProvider({ children }: ProviderProps) {
   );
 
   return (
-    <UserProfileContext.Provider
-      value={{ profile, setLayout, setAccentColor, setHapticsEnabled, isLoading }}
-    >
+    <UserProfileContext.Provider value={{ profile, setAccentColor, setHapticsEnabled, isLoading }}>
       {children}
     </UserProfileContext.Provider>
   );

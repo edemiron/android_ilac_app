@@ -8,7 +8,6 @@ export { AppearanceSection } from './AppearanceSection';
 export { AccentColorSection } from './AccentColorSection';
 export { DevTestSection } from './DevTestSection';
 export { QuietHoursSection } from './QuietHoursSection';
-export { AdditionalFeaturesSection } from './AdditionalFeaturesSection';
 
 export { createSettingsStyles } from './styles';
 export type { SettingsStyles } from './styles';
