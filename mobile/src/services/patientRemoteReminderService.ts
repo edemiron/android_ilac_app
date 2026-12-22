@@ -127,7 +127,3 @@ export function clearCurrentActivePatientReminder(): void {
     }
   });
 }
-
-export function getCurrentActivePatientReminder(): RemoteReminderData | null {
-  return currentActiveReminder;
-}

@@ -62,32 +62,6 @@ export function isValidInviteCode(code: string): boolean {
 }
 
 /**
- * Bakici email validasyonu (basic format check).
- */
-export function isValidCaregiverEmail(email: string): boolean {
-  if (typeof email !== 'string') return false;
-  // Basit email regex — RFC 5322'nin tam karsiligi degil
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-}
-
-/**
- * Davet bitim tarihi — bugunden itibaren INVITE_EXPIRY_DAYS gun sonra.
- */
-export function calculateInviteExpiry(now: Date = new Date(), expiryDays: number = 7): Date {
-  const expiry = new Date(now);
-  expiry.setDate(expiry.getDate() + expiryDays);
-  return expiry;
-}
-
-/**
- * Davet expired mi kontrol et.
- */
-export function isInviteExpired(expiresAt: Date | string, now: Date = new Date()): boolean {
-  const expiry = typeof expiresAt === 'string' ? new Date(expiresAt) : expiresAt;
-  return expiry.getTime() <= now.getTime();
-}
-
-/**
  * Caregiver bildirim icerigi (TR/EN) — pure helper (I/O bagimsiz).
  * Sprint 12.4: notifyCaregivers'in content builder logic'i.
  */
@@ -149,38 +123,6 @@ export function isValidFcmToken(token: string | null | undefined): boolean {
 }
 
 /**
- * Caregiver relationship durumunu normalize et.
- * 'pending'|'active'|'paused'|'removed' disinda degerler 'unknown' doner.
- */
-export type CaregiverStatusNormalized = 'pending' | 'active' | 'paused' | 'removed' | 'unknown';
-
-export function normalizeCaregiverStatus(
-  status: string | null | undefined
-): CaregiverStatusNormalized {
-  switch (status) {
-    case 'pending':
-    case 'active':
-    case 'paused':
-    case 'removed':
-      return status;
-    default:
-      return 'unknown';
-  }
-}
-
-/**
- * Caregiver bildirim tercihi acenta mi (verilen tip) kontrol et.
- * permission: 'viewSchedule' | 'viewHistory' | 'receiveAlerts'
- */
-export function hasCaregiverPermission(
-  permissions: Record<string, boolean> | undefined,
-  permission: 'canViewSchedule' | 'canViewHistory' | 'canReceiveAlerts'
-): boolean {
-  if (!permissions) return false;
-  return permissions[permission] === true;
-}
-
-/**
  * Bakıcı izin bayrakları — İKİ şemayı tek yerde çözer (Y4).
  *
  * Şema uyuşmazlığı: sunucu (`redeemCaregiverInvite`) davetteki izinleri iç içe
@@ -227,38 +169,4 @@ export function withResolvedPermissions<T extends object>(
   data: T
 ): T & Record<CaregiverPermissionKey, boolean> {
   return { ...data, ...resolveCaregiverPermissions(data) };
-}
-
-// ============================================================================
-// Sprint 49: inline logic extraction
-// ============================================================================
-
-/**
- * Sprint 49: Caregiver list'ten FCM token'a sahip olanlari filtrele.
- * notifyCaregivers icindeki inline `if (!relationship.caregiverFcmToken) continue`
- * pattern'i pure helper'a cikarildi.
- */
-export interface CaregiverWithToken {
-  caregiverFcmToken?: string | null;
-  caregiverId: string;
-}
-
-export function filterCaregiversWithFcmToken<T extends CaregiverWithToken>(caregivers: T[]): T[] {
-  return caregivers.filter(c => isValidFcmToken(c.caregiverFcmToken));
-}
-
-/**
- * Sprint 49: Pending invitation'lari filtrele (expiresAt > now kontrolu).
- * getPendingInvites icindeki inline status + expiry kontrolu pure helper'a cikarildi.
- */
-export interface InvitationWithExpiry {
-  status: string;
-  expiresAt: string | Date;
-}
-
-export function filterNonExpiredInvites<T extends InvitationWithExpiry>(
-  invites: T[],
-  now: Date = new Date()
-): T[] {
-  return invites.filter(inv => inv.status === 'pending' && !isInviteExpired(inv.expiresAt, now));
 }

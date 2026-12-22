@@ -72,19 +72,6 @@ export function buildRelationshipId(patientId: string, caregiverId: string): str
   return `${patientId}__${caregiverId}`;
 }
 
-function cleanUndefined<T extends Record<string, any>>(obj: T): T {
-  const result: Record<string, any> = {};
-  for (const [key, value] of Object.entries(obj)) {
-    if (value !== undefined) {
-      result[key] = value;
-    }
-  }
-  return result as T;
-}
-
-// Davet kodu geçerlilik süresi (7 gün)
-const INVITE_EXPIRY_DAYS = 7;
-
 /**
  * Yeni bakıcı daveti oluştur
  */

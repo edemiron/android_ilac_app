@@ -606,40 +606,6 @@ export interface CloudSyncData extends Omit<SyncData, 'settings'> {
   settings: CloudUserSettings;
 }
 
-// Varsayılan ayarlar (merkezi tanım)
-const DEFAULT_SETTINGS: UserSettings = {
-  wakeUpTime: '08:00',
-  sleepTime: '23:00',
-  notificationSound: 'default',
-  vibrationEnabled: true,
-  fullScreenAlarmEnabled: true,
-  language: 'tr',
-  alarmSound: 'alarm',
-  alarmVolume: 80,
-  snoozeDuration: 5,
-  maxSnoozeCount: 3,
-  quietHoursEnabled: false,
-  quietHoursStart: '23:00',
-  quietHoursEnd: '07:00',
-  alarmModeEnabled: true,
-  conflictIntervalMinutes: 10,
-  // Güvenlik ayarları
-  securityEnabled: false,
-  securityType: 'none',
-  biometricsEnabled: false,
-  lockTimeout: 0,
-  // TTS ayarları
-  ttsEnabled: true,
-  ttsVolume: 80,
-  ttsRepeatCount: 1,
-  ttsSpeakMedicineName: true,
-  ttsSpeakDosage: true,
-  ttsSpeakInstructions: true,
-  // Kalıcı bildirim ayarları
-  persistentNotificationEnabled: true,
-  persistentNotificationDuration: 60,
-};
-
 /**
  * Timeout wrapper fonksiyonu - memory leak'i önler
  */

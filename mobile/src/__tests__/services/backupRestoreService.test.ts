@@ -1,10 +1,10 @@
+import { Buffer } from 'buffer';
 import {
   createBackupPayload,
   validateBackupPayload,
   parseAndValidateBackupJson,
   shareBackup,
   utf8ToBase64,
-  base64ToUtf8,
   BACKUP_SCHEMA_VERSION,
   buildRestoreSyncData,
 } from '../../services/backupRestoreService';
@@ -181,13 +181,13 @@ describe('backupRestoreService', () => {
     expect(result.error).toBe('cancelled');
   });
 
-  it('correctly encodes and decodes UTF-8 strings with Turkish characters and emojis', () => {
+  it('correctly encodes UTF-8 strings with Turkish characters and emojis', () => {
     const originalText = 'Parol 500mg, Tok karnına (Çörekotu & Şurup) 💊 1 tablet - ĞİÖŞÜçğıöşü';
     const encoded = utf8ToBase64(originalText);
     expect(typeof encoded).toBe('string');
     expect(encoded.length).toBeGreaterThan(0);
 
-    const decoded = base64ToUtf8(encoded);
+    const decoded = Buffer.from(encoded, 'base64').toString('utf8');
     expect(decoded).toBe(originalText);
   });
 });

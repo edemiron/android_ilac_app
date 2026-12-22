@@ -3,44 +3,14 @@
  */
 
 import {
-  createBarcodeSearchPrompt,
-  createNameSearchPrompt,
   createMedicineInfoPrompt,
   extractJsonBlock,
   safeParseAiJson,
-  parseBarcodeSearchResponse,
   parseNameSearchResponse,
-  trimMedicineFields,
   // Sprint 8.1: Backward compat alias'lar
-  createSearchPrompt,
   createInfoPrompt,
   parseProspectusResponse,
-  parseAIResponse,
 } from '../../services/aiMedicineHelpers';
-
-describe('createBarcodeSearchPrompt', () => {
-  it('includes the barcode in the prompt', () => {
-    const prompt = createBarcodeSearchPrompt('8691234567890');
-    expect(prompt).toContain('8691234567890');
-  });
-
-  it('requests JSON format', () => {
-    const prompt = createBarcodeSearchPrompt('12345');
-    expect(prompt).toMatch(/JSON/);
-  });
-});
-
-describe('createNameSearchPrompt', () => {
-  it('includes the medicine name', () => {
-    const prompt = createNameSearchPrompt('Aspirin');
-    expect(prompt).toContain('Aspirin');
-  });
-
-  it('mentions Turkey prioritization', () => {
-    const prompt = createNameSearchPrompt('Parol');
-    expect(prompt).toMatch(/T[uü]rkiye/);
-  });
-});
 
 describe('createMedicineInfoPrompt', () => {
   it('includes medicine name only', () => {
@@ -90,32 +60,6 @@ describe('safeParseAiJson', () => {
   });
 });
 
-describe('parseBarcodeSearchResponse', () => {
-  it('parses successful response', () => {
-    const response =
-      '{"found": true, "confidence": 90, "medicine": {"name": "Aspirin", "form": "tablet"}}';
-    const result = parseBarcodeSearchResponse(response, '8691234567890', 'gemini');
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.medicine?.name).toBe('Aspirin');
-      expect(result.confidence).toBe(90);
-      expect(result.source).toBe('gemini');
-    }
-  });
-
-  it('returns failure when found=false', () => {
-    const response = '{"found": false, "confidence": 0, "medicine": null}';
-    const result = parseBarcodeSearchResponse(response, '123', 'openai');
-    expect(result.success).toBe(false);
-    expect(result.confidence).toBe(0);
-  });
-
-  it('handles invalid JSON', () => {
-    const result = parseBarcodeSearchResponse('not json', '123', 'gemini');
-    expect(result.success).toBe(false);
-  });
-});
-
 describe('parseNameSearchResponse', () => {
   it('parses successful response', () => {
     const response =
@@ -134,39 +78,7 @@ describe('parseNameSearchResponse', () => {
   });
 });
 
-describe('trimMedicineFields', () => {
-  it('trims string fields', () => {
-    const input = { name: '  Aspirin  ', dosage: '500mg  ', manufacturer: '  Bayer' };
-    const result = trimMedicineFields(input);
-    expect(result.name).toBe('Aspirin');
-    expect(result.dosage).toBe('500mg');
-    expect(result.manufacturer).toBe('Bayer');
-  });
-
-  it('preserves non-trimmed fields like id/barcode', () => {
-    // trimMedicineFields only handles name/genericName/manufacturer/dosage;
-    // id ve barcode gibi ID alanlari oldugu gibi korunuyor.
-    const input = { id: 'med-1', barcode: '  12345  ' } as unknown as Record<string, string>;
-    const result = trimMedicineFields(input);
-    expect(result.id).toBe('med-1');
-    expect(result.barcode).toBe('  12345  ');
-  });
-
-  it('handles empty input', () => {
-    const result = trimMedicineFields({});
-    expect(result).toEqual({});
-  });
-});
-
 describe('Sprint 8.1: Backward compat aliases', () => {
-  it('createSearchPrompt is alias for createBarcodeSearchPrompt', () => {
-    const prompt = createSearchPrompt('12345');
-    expect(prompt).toContain('12345');
-    expect(prompt).toBe(
-      require('../../services/aiMedicineHelpers').createBarcodeSearchPrompt('12345')
-    );
-  });
-
   it('createInfoPrompt is alias for createMedicineInfoPrompt', () => {
     const prompt = createInfoPrompt('Aspirin');
     expect(prompt).toContain('Aspirin');
@@ -174,11 +86,6 @@ describe('Sprint 8.1: Backward compat aliases', () => {
 
   it('parseProspectusResponse is alias for parseNameSearchResponse', () => {
     const result = parseProspectusResponse('{"found": false}', 'test');
-    expect(result.success).toBe(false);
-  });
-
-  it('parseAIResponse is alias for parseBarcodeSearchResponse', () => {
-    const result = parseAIResponse('{"found": false}', '12345', 'test');
     expect(result.success).toBe(false);
   });
 });

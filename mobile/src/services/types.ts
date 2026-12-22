@@ -52,27 +52,6 @@ export function err<T = never>(
 }
 
 /**
- * Bilinmeyen bir hatayi ServiceError'a normalize et.
- * Error instance'i ise .message kullanilir, aksi halde string'e cevrilir.
- */
-export function toServiceError(
-  error: unknown,
-  fallbackCode: ServiceErrorCode = 'UNKNOWN'
-): ServiceError {
-  if (error instanceof Error) {
-    return {
-      code: fallbackCode,
-      message: error.message,
-      cause: error,
-    };
-  }
-  if (typeof error === 'string') {
-    return { code: fallbackCode, message: error };
-  }
-  return { code: fallbackCode, message: 'Bilinmeyen hata' };
-}
-
-/**
  * Offline/network hatasini tespit et.
  */
 export function isOfflineError(error: unknown): boolean {

@@ -3,7 +3,6 @@
 // RxNav, OpenFDA veya DrugBank gibi servisler kullanılabilir.
 
 import { createScopedLogger } from '../utils/logger';
-import { withServiceResult, type ServiceResult } from './types';
 
 const log = createScopedLogger('DrugInteraction');
 
@@ -418,36 +417,6 @@ export function checkInteractions(
   return interactions;
 }
 
-// İki ilaç arasındaki etkileşimi kontrol et (async wrapper).
-// Sprint 4 (skip testleri geri ekleme): `drugInteraction.test.ts` bu fonksiyonu
-// import ediyor. Önce local DB'den kontrol et, yoksa API'ye düş.
-// Bu fonksiyon `checkInteractionLocal` + ileride API fallback'i birleştirir.
-export async function checkInteraction(
-  drug1: string,
-  drug2: string
-): Promise<InteractionCheckResult> {
-  const localResult = checkInteractionLocal(drug1, drug2);
-  const now = new Date().toISOString();
-
-  if (localResult) {
-    return {
-      interactions: [localResult],
-      hasInteractions: true,
-      checkedAt: now,
-      source: 'local',
-    };
-  }
-
-  // Local DB'de yoksa, sonuc yok olarak dön. İleride RxNorm API entegrasyonu
-  // eklendiğinde burada checkInteractionsFromAPI'ye fallback yapılabilir.
-  return {
-    interactions: [],
-    hasInteractions: false,
-    checkedAt: now,
-    source: 'local',
-  };
-}
-
 // Birden fazla ilaç için gerçek RxNav API veya yerel kontrol (HIBRIT)
 export async function checkMultipleInteractions(
   drugNames: string[]
@@ -741,69 +710,4 @@ function translateApiDescription(desc: string): string {
   }
 
   return text;
-}
-
-// ============================================================================
-// Sprint 6.4: ServiceResult<T> wrapper alternatifleri — geriye donuk uyumluluk
-// korunarak yeni API ekleniyor. Eski fonksiyonlar (Promise<T | null>, vb.)
-// oldugu gibi kalmaya devam ediyor; yeni fonksiyonlar ServiceResult<T> doner.
-// ============================================================================
-
-/**
- * Drug icin RxCUI fetch — Sprint 4.3 ServiceResult<T> wrapper.
- * Network/parse hatalari err doner, basarili donus RxCUI string.
- */
-export async function getRxCuiForDrugService(
-  drugName: string
-): Promise<ServiceResult<string | null>> {
-  return withServiceResult(() => getRxCuiForDrug(drugName), {
-    errorCode: 'API_ERROR',
-  });
-}
-
-/**
- * API etkilesim fetch — Sprint 4.3 ServiceResult<T> wrapper.
- * Network/parse hatalari err doner, basarili donus InteractionCheckResult.
- */
-export async function checkInteractionsFromAPIService(
-  rxcuis: string[],
-  originalDrugNames: string[]
-): Promise<ServiceResult<InteractionCheckResult>> {
-  return withServiceResult(() => checkInteractionsFromAPI(rxcuis, originalDrugNames), {
-    errorCode: 'API_ERROR',
-  });
-}
-
-/**
- * Tek ilac etkilesim kontrolu — Sprint 4.3 ServiceResult<T> wrapper.
- */
-export async function checkInteractionService(
-  drug1: string,
-  drug2: string
-): Promise<ServiceResult<InteractionCheckResult>> {
-  return withServiceResult(() => checkInteraction(drug1, drug2), {
-    errorCode: 'NOT_FOUND',
-  });
-}
-
-/**
- * Birden fazla ilac etkilesim kontrolu — Sprint 4.3 ServiceResult<T> wrapper.
- */
-export async function checkMultipleInteractionsService(
-  drugNames: string[]
-): Promise<ServiceResult<InteractionCheckResult>> {
-  return withServiceResult(() => checkMultipleInteractions(drugNames), {
-    errorCode: 'NOT_FOUND',
-  });
-}
-
-/**
- * Lokalde tek bir ilac etkilesim kontrolu — pure helper (network yok).
- */
-export function checkInteractionLocalService(
-  drug1: string,
-  drug2: string
-): ServiceResult<DrugInteraction | null> {
-  const result = checkInteractionLocal(drug1, drug2);
-  return result ? { ok: true, data: result } : { ok: true, data: null };
 }

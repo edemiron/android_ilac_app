@@ -5,8 +5,6 @@
  * pure modulde — I/O bagimliligi olmadan test edilebilir.
  */
 
-import { getLocalDateKey } from '../domain/doseLog';
-
 /**
  * Unicode escape sequence'lari decode et (\\u00fc -> u).
  */
@@ -91,42 +89,4 @@ export function escapeHtml(text: string | null | undefined): string {
  */
 export function escapeSvgText(text: string | null | undefined): string {
   return escapeHtml(text).replace(/[\r\n]+/g, ' ');
-}
-
-/**
- * PDF icin guvenli dosya adi olustur. Turkce karakterler ASCII'ye
- * donusturulur (browser/PDF viewer uyumlulugu icin).
- */
-export function sanitizeFilename(name: string): string {
-  if (!name) return 'medicine-report';
-  return name
-    .replace(/[ğĞ]/g, 'g')
-    .replace(/[üÜ]/g, 'u')
-    .replace(/[şŞ]/g, 's')
-    .replace(/[ıİ]/g, 'i')
-    .replace(/[öÖ]/g, 'o')
-    .replace(/[çÇ]/g, 'c')
-    .replace(/[^a-zA-Z0-9-_\s]/g, '')
-    .replace(/\s+/g, '-')
-    .toLowerCase()
-    .substring(0, 100); // Max 100 char
-}
-
-/**
- * Tarih araligi iceren dosya adi olustur (rapor icin).
- */
-export function buildReportFilename(
-  medicineName: string,
-  days: number,
-  language: 'tr' | 'en' = 'tr'
-): string {
-  const safeName = sanitizeFilename(medicineName);
-  // ⚠️ v1.7.10 — YEREL gun. Rapor dosya adi/tarihi UTC gunuyle
-  // uretilirse TR'de gece yarisina yakin saatlerde bir onceki gunu
-  // gosterir (bkz. domain/doseLog.ts).
-  const date = getLocalDateKey(new Date());
-  if (language === 'tr') {
-    return `${safeName}-rapor-${days}gun-${date}.pdf`;
-  }
-  return `${safeName}-report-${days}days-${date}.pdf`;
 }

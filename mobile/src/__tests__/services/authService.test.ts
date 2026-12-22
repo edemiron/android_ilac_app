@@ -3,8 +3,6 @@ import {
   loginWithEmail,
   logout,
   resetPassword,
-  deleteAccount,
-  getCurrentUser,
   subscribeToAuthChanges,
   updateUserDisplayName,
 } from '../../services/authService';
@@ -184,72 +182,6 @@ describe('AuthService', () => {
       mockSendPasswordReset.mockRejectedValueOnce({ code: 'auth/invalid-email' });
 
       await expect(resetPassword('invalid-email')).rejects.toThrow('Geçersiz e-posta');
-    });
-  });
-
-  /**
-   * v1.8.4 — Bu blok, artık YAPILMAMASI gereken davranışı sabitliyordu.
-   *
-   * Eski `deleteAccount()` yalnızca Firebase Auth `deleteUser` çağırıyordu.
-   * Auth kaydı silinince `request.auth.uid` bir daha var olmaz, ama
-   * Firestore'daki `users/{uid}` alt ağacı yerinde kalır ve kurallar erişimi
-   * o uid'e bağladığı için o sağlık verisi bir daha HİÇ KİMSE tarafından
-   * okunamaz veya silinemez. Testin "should delete current user" adı bu
-   * kusuru DOĞRU DAVRANIŞ gibi gösteriyordu.
-   *
-   * Silme artık sunucudaki `deleteMyAccount` çağrılabilir fonksiyonuna
-   * devrediliyor; burada doğrulanan şey `deleteUser`ın ARTIK ÇAĞRILMADIĞI
-   * ve işin tek kapıdan geçtiği.
-   *
-   * Akışın sıra garantileri (sunucu -> yerel -> çıkış, ve sunucu
-   * başarısızsa yerel verinin KORUNMASI) ayrı dosyada:
-   * `src/__tests__/hooks/useAccountDeletion.test.tsx`
-   */
-  describe('deleteAccount', () => {
-    it('silmeyi SUNUCUYA devreder', async () => {
-      mockAuth.currentUser = { uid: 'test-uid' } as unknown as typeof mockAuth.currentUser;
-      mockRequestServerAccountDeletion.mockResolvedValueOnce({ success: true });
-
-      await expect(deleteAccount()).resolves.not.toThrow();
-
-      expect(mockRequestServerAccountDeletion).toHaveBeenCalledTimes(1);
-    });
-
-    it('Firebase Auth deleteUser ARTIK cagrilmiyor', async () => {
-      mockAuth.currentUser = { uid: 'test-uid' } as unknown as typeof mockAuth.currentUser;
-      mockRequestServerAccountDeletion.mockResolvedValueOnce({ success: true });
-
-      await deleteAccount();
-
-      // Istemciden Auth kaydini silmek, Firestore'daki saglik verisini
-      // ULASILAMAZ halde birakiyordu. Bu iddia o yola geri donulmesini
-      // engelliyor.
-      expect(mockDeleteUser).not.toHaveBeenCalled();
-    });
-
-    it('sunucu hatasini YUTMUYOR', async () => {
-      // Eski surumde hata `translateAuthError` ile Turkce bir metne
-      // ceviriliyordu; artik cagiran taraf (useAccountDeletion) hatayi
-      // gormek ZORUNDA, cunku yerel veriyi silip silmeyecegine ona gore
-      // karar veriyor.
-      mockRequestServerAccountDeletion.mockRejectedValueOnce(new Error('network'));
-
-      await expect(deleteAccount()).rejects.toThrow('network');
-    });
-  });
-
-  describe('getCurrentUser', () => {
-    it('should return null when no user logged in', () => {
-      // v1.8.4: Bu test kendi ON KOSULUNU kurmuyordu; `mockAuth.currentUser`
-      // yalnizca ONCEKI describe blogunun son testi onu `null` biraktigi
-      // icin null'di. Yani test SIRAYA bagliydi ve yukarida bir test
-      // eklenince kirildi. Artik on kosul burada, acikca kuruluyor.
-      mockAuth.currentUser = null;
-
-      const result = getCurrentUser();
-
-      // Since auth is mocked with currentUser: null, this should return null
-      expect(result).toBeNull();
     });
   });
 

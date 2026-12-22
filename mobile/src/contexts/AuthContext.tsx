@@ -20,7 +20,9 @@ import { createScopedLogger } from '../utils/logger';
 
 const log = createScopedLogger('AuthContext');
 
-// Google Sign-In yapılandırması (Firebase Project OAuth Client)
+// Google Sign-In yapılandırması (Firebase Project OAuth Client).
+// Yedek kimlik, google-services.json'daki web istemcisiyle (client_type: 3) aynı
+// projeye ait olmalı; başka projenin kimliği Google girişini sessizce bozar (v1.8.6).
 GoogleSignin.configure({
   webClientId:
     Config.GOOGLE_WEB_CLIENT_ID ||
