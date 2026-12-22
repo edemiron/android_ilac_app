@@ -41,6 +41,7 @@ import {
 // susturuluyordu (bkz. src/domain/doseLog.ts dosya basi).
 import { isDoseLogged, getLocalDateKey, isLogOnLocalDate } from './src/domain/doseLog';
 import { applyPendingNativeAlarmActions } from './src/utils/notifications/nativeAlarmActions';
+import { cancelWatchForTakenDose } from './src/services/caregiverWatchScheduler';
 
 const appName = 'main';
 
@@ -54,6 +55,8 @@ registerBootTask();
 // ============================================================
 messaging().setBackgroundMessageHandler(async remoteMessage => {
   console.log('[FCM Background] Mesaj alındı:', remoteMessage);
+  // Hasta dozu aldıysa bu telefonda o doz için kurulu "İlaç saati geldi" bildirimi çalmasın.
+  await cancelWatchForTakenDose(remoteMessage.data);
   try {
     const data = (remoteMessage.data as any) || {};
     const isEmergency =

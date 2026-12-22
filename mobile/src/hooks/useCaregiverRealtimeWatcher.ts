@@ -4,14 +4,18 @@
  * Bakıcının takip ettiği hastaların Firestore `medicineLogs` koleksiyonunu
  * gerçek zamanlı dinler. Hasta ilacını aldığında veya atladığında anında
  * sistem bildirimi + tam ekran canlı uyarı fırlatır.
+ *
+ * Doz kaydı, ilaç ya da hatırlatma saati değişince bu telefona kurulu "İlaç saati geldi"
+ * bildirimlerini de yeniden eşitler; alınan ya da kapatılan dozun bildirimi iptal olur.
  */
 
 import { useEffect, useRef, useState } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
-import { collection, onSnapshot, getDocs } from 'firebase/firestore';
+import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import type { PatientInfo } from '../types';
 import { triggerCaregiverLiveAlert } from '../services/caregiverLiveAlertService';
+import { syncCaregiverWatchSchedules } from '../services/caregiverWatchScheduler';
 import { createScopedLogger } from '../utils/logger';
 
 const log = createScopedLogger('useCaregiverRealtimeWatcher');
@@ -44,33 +48,43 @@ export function useCaregiverRealtimeWatcher(patients: PatientInfo[], enabled = t
     patients.forEach(patient => {
       if (!patient.id) return;
 
-      // Hastanın ilaç isim kataloğunu önbelleğe al
-      const loadPatientMeds = async () => {
-        try {
-          const medsRef = collection(db, 'users', patient.id, 'medicines');
-          const snap = await getDocs(medsRef);
-          const map = new Map<string, string>();
-          snap.forEach(d => {
-            const data = d.data();
-            if (data?.name) {
-              map.set(d.id, data.name);
-            }
-          });
-          patientMedicinesCacheRef.current.set(patient.id, map);
-        } catch (mErr) {
-          log.warn('Hasta ilaç kataloğu okunamadı', { patientId: patient.id, mErr });
-        }
-      };
-
-      loadPatientMeds();
+      const resyncWatches = () => void syncCaregiverWatchSchedules([patient]);
+      const onScheduleError = (err: Error) =>
+        log.warn('Hasta programı dinlenemedi', { patientId: patient.id, error: err?.message });
 
       try {
+        unsubscribes.push(
+          onSnapshot(
+            collection(db, 'users', patient.id, 'medicines'),
+            snapshot => {
+              // Hastanın ilaç isim kataloğunu önbelleğe al
+              const names = new Map<string, string>();
+              snapshot.forEach(d => {
+                const data = d.data();
+                if (data?.name) {
+                  names.set(d.id, data.name);
+                }
+              });
+              patientMedicinesCacheRef.current.set(patient.id, names);
+              resyncWatches();
+            },
+            onScheduleError
+          ),
+          onSnapshot(
+            collection(db, 'users', patient.id, 'reminderTimes'),
+            resyncWatches,
+            onScheduleError
+          )
+        );
+
         const logsRef = collection(db, 'users', patient.id, 'medicineLogs');
         let isFirstSnapshot = true;
 
         const unsub = onSnapshot(
           logsRef,
           snapshot => {
+            resyncWatches();
+
             // İlk yüklemede mevcut tüm geçmiş logları "görüldü" olarak işaretle (eski log uyarısı verme)
             if (isFirstSnapshot) {
               snapshot.docs.forEach(doc => {
