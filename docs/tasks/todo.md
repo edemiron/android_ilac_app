@@ -14,7 +14,8 @@ Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [
 - [x] Bakıcının sayımı, doz listesi ve "İlaç saati geldi" bildirimi yalnız hastanın bugün alacağı dozları kapsar ([arşiv kaydı](../archive/v2.5.1_2026-12-23_00-45_bakici-bugunun-dozlari.md))
 - [x] Bakıcının telefonuna kurulmuş "İlaç saati geldi" bildirimi, doz alınınca ya da kapatılınca iptal edilir ([arşiv kaydı](../archive/v2.5.1_2026-12-23_02-00_bakici-bildirim-iptali.md))
 - [x] Bakıcının uygulaması kapalıyken kapatılan hatırlatma/ilaç: sunucu sessiz mesaj gönderir, telefon bildirimleri eşitler ([arşiv kaydı](../archive/v2.5.1_2026-12-23_01-45_bakici-sessiz-program-mesaji.md))
-- [ ] Sunucu işlevlerini yayına al: `firebase deploy --only functions:onMedicineWritten,functions:onReminderTimeWritten,functions:onCaregiverRelationshipWritten` (depo kökünde)
+- [ ] **ACİL — canlı sunucu işlevleri çalışmıyor:** `ilachatirlatici-15a71` projesinde faturalandırma kapalı (günlükte ilk görülen 2026-12-21 21:49, 2026-12-23 14:54'te hâlâ kapalı). SOS ve doz push'u dahil hiçbir işlev yanıt vermiyor; açılınca dört Firestore işlevinin `UNKNOWN` durumundan çıktığını denetle
+- [ ] Sunucu işlevlerini yayına al: `firebase deploy --only functions:onMedicineWritten,functions:onReminderTimeWritten,functions:onCaregiverRelationshipWritten` (depo kökünde) — faturalandırma açılmadan yayınlanamıyor (2026-12-23 denendi, hiçbir şey değişmedi)
 - [ ] Gerçek cihazda dene: bakıcının uygulaması kapalıyken hasta dozu erken alınca, hatırlatmayı kapatınca ya da bakıcıyı kaldırınca bildirim çalmamalı
 - [x] İlişkisi biten, hesabını silen ya da program iznini kapatan hastanın kurulu bildirimleri bakıcının telefonundan silinir ([arşiv kaydı](../archive/v2.5.1_2026-12-23_14-46_bakici-biten-iliski-bildirimleri.md))
 - [ ] Hatırlatma günü kayıtlı olmayan ilaçta liste 7, Ana Sayfa 30 gün varsayıyor (tek varsayılan seçilmeli)
