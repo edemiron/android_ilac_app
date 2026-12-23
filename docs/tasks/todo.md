@@ -19,7 +19,7 @@ Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [
 - [ ] Fatura hesabı kapanırsa haber verecek bir uyarı kur: kesinti iki gün fark edilmedi, SOS push'u da durdu
 - [x] Gerçek cihaz denemesi için imzalı APK derlendi, emülatörde açılışı görüldü ([arşiv kaydı](../archive/v2.5.1_2026-12-23_15-45_imzali-deneme-apk.md))
 - [x] `migrateCaregiverRelationshipIds` canlıda yoktu, 2026-12-23 22:34'te yayınlandı ([arşiv kaydı](../archive/v2.5.1_2026-12-23_22-34_iliski-tasima-islevi-yayini.md))
-- [ ] Telefondaki bakıcının 3 hastasından 2'si okunamıyor (tablet hesabı okunuyor): bu iki hasta yeni sürümü açsın, olmazsa bakıcıyı yeniden davet etsin; kullanılmıyorlarsa ilişkiyi sil
+- [x] Okunamayan iki eski hastanın takibi 2026-12-23 23:07'de kaldırıldı; izin hataları bitti, ilişki sonu mesajı canlıda telefona ulaştı ([arşiv kaydı](../archive/v2.5.1_2026-12-23_22-34_iliski-tasima-islevi-yayini.md))
 - [ ] Gerçek cihazda dene: bakıcının uygulaması kapalıyken hasta dozu erken alınca, hatırlatmayı kapatınca ya da bakıcıyı kaldırınca bildirim çalmamalı
 - [x] İlişkisi biten, hesabını silen ya da program iznini kapatan hastanın kurulu bildirimleri bakıcının telefonundan silinir ([arşiv kaydı](../archive/v2.5.1_2026-12-23_14-46_bakici-biten-iliski-bildirimleri.md))
 - [ ] Hatırlatma günü kayıtlı olmayan ilaçta liste 7, Ana Sayfa 30 gün varsayıyor (tek varsayılan seçilmeli)
