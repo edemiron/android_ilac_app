@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-23 14:46** | v2.5.1 — İlişkisi biten ya da hesabını silen hastanın kurulu bildirimleri bakıcının telefonundan silinir | [`v2.5.1_2026-12-23_14-46_bakici-biten-iliski-bildirimleri.md`](./v2.5.1_2026-12-23_14-46_bakici-biten-iliski-bildirimleri.md) | Hata düzeltme / Bakıcı / Sunucu |
 | `v2.5.1` | **2026-12-23 01:45** | v2.5.1 — Program değişince bakıcının kapalı telefonu da sessiz mesajla eşitlenir | [`v2.5.1_2026-12-23_01-45_bakici-sessiz-program-mesaji.md`](./v2.5.1_2026-12-23_01-45_bakici-sessiz-program-mesaji.md) | Özellik / Bakıcı / Sunucu |
 | `v2.5.1` | **2026-12-23 02:00** | v2.5.1 — Bakıcının kurulu doz bildirimi, doz alınınca ya da kapatılınca iptal edilir | [`v2.5.1_2026-12-23_02-00_bakici-bildirim-iptali.md`](./v2.5.1_2026-12-23_02-00_bakici-bildirim-iptali.md) | Hata düzeltme / Bakıcı / Bildirim |
 | `v2.5.1` | **2026-12-23 00:45** | v2.5.1 — Bakıcı yalnız hastanın bugünkü dozlarını sayar | [`v2.5.1_2026-12-23_00-45_bakici-bugunun-dozlari.md`](./v2.5.1_2026-12-23_00-45_bakici-bugunun-dozlari.md) | Hata düzeltme / Bakıcı |
