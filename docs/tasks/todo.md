@@ -20,7 +20,8 @@ Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [
 - [x] Gerçek cihaz denemesi için imzalı APK derlendi, emülatörde açılışı görüldü ([arşiv kaydı](../archive/v2.5.1_2026-12-23_15-45_imzali-deneme-apk.md))
 - [x] `migrateCaregiverRelationshipIds` canlıda yoktu, 2026-12-23 22:34'te yayınlandı ([arşiv kaydı](../archive/v2.5.1_2026-12-23_22-34_iliski-tasima-islevi-yayini.md))
 - [x] Okunamayan iki eski hastanın takibi 2026-12-23 23:07'de kaldırıldı; izin hataları bitti, ilişki sonu mesajı canlıda telefona ulaştı ([arşiv kaydı](../archive/v2.5.1_2026-12-23_22-34_iliski-tasima-islevi-yayini.md))
-- [ ] **SOS ve bakıcı bildirimleri oluşmuyor:** titreşim deseni 0 ile başlıyor (4 dosya), kanal adları eski; düzeltilince sunucu işlevleri de yayınlanmalı ([arşiv kaydı](../archive/v2.5.1_2026-12-24_01-10_kapali-uygulama-denemesi.md))
+- [x] SOS ve bakıcı bildirimleri oluşmuyordu (0 ile başlayan titreşim deseni, eski kanal adları); kod düzeltildi ([arşiv kaydı](../archive/v2.5.1_2026-12-24_01-45_sos-ve-bakici-bildirimi-duzeltmesi.md))
+- [ ] Bu düzeltmenin sunucu işlevlerini yayınla: `onMedicineLogCreated`, `onRemoteReminderCreated`, `onEmergencyAlertCreated`, `onCaregiverAlertCreated`; sonra yeni APK ile SOS ve doz bildirimini iki cihazda dene
 - [ ] Gerçek cihazda dene: bakıcının uygulaması kapalıyken hasta dozu erken alınca, hatırlatmayı kapatınca ya da bakıcıyı kaldırınca bildirim çalmamalı (2026-12-24 denendi: mesaj kapalı telefona ulaşıyor, ama üstteki hata yüzünden silinecek bildirim yoktu; düzeltmeden sonra yinelenecek)
 - [x] İlişkisi biten, hesabını silen ya da program iznini kapatan hastanın kurulu bildirimleri bakıcının telefonundan silinir ([arşiv kaydı](../archive/v2.5.1_2026-12-23_14-46_bakici-biten-iliski-bildirimleri.md))
 - [ ] Hatırlatma günü kayıtlı olmayan ilaçta liste 7, Ana Sayfa 30 gün varsayıyor (tek varsayılan seçilmeli)
