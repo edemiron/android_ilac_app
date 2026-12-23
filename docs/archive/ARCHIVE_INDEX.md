@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-23 22:35** | v2.5.1 — Oturum kapanışı: yazı ölçeği/istatistik düzeltmeleri push edildi (`2be9186`) ve açık maddeler | [`v2.5.1_2026-12-23_22-35_oturum-kapanisi-push-ve-acik-maddeler.md`](./v2.5.1_2026-12-23_22-35_oturum-kapanisi-push-ve-acik-maddeler.md) | Kapanış / açık maddeler |
 | `v2.5.1` | **2026-12-20 05:30** | v2.5.1 — Bakıcı ekranları "bugün"ü hastanın saat dilimine göre hesaplıyor (`users/{uid}.timeZone`) | [`v2.5.1_2026-12-20_05-30_bakici-ekranlari-hasta-saat-dilimi.md`](./v2.5.1_2026-12-20_05-30_bakici-ekranlari-hasta-saat-dilimi.md) | Bakıcı / saat dilimi |
 | `v2.5.1` | **2026-12-20 03:45** | v2.5.1 — Tasarım sprinti: palet AA, tipografi/tablet, Kolay Mod yayılımı ve emülatör görsel doğrulama düzeltmeleri | [`v2.5.1_2026-12-20_03-45_tasarim-sprinti-gorsel-dogrulama-ve-duzeltmeler.md`](./v2.5.1_2026-12-20_03-45_tasarim-sprinti-gorsel-dogrulama-ve-duzeltmeler.md) | Tasarım / erişilebilirlik |
 | `v2.5.1` | **2026-12-20 02:22** | v2.5.1 — Tipografi tabanı (14sp), tablet tespiti ve okunur içerik genişliği | [`v2.5.1_2026-12-20_02-22_tipografi-tabani-tablet-okunur-genislik.md`](./v2.5.1_2026-12-20_02-22_tipografi-tabani-tablet-okunur-genislik.md) | Tasarım / tipografi |
