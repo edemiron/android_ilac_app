@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-24 01:10** | v2.5.1 — Kapalı uygulama denemesi: mesaj ulaşıyor, bakıcı bildirimi hiç kurulmuyor | [`v2.5.1_2026-12-24_01-10_kapali-uygulama-denemesi.md`](./v2.5.1_2026-12-24_01-10_kapali-uygulama-denemesi.md) | Bakıcı / Bildirim |
 | `v2.5.1` | **2026-12-23 22:34** | v2.5.1 — Eksik ilişki taşıma işlevi canlıya yayınlandı | [`v2.5.1_2026-12-23_22-34_iliski-tasima-islevi-yayini.md`](./v2.5.1_2026-12-23_22-34_iliski-tasima-islevi-yayini.md) | Sunucu / Bakıcı |
 | `v2.5.1` | **2026-12-23 15:45** | v2.5.1 — Telefonda deneme için imzalı APK derlendi | [`v2.5.1_2026-12-23_15-45_imzali-deneme-apk.md`](./v2.5.1_2026-12-23_15-45_imzali-deneme-apk.md) | Derleme / Android |
 | `v2.5.1` | **2026-12-23 14:46** | v2.5.1 — İlişkisi biten ya da hesabını silen hastanın kurulu bildirimleri bakıcının telefonundan silinir | [`v2.5.1_2026-12-23_14-46_bakici-biten-iliski-bildirimleri.md`](./v2.5.1_2026-12-23_14-46_bakici-biten-iliski-bildirimleri.md) | Hata düzeltme / Bakıcı / Sunucu |
