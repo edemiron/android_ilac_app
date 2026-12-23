@@ -18,6 +18,7 @@ Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [
 - [x] `onMedicineWritten`, `onReminderTimeWritten`, `onCaregiverRelationshipWritten` 2026-12-23 15:09'da yayınlandı; etkisi yeni uygulama sürümüyle başlar
 - [ ] Fatura hesabı kapanırsa haber verecek bir uyarı kur: kesinti iki gün fark edilmedi, SOS push'u da durdu
 - [x] Gerçek cihaz denemesi için imzalı APK derlendi, emülatörde açılışı görüldü ([arşiv kaydı](../archive/v2.5.1_2026-12-23_15-45_imzali-deneme-apk.md))
+- [ ] `migrateCaregiverRelationshipIds` canlıda yok (kodda 13, canlıda 12 işlev; 2026-12-23 telefonda `not-found`). Eski kimlikli ilişkide bakıcı hastanın programını, geçmişini ve kullanıcı belgesini okuyamıyor (`permission-denied`). İşlevi yayınla, ardından hasta yeni sürümle uygulamayı açsın; daveti kanıtlanamayan ilişki taşınmaz, yeniden davet gerekir
 - [ ] Gerçek cihazda dene: bakıcının uygulaması kapalıyken hasta dozu erken alınca, hatırlatmayı kapatınca ya da bakıcıyı kaldırınca bildirim çalmamalı
 - [x] İlişkisi biten, hesabını silen ya da program iznini kapatan hastanın kurulu bildirimleri bakıcının telefonundan silinir ([arşiv kaydı](../archive/v2.5.1_2026-12-23_14-46_bakici-biten-iliski-bildirimleri.md))
 - [ ] Hatırlatma günü kayıtlı olmayan ilaçta liste 7, Ana Sayfa 30 gün varsayıyor (tek varsayılan seçilmeli)
