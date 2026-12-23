@@ -13,6 +13,12 @@ import { formatTimeDisplay } from '../../../utils/timeCalculator';
 import { ThemeColors } from '../../../contexts/ThemeContext';
 import { ModalSheet } from '../../../components/common/ModalSheet';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
+import { MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import {
+  DOSE_CARD_SURFACE,
+  getSkipButtonColors,
+  getSnoozeButtonColors,
+} from '../../../theme/skipButton';
 import { SNOOZE_OPTIONS, type TodayReminder } from '../types';
 import { getRelativeTimeText } from '../helpers';
 import { MedicineAvatar } from './MedicineAvatar';
@@ -25,6 +31,10 @@ interface CurrentDoseCardProps {
   onTake?: () => void;
   onSnooze?: (minutes: number) => void;
   onSkip?: () => void;
+  /** Bugün planlı toplam doz sayısı. Verilirse "hiç doz yok" ile "hepsi tamam" ayrılır. */
+  scheduledCount?: number;
+  /** Bugün alınmış (taken) doz sayısı. */
+  takenCount?: number;
 }
 
 export const CurrentDoseCard: React.FC<CurrentDoseCardProps> = ({
@@ -35,34 +45,74 @@ export const CurrentDoseCard: React.FC<CurrentDoseCardProps> = ({
   onTake,
   onSnooze,
   onSkip,
+  scheduledCount,
+  takenCount,
 }) => {
   const [showSnoozeOptions, setShowSnoozeOptions] = useState(false);
   const [showEarlyTakeConfirm, setShowEarlyTakeConfirm] = useState(false);
 
   // If all doses for today are done or no medicines scheduled
   if (!reminder) {
+    // Üç ayrı durum, üç ayrı mesaj: hiç planlı doz yok / doz var ama hiçbiri
+    // alınmadı (atlandı) / hepsi tamam. Eskiden üçü de "tüm dozlarınızı
+    // tamamladınız" diyordu; ilacı olmayan kullanıcıya yanlış kutlama (cihazda
+    // 2026-12-19 incelemesi, P1-7).
+    const noneScheduled = scheduledCount === 0;
+    // Kutlama yalnız TÜM dozlar alındıysa; kısmen/hiç alınmadıysa tarafsız metin.
+    const notAllTaken =
+      !noneScheduled &&
+      scheduledCount !== undefined &&
+      takenCount !== undefined &&
+      takenCount < scheduledCount;
+    const noneTaken = notAllTaken && takenCount === 0;
+    const emptyTitle = noneScheduled
+      ? language === 'tr'
+        ? 'Bugün planlı doz yok'
+        : 'No doses scheduled today'
+      : notAllTaken
+        ? language === 'tr'
+          ? 'Bekleyen doz kalmadı'
+          : 'No pending doses left'
+        : language === 'tr'
+          ? 'Harika! Bekleyen İlaç Yok'
+          : 'Great! No Pending Medicines';
+    const emptySubtitle = noneScheduled
+      ? language === 'tr'
+        ? 'İlaç eklediğinizde hatırlatmalarınız burada görünür.'
+        : 'Your reminders will appear here once you add a medicine.'
+      : notAllTaken
+        ? noneTaken
+          ? language === 'tr'
+            ? 'Bugünkü dozlardan hiçbiri alınmış olarak işaretlenmedi.'
+            : 'None of today’s doses were marked as taken.'
+          : language === 'tr'
+            ? `${scheduledCount} dozdan ${takenCount} tanesi alındı; kalanlar atlandı.`
+            : `${takenCount} of ${scheduledCount} doses taken; the rest were skipped.`
+        : language === 'tr'
+          ? 'Bugünkü tüm dozlarınızı tamamladınız.'
+          : 'All daily doses completed. Stay healthy!';
     return (
       <View
         key="celebrate-card"
         style={[
           styles.celebrateCard,
           {
-            backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
+            backgroundColor: isDark ? DOSE_CARD_SURFACE.dark : DOSE_CARD_SURFACE.light,
             borderColor: isDark ? '#334155' : '#E2E8F0',
           },
         ]}
       >
         <View style={styles.celebrateIconBox}>
-          <Text style={styles.celebrateEmoji}>🎉</Text>
+          <Text style={styles.celebrateEmoji}>
+            {noneScheduled ? '📅' : notAllTaken ? '📋' : '🎉'}
+          </Text>
         </View>
         <View style={styles.celebrateTextContainer}>
           <Text style={[styles.celebrateTitle, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
-            {language === 'tr' ? 'Harika! Bekleyen İlaç Yok' : 'Great! No Pending Medicines'}
+            {emptyTitle}
           </Text>
           <Text style={[styles.celebrateSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
-            {language === 'tr'
-              ? 'Bugünkü tüm dozlarınızı tamamladınız.'
-              : 'All daily doses completed. Stay healthy!'}
+            {emptySubtitle}
           </Text>
         </View>
       </View>
@@ -78,6 +128,10 @@ export const CurrentDoseCard: React.FC<CurrentDoseCardProps> = ({
 
   // Klinik Güvenlik: İlaç saatine 45 dakikadan fazla varsa erken alım güvenlik kilidi devreye girer
   const isTooEarly = !isPast && !isNow && minutesDiff > 45;
+
+  // "Atla" yazısı: kırmızı tonu düğmenin görünen zemininde AA olacak şekilde türetilir.
+  const skipColors = getSkipButtonColors(isDark);
+  const snoozeColors = getSnoozeButtonColors(isDark);
 
   const handleTakePress = () => {
     if (isTooEarly) {
@@ -234,10 +288,13 @@ export const CurrentDoseCard: React.FC<CurrentDoseCardProps> = ({
             <Ionicons
               name={isTooEarly ? 'time-outline' : 'checkmark-circle'}
               size={18}
-              color={isTooEarly ? (isDark ? '#2DD4BF' : '#0F766E') : '#FFFFFF'}
+              color={isTooEarly ? (isDark ? '#2DD4BF' : '#0F766E') : colors.textOnPrimary}
             />
             <Text
-              style={[styles.takeBtnText, isTooEarly && { color: isDark ? '#2DD4BF' : '#0F766E' }]}
+              style={[
+                styles.takeBtnText,
+                { color: isTooEarly ? (isDark ? '#2DD4BF' : '#0F766E') : colors.textOnPrimary },
+              ]}
             >
               {isTooEarly
                 ? language === 'tr'
@@ -254,18 +311,15 @@ export const CurrentDoseCard: React.FC<CurrentDoseCardProps> = ({
               style={[
                 styles.actionBtn,
                 styles.snoozeBtn,
-                {
-                  borderColor: isDark ? 'rgba(245, 158, 11, 0.35)' : '#FDE68A',
-                  backgroundColor: isDark ? 'rgba(245, 158, 11, 0.12)' : '#FFFBEB',
-                },
+                { borderColor: snoozeColors.border, backgroundColor: snoozeColors.surface },
               ]}
               onPress={() => setShowSnoozeOptions(true)}
               activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityLabel={language === 'tr' ? 'Ertele' : 'Snooze'}
             >
-              <Ionicons name="time-outline" size={16} color={isDark ? '#F59E0B' : '#D97706'} />
-              <Text style={[styles.snoozeBtnText, { color: isDark ? '#F59E0B' : '#D97706' }]}>
+              <Ionicons name="time-outline" size={16} color={snoozeColors.ink} />
+              <Text style={[styles.snoozeBtnText, { color: snoozeColors.ink }]}>
                 {language === 'tr' ? 'Ertele' : 'Snooze'}
               </Text>
             </TouchableOpacity>
@@ -275,18 +329,15 @@ export const CurrentDoseCard: React.FC<CurrentDoseCardProps> = ({
             style={[
               styles.actionBtn,
               styles.skipBtn,
-              {
-                borderColor: isDark ? 'rgba(239, 68, 68, 0.35)' : '#FECACA',
-                backgroundColor: isDark ? 'rgba(239, 68, 68, 0.1)' : '#FEF2F2',
-              },
+              { borderColor: skipColors.border, backgroundColor: skipColors.surface },
             ]}
             onPress={onSkip}
             activeOpacity={0.8}
             accessibilityRole="button"
             accessibilityLabel={language === 'tr' ? 'Atla' : 'Skip'}
           >
-            <Ionicons name="play-skip-forward" size={14} color={isDark ? '#EF4444' : '#DC2626'} />
-            <Text style={[styles.skipBtnText, { color: isDark ? '#EF4444' : '#DC2626' }]}>
+            <Ionicons name="play-skip-forward" size={14} color={skipColors.ink} />
+            <Text style={[styles.skipBtnText, { color: skipColors.ink }]}>
               {language === 'tr' ? 'Atla' : 'Skip'}
             </Text>
           </TouchableOpacity>
@@ -424,7 +475,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 9,
     borderRadius: 10,
-    minHeight: 40,
+    minHeight: MIN_TOUCH_TARGET,
   },
   takeBtn: {
     flex: 2,
@@ -432,7 +483,6 @@ const styles = StyleSheet.create({
   takeBtnText: {
     fontWeight: '700',
     fontSize: 14,
-    color: '#FFFFFF',
     marginLeft: 4,
   },
   snoozeBtn: {

@@ -181,6 +181,15 @@ jest.mock('../../components/settings/AccentColorSection', () => ({
   AccentColorSection: () => null,
 }));
 
+// DataSecuritySection (hesap silme satırı) tema error token'ını useTheme'den okur.
+jest.mock('../../contexts/ThemeContext', () => {
+  const { mockUseTheme } = require('../helpers/themeMock');
+  return {
+    ...(jest.requireActual('../../contexts/ThemeContext') as object),
+    useTheme: () => mockUseTheme(),
+  };
+});
+
 jest.mock('../../contexts/AccentContext', () => ({
   useAccent: () => ({
     palette: {

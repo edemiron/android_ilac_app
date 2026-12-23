@@ -11,6 +11,7 @@ import { WheelTimePicker } from './WheelTimePicker';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 export interface WheelTimePickerModalProps {
   visible: boolean;
   initialTime?: string | Date; // 'HH:mm' veya Date
@@ -138,7 +139,11 @@ export const WheelTimePickerModal: React.FC<WheelTimePickerModalProps> = ({
                         style={[
                           styles.quickPillText,
                           {
-                            color: isSelected ? '#FFFFFF' : isDark ? '#E2E8F0' : '#475569',
+                            color: isSelected
+                              ? colors.textOnPrimary
+                              : isDark
+                                ? '#E2E8F0'
+                                : '#475569',
                             fontWeight: isSelected ? '700' : '500',
                           },
                         ]}
@@ -217,7 +222,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   quickPillText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontVariant: ['tabular-nums'],
   },
 });

@@ -128,6 +128,8 @@ Bu yolla silinenler:
 Silme sunucu tarafında yürütülür ve **geri alınamaz**; bulut yedeğinden
 kurtarma yoktur.
 
+Bakıcı hesabını silerse, hastaya gönderdiği uzaktan hatırlatmalar da silinir; bakıcının hasta adına işaretlediği doz kayıtları hastanın sağlık kaydı olarak hastada kalır.
+
 > ✅ v1.8.4 (2026-09-03): Bu ekran ve arkasındaki Cloud Function
 > (`deleteMyAccount`, `europe-west1`) YAZILDI. Önceki taslakta "henüz YOK"
 > notu vardı.

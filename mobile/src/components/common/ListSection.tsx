@@ -17,18 +17,13 @@
  */
 
 import React, { useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { View, Text, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { MotiView } from 'moti';
 import { useTheme } from '../../contexts/ThemeContext';
 import { radius, spacing, elevation } from '../../theme/tokens';
 import { motiTransitions } from '../../theme/moti-config';
 
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 export type ListSectionVariant = 'settings' | 'list' | 'stats' | 'home' | 'plain';
 export type ListSectionInset = 'none' | 'sm' | 'md' | 'lg';
 
@@ -155,6 +150,9 @@ export function ListSection({
   );
 }
 
+// Büyük harfli, kısa bölüm başlığı (overline) — 13sp izinli.
+const OVERLINE_FONT_SIZE = 13;
+
 const styles = StyleSheet.create({
   base: {},
   // Card variant stilleri
@@ -215,15 +213,15 @@ const styles = StyleSheet.create({
   },
   // Settings variant: uppercase + primary color + tracking
   titleSettings: {
-    fontSize: 13,
+    fontSize: OVERLINE_FONT_SIZE,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   subtitleSettings: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     paddingTop: spacing.xxs,
-    lineHeight: 16,
+    lineHeight: 20,
   },
   // List variant: larger title
   titleList: {
@@ -232,9 +230,9 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   subtitleList: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     paddingTop: spacing.xxs,
-    lineHeight: 18,
+    lineHeight: 20,
   },
   // Children padding
   childrenDefault: {

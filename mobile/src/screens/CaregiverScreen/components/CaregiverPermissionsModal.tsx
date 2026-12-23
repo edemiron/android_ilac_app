@@ -2,24 +2,20 @@
  * CaregiverPermissionsModal — Bakıcı İzin ve Yetki Yönetimi Modalı
  *
  * Granüler İzinler:
- * 1. Hayati Doz & Acil Bildirimler (SMS / Push)
+ * 1. Doz Uyarıları (alındı / atlandı / kaçırıldı bildirimi). Acil durum (SOS)
+ *    çağrıları bu izinden BAĞIMSIZ olarak tüm aktif bakıcılara gider
+ *    (ürün kararı 2026-12-20); SOS'u kapatmanın yolu ilişkiyi duraklatmak/kaldırmaktır.
  * 2. İlaç Takvimi Görüntüleme
  * 3. Tedavi & Doz Geçmişi İnceleme
  */
 
 import React, { useState, useEffect } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Switch,
-  ActivityIndicator,
-} from 'react-native';
+import { Modal, View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { ToggleRow } from '../../../components/common/ToggleRow';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { CaregiverRelationship } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface CaregiverPermissionsModalProps {
   visible: boolean;
@@ -63,6 +59,19 @@ export function CaregiverPermissionsModal({
   }, [caregiver]);
 
   if (!caregiver) return null;
+
+  const alertsTitle = isTr ? 'Doz Uyarıları' : 'Dose Alerts';
+  const alertsDesc = isTr
+    ? 'İlaç alındığında, atlandığında veya kaçırıldığında bildirim alır. Acil durum (SOS) çağrıları bu ayardan bağımsız olarak tüm aktif bakıcılara her zaman gider.'
+    : 'Notified when a dose is taken, skipped or missed. Emergency (SOS) calls always reach every active caregiver regardless of this setting.';
+  const scheduleTitle = isTr ? 'İlaç Takvimini Görme' : 'View Medication Schedule';
+  const scheduleDesc = isTr
+    ? 'Haftalık ilaç saatlerini ve doz planını görüntüleyebilir.'
+    : 'Can view weekly medication schedule and dosage plan.';
+  const historyTitle = isTr ? 'Tedavi Geçmişi & Raporlar' : 'History & Compliance Reports';
+  const historyDesc = isTr
+    ? 'Alınan ve atlanan ilaçların geçmiş istatistiğini inceleyebilir.'
+    : 'Can review past medication adherence and logs.';
 
   const caregiverName =
     caregiver.caregiverName || caregiver.caregiverEmail || (isTr ? 'İsimsiz Bakıcı' : 'Caregiver');
@@ -112,74 +121,66 @@ export function CaregiverPermissionsModal({
 
           {/* İzin Satırları */}
           <View style={styles.permissionsContainer}>
-            {/* 1. Acil Bildirimler */}
-            <View style={[styles.permRow, { borderColor: colors.border }]}>
+            {/* 1. Doz Uyarıları (SOS bu izinden bağımsız) */}
+            <ToggleRow
+              style={[styles.permRow, { borderColor: colors.border }]}
+              value={canReceiveAlerts}
+              onValueChange={setCanReceiveAlerts}
+              label={alertsTitle}
+              hint={alertsDesc}
+              trackColor={{ false: '#CBD5E1', true: colors.primary + '80' }}
+              thumbColor={canReceiveAlerts ? colors.primary : '#F1F5F9'}
+            >
               <View style={[styles.permIcon, { backgroundColor: '#FEE2E2' }]}>
                 <Ionicons name="notifications" size={18} color="#DC2626" />
               </View>
               <View style={styles.permTextContainer}>
-                <Text style={[styles.permTitle, { color: colors.text }]}>
-                  {isTr ? 'Hayati Doz & Acil Uyarılar' : 'Critical Dose & Urgent Alerts'}
-                </Text>
-                <Text style={[styles.permDesc, { color: colors.textSecondary }]}>
-                  {isTr
-                    ? 'İlaç atlandığında veya acil durumda anında bildirim alır.'
-                    : 'Receives instant notification when a dose is missed.'}
-                </Text>
+                <Text style={[styles.permTitle, { color: colors.text }]}>{alertsTitle}</Text>
+                <Text style={[styles.permDesc, { color: colors.textSecondary }]}>{alertsDesc}</Text>
               </View>
-              <Switch
-                value={canReceiveAlerts}
-                onValueChange={setCanReceiveAlerts}
-                trackColor={{ false: '#CBD5E1', true: colors.primary + '80' }}
-                thumbColor={canReceiveAlerts ? colors.primary : '#F1F5F9'}
-              />
-            </View>
+            </ToggleRow>
 
             {/* 2. Takvim Görüntüleme */}
-            <View style={[styles.permRow, { borderColor: colors.border }]}>
+            <ToggleRow
+              style={[styles.permRow, { borderColor: colors.border }]}
+              value={canViewSchedule}
+              onValueChange={setCanViewSchedule}
+              label={scheduleTitle}
+              hint={scheduleDesc}
+              trackColor={{ false: '#CBD5E1', true: colors.primary + '80' }}
+              thumbColor={canViewSchedule ? colors.primary : '#F1F5F9'}
+            >
               <View style={[styles.permIcon, { backgroundColor: '#E0F2FE' }]}>
                 <Ionicons name="calendar" size={18} color="#0284C7" />
               </View>
               <View style={styles.permTextContainer}>
-                <Text style={[styles.permTitle, { color: colors.text }]}>
-                  {isTr ? 'İlaç Takvimini Görme' : 'View Medication Schedule'}
-                </Text>
+                <Text style={[styles.permTitle, { color: colors.text }]}>{scheduleTitle}</Text>
                 <Text style={[styles.permDesc, { color: colors.textSecondary }]}>
-                  {isTr
-                    ? 'Haftalık ilaç saatlerini ve doz planını görüntüleyebilir.'
-                    : 'Can view weekly medication schedule and dosage plan.'}
+                  {scheduleDesc}
                 </Text>
               </View>
-              <Switch
-                value={canViewSchedule}
-                onValueChange={setCanViewSchedule}
-                trackColor={{ false: '#CBD5E1', true: colors.primary + '80' }}
-                thumbColor={canViewSchedule ? colors.primary : '#F1F5F9'}
-              />
-            </View>
+            </ToggleRow>
 
             {/* 3. Tedavi Geçmişi */}
-            <View style={[styles.permRow, { borderColor: colors.border }]}>
+            <ToggleRow
+              style={[styles.permRow, { borderColor: colors.border }]}
+              value={canViewHistory}
+              onValueChange={setCanViewHistory}
+              label={historyTitle}
+              hint={historyDesc}
+              trackColor={{ false: '#CBD5E1', true: colors.primary + '80' }}
+              thumbColor={canViewHistory ? colors.primary : '#F1F5F9'}
+            >
               <View style={[styles.permIcon, { backgroundColor: '#DCFCE7' }]}>
                 <Ionicons name="analytics" size={18} color="#16A34A" />
               </View>
               <View style={styles.permTextContainer}>
-                <Text style={[styles.permTitle, { color: colors.text }]}>
-                  {isTr ? 'Tedavi Geçmişi & Raporlar' : 'History & Compliance Reports'}
-                </Text>
+                <Text style={[styles.permTitle, { color: colors.text }]}>{historyTitle}</Text>
                 <Text style={[styles.permDesc, { color: colors.textSecondary }]}>
-                  {isTr
-                    ? 'Alınan ve atlanan ilaçların geçmiş istatistiğini inceleyebilir.'
-                    : 'Can review past medication adherence and logs.'}
+                  {historyDesc}
                 </Text>
               </View>
-              <Switch
-                value={canViewHistory}
-                onValueChange={setCanViewHistory}
-                trackColor={{ false: '#CBD5E1', true: colors.primary + '80' }}
-                thumbColor={canViewHistory ? colors.primary : '#F1F5F9'}
-              />
-            </View>
+            </ToggleRow>
           </View>
 
           {/* Aksiyon Butonları */}
@@ -251,7 +252,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   subtitle: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   permissionsContainer: {
@@ -282,9 +283,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   permDesc: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
-    lineHeight: 16,
+    lineHeight: 20,
   },
   actionsRow: {
     flexDirection: 'row',

@@ -48,7 +48,8 @@ export const PremiumCard: React.FC<PremiumCardProps> = ({ isPremium, remainingDa
       : 'Go Premium';
 
   // Icon + chevron foreground color — variant-specific contrast
-  const fg = isPremium ? '#1A1A2E' : '#FFFFFF';
+  // 'free' varyantı HeroCard'daki ile aynı gradyan-üstü token'ı kullanır.
+  const fg = isPremium ? '#1A1A2E' : colors.textOnGradient;
 
   return (
     <HeroCard

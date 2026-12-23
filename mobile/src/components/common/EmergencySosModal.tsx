@@ -5,7 +5,7 @@
  * yüksek öncelikli canlı alarm ve konum gönderme, acil arama ve panik sireni.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Modal,
   View,
@@ -17,12 +17,24 @@ import {
   Alert,
   Vibration,
   Platform,
+  ScrollView,
+  AccessibilityInfo,
+  findNodeHandle,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sendEmergencySosToCaregivers } from '../../services/caregiverService';
 import { playAlarmSound, stopAlarmSound } from '../../utils/alarmSoundManager';
 import { getTelUri } from '../../utils/phoneHelpers';
 import type { ThemeColors } from '../../contexts/ThemeContext';
+import { pickOnColor } from '../../theme/contrast';
+
+// SOS kırmızı dolgusu ve 'gönderildi' yeşil dolgusu; üstlerindeki yazı/ikon
+// rengi dolgudan kontrastla türetilir (kırmızıda beyaz 4,83:1, yeşilde koyu mürekkep).
+const SOS_RED = '#DC2626';
+const ON_SOS_RED = pickOnColor(SOS_RED);
+const SOS_SENT_GREEN = '#10B981';
+const ON_SOS_SENT_GREEN = pickOnColor(SOS_SENT_GREEN);
 
 interface EmergencySosModalProps {
   visible: boolean;
@@ -45,28 +57,48 @@ export function EmergencySosModal({
   colors,
   language,
 }: EmergencySosModalProps) {
+  // Modal statusBarTranslucent: kart kısa pencerede durum/gezinme çubuğunun altına
+  // girmesin diye üst/alt boşluğa güvenli alan eklenir.
+  const insets = useSafeAreaInsets();
   const [sendingSos, setSendingSos] = useState(false);
   const [sosSent, setSosSent] = useState(false);
   const [sirenActive, setSirenActive] = useState(false);
 
   const isTr = language === 'tr';
+  const titleRef = useRef<Text>(null);
+
+  // Pencere açılınca TalkBack odağı başlığa taşınır; kullanıcı arkadaki ekranda
+  // kalmaz ve ne açıldığını duyar.
+  const focusTitle = () => {
+    const node = titleRef.current ? findNodeHandle(titleRef.current) : null;
+    if (node) AccessibilityInfo.setAccessibilityFocus(node);
+  };
 
   const handleCall112 = async () => {
+    // Acil çağrı: arama ekranı HİÇBİR yolda sessizce başarısız olmamalı. İlk
+    // deneme (canOpenURL/openURL) hata verirse doğrudan openURL bir kez daha
+    // denenir; o da olmazsa kullanıcıya numarayı elle çevirmesi söylenir.
+    const showCannotDial = () =>
+      Alert.alert(
+        isTr ? 'Arama Başlatılamadı' : 'Cannot Dial',
+        isTr
+          ? 'Lütfen telefonunuzun tuş takımından doğrudan 112 numarasını arayınız.'
+          : 'Please dial emergency services directly from your phone keypad.'
+      );
+    const telUrl = 'tel:112';
     try {
-      const telUrl = 'tel:112';
       const supported = await Linking.canOpenURL(telUrl);
       if (supported) {
         await Linking.openURL(telUrl);
       } else {
-        Alert.alert(
-          isTr ? 'Arama Başlatılamadı' : 'Cannot Dial',
-          isTr
-            ? 'Lütfen doğrudan 112 numarasını arayınız.'
-            : 'Please dial emergency services directly.'
-        );
+        showCannotDial();
       }
     } catch {
-      Linking.openURL('tel:112').catch(() => {});
+      try {
+        await Linking.openURL(telUrl);
+      } catch {
+        showCannotDial();
+      }
     }
   };
 
@@ -196,17 +228,30 @@ export function EmergencySosModal({
       transparent
       animationType="fade"
       onRequestClose={handleClose}
+      onShow={focusTitle}
       statusBarTranslucent
     >
-      <View style={styles.overlay}>
-        <View style={[styles.card, { backgroundColor: colors.card, borderColor: '#EF4444' }]}>
+      <View
+        style={[styles.overlay, { paddingTop: 20 + insets.top, paddingBottom: 20 + insets.bottom }]}
+      >
+        <ScrollView
+          style={[styles.card, { backgroundColor: colors.card, borderColor: '#EF4444' }]}
+          contentContainerStyle={styles.cardContent}
+          bounces={false}
+          showsVerticalScrollIndicator
+          persistentScrollbar
+        >
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.badge}>
-              <Ionicons name="warning" size={24} color="#FFFFFF" />
+              <Ionicons name="warning" size={24} color={ON_SOS_RED} />
             </View>
             <View style={styles.headerTextContainer}>
-              <Text style={styles.title}>
+              <Text
+                ref={titleRef}
+                style={[styles.title, { color: colors.error }]}
+                accessibilityRole="header"
+              >
                 {isTr ? 'Acil Durum & SOS Merkezi' : 'Emergency SOS Center'}
               </Text>
               <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
@@ -218,9 +263,17 @@ export function EmergencySosModal({
           </View>
 
           {/* 1. 112 Acil Yardım Çağır (Büyük Kırmızı Buton) */}
-          <TouchableOpacity style={styles.btn112} onPress={handleCall112} activeOpacity={0.85}>
+          <TouchableOpacity
+            style={styles.btn112}
+            onPress={handleCall112}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={
+              isTr ? '112 Acil Çağrı Merkezini ara' : 'Call emergency services, 112'
+            }
+          >
             <View style={styles.btn112IconWrapper}>
-              <Ionicons name="call" size={28} color="#FFFFFF" />
+              <Ionicons name="call" size={28} color={ON_SOS_RED} />
             </View>
             <View style={styles.btn112Content}>
               <Text style={styles.btn112Title}>
@@ -232,7 +285,7 @@ export function EmergencySosModal({
                   : 'Direct emergency dispatch call'}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />
+            <Ionicons name="chevron-forward" size={24} color={ON_SOS_RED} />
           </TouchableOpacity>
 
           {/* 2. Bakıcılara Canlı SOS Bildirimi Gönder */}
@@ -247,9 +300,27 @@ export function EmergencySosModal({
             onPress={handleSendSosToCaregivers}
             disabled={sendingSos}
             activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityState={{ busy: sendingSos, disabled: sendingSos }}
+            accessibilityLabel={
+              sendingSos
+                ? isTr
+                  ? 'Yakınlarıma acil bildirim gönderiliyor'
+                  : 'Sending SOS to caregivers'
+                : sosSent
+                  ? isTr
+                    ? 'Yakınlarınıza acil bildirim iletildi'
+                    : 'SOS sent to caregivers'
+                  : isTr
+                    ? 'Yakınlarıma acil bildirim gönder'
+                    : 'Broadcast SOS to caregivers'
+            }
           >
             <View
-              style={[styles.actionIconBadge, { backgroundColor: sosSent ? '#10B981' : '#FEE2E2' }]}
+              style={[
+                styles.actionIconBadge,
+                { backgroundColor: sosSent ? SOS_SENT_GREEN : '#FEE2E2' },
+              ]}
             >
               {sendingSos ? (
                 <ActivityIndicator size="small" color="#DC2626" />
@@ -257,7 +328,7 @@ export function EmergencySosModal({
                 <Ionicons
                   name={sosSent ? 'checkmark-circle' : 'radio-outline'}
                   size={24}
-                  color={sosSent ? '#FFFFFF' : '#DC2626'}
+                  color={sosSent ? ON_SOS_SENT_GREEN : SOS_RED}
                 />
               )}
             </View>
@@ -265,10 +336,10 @@ export function EmergencySosModal({
               <Text style={[styles.actionTitle, { color: colors.text }]}>
                 {sosSent
                   ? isTr
-                    ? '✅ Bakıcılara SOS İletildi'
+                    ? '✅ Yakınlarınıza Acil Bildirim İletildi'
                     : '✅ SOS Sent to Caregivers'
                   : isTr
-                    ? 'Bakıcılara Acil Alarm Gönder'
+                    ? 'Yakınlarıma Acil Bildirim Gönder'
                     : 'Broadcast SOS to Caregivers'}
               </Text>
               <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>
@@ -288,6 +359,10 @@ export function EmergencySosModal({
               ]}
               onPress={handleCallCaregiver}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={
+                isTr ? 'Kayıtlı yakınını veya bakıcıyı ara' : 'Call caregiver directly'
+              }
             >
               <View style={[styles.actionIconBadge, { backgroundColor: '#E0F2FE' }]}>
                 <Ionicons name="person" size={22} color="#0284C7" />
@@ -316,6 +391,8 @@ export function EmergencySosModal({
                   onNavigateToPharmacy();
                 }}
                 activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={isTr ? 'Nöbetçi eczaneleri göster' : 'Show on-duty pharmacies'}
               >
                 <Ionicons name="medical" size={20} color="#10B981" style={{ marginRight: 6 }} />
                 <Text style={[styles.quickBtnText, { color: colors.text }]}>
@@ -334,6 +411,17 @@ export function EmergencySosModal({
               ]}
               onPress={handleToggleSiren}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityState={{ selected: sirenActive }}
+              accessibilityLabel={
+                sirenActive
+                  ? isTr
+                    ? 'Sireni durdur'
+                    : 'Stop siren'
+                  : isTr
+                    ? 'Sesli siren çal'
+                    : 'Play audible siren'
+              }
             >
               <Ionicons
                 name={sirenActive ? 'volume-high' : 'volume-mute-outline'}
@@ -358,12 +446,14 @@ export function EmergencySosModal({
             style={[styles.closeBtn, { borderColor: colors.border }]}
             onPress={handleClose}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={isTr ? 'Kapat, yanlışlıkla bastım' : 'Close, false alarm'}
           >
             <Text style={[styles.closeBtnText, { color: colors.textSecondary }]}>
               {isTr ? 'Kapat / Yanlışlıkla Bastım' : 'Close / False Alarm'}
             </Text>
           </TouchableOpacity>
-        </View>
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -375,14 +465,16 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.75)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    paddingHorizontal: 20,
   },
   card: {
     width: '100%',
     maxWidth: 420,
     borderRadius: 24,
     borderWidth: 2,
-    padding: 20,
+    // ScrollView varsayılan flexGrow:1 taşır; kart kısa içerikte ekranı doldurmasın.
+    flexGrow: 0,
+    maxHeight: '92%',
     ...Platform.select({
       ios: {
         shadowColor: '#EF4444',
@@ -395,6 +487,9 @@ const styles = StyleSheet.create({
       },
     }),
   },
+  cardContent: {
+    padding: 20,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -404,7 +499,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#DC2626',
+    backgroundColor: SOS_RED,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
@@ -415,17 +510,16 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#EF4444',
     marginBottom: 2,
   },
   subtitle: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 14,
+    lineHeight: 20,
   },
   btn112: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#DC2626',
+    backgroundColor: SOS_RED,
     borderRadius: 16,
     padding: 16,
     marginBottom: 12,
@@ -443,14 +537,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   btn112Title: {
-    color: '#FFFFFF',
+    color: ON_SOS_RED,
     fontSize: 16,
     fontWeight: '800',
     marginBottom: 2,
   },
   btn112Subtitle: {
-    color: 'rgba(255, 255, 255, 0.85)',
-    fontSize: 11,
+    color: ON_SOS_RED,
+    fontSize: 14,
     fontWeight: '500',
   },
   actionBtn: {
@@ -478,17 +572,22 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   actionSubtitle: {
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 14,
+    lineHeight: 18,
   },
   quickActionsRow: {
     flexDirection: 'row',
+    // Büyük yazı ölçeğinde iki düğme alt alta insin (taşma/kesilme yok).
+    flexWrap: 'wrap',
     gap: 10,
     marginTop: 4,
     marginBottom: 14,
   },
   quickBtn: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '45%',
+    minHeight: 48,
+    paddingHorizontal: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -497,10 +596,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   quickBtnText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
+    flexShrink: 1,
+    textAlign: 'center',
   },
   closeBtn: {
+    minHeight: 48,
     paddingVertical: 12,
     borderRadius: 12,
     borderWidth: 1,
@@ -508,7 +610,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   closeBtnText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
   },
 });

@@ -13,6 +13,7 @@ jest.mock('react-native', () => ({
   View: 'View',
   Text: 'Text',
   TouchableOpacity: 'TouchableOpacity',
+  useWindowDimensions: () => ({ width: 411, height: 800, scale: 2.6, fontScale: 1 }),
   StyleSheet: {
     create: <T,>(s: T): T => s,
     flatten: <T,>(s: T): T => s,
@@ -47,7 +48,30 @@ jest.mock('../../../contexts/ThemeContext', () => ({
   }),
 }));
 
-import { Header } from '../../../screens/HomeScreen/components/Header';
+import { Header, shouldStackHeaderActions } from '../../../screens/HomeScreen/components/Header';
+
+describe('shouldStackHeaderActions', () => {
+  it('normal yazı ve geniş pencerede eylemler selamlamayla aynı satırda kalır', () => {
+    expect(shouldStackHeaderActions(1, 411)).toBe(false);
+    expect(shouldStackHeaderActions(1.15, 411)).toBe(false);
+  });
+
+  it('büyük yazıda (>=1.3) eylemler alt satıra iner', () => {
+    expect(shouldStackHeaderActions(1.3, 411)).toBe(true);
+    expect(shouldStackHeaderActions(2, 411)).toBe(true);
+  });
+
+  it('dar pencerede eylemler alt satıra iner (360/384dp dahil)', () => {
+    expect(shouldStackHeaderActions(1, 320)).toBe(true);
+    expect(shouldStackHeaderActions(1, 360)).toBe(true);
+    expect(shouldStackHeaderActions(1, 384)).toBe(true);
+    expect(shouldStackHeaderActions(1, 393)).toBe(false);
+  });
+
+  it('SOS düğmesi yoksa (3 düğme) 360dp yan yana sığar', () => {
+    expect(shouldStackHeaderActions(1, 360, 3)).toBe(false);
+  });
+});
 
 describe('Header', () => {
   it('renders greeting and progress title', () => {
@@ -132,5 +156,29 @@ describe('Header', () => {
 
     const caregiverButton = getByLabelText('Bakıcı Takibi');
     expect(caregiverButton).toBeTruthy();
+  });
+
+  it("eylem dugmeleri 48dp dokunma kabi tasir (hitSlop'a guvenilmez)", () => {
+    const { getByLabelText } = render(
+      <Header
+        greeting="Merhaba"
+        displayName="Enes"
+        totalDoses={2}
+        completedCount={1}
+        onSosPress={jest.fn()}
+        onCaregiverPress={jest.fn()}
+        onNotificationPress={jest.fn()}
+        onSettingsPress={jest.fn()}
+      />
+    );
+    const flat = (style: unknown): Record<string, unknown> =>
+      Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
+    for (const label of ['Acil Durum SOS', 'Bakıcı Takibi', 'Bildirimler', 'Ayarlar']) {
+      const touch = getByLabelText(label);
+      const style = flat(touch.props.style);
+      expect(style.width).toBe(48);
+      expect(style.height).toBe(48);
+      expect(touch.props.hitSlop).toBeUndefined();
+    }
   });
 });

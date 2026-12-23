@@ -28,6 +28,8 @@ import { PharmacySearchBar } from './DutyPharmacyScreen/components/PharmacySearc
 import { PrescriptionCard } from './DutyPharmacyScreen/components/PrescriptionCard';
 import { AddPrescriptionModal } from './DutyPharmacyScreen/components/AddPrescriptionModal';
 
+import { touchTargetHitSlop, TARGET_TOUCH_TARGET, MIN_FONT_SIZE } from '../theme/a11y';
+
 // Presenter Hook
 import { useDutyPharmacyController } from './DutyPharmacyScreen/hooks/useDutyPharmacyController';
 
@@ -76,6 +78,7 @@ export default function DutyPharmacyScreen() {
         <TouchableOpacity
           onPress={() => navigation.goBack()}
           style={styles.backBtn}
+          hitSlop={touchTargetHitSlop(40, TARGET_TOUCH_TARGET)}
           activeOpacity={0.7}
           accessibilityRole="button"
           accessibilityLabel="Geri"
@@ -153,14 +156,14 @@ export default function DutyPharmacyScreen() {
             <Ionicons
               name="location"
               size={16}
-              color={activeTab === 'pharmacies' ? '#FFFFFF' : colors.textSecondary}
+              color={activeTab === 'pharmacies' ? colors.textOnPrimary : colors.textSecondary}
             />
             <Text
               style={[
                 styles.tabButtonText,
                 {
                   fontWeight: activeTab === 'pharmacies' ? '700' : '600',
-                  color: activeTab === 'pharmacies' ? '#FFFFFF' : colors.textSecondary,
+                  color: activeTab === 'pharmacies' ? colors.textOnPrimary : colors.textSecondary,
                 },
               ]}
             >
@@ -183,14 +186,15 @@ export default function DutyPharmacyScreen() {
             <Ionicons
               name="receipt"
               size={16}
-              color={activeTab === 'prescriptions' ? '#FFFFFF' : colors.textSecondary}
+              color={activeTab === 'prescriptions' ? colors.textOnPrimary : colors.textSecondary}
             />
             <Text
               style={[
                 styles.tabButtonText,
                 {
                   fontWeight: activeTab === 'prescriptions' ? '700' : '600',
-                  color: activeTab === 'prescriptions' ? '#FFFFFF' : colors.textSecondary,
+                  color:
+                    activeTab === 'prescriptions' ? colors.textOnPrimary : colors.textSecondary,
                 },
               ]}
             >
@@ -272,7 +276,7 @@ export default function DutyPharmacyScreen() {
                       isTr ? 'Haritada nöbetçi eczane ara' : 'Search duty pharmacies in maps'
                     }
                   >
-                    <Text style={styles.dutySearchButtonText}>
+                    <Text style={[styles.dutySearchButtonText, { color: colors.textOnPrimary }]}>
                       {isTr ? 'Haritada nöbetçi eczane ara' : 'Search duty pharmacies in maps'}
                     </Text>
                   </TouchableOpacity>
@@ -338,10 +342,10 @@ export default function DutyPharmacyScreen() {
                   <Ionicons
                     name="add-circle"
                     size={18}
-                    color="#FFFFFF"
+                    color={colors.textOnPrimary}
                     style={{ marginRight: 6 }}
                   />
-                  <Text style={styles.addFirstBtnText}>
+                  <Text style={[styles.addFirstBtnText, { color: colors.textOnPrimary }]}>
                     {isTr ? 'İlk Reçeteni Ekle' : 'Add First Prescription'}
                   </Text>
                 </TouchableOpacity>
@@ -413,6 +417,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingVertical: 9,
+    paddingHorizontal: 8,
+    minHeight: TARGET_TOUCH_TARGET,
     borderRadius: 10,
   },
   activeTabShadow: {
@@ -423,7 +429,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   tabButtonText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
+    flexShrink: 1,
+    textAlign: 'center',
   },
   listContent: {
     paddingHorizontal: 16,
@@ -446,9 +454,9 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   emptyText: {
-    fontSize: 13.5,
+    fontSize: MIN_FONT_SIZE,
     textAlign: 'center',
-    lineHeight: 19,
+    lineHeight: 21,
     marginBottom: 16,
   },
   dutySearchButton: {
@@ -459,7 +467,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dutySearchButtonText: {
-    color: '#FFFFFF',
+    textAlign: 'center',
     fontSize: 15,
     fontWeight: '700',
   },
@@ -474,8 +482,8 @@ const styles = StyleSheet.create({
   },
   prescriptionIntroText: {
     flex: 1,
-    fontSize: 12.5,
-    lineHeight: 17,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
   addFirstBtn: {
     flexDirection: 'row',
@@ -485,7 +493,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   addFirstBtnText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: '700',
   },

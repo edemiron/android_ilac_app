@@ -3,7 +3,8 @@
  *
  * Neden bu dosya var (v1.8.3):
  *
- * Denetim (madde 24) ≥16pt yazı ve ≥44dp dokunma hedefi istiyordu. Kod
+ * Denetim (madde 24) ≥16pt yazı ve ≥44dp dokunma hedefi istiyordu (taban
+ * sonradan Android kılavuzuna, 48dp'ye çekildi). Kod
  * tabanını ölçtüm ve gerçek durum şu çıktı:
  *
  *   398 dosyada `fontSize:` sayısal literalinin dağılımı
@@ -53,9 +54,11 @@ export const TARGET_BODY_FONT_SIZE = 16;
 
 /**
  * Asgari dokunma hedefi (dp). Android erişilebilirlik kılavuzu 48dp,
- * WCAG 2.1 AA (2.5.5) 44px diyor. 44'ü taban, 48'i hedef aldım.
+ * WCAG 2.1 AA (2.5.5) 44px diyor; uygulama Android'e özgü olduğundan taban
+ * Android kılavuzuna (48dp) çekildi. Üretimde varsayılan parametreyle
+ * çağıran yok (ReminderTimes hedefi açıkça `TARGET_TOUCH_TARGET` geçiyor).
  */
-export const MIN_TOUCH_TARGET = 44;
+export const MIN_TOUCH_TARGET = 48;
 
 /** Hedeflenen dokunma hedefi (yeni kod bunu kullanmalı). */
 export const TARGET_TOUCH_TARGET = 48;
@@ -89,7 +92,7 @@ export function clampFontSize(size: number, min: number = MIN_FONT_SIZE): number
  * ekranlarda dokunma hedefini düzeltmenin tek risksiz yolu.
  *
  * @param actualSize Kutunun gerçek kenar uzunluğu (dp)
- * @param target     Ulaşılmak istenen dokunma hedefi (varsayılan 44dp)
+ * @param target     Ulaşılmak istenen dokunma hedefi (varsayılan 48dp)
  * @returns Her kenara eklenecek taşma; kutu zaten yeterliyse hepsi 0
  */
 export function touchTargetHitSlop(actualSize: number, target: number = MIN_TOUCH_TARGET): HitSlop {
@@ -111,3 +114,146 @@ export function touchTargetHitSlop(actualSize: number, target: number = MIN_TOUC
 export function meetsTouchTarget(size: number, target: number = MIN_TOUCH_TARGET): boolean {
   return Number.isFinite(size) && size >= target;
 }
+
+// ---------------------------------------------------------------------------
+// BUYUK SISTEM YAZI OLCEGI — yerlesim esigi.
+//
+// Sistem yazi olcegi bu degerin ustundeyken yan yana duran "etiket + deger"
+// ciftleri dar ekranda birbirini eziyor (baslik hece hece kiriliyor). Ayar
+// satirlari bu esikten itibaren degeri/secici altta, tam genislikte gosterir.
+// ---------------------------------------------------------------------------
+
+/** Bu sistem yazi olcegi ve ustunde yan yana yerlesimler dikey yigilir. */
+export const LARGE_FONT_SCALE_THRESHOLD = 1.3;
+
+/**
+ * Android yazi olcegini float32 tutar: Pixel "Buyuk" adimi 1.3 JS'e
+ * 1.2999999523... olarak gelir ve `>= 1.3` yanlis false doner (emulatorde
+ * olculdu: tam 1.30'da yigilma tetiklenmiyor, 1.31'de tetikleniyor).
+ * Esik karsilastirmasi bu float32 yuvarlama payi kadar toleransli yapilir.
+ */
+const FONT_SCALE_EPSILON = 0.001;
+
+/**
+ * Verilen sistem yazi olcegi "buyuk" sayilir mi? Sonlu olmayan / tanimsiz
+ * deger `false` doner (varsayilan yerlesim degismez).
+ */
+export function isLargeFontScale(fontScale: number | undefined | null): boolean {
+  return typeof fontScale === 'number' && Number.isFinite(fontScale)
+    ? fontScale >= LARGE_FONT_SCALE_THRESHOLD - FONT_SCALE_EPSILON
+    : false;
+}
+
+// ---------------------------------------------------------------------------
+// AVATAR BAS HARFLERI
+//
+// Avatar dairesinin boyutu dp ile SABIT; icindeki baş harf metni ise sistem
+// yazi olcegiyle buyur. font_scale 2.0'da "MK" 36dp dairede "M"ye kirpiliyor ve
+// soldan tasiyordu. Baş harfler daireyle birlikte ölçeklenmez: çarpan 1.2 ile
+// sınırlanır, tek satır kalır ve sığmazsa küçülür. Okunurluk kaybı yok — daire
+// metin için zaten dp boyutundan büyüktür; kullanıcı asıl bilgiyi (ad)
+// erişilebilirlik etiketinden ve yanındaki metinden alır.
+// ---------------------------------------------------------------------------
+
+/** Avatar baş harflerinde sistem yazı ölçeği tavanı. */
+export const AVATAR_MAX_FONT_SIZE_MULTIPLIER = 1.2;
+
+/** Baş harf avatarda sığmadığında en fazla bu orana kadar küçülür. */
+export const AVATAR_MIN_FONT_SCALE = 0.7;
+
+/**
+ * Avatar içindeki baş harf `Text`'ine yayılacak ortak özellikler: ölçek tavanı,
+ * tek satır ve sığdırma. Ortalama için kap `alignItems/justifyContent: center`
+ * olmalı (mevcut avatarlarda öyle).
+ */
+export const AVATAR_INITIALS_TEXT_PROPS = {
+  maxFontSizeMultiplier: AVATAR_MAX_FONT_SIZE_MULTIPLIER,
+  numberOfLines: 1,
+  adjustsFontSizeToFit: true,
+  minimumFontScale: AVATAR_MIN_FONT_SCALE,
+} as const;
+
+// ---------------------------------------------------------------------------
+// KOLAY MOD (seniorModeEnabled) — yalnız bayrak AÇIKKEN devreye giren ölçek.
+//
+// Neden yalnız bayrakla: Kolay Mod kapalıyken (varsayılan) hiçbir çıktı
+// değişmemeli; bu yardımcılar `enabled=false` iken girdiyi AYNEN döndürür.
+// Neden başlıklar hariç: ScreenHeader başlığı `numberOfLines={1}`; başlığı
+// büyütmek uzun Türkçe başlıkları keser. Yalnız gövde/etiket metni, ortak
+// diyalog (ThemedText, CustomAlert), alarm eylem düğmeleri (AlarmActionButtons,
+// AlarmMedicineNotFound, AlarmMedicineCard 'Geç mi Kaldım?') ve ilaç listesi
+// satırı (MedicineRow: ad, doz satırı, dokunma alanları) büyür; çipler ve
+// başlıklar hariç.
+// ---------------------------------------------------------------------------
+
+/** Kolay Mod yazı ölçeği çarpanı. */
+export const SENIOR_FONT_SCALE = 1.2;
+
+/** Kolay Mod'da ölçeklenen metnin asgari boyutu. */
+export const SENIOR_MIN_FONT_SIZE = TARGET_BODY_FONT_SIZE;
+
+/** Kolay Mod'da düğmelerin asgari yüksekliği (dp). */
+export const SENIOR_TOUCH_TARGET = 56;
+
+/**
+ * Kolay Mod'da sistem yazı ölçeği tavanı. 1.2 × 1.3 ≈ 1.56, bugünkü en kötü
+ * durum (1.5) ile aynı büyüklükte; taşmayı sınırlar.
+ */
+export const SENIOR_MAX_FONT_SIZE_MULTIPLIER = 1.3;
+
+/**
+ * Kolay Mod açıksa yazı boyutunu büyütür (en az 16); kapalıysa girdiyi
+ * AYNEN döndürür. Sonlu olmayan değer (NaN/Infinity) tabana düşer — NaN
+ * `fontSize` React Native'de metni görünmez yapar.
+ */
+export function seniorFontSize(size: number, enabled: boolean): number {
+  if (!enabled) return size;
+  if (!Number.isFinite(size)) return SENIOR_MIN_FONT_SIZE;
+  return Math.max(SENIOR_MIN_FONT_SIZE, Math.round(size * SENIOR_FONT_SCALE));
+}
+
+/**
+ * Yazı boyutu `baseSize`'dan `scaledSize`'a çıkınca satır yüksekliğini aynı
+ * oranda büyütür; satır yüksekliği yoksa (`undefined`) ya da oran
+ * hesaplanamıyorsa girdiyi aynen döndürür.
+ */
+export function seniorLineHeight(
+  lineHeight: number | undefined,
+  baseSize: number,
+  scaledSize: number
+): number | undefined {
+  if (lineHeight === undefined || !(baseSize > 0)) return lineHeight;
+  return Math.round(lineHeight * (scaledSize / baseSize));
+}
+
+/**
+ * Kolay Mod stil birleştirici: kapalıyken `base`'i AYNEN (aynı referans)
+ * döndürür, açıkken `[base, extra]`. `senior && {...}` deseni kapalıyken stil
+ * dizisine `false` ekler ve tek nesne olan stili diziye çevirir; bu yardımcı
+ * kapalı moddaki stil prop'unu kod öncesiyle birebir aynı bırakır.
+ */
+export function withSeniorStyle<B, E>(base: B, extra: E, enabled: boolean): B | [B, E] {
+  return enabled ? [base, extra] : base;
+}
+
+// ---------------------------------------------------------------------------
+// ALARM EKRANI — ikincil eylem yüzeyleri.
+//
+// Alarm ekranının zemini ilacın kendi rengidir (rastgele bir renk); beyaz yarı
+// saydam katmanlar ve %70 beyaz yazı bu zeminde AA'yı geçemiyordu (kırmızıda
+// 2,0–2,5:1). Ertele / Atla / "Geç mi Kaldım?" / doz etiketi artık zeminden
+// BAĞIMSIZ, opak koyu yüzey + beyaz yazı kullanır. Oranlar a11y testinde
+// `contrastRatio` ile doğrulanır.
+// ---------------------------------------------------------------------------
+
+/** Alarm ikincil eylem yüzeyi (opak koyu lacivert). */
+export const ALARM_ACTION_SURFACE = '#1A1A2E';
+
+/** Alarm ikincil eylem yazısı. ALARM_ACTION_SURFACE üzerinde >= 4,5:1. */
+export const ALARM_ACTION_TEXT = '#FFFFFF';
+
+/** Devre dışı (hak bitti) erteleme yüzeyi: koyu ama eylem yüzeyinden ayırt edilir. */
+export const ALARM_ACTION_DISABLED_SURFACE = '#3F3F52';
+
+/** Devre dışı erteleme yazısı; WCAG devre dışı için şart koşmasa da okunur kalır. */
+export const ALARM_ACTION_DISABLED_TEXT = '#D1D5DB';

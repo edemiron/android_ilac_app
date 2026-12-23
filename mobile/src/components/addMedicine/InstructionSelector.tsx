@@ -2,6 +2,8 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MedicineInstruction } from '../../types';
 import { ThemeColors } from '../../contexts/ThemeContext';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { primaryTintInk } from '../../theme/primaryTint';
 
 interface InstructionOption {
   value: MedicineInstruction;
@@ -23,10 +25,13 @@ export function InstructionSelector({ value, onSelect, options, label, colors }:
     <View style={styles.inputGroup}>
       <Text style={styles.label}>{label}</Text>
       <View style={styles.instructionsContainer}>
-        {options.map((opt) => (
+        {options.map(opt => (
           <TouchableOpacity
             key={opt.value}
-            style={[styles.instructionButton, value === opt.value && styles.instructionButtonActive]}
+            style={[
+              styles.instructionButton,
+              value === opt.value && styles.instructionButtonActive,
+            ]}
             onPress={() => onSelect(opt.value)}
           >
             <Text
@@ -63,6 +68,9 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: 16,
       paddingHorizontal: 16,
       paddingVertical: 12,
+      // Gerçek kap >= 48dp.
+      minHeight: MIN_TOUCH_TARGET,
+      justifyContent: 'center',
       borderWidth: 1,
       borderColor: colors.border,
     },
@@ -72,11 +80,11 @@ const createStyles = (colors: ThemeColors) =>
       borderWidth: 1.5,
     },
     instructionText: {
-      fontSize: 13,
+      fontSize: MIN_FONT_SIZE,
       color: colors.textSecondary,
     },
     instructionTextActive: {
-      color: colors.primary,
+      color: primaryTintInk(colors),
       fontWeight: '600',
     },
   });

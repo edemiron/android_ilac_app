@@ -26,7 +26,15 @@ import {
 } from '../services/patientRemoteReminderService';
 import { updateRemoteReminderStatus, type RemoteReminderData } from '../services/caregiverService';
 import { useMedicineStore } from '../stores/medicineStore';
+import { completeScheduledTime, parseScheduledTime } from '../domain/doseLog';
+import { resolveCaregiverDoseForPatient } from '../domain/caregiverLog';
 import { useHaptics } from '../hooks/useHaptics';
+import { AVATAR_INITIALS_TEXT_PROPS } from '../theme/a11y';
+import { pickOnColor } from '../theme/contrast';
+
+// 'Şimdi Aldım' dolgusu; üstündeki yazı/ikon dolgudan kontrastla türetilir (beyaz 3,74:1 kalıyordu).
+const TAKE_NOW_FILL = '#0D9488';
+const ON_TAKE_NOW = pickOnColor(TAKE_NOW_FILL);
 
 export function PatientFullScreenReminderModal() {
   const [reminderData, setReminderData] = useState<RemoteReminderData | null>(null);
@@ -63,15 +71,40 @@ export function PatientFullScreenReminderModal() {
     haptics.trigger('success');
     try {
       const store = useMedicineStore.getState();
-      const reminderTimes = store.reminderTimes;
-      const matchingRt = reminderTimes.find(
-        rt => rt.medicineId === reminderData.medicineId || rt.time === reminderData.scheduledTime
+      // Önce hatırlatmanın kimliği (yeni sürüm bakıcılar yazıyor), sonra AYNI ilacın
+      // AYNI saatteki hatırlatması; yoksa ilacın herhangi biri. (Eski `medicineId ||
+      // time` koşulu başka ilacın aynı saatteki dozunu da seçebiliyor, çok dozlu
+      // ilaçta hep ilk dozu işaretliyordu.)
+      //
+      // Gün, hatırlatmanın GÖNDERİLDİĞİ andan (`createdAt`) bu cihazın saat diliminde
+      // türetilir (bkz. domain/caregiverLog.ts). Eskiden "şimdi"ye göre tamamlanıyordu:
+      // 23:30 dozu için gelen hatırlatma ertesi gün 13:00'te onaylanınca o AKŞAMIN
+      // henüz gelmemiş dozu "alındı" yazılıp alarmı susturuluyordu.
+      const sentAt = parseScheduledTime(reminderData.createdAt) ?? new Date();
+      const resolved = resolveCaregiverDoseForPatient(
+        {
+          medicineId: reminderData.medicineId,
+          medicineName: reminderData.medicineName,
+          reminderTimeId: reminderData.reminderTimeId,
+          scheduledTime: reminderData.scheduledTime,
+        },
+        store.medicines,
+        store.reminderTimes,
+        sentAt
       );
+      const medicineTimes = store.reminderTimes.filter(
+        rt => rt.medicineId === reminderData.medicineId
+      );
+      const matchingRt =
+        resolved.reminderTime ??
+        medicineTimes.find(rt => rt.time === reminderData.scheduledTime) ??
+        medicineTimes[0];
 
       const reminderTimeId = matchingRt?.id || `manual_${Date.now()}`;
       store.logMedicineTaken(
         reminderTimeId,
-        reminderData.scheduledTime || new Date().toISOString(),
+        resolved.scheduledTime ??
+          completeScheduledTime(reminderData.scheduledTime, matchingRt?.time, sentAt),
         reminderData.medicineId
       );
 
@@ -154,7 +187,7 @@ export function PatientFullScreenReminderModal() {
           {/* Bakıcı Bilgi Rozeti */}
           <View style={styles.caregiverBadge}>
             <View style={styles.caregiverAvatar}>
-              <Text style={styles.caregiverAvatarText}>
+              <Text style={styles.caregiverAvatarText} {...AVATAR_INITIALS_TEXT_PROPS}>
                 {getInitials(reminderData.caregiverName)}
               </Text>
             </View>
@@ -207,7 +240,7 @@ export function PatientFullScreenReminderModal() {
               onPress={handleTakeNow}
               activeOpacity={0.85}
             >
-              <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
+              <Ionicons name="checkmark-circle" size={20} color={ON_TAKE_NOW} />
               <Text style={styles.takeNowButtonText}>✓ Şimdi Aldım</Text>
             </TouchableOpacity>
 
@@ -393,7 +426,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0D9488',
+    backgroundColor: TAKE_NOW_FILL,
     borderRadius: 16,
     paddingVertical: 14,
     gap: 8,
@@ -406,7 +439,7 @@ const styles = StyleSheet.create({
   takeNowButtonText: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: ON_TAKE_NOW,
     letterSpacing: 0.3,
   },
   snoozeButton: {

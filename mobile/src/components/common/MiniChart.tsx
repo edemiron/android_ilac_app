@@ -11,6 +11,7 @@ import Svg, { Rect } from 'react-native-svg';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 export interface MiniChartDatum {
   dayLabel: string; // 'Pt', 'Sa', 'Ça', ...
   percentage: number; // 0-100
@@ -23,6 +24,9 @@ interface MiniChartProps {
 }
 
 const DEFAULT_HEIGHT = 80;
+// Büyük harfli kısa başlık ve gün kısaltması (3 harf) için rozet/overline boyutları.
+const OVERLINE_FONT_SIZE = 13;
+const AXIS_LABEL_FONT_SIZE = 12;
 const BAR_GAP = 4;
 const BAR_RADIUS = 4;
 
@@ -116,7 +120,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   title: {
-    fontSize: 13,
+    fontSize: OVERLINE_FONT_SIZE,
     fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -130,7 +134,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   label: {
-    fontSize: 11,
+    fontSize: AXIS_LABEL_FONT_SIZE,
     fontWeight: '600',
   },
   empty: {
@@ -139,6 +143,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emptyText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
   },
 });

@@ -8,6 +8,7 @@ import { format } from 'date-fns';
 import { generateId } from './idGenerator';
 import { isMedicineScheduledForDate } from './timeCalculator';
 import { Medicine, ReminderTime, MedicineLog } from '../types';
+import { isLogOnLocalDate } from '../domain/doseLog';
 
 /**
  * Default grace period in minutes.
@@ -42,8 +43,10 @@ export function markMissedReminders(
 
   // Get today's logs by reminderTimeId for quick lookup
   const todayLogsByReminderId = new Map<string, MedicineLog>();
+  // YEREL gün eşlemesi: önek karşılaştırması UTC-Z yazılmış 00:00–03:00 dozunu
+  // önceki güne atıyor, alınmış doz için ikinci bir 'missed' log üretiyordu.
   existingLogs.forEach(log => {
-    if (log.scheduledTime.startsWith(today)) {
+    if (isLogOnLocalDate(log, today)) {
       todayLogsByReminderId.set(log.reminderTimeId, log);
     }
   });

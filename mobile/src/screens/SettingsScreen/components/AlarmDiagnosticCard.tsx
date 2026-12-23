@@ -24,6 +24,13 @@ import { useOemShieldStatus } from '../../../hooks/useOemShieldStatus';
 import { useLockScreenAlarmTest } from '../../../hooks/useLockScreenAlarmTest';
 import { useAlert } from '../../../contexts/AlertContext';
 import { formatTimeDisplay } from '../../../utils/timeCalculator';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import {
+  MIN_TEXT_CONTRAST,
+  compositeOver,
+  ensureContrast,
+  pickOnColor,
+} from '../../../theme/contrast';
 import type { Medicine, ReminderTime } from '../../../types';
 
 interface AlarmDiagnosticCardProps {
@@ -119,22 +126,32 @@ export function AlarmDiagnosticCard({
   const showLockScreenPermissionRow =
     isShieldResolved && (isXiaomi || fullScreenIntentGranted === false);
 
+  // Rozet yazısı, yarı saydam tonun kartla karışmış GÖRÜNEN zemininde AA (4,5:1) olacak
+  // şekilde türetilir (eski sabit yeşil/turuncu yazı açık temada AA altındaydı).
   const badgeTone = (granted: boolean | null) => {
-    if (granted === null) {
-      return {
-        bg: isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(100, 116, 139, 0.08)',
-        fg: isDark ? '#94A3B8' : '#64748B',
-      };
-    }
-    if (granted) {
-      return {
-        bg: isDark ? 'rgba(16, 185, 129, 0.12)' : 'rgba(16, 185, 129, 0.08)',
-        fg: isDark ? '#34D399' : '#059669',
-      };
-    }
+    const tone =
+      granted === null
+        ? {
+            base: isDark ? '#94A3B8' : '#64748B',
+            alpha: isDark ? 0.12 : 0.08,
+            ink: colors.textMuted,
+          }
+        : granted
+          ? { base: '#10B981', alpha: isDark ? 0.12 : 0.08, ink: colors.successText }
+          : { base: '#F59E0B', alpha: isDark ? 0.15 : 0.1, ink: colors.warningText };
+    const rgb = tone.base
+      .slice(1)
+      .match(/../g)!
+      .map(h => parseInt(h, 16))
+      .join(', ');
+    const surfaces = [colors.card, colors.background];
     return {
-      bg: isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.1)',
-      fg: '#D97706',
+      bg: `rgba(${rgb}, ${tone.alpha})`,
+      fg: surfaces.reduce(
+        (ink, surface) =>
+          ensureContrast(ink, compositeOver(tone.base, tone.alpha, surface), MIN_TEXT_CONTRAST),
+        tone.ink
+      ),
     };
   };
 
@@ -214,8 +231,13 @@ export function AlarmDiagnosticCard({
   const stepTone = (status: TestAlarmStep['status']) => {
     if (status === 'ok') return { icon: 'checkmark-circle', color: '#10B981' };
     if (status === 'warn') return { icon: 'alert-circle', color: '#F59E0B' };
-    return { icon: 'close-circle', color: '#EF4444' };
+    return { icon: 'close-circle', color: colors.error };
   };
+
+  // Test düğmesi dolgusu duruma göre değişir (Yeşil #10B981 / Teal 700 / Teal 600);
+  // üstündeki yazı/ikon hesaplanmış kontrastla seçilir (beyaz Yeşil'de 2,5:1, Teal 600'de 3,7:1 kalırdı).
+  const testButtonFill = alarmTest.isArmed ? '#10B981' : isDark ? '#0F766E' : '#0D9488';
+  const onTestButton = pickOnColor(testButtonFill);
 
   return (
     <View
@@ -238,7 +260,7 @@ export function AlarmDiagnosticCard({
           >
             <Ionicons name="shield-checkmark" size={18} color={isDark ? '#2DD4BF' : '#0D9488'} />
           </View>
-          <View>
+          <View style={styles.headerTextCol}>
             <Text style={[styles.title, { color: colors.text }]}>
               {isTr ? 'Canlı Alarm & Sistem Teşhisi' : 'Live Alarm & System Diagnostics'}
             </Text>
@@ -252,13 +274,14 @@ export function AlarmDiagnosticCard({
           onPress={() => {
             void refreshShieldStatus();
           }}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          style={styles.refreshButton}
+          accessibilityRole="button"
           accessibilityLabel={isTr ? 'Yenile' : 'Refresh'}
         >
           {isRefreshing ? (
             <ActivityIndicator size="small" color={colors.primary} />
           ) : (
-            <Ionicons name="sync" size={16} color={colors.textSecondary} />
+            <Ionicons name="sync" size={18} color={colors.textSecondary} />
           )}
         </TouchableOpacity>
       </View>
@@ -279,8 +302,8 @@ export function AlarmDiagnosticCard({
                 : 'Exact Alarm: Checking…'
               : exactAlarmGranted
                 ? isTr
-                  ? 'USE_EXACT_ALARM: Aktif'
-                  : 'USE_EXACT_ALARM: Active'
+                  ? 'Kesin Alarm İzni: Açık'
+                  : 'Exact Alarm: Allowed'
                 : isTr
                   ? 'Kesin Alarm İzni: Kapalı'
                   : 'Exact Alarm: Disabled'}
@@ -292,6 +315,7 @@ export function AlarmDiagnosticCard({
           style={[styles.badge, { backgroundColor: batteryToneColors.bg }]}
           onPress={onBatteryPress}
           activeOpacity={0.7}
+          accessibilityRole="button"
         >
           <Ionicons
             name={
@@ -332,12 +356,12 @@ export function AlarmDiagnosticCard({
           ]}
           onPress={handleOpenLockScreenPermission}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityHint={isTr ? 'Sistem ayarlarını açar' : 'Opens system settings'}
         >
           <Ionicons name="lock-open" size={15} color={isDark ? '#60A5FA' : '#2563EB'} />
           <Text style={[styles.lockscreenBadgeText, { color: isDark ? '#93C5FD' : '#1D4ED8' }]}>
-            {isTr
-              ? '🔒 Kilit Ekranında Gösterme İznini Aç (Dokunun)'
-              : '🔒 Enable Show on Lock Screen Permission (Tap)'}
+            {isTr ? 'Kilit Ekranında Gösterme İznini Aç' : 'Enable Show on Lock Screen'}
           </Text>
         </TouchableOpacity>
       )}
@@ -440,7 +464,7 @@ export function AlarmDiagnosticCard({
         style={[
           styles.testButton,
           {
-            backgroundColor: alarmTest.isArmed ? '#10B981' : isDark ? '#0F766E' : '#0D9488',
+            backgroundColor: testButtonFill,
             opacity: alarmTest.isRunning ? 0.7 : 1,
           },
         ]}
@@ -451,9 +475,9 @@ export function AlarmDiagnosticCard({
         <Ionicons
           name={alarmTest.isArmed ? 'checkmark-circle' : 'flash'}
           size={15}
-          color="#FFFFFF"
+          color={onTestButton}
         />
-        <Text style={styles.testButtonText}>
+        <Text style={[styles.testButtonText, { color: onTestButton }]}>
           {alarmTest.isRunning
             ? isTr
               ? 'İzinler kontrol ediliyor…'
@@ -463,8 +487,8 @@ export function AlarmDiagnosticCard({
                 ? `Kuruldu — ${alarmTest.seconds ?? selectedSeconds} sn içinde çalacak, ekranı kilitleyin`
                 : `Armed — fires in ${alarmTest.seconds ?? selectedSeconds}s, lock your screen`
               : isTr
-                ? `🧪 ${selectedSeconds} Saniye Sonra Test Alarmı Çal`
-                : `🧪 Fire Test Alarm in ${selectedSeconds}s`}
+                ? `${selectedSeconds} Saniye Sonra Test Alarmı Çal`
+                : `Fire Test Alarm in ${selectedSeconds}s`}
         </Text>
       </TouchableOpacity>
 
@@ -523,7 +547,19 @@ const styles = StyleSheet.create({
   headerTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
     gap: 10,
+  },
+  headerTextCol: {
+    flexShrink: 1,
+  },
+  // 48dp dokunma kabi; negatif margin basligi ve kart yuksekligini eskisi gibi tutar
+  refreshButton: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    margin: -12,
   },
   iconWrapper: {
     width: 32,
@@ -538,29 +574,33 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   subtitle: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 1,
   },
   durationRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    flexWrap: 'wrap',
     marginTop: 14,
     marginBottom: 8,
   },
   durationLabel: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     marginRight: 2,
   },
   durationChip: {
+    minHeight: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 10,
     borderWidth: 1.2,
   },
   durationChipText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   stepsBox: {
@@ -580,32 +620,37 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   stepTitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   stepDetail: {
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     marginTop: 1,
   },
   badgeGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 12,
   },
   badge: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 140,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
+    minHeight: 48,
     paddingVertical: 6,
     paddingHorizontal: 8,
     borderRadius: 8,
   },
   badgeText: {
-    fontSize: 10.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
+    flexShrink: 1,
   },
   lockscreenBadgeRow: {
     flexDirection: 'row',
@@ -619,8 +664,9 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   lockscreenBadgeText: {
-    fontSize: 11.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
+    flexShrink: 1,
   },
   summaryBox: {
     borderRadius: 12,
@@ -634,20 +680,25 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     marginBottom: 8,
   },
+  // Esit genislikli sutunlar: uzun etiketler (buyuk yazida) komsusuna tasmaz, sarilir.
   summaryStat: {
+    flex: 1,
     alignItems: 'center',
+    paddingHorizontal: 4,
   },
   statNumber: {
     fontSize: 18,
     fontWeight: '800',
   },
   statLabel: {
-    fontSize: 10.5,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
+    textAlign: 'center',
   },
   divider: {
     width: 1,
-    height: 24,
+    alignSelf: 'stretch',
+    minHeight: 24,
     backgroundColor: 'rgba(150, 150, 150, 0.2)',
   },
   nextDoseRow: {
@@ -660,19 +711,22 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(150, 150, 150, 0.2)',
   },
   nextDoseText: {
-    fontSize: 11.5,
+    fontSize: MIN_FONT_SIZE,
+    flexShrink: 1,
   },
   testButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
+    minHeight: MIN_TOUCH_TARGET,
     paddingVertical: 10,
     borderRadius: 12,
   },
   testButtonText: {
-    color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
+    flexShrink: 1,
+    textAlign: 'center',
   },
 });

@@ -1,8 +1,10 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Switch } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { AddMedicineFormState } from '../../types/addMedicine.types';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { ToggleRow } from '../common/ToggleRow';
 
 interface AdvancedSettingsSectionProps {
   formState: AddMedicineFormState;
@@ -36,7 +38,7 @@ export const AdvancedSettingsSection: React.FC<AdvancedSettingsSectionProps> = (
 
       {/* Hayati / Kritik İlaç Kalkanı */}
       {onIsCriticalChange && (
-        <View
+        <ToggleRow
           style={[
             styles.settingRow,
             {
@@ -47,6 +49,16 @@ export const AdvancedSettingsSection: React.FC<AdvancedSettingsSectionProps> = (
               borderRadius: 12,
             },
           ]}
+          value={!!formState.isCritical}
+          onValueChange={onIsCriticalChange}
+          label={isTr ? 'Hayati / Kritik İlaç' : 'Critical Medication'}
+          hint={
+            isTr
+              ? 'Sessiz modda dahi yüksek sesle çalar ve ısrarlı alarm verir.'
+              : 'Rings loudly even in silent mode with persistent alarms.'
+          }
+          trackColor={{ false: colors.border, true: '#EF4444' }}
+          thumbColor="#FFFFFF"
         >
           <View style={styles.settingInfo}>
             <View
@@ -62,7 +74,7 @@ export const AdvancedSettingsSection: React.FC<AdvancedSettingsSectionProps> = (
               <Ionicons
                 name="shield-checkmark"
                 size={20}
-                color={formState.isCritical ? '#EF4444' : colors.textMuted}
+                color={formState.isCritical ? colors.error : colors.textMuted}
               />
             </View>
             <View style={styles.textContainer}>
@@ -76,13 +88,7 @@ export const AdvancedSettingsSection: React.FC<AdvancedSettingsSectionProps> = (
               </Text>
             </View>
           </View>
-          <Switch
-            value={!!formState.isCritical}
-            onValueChange={onIsCriticalChange}
-            trackColor={{ false: colors.border, true: '#EF4444' }}
-            thumbColor="#FFFFFF"
-          />
-        </View>
+        </ToggleRow>
       )}
 
       {/* Titreşim Deseni */}
@@ -118,7 +124,12 @@ export const AdvancedSettingsSection: React.FC<AdvancedSettingsSectionProps> = (
                 ]}
                 onPress={() => onVibrationPatternChange(opt.id)}
               >
-                <Text style={[styles.chipText, { color: isSelected ? '#FFFFFF' : colors.text }]}>
+                <Text
+                  style={[
+                    styles.chipText,
+                    { color: isSelected ? colors.textOnPrimary : colors.text },
+                  ]}
+                >
                   {opt.label}
                 </Text>
               </TouchableOpacity>
@@ -177,7 +188,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   settingDescription: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
   },
   chipContainer: {
     flexDirection: 'row',
@@ -188,10 +199,13 @@ const styles = StyleSheet.create({
   chip: {
     paddingVertical: 8,
     paddingHorizontal: 16,
+    // Gerçek kap >= 48dp (titreşim çipleri 37dp idi).
+    minHeight: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
     borderRadius: 20,
   },
   chipText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
   },
   barcodeInputContainer: {

@@ -1,5 +1,8 @@
 // Polyfill for crypto.getRandomValues (required for uuid package)
 import 'react-native-get-random-values';
+// Ikon glif karakterlerini (PUA) TalkBack'ten gizler; yalniz gorsel oldugu icin
+// alarm arka plan giris noktasina (index.ts) degil burada yuklenir.
+import './src/utils/iconA11y';
 
 import React, { useCallback, useEffect, useRef, Suspense, lazy } from 'react';
 import {
@@ -152,6 +155,18 @@ function AuthNavigator() {
   );
 }
 
+// Alt sekme etiketleri tek satira kilitlenir: %200 yazi olceginde "Takvim" ile "Ayarlar"
+// birbirine yapisip iki satira tasmasin. Etiket zaten accessibilityLabel olarak okundugu
+// icin yazi buyutme tavani TalkBack bilgisini azaltmaz; sigmazsa kucultulur.
+const TAB_LABEL_MAX_FONT_SCALE = 1.3;
+const TAB_LABEL_TEXT_PROPS = {
+  numberOfLines: 1,
+  maxFontSizeMultiplier: TAB_LABEL_MAX_FONT_SCALE,
+  adjustsFontSizeToFit: true,
+  minimumFontScale: 0.75,
+  ellipsizeMode: 'clip',
+} as const;
+
 // Custom Tab Bar with Center Raised Squircle FAB (+ Ekle)
 interface CustomTabBarProps {
   state: any;
@@ -240,7 +255,7 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
           },
         ]}
       >
-        {/* Sol 2 Tab: Bugün & Takvim */}
+        {/* Sol 2 Tab: Bugün & İlaçlarım */}
         {leftTabs.map(tab => {
           const isFocused = state.index === tab.tabIndex;
           return (
@@ -268,6 +283,7 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
                     fontWeight: isFocused ? '700' : '500',
                   },
                 ]}
+                {...TAB_LABEL_TEXT_PROPS}
               >
                 {tab.label}
               </Text>
@@ -301,12 +317,13 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
                 color: isDark ? '#94A3B8' : '#64748B',
               },
             ]}
+            {...TAB_LABEL_TEXT_PROPS}
           >
             {language === 'tr' ? 'Ekle' : 'Add'}
           </Text>
         </TouchableOpacity>
 
-        {/* Sağ 2 Tab: İlaçlarım & Ayarlar */}
+        {/* Sağ 2 Tab: Takvim & Ayarlar */}
         {rightTabs.map(tab => {
           const isFocused = state.index === tab.tabIndex;
           return (
@@ -334,6 +351,7 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
                     fontWeight: isFocused ? '700' : '500',
                   },
                 ]}
+                {...TAB_LABEL_TEXT_PROPS}
               >
                 {tab.label}
               </Text>
@@ -368,12 +386,18 @@ const tabBarStyles = StyleSheet.create({
     justifyContent: 'center',
     gap: 3,
     paddingVertical: 4,
+    paddingHorizontal: 2,
+    minWidth: 0,
+    minHeight: 56,
   },
   label: {
     fontSize: 11.5,
+    textAlign: 'center',
+    includeFontPadding: false,
   },
   centerFabContainer: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: -22,
@@ -393,6 +417,8 @@ const tabBarStyles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     marginTop: 3,
+    textAlign: 'center',
+    includeFontPadding: false,
   },
 });
 

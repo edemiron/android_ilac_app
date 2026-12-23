@@ -74,6 +74,13 @@ test('sweep listesi: hastanin bakici kutusundaki kopyalari ve bakicinin yazdigi 
   );
 });
 
+test('K3: medicineLogs sweep listesinde YOK (bakicinin yazdigi doz kayitlari hastanin tibbi kaydidir)', () => {
+  assert.equal(
+    COLLECTION_GROUP_SWEEPS.some(s => s.group === 'medicineLogs'),
+    false
+  );
+});
+
 test("hasta silinince BAKICILARIN kutusundaki caregiverAlerts kopyalari da silinir; baskalarininkine dokunulmaz", async () => {
   const db = createFakeDb({
     'users/patient/medicines/m1': { name: 'x' },

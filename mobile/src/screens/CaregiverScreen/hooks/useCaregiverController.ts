@@ -85,7 +85,7 @@ export function useCaregiverController({ navigation }: UseCaregiverControllerPro
       noInvites: isTr ? 'Bekleyen davetiniz yok' : 'No pending invites',
       viewSchedule: isTr ? 'Takvim' : 'Schedule',
       viewHistory: isTr ? 'Geçmiş' : 'History',
-      receiveAlerts: isTr ? 'Acil Bildirim' : 'Alerts',
+      receiveAlerts: isTr ? 'Doz Uyarıları' : 'Dose Alerts',
       remove: isTr ? 'Kaldır' : 'Remove',
       cancel: isTr ? 'İptal' : 'Cancel',
       removeCaregiverTitle: isTr ? 'Bakıcıyı Kaldır' : 'Remove Caregiver',

@@ -8,6 +8,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface NotificationQuickSettingsProps {
   onNavigateTts: () => void;
@@ -93,13 +94,16 @@ export function NotificationQuickSettings({
   );
 }
 
+/** Rozet/çip/overline metinleri için taban: 12sp (gövde metni MIN_FONT_SIZE = 14). */
+const BADGE_FONT_SIZE = 12;
+
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 16,
     marginBottom: 20,
   },
   sectionTitle: {
-    fontSize: 11.5,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
     letterSpacing: 0.5,
     marginBottom: 8,
@@ -133,7 +137,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   rowSubtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
   },
   divider: {
     height: 1,

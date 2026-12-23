@@ -42,7 +42,13 @@ import {
 } from './caregiverHelpers';
 export { generateInviteCode, isValidInviteCode };
 import type { CaregiverRelationship, CaregiverInvite, PatientInfo } from '../types';
-import { getLocalDateKey } from '../domain/doseLog';
+import { findDoseLogOnLocalDate, getDateKeyInFrame } from '../domain/doseLog';
+import {
+  buildCaregiverTakenFields,
+  CAREGIVER_ACTION_SOURCE,
+  projectCaregiverLogs,
+} from '../domain/caregiverLog';
+import { normalizeTimeZone } from '../domain/timeZone';
 
 const log = createScopedLogger('CaregiverService');
 
@@ -380,6 +386,10 @@ export async function getCaregivers(patientId: string): Promise<CaregiverRelatio
 
 /**
  * Bakıcı ilişkisini kaldır
+ *
+ * remoteReminders/caregiverAlerts kopyalarına dokunmaz; erişim kurallarla
+ * (isActiveCaregiverOf) kesilir. (Ürün kararı 2026-12-20: remoteReminders
+ * yalnızca bakıcı HESABINI silerse silinir; ilişki kaldırmada hastada kalır.)
  */
 export async function removeCaregiver(
   relationshipId: string
@@ -976,12 +986,18 @@ export async function getCaregiversService(
  * Hasta medicineLogs subcollection path: `users/{patientId}/medicineLogs/{logId}`
  * Bu local medicineStore ile AYNI path kullanir — firestoreSync mantigiyla
  * uyumlu.
+ *
+ * `scheduledTime` GÜNLÜ yerel metin (`yyyy-MM-ddTHH:mm:00`) olarak, `takenAt` ile
+ * AYNI andan yazılır; `reminderTimeId` verildiyse o da yazılır. Eskiden yalnız
+ * `HH:mm` yazılıyordu ve kayıt hastanın cihazında hiçbir güne/doza eşlenemiyordu.
+ * Ayrıntı ve neden yeni alan eklenmediği: domain/caregiverLog.ts.
  */
 export async function logMedicineTakenByCaregiver(
   patientId: string,
   medicineName: string,
   doseTime: string,
-  medicineId?: string
+  medicineId?: string,
+  reminderTimeId?: string
 ): Promise<{ success: boolean; logId?: string; error?: string }> {
   try {
     if (!patientId || !medicineName) {
@@ -992,14 +1008,17 @@ export async function logMedicineTakenByCaregiver(
     }
 
     const logId = generateId();
+    const { scheduledTime, takenAt } = buildCaregiverTakenFields(doseTime);
     const logDoc = {
       id: logId,
       medicineId: medicineId || '',
       medicineName,
-      scheduledTime: doseTime,
+      scheduledTime,
+      // Kimlik yoksa alan HİÇ yazılmaz (boş metin eşleşmeyi bozmaz ama içerik farkı yaratır).
+      ...(reminderTimeId ? { reminderTimeId } : {}),
       status: 'taken',
-      takenAt: new Date().toISOString(),
-      source: 'caregiver_action', // ayirt edici: caregiver basladi
+      takenAt,
+      source: CAREGIVER_ACTION_SOURCE, // ayirt edici: caregiver basladi
       // K3 Faz 2: dozu KİMİN işaretlediği kayda bağlanıyor. Birden çok
       // bakıcıda atfedilebilirlik için zorunlu; firestore.rules'taki
       // append-only kuralın ikinci yarısı bu alan üzerine kurulacak.
@@ -1249,33 +1268,85 @@ export async function getPatientMedicineLogs(patientId: string, limitCount = 60)
 }
 
 /**
- * Hastanın tam günlük ve genel ilaç programını derle
+ * Hastanın IANA saat dilimi (`users/{patientId}.timeZone`; hasta uygulaması yazar, bkz.
+ * `services/userTimeZoneSync.ts`). Alan yoksa, geçersizse ya da okunamazsa `null`: çağıran
+ * bakıcının cihaz saat dilimine (eski davranış) düşer.
  */
-export async function getPatientFullSchedule(patientId: string): Promise<{
+export async function getPatientTimeZone(patientId: string): Promise<string | null> {
+  try {
+    if (!patientId) return null;
+    const snap = await getDoc(doc(db, 'users', patientId));
+    if (!snap.exists()) return null;
+    return normalizeTimeZone(snap.data()?.timeZone);
+  } catch (error) {
+    log.debug('getPatientTimeZone okunamadı; bakıcı saat dilimine düşülüyor', error);
+    return null;
+  }
+}
+
+/** `getPatientFullSchedule` sonucu. */
+export interface PatientFullSchedule {
   medicines: any[];
   reminderTimes: any[];
   logs: any[];
   todayCompletedCount: number;
   todayTotalCount: number;
   todayPercent: number;
-}> {
+  /** Hastanın IANA saat dilimi; bilinmiyorsa `null` (gün bakıcının cihaz saat dilimine göre). */
+  patientTimeZone: string | null;
+  /** Hastanın "bugün"ü (`yyyy-MM-dd`) — `patientTimeZone`, yoksa bakıcının saat dilimi. */
+  todayKey: string;
+}
+
+/**
+ * Hastanın tam günlük ve genel ilaç programını derle
+ *
+ * "Bugün" HASTANIN saat dilimine göre hesaplanır (bakıcı ile hasta farklı saat
+ * dilimindeyse bakıcının günü yanlış güne düşerdi). Hastanın saat dilimi bilinmiyorsa
+ * eski davranış: bakıcının cihaz saat dilimi.
+ */
+export async function getPatientFullSchedule(patientId: string): Promise<PatientFullSchedule> {
   try {
-    const [medicines, reminderTimes, logs] = await Promise.all([
+    const [medicines, reminderTimes, rawLogs, patientTimeZone] = await Promise.all([
       getPatientMedicines(patientId),
       getPatientReminderTimes(patientId),
       getPatientMedicineLogs(patientId, 100),
+      getPatientTimeZone(patientId),
     ]);
 
-    // ⚠️ v1.7.10 — YEREL gun (bkz. domain/doseLog.ts: UTC/yerel karisikligi).
-    const todayStr = getLocalDateKey(new Date());
-    const todayLogs = logs.filter(
-      (l: any) =>
-        (l.scheduledTime && l.scheduledTime.startsWith(todayStr)) ||
-        (l.takenAt && l.takenAt.startsWith(todayStr))
+    // ⚠️ v1.7.10 — YEREL gun (bkz. domain/doseLog.ts: UTC/yerel karisikligi). Gün hastanın
+    // saat diliminde; saat dilimi yoksa `getDateKeyInFrame` cihaz gününe düşer.
+    const todayStr = getDateKeyInFrame(new Date(), patientTimeZone);
+    // Bakıcı kayıtlarının günü bakıcının duvar saatiyle yazılır; hastanın saat diliminde gün,
+    // hasta cihazındakiyle AYNI kuralla `takenAt` anından türetilir (domain/caregiverLog.ts).
+    // Saat dilimi bilinmiyorsa kayıtlar olduğu gibi kalır (eski davranış).
+    const logs = patientTimeZone
+      ? projectCaregiverLogs(rawLogs, medicines, reminderTimes, patientTimeZone)
+      : rawLogs;
+    // Doz başına sayım: bugünkü her hatırlatma için o dozun kaydı (bkz.
+    // `findDoseLogOnLocalDate`). Eskiden bugünün kayıtları tek tek sayılıyordu;
+    // bakıcı "Hasta aldı" dediğinde bulutta aynı doz için İKİ kayıt oluyor
+    // (bakıcının kaydı + hasta cihazındaki köprünün kaydı) ve doz iki kez sayılıyordu.
+    // `takenAt` günü ayrıca eşlenmiyordu: dün geceki 23:30 dozunun 00:05 onayı
+    // bugünün dozu sayılıyordu.
+    const medicineNames = new Map<string, string>(
+      medicines.map((m: any) => [m?.id, m?.name] as [string, string])
     );
-
-    const todayCompleted = todayLogs.filter((l: any) => l.status === 'taken').length;
-    const todayTotal = Math.max(reminderTimes.length, todayLogs.length);
+    const todayCompleted = reminderTimes.filter((rt: any) => {
+      const matching = findDoseLogOnLocalDate<any>(
+        logs,
+        {
+          medicineId: rt.medicineId,
+          reminderTimeId: rt.id,
+          time: rt.time,
+          medicineName: medicineNames.get(rt.medicineId) ?? rt.medicineName,
+        },
+        todayStr,
+        patientTimeZone
+      );
+      return matching?.status === 'taken';
+    }).length;
+    const todayTotal = reminderTimes.length;
     const todayPercent =
       todayTotal > 0 ? Math.min(100, Math.round((todayCompleted / todayTotal) * 100)) : 100;
 
@@ -1286,6 +1357,8 @@ export async function getPatientFullSchedule(patientId: string): Promise<{
       todayCompletedCount: todayCompleted,
       todayTotalCount: todayTotal,
       todayPercent,
+      patientTimeZone,
+      todayKey: todayStr,
     };
   } catch (error) {
     log.error('getPatientFullSchedule hata', error);
@@ -1296,6 +1369,8 @@ export async function getPatientFullSchedule(patientId: string): Promise<{
       todayCompletedCount: 0,
       todayTotalCount: 0,
       todayPercent: 0,
+      patientTimeZone: null,
+      todayKey: getDateKeyInFrame(new Date()),
     };
   }
 }
@@ -1335,7 +1410,14 @@ export interface RemoteReminderData {
   caregiverName: string;
   medicineId: string;
   medicineName: string;
+  /**
+   * Dozun duvar saati (`HH:mm`). BİLİNÇLİ OLARAK günsüz: eski hasta sürümleri bu metni
+   * bildirimde aynen gösteriyor ve hatırlatmayı `rt.time === scheduledTime` ile eşliyor.
+   * Gün `createdAt` ANINDAN hastanın saat diliminde türetilir (bkz. domain/caregiverLog.ts).
+   */
   scheduledTime: string;
+  /** Hatırlatılan dozun kimliği (yeni sürümler); çok dozlu ilaçta doğru dozu seçer. */
+  reminderTimeId?: string;
   doseStatus?: 'skipped' | 'snoozed' | 'pending' | 'missed';
   customMessage?: string;
   createdAt: string;
@@ -1354,6 +1436,7 @@ export async function sendRemoteReminderToPatient(params: {
   medicineId: string;
   medicineName: string;
   scheduledTime: string;
+  reminderTimeId?: string;
   doseStatus?: 'skipped' | 'snoozed' | 'pending' | 'missed';
   customMessage?: string;
 }): Promise<{ success: boolean; reminderId?: string; error?: string }> {
@@ -1375,6 +1458,7 @@ export async function sendRemoteReminderToPatient(params: {
       medicineId: params.medicineId,
       medicineName: params.medicineName,
       scheduledTime: params.scheduledTime,
+      ...(params.reminderTimeId ? { reminderTimeId: params.reminderTimeId } : {}),
       doseStatus: params.doseStatus || 'pending',
       customMessage: params.customMessage || '',
       createdAt: new Date().toISOString(),

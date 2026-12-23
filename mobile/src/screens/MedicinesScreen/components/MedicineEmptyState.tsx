@@ -7,6 +7,10 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Section } from './Section';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+
+/** Numaralı daire rozetindeki rakam için en küçük boyut. */
+const BADGE_FONT_SIZE = 12;
 
 interface MedicineEmptyStateProps {
   onAddMedicine: () => void;
@@ -48,8 +52,8 @@ export function MedicineEmptyState({
             accessibilityRole="button"
             accessibilityLabel={language === 'tr' ? 'İlaç Ekle' : 'Add Medicine'}
           >
-            <Ionicons name="add" size={20} color="#FFFFFF" />
-            <Text style={styles.addButtonText}>
+            <Ionicons name="add" size={20} color={colors.textOnPrimary} />
+            <Text style={[styles.addButtonText, { color: colors.textOnPrimary }]}>
               {language === 'tr' ? 'İlaç Ekle' : 'Add Medicine'}
             </Text>
           </TouchableOpacity>
@@ -64,7 +68,7 @@ export function MedicineEmptyState({
       >
         <View style={styles.tipRow}>
           <View style={[styles.tipBullet, { backgroundColor: colors.primary }]}>
-            <Text style={styles.tipBulletText}>1</Text>
+            <Text style={[styles.tipBulletText, { color: colors.textOnPrimary }]}>1</Text>
           </View>
           <Text style={[styles.tipText, { color: colors.textSecondary }]}>
             {language === 'tr' ? 'Yukarıdaki butona tıklayın' : 'Tap the button above'}
@@ -77,7 +81,7 @@ export function MedicineEmptyState({
           ]}
         >
           <View style={[styles.tipBullet, { backgroundColor: colors.primary }]}>
-            <Text style={styles.tipBulletText}>2</Text>
+            <Text style={[styles.tipBulletText, { color: colors.textOnPrimary }]}>2</Text>
           </View>
           <Text style={[styles.tipText, { color: colors.textSecondary }]}>
             {language === 'tr'
@@ -92,7 +96,7 @@ export function MedicineEmptyState({
           ]}
         >
           <View style={[styles.tipBullet, { backgroundColor: colors.primary }]}>
-            <Text style={styles.tipBulletText}>3</Text>
+            <Text style={[styles.tipBulletText, { color: colors.textOnPrimary }]}>3</Text>
           </View>
           <Text style={[styles.tipText, { color: colors.textSecondary }]}>
             {language === 'tr' ? 'Hatırlatma saatlerini ayarlayın' : 'Set reminder times'}
@@ -136,14 +140,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 48,
+    minHeight: MIN_TOUCH_TARGET,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 12,
     gap: 8,
   },
   addButtonText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -162,12 +166,12 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   tipBulletText: {
-    color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   tipText: {
-    fontSize: 14,
+    flex: 1,
+    fontSize: MIN_FONT_SIZE,
     lineHeight: 20,
   },
 });

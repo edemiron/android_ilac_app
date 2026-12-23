@@ -6,6 +6,13 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
+
+/** Seçili segment dolgusu (koyu tema) — üstündeki yazı pickOnColor ile seçilir. */
+const SEGMENT_ACTIVE_DARK = '#8B5CF6';
+/** Büyük harfli bölüm başlığı (overline) — rozet/overline için 12sp taban. */
+const OVERLINE_FONT_SIZE = 12;
 
 interface AutoLockCardProps {
   lockTimeout: number;
@@ -71,7 +78,7 @@ export function AutoLockCard({
                   isSelected && [
                     styles.segmentButtonActive,
                     {
-                      backgroundColor: isDark ? '#8B5CF6' : '#FFFFFF',
+                      backgroundColor: isDark ? SEGMENT_ACTIVE_DARK : '#FFFFFF',
                     },
                   ],
                 ]}
@@ -84,7 +91,7 @@ export function AutoLockCard({
                     {
                       color: isSelected
                         ? isDark
-                          ? '#FFFFFF'
+                          ? pickOnColor(SEGMENT_ACTIVE_DARK)
                           : '#0F172A'
                         : isDark
                           ? '#94A3B8'
@@ -117,7 +124,7 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
   },
   sectionTitle: {
-    fontSize: 11.5,
+    fontSize: OVERLINE_FONT_SIZE,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
@@ -133,8 +140,8 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   cardSubtitle: {
-    fontSize: 12.5,
-    lineHeight: 17,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     marginBottom: 12,
   },
   segmentedBar: {
@@ -143,9 +150,12 @@ const styles = StyleSheet.create({
     padding: 4,
     borderRadius: 16,
     gap: 4,
+    flexWrap: 'wrap',
   },
   segmentButton: {
     flex: 1,
+    minWidth: 56,
+    minHeight: MIN_TOUCH_TARGET,
     paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
@@ -159,6 +169,6 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   segmentButtonText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
   },
 });

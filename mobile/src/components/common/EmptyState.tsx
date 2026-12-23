@@ -94,7 +94,7 @@ export function EmptyState({
           accessibilityRole="button"
           accessibilityLabel={actionLabel}
         >
-          <Text style={styles.actionText}>{actionLabel}</Text>
+          <Text style={[styles.actionText, { color: colors.textOnPrimary }]}>{actionLabel}</Text>
         </TouchableOpacity>
       )}
 
@@ -142,7 +142,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   actionText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '700',
   },

@@ -6,6 +6,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { pickOnColor } from '../../../theme/contrast';
 
 interface SelectionActionBarProps {
   selectedCount: number;
@@ -21,6 +22,9 @@ export function SelectionActionBar({
   language,
 }: SelectionActionBarProps) {
   if (selectedCount <= 0) return null;
+
+  // Dolgu colors.error (temaya göre değişir): yazı/ikon rengi kontrasta göre seçilir.
+  const onError = pickOnColor(colors.error);
 
   return (
     <View
@@ -39,8 +43,8 @@ export function SelectionActionBar({
             : `Delete ${selectedCount} selected ${selectedCount === 1 ? 'medicine' : 'medicines'}`
         }
       >
-        <Ionicons name="trash-outline" size={20} color="#FFFFFF" />
-        <Text style={styles.deleteSelectedText}>
+        <Ionicons name="trash-outline" size={20} color={onError} />
+        <Text style={[styles.deleteSelectedText, { color: onError }]}>
           {language === 'tr' ? `${selectedCount} İlacı Sil` : `Delete ${selectedCount}`}
         </Text>
       </TouchableOpacity>
@@ -68,7 +72,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   deleteSelectedText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '600',
   },

@@ -16,7 +16,6 @@ import {
   ScrollView,
   Linking,
   Alert,
-  Switch,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { format, parse, isValid, differenceInYears } from 'date-fns';
@@ -29,6 +28,21 @@ import { WheelDatePickerModal } from '../common/wheel';
 import { getLocalDateKey } from '../../domain/doseLog';
 import { isoToParts } from '../../domain/dateParts';
 import { MAX_AGE_YEARS } from '../../domain/wheelDateModel';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { ToggleRow } from '../common/ToggleRow';
+import {
+  ADD_CONTACT_FILL,
+  ADD_CONTACT_ON_COLOR,
+  CONTACT_CALL_FILL,
+  CONTACT_CALL_ON_COLOR,
+  EMERGENCY_FILL,
+  EMERGENCY_ON_COLOR,
+  SAVE_FILL,
+  SAVE_ON_COLOR,
+} from './medicalIdColors';
+
+// Kan grubu rozeti / yaş rozeti gibi kısa etiketler için en küçük yazı boyutu.
+const BADGE_FONT_SIZE = 12;
 
 function calculateAge(birthDateStr?: string): number | null {
   if (!birthDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(birthDateStr)) return null;
@@ -182,9 +196,9 @@ export function MedicalIdModal({
           <View style={styles.header}>
             <View style={styles.titleRow}>
               <View style={styles.emergencyIconBadge}>
-                <Ionicons name="medical" size={20} color="#FFFFFF" />
+                <Ionicons name="medical" size={20} color={EMERGENCY_ON_COLOR} />
               </View>
-              <View style={{ marginLeft: 10 }}>
+              <View style={{ marginLeft: 10, flex: 1 }}>
                 <Text style={[styles.title, { color: colors.text }]}>
                   {isTr ? 'Acil Tıbbi Kimlik Kartı' : 'Emergency Medical ID'}
                 </Text>
@@ -196,10 +210,18 @@ export function MedicalIdModal({
 
             <TouchableOpacity
               onPress={onClose}
-              style={[styles.closeButton, { backgroundColor: isDark ? '#334155' : '#E2E8F0' }]}
+              style={styles.closeButton}
+              accessibilityRole="button"
               accessibilityLabel={isTr ? 'Kapat' : 'Close'}
             >
-              <Ionicons name="close" size={20} color={colors.text} />
+              <View
+                style={[
+                  styles.closeButtonCircle,
+                  { backgroundColor: isDark ? '#334155' : '#E2E8F0' },
+                ]}
+              >
+                <Ionicons name="close" size={20} color={colors.text} />
+              </View>
             </TouchableOpacity>
           </View>
 
@@ -211,7 +233,7 @@ export function MedicalIdModal({
               activeOpacity={0.8}
               accessibilityLabel={isTr ? '112 Acil Yardım Çağır' : 'Call 112 Emergency'}
             >
-              <Ionicons name="call" size={22} color="#FFFFFF" />
+              <Ionicons name="call" size={22} color={EMERGENCY_ON_COLOR} />
               <Text style={styles.call112Text}>
                 {isTr ? '112 Acil Çağrı Yap' : 'Call 112 Emergency'}
               </Text>
@@ -263,14 +285,16 @@ export function MedicalIdModal({
                 {/* Alerjiler */}
                 <View style={styles.sectionBlock}>
                   <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                    <Ionicons name="warning-outline" size={16} color="#EF4444" />{' '}
+                    <Ionicons name="warning-outline" size={16} color={colors.error} />{' '}
                     {isTr ? 'Alerjiler' : 'Allergies'}
                   </Text>
                   {medicalId.allergies.length > 0 ? (
                     <View style={styles.tagContainer}>
                       {medicalId.allergies.map((allergy, idx) => (
                         <View key={idx} style={styles.allergyTag}>
-                          <Text style={styles.allergyTagText}>{allergy}</Text>
+                          <Text style={[styles.allergyTagText, { color: colors.error }]}>
+                            {allergy}
+                          </Text>
                         </View>
                       ))}
                     </View>
@@ -358,7 +382,7 @@ export function MedicalIdModal({
                           onPress={() => handleCall(contact.phone)}
                           accessibilityLabel={`${contact.name} Ara`}
                         >
-                          <Ionicons name="call" size={18} color="#FFFFFF" />
+                          <Ionicons name="call" size={18} color={CONTACT_CALL_ON_COLOR} />
                         </TouchableOpacity>
                       </View>
                     ))
@@ -533,7 +557,11 @@ export function MedicalIdModal({
                           style={[
                             styles.bloodOptionText,
                             {
-                              color: isSelected ? '#FFFFFF' : isDark ? '#F8FAFC' : '#1E293B',
+                              color: isSelected
+                                ? EMERGENCY_ON_COLOR
+                                : isDark
+                                  ? '#F8FAFC'
+                                  : '#1E293B',
                               fontWeight: isSelected ? '700' : '600',
                             },
                           ]}
@@ -573,7 +601,7 @@ export function MedicalIdModal({
                 <TextInput
                   style={[
                     styles.input,
-                    { color: colors.text, borderColor: colors.border, height: 70 },
+                    { color: colors.text, borderColor: colors.border, minHeight: 70 },
                   ]}
                   value={notes}
                   onChangeText={setNotes}
@@ -615,8 +643,8 @@ export function MedicalIdModal({
                     placeholderTextColor={colors.textMuted}
                   />
                   <TouchableOpacity style={styles.addContactBtn} onPress={handleAddContact}>
-                    <Ionicons name="add-circle-outline" size={18} color="#FFFFFF" />
-                    <Text style={styles.addContactBtnText}>
+                    <Ionicons name="add-circle-outline" size={18} color={ADD_CONTACT_ON_COLOR} />
+                    <Text style={[styles.addContactBtnText, { color: ADD_CONTACT_ON_COLOR }]}>
                       {isTr ? 'Kişiyi Ekle' : 'Add Contact'}
                     </Text>
                   </TouchableOpacity>
@@ -632,14 +660,25 @@ export function MedicalIdModal({
                         accessibilityLabel={`${c.name} sil`}
                         accessibilityRole="button"
                       >
-                        <Ionicons name="trash-outline" size={18} color="#EF4444" />
+                        <Ionicons name="trash-outline" size={18} color={colors.error} />
                       </TouchableOpacity>
                     </View>
                   ))}
                 </View>
 
                 {/* Kilit Ekranı Açık Rıza Switch */}
-                <View style={styles.switchRow}>
+                <ToggleRow
+                  style={styles.switchRow}
+                  value={showOnLockScreen}
+                  onValueChange={setShowOnLockScreen}
+                  label={isTr ? 'Kilit Ekranında Göster' : 'Show on Lock Screen'}
+                  hint={
+                    isTr
+                      ? '112 ekiplerinin cihaz kilitliyken tıbbi kimliğinizi görmesine izin verir.'
+                      : 'Allows first responders to see your ID while device is locked.'
+                  }
+                  trackColor={{ false: '#CBD5E1', true: '#10B981' }}
+                >
                   <View style={{ flex: 1, paddingRight: 10 }}>
                     <Text style={[styles.switchLabel, { color: colors.text }]}>
                       {isTr ? 'Kilit Ekranında Göster' : 'Show on Lock Screen'}
@@ -650,12 +689,7 @@ export function MedicalIdModal({
                         : 'Allows first responders to see your ID while device is locked.'}
                     </Text>
                   </View>
-                  <Switch
-                    value={showOnLockScreen}
-                    onValueChange={setShowOnLockScreen}
-                    trackColor={{ false: '#CBD5E1', true: '#10B981' }}
-                  />
-                </View>
+                </ToggleRow>
 
                 {/* Kaydet & İptal Butonları */}
                 <View style={styles.buttonRow}>
@@ -669,8 +703,10 @@ export function MedicalIdModal({
                   </TouchableOpacity>
 
                   <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
-                    <Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
-                    <Text style={styles.saveBtnText}>{isTr ? 'Kaydet' : 'Save'}</Text>
+                    <Ionicons name="checkmark-circle-outline" size={18} color={SAVE_ON_COLOR} />
+                    <Text style={[styles.saveBtnText, { color: SAVE_ON_COLOR }]}>
+                      {isTr ? 'Kaydet' : 'Save'}
+                    </Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -707,14 +743,16 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(150, 150, 150, 0.2)',
   },
   titleRow: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
+    marginRight: 8,
   },
   emergencyIconBadge: {
     width: 38,
     height: 38,
     borderRadius: 10,
-    backgroundColor: '#DC2626',
+    backgroundColor: EMERGENCY_FILL,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -723,9 +761,16 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   subtitle: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
   },
+  // Dokunma alanı 48x48 (şeffaf); görünen daire 32x32 kalır.
   closeButton: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  closeButtonCircle: {
     width: 32,
     height: 32,
     borderRadius: 16,
@@ -739,17 +784,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#DC2626',
+    backgroundColor: EMERGENCY_FILL,
     borderRadius: 14,
     paddingVertical: 14,
     marginBottom: 16,
-    shadowColor: '#DC2626',
+    shadowColor: EMERGENCY_FILL,
     shadowOpacity: 0.3,
     shadowRadius: 6,
     elevation: 4,
   },
   call112Text: {
-    color: '#FFFFFF',
+    color: EMERGENCY_ON_COLOR,
+    flexShrink: 1,
     fontSize: 16,
     fontWeight: '800',
     marginLeft: 8,
@@ -769,11 +815,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   metaText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 4,
   },
   bloodBadge: {
-    backgroundColor: '#DC2626',
+    backgroundColor: EMERGENCY_FILL,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -781,12 +827,12 @@ const styles = StyleSheet.create({
     minWidth: 64,
   },
   bloodBadgeLabel: {
-    color: 'rgba(255, 255, 255, 0.8)',
-    fontSize: 10,
+    color: EMERGENCY_ON_COLOR,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   bloodBadgeValue: {
-    color: '#FFFFFF',
+    color: EMERGENCY_ON_COLOR,
     fontSize: 20,
     fontWeight: '900',
   },
@@ -812,8 +858,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   allergyTagText: {
-    color: '#DC2626',
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   chronicTag: {
@@ -826,12 +871,14 @@ const styles = StyleSheet.create({
   },
   chronicTagText: {
     color: '#2563EB',
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   medRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
+    gap: 4,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -842,7 +889,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   medDose: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
   },
   contactRow: {
     flexDirection: 'row',
@@ -856,24 +903,25 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   contactPhone: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   contactCallBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#10B981',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    marginLeft: 8,
+    backgroundColor: CONTACT_CALL_FILL,
     justifyContent: 'center',
     alignItems: 'center',
   },
   emptyText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontStyle: 'italic',
   },
   notesText: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 21,
   },
   editButton: {
     flexDirection: 'row',
@@ -881,6 +929,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
     borderRadius: 12,
+    minHeight: MIN_TOUCH_TARGET,
     paddingVertical: 12,
     marginTop: 10,
     marginBottom: 20,
@@ -894,7 +943,7 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   formLabel: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     marginBottom: 6,
     marginTop: 8,
@@ -904,7 +953,8 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    fontSize: 14,
+    minHeight: 48,
+    fontSize: MIN_FONT_SIZE,
     marginBottom: 8,
   },
   bloodGrid: {
@@ -918,7 +968,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    minWidth: 44,
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -936,38 +987,43 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#3B82F6',
+    backgroundColor: ADD_CONTACT_FILL,
     borderRadius: 8,
+    minHeight: 48,
     paddingVertical: 8,
     marginBottom: 10,
   },
   addContactBtnText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
     fontWeight: '600',
     marginLeft: 4,
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
   },
   editContactItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
     paddingVertical: 6,
   },
   editContactText: {
-    fontSize: 13,
+    flex: 1,
+    fontSize: MIN_FONT_SIZE,
   },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginVertical: 14,
+    // Tüm satır dokunulabilir (ToggleRow): 48dp tabanı.
+    minHeight: MIN_TOUCH_TARGET,
   },
   switchLabel: {
     fontSize: 14,
     fontWeight: '700',
   },
   switchSub: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   buttonRow: {
@@ -988,15 +1044,16 @@ const styles = StyleSheet.create({
   },
   saveBtn: {
     flex: 2,
-    backgroundColor: '#10B981',
+    backgroundColor: SAVE_FILL,
     borderRadius: 10,
+    minHeight: 48,
     paddingVertical: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
   saveBtnText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: '700',
     marginLeft: 6,
@@ -1014,7 +1071,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   ageBadgeText: {
-    fontSize: 12,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   datePickerContainer: {
@@ -1040,7 +1097,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   datePickerIsoText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   datePickerRight: {

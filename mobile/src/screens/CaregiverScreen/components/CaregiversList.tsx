@@ -8,6 +8,11 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { AvatarGroup } from '../../../components/common/AvatarGroup';
 import type { CaregiverRelationship } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { primaryTintInk } from '../../../theme/primaryTint';
+
+// İzin çipi (kısa etiket) için en küçük yazı boyutu.
+const CHIP_FONT_SIZE = 12;
 
 interface CaregiversListProps {
   caregivers: CaregiverRelationship[];
@@ -80,7 +85,7 @@ export function CaregiversList({
           <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.caregiversTitle}</Text>
           {caregivers.length > 0 && (
             <View style={[styles.countBadge, { backgroundColor: colors.primary + '20' }]}>
-              <Text style={[styles.countBadgeText, { color: colors.primary }]}>
+              <Text style={[styles.countBadgeText, { color: primaryTintInk(colors) }]}>
                 {caregivers.length}
               </Text>
             </View>
@@ -142,7 +147,7 @@ export function CaregiversList({
             >
               <View style={styles.caregiverItem}>
                 <View style={[styles.avatarContainer, { backgroundColor: colors.primary + '20' }]}>
-                  <Ionicons name="person" size={22} color={colors.primary} />
+                  <Ionicons name="person" size={22} color={primaryTintInk(colors)} />
                   <View style={styles.onlineDot} />
                 </View>
 
@@ -278,7 +283,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   caregiverEmail: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   actionsColumn: {
@@ -315,7 +320,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   permissionText: {
-    fontSize: 11,
+    flexShrink: 1,
+    fontSize: CHIP_FONT_SIZE,
     fontWeight: '600',
   },
   emptyCard: {
@@ -339,9 +345,9 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   emptySub: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     textAlign: 'center',
-    lineHeight: 18,
+    lineHeight: 20,
   },
   emptyState: {
     alignItems: 'center',

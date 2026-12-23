@@ -155,5 +155,35 @@ describe('ScheduleSelector', () => {
       expect(style('7 Gün (Antibiyotik)')).toContain(mockColors.primary);
       expect(style('5 Gün')).not.toContain('"backgroundColor":"#4ecdc4"');
     });
+
+    it('eski ISO kaydı (yerel 01:30) yine doğru çipi vurgular ve alt yazı göstermez', () => {
+      const legacyIso = new Date(2026, 0, 16, 1, 30).toISOString();
+      const { getByText, queryByText } = renderWith(jest.fn(), legacyIso);
+      const style = (label: string) => JSON.stringify(getByText(label).parent?.props.style);
+      expect(style('7 Gün (Antibiyotik)')).toContain(mockColors.primary);
+      expect(queryByText(/Bitiş:/)).toBeNull();
+    });
+
+    it('hiçbir çip eşleşmiyorsa mevcut bitiş tarihi alt yazıyla gösterilir', () => {
+      const { getByText } = renderWith(jest.fn(), '2026-02-19');
+      expect(getByText('Bitiş: 19.02.2026')).toBeTruthy();
+      const style = (label: string) => JSON.stringify(getByText(label).parent?.props.style);
+      for (const label of ['Süresiz', '5 Gün', '7 Gün (Antibiyotik)', '14 Gün', '1 Ay']) {
+        expect(style(label)).not.toContain('"backgroundColor":"#4ecdc4"');
+      }
+    });
+
+    it("endDate null: 'Süresiz' seçili, alt yazı yok", () => {
+      const { getByText, queryByText } = renderWith(jest.fn(), null);
+      expect(JSON.stringify(getByText('Süresiz').parent?.props.style)).toContain(
+        mockColors.primary
+      );
+      expect(queryByText(/Bitiş:/)).toBeNull();
+    });
+
+    it('ayrıştırılamayan endDate alt yazı üretmez', () => {
+      const { queryByText } = renderWith(jest.fn(), 'abc');
+      expect(queryByText(/Bitiş:/)).toBeNull();
+    });
   });
 });

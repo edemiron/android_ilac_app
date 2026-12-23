@@ -5,7 +5,10 @@
  */
 
 import { summarizeAdherence } from '../../domain/adherence';
-import type { Medicine, MedicineLog } from '../../types';
+import { isLogOnLocalDate } from '../../domain/doseLog';
+import { format } from 'date-fns';
+import type { Medicine, MedicineLog, ReminderTime } from '../../types';
+import { isMedicineScheduledForDate } from '../../utils/timeCalculator';
 
 export type Period = 'weekly' | 'monthly';
 
@@ -154,4 +157,36 @@ export function buildMedicineBreakdown(
   }
 
   return list.sort((a, b) => b.total - a.total);
+}
+
+/**
+ * Verilen gun icin PLANLI ama henuz COZUMLENMEMIS (log'u olmayan) doz sayisi.
+ *
+ * Uyum hesabi (`domain/adherence.ts`) yalnizca log'lanmis dozlari sayar: bugunun
+ * henuz alinmamis dozlari log uretmedigi icin istatistikte gorunmez, Ana ekran
+ * ise bunlari plandan sayar. Bu fonksiyon o farki arayuze tasimak icindir; uyum
+ * ORANINI degistirmez (bekleyen doz kacirilmis sayilmaz).
+ */
+export function countPendingDosesForDay(
+  medicines: Medicine[],
+  reminderTimes: ReminderTime[],
+  medicineLogs: MedicineLog[],
+  day: Date
+): number {
+  const dayStr = format(day, 'yyyy-MM-dd');
+  const loggedSlots = new Set(
+    medicineLogs
+      .filter(l => isLogOnLocalDate(l, dayStr))
+      .map(l => `${l.medicineId}|${l.reminderTimeId}`)
+  );
+
+  let pending = 0;
+  for (const medicine of medicines) {
+    if (!medicine.isActive || !isMedicineScheduledForDate(medicine, day)) continue;
+    for (const rt of reminderTimes) {
+      if (rt.medicineId !== medicine.id || !rt.isEnabled) continue;
+      if (!loggedSlots.has(`${medicine.id}|${rt.id}`)) pending++;
+    }
+  }
+  return pending;
 }

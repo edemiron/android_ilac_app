@@ -28,6 +28,16 @@ import {
 import { getPatientPhoneNumber } from '../../../services/caregiverService';
 import { getTelUri } from '../../../utils/phoneHelpers';
 import { useHaptics } from '../../../hooks/useHaptics';
+import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
+
+// Rozet/overline (BÜYÜK HARFLİ kısa etiket) için en küçük yazı boyutu.
+const BADGE_FONT_SIZE = 12;
+
+// Düğme dolguları (kart koyu, sabit renkli; tema'dan bağımsız).
+const CALL_BUTTON_FILL = '#16A34A';
+const TAKEN_BUTTON_FILL = '#0D9488';
+const MISSED_BUTTON_FILL = '#DC2626';
 
 export function CaregiverFullScreenAlertModal() {
   const [alertData, setAlertData] = useState<LiveCaregiverAlertData | null>(
@@ -154,6 +164,12 @@ export function CaregiverFullScreenAlertModal() {
     return trimmed;
   })();
 
+  // Dolgu üstü yazı/ikon: beyaz 4,5:1'i geçmiyorsa (yeşil 3,3:1, nane 3,7:1) koyu mürekkep.
+  // SOS'ta kapat düğmesi koyu karta oturan yarı saydam beyaz; orada beyaz kalır.
+  const callOnColor = pickOnColor(CALL_BUTTON_FILL);
+  const dismissFill = isTaken ? TAKEN_BUTTON_FILL : MISSED_BUTTON_FILL;
+  const dismissOnColor = isSos ? '#FFFFFF' : pickOnColor(dismissFill);
+
   const screenWidth = (() => {
     try {
       return Dimensions?.get('window')?.width || 380;
@@ -230,7 +246,10 @@ export function CaregiverFullScreenAlertModal() {
             <View
               style={[styles.patientAvatar, isSos && { backgroundColor: 'rgba(239, 68, 68, 0.4)' }]}
             >
-              <Text style={[styles.patientAvatarText, isSos && { color: '#FFFFFF' }]}>
+              <Text
+                {...AVATAR_INITIALS_TEXT_PROPS}
+                style={[styles.patientAvatarText, isSos && { color: '#FFFFFF' }]}
+              >
                 {getInitials(alertData.patientName)}
               </Text>
             </View>
@@ -311,12 +330,12 @@ export function CaregiverFullScreenAlertModal() {
           {/* Butonlar */}
           {isSos && (
             <TouchableOpacity
-              style={[styles.callButton, { backgroundColor: '#16A34A', marginBottom: 10 }]}
+              style={[styles.callButton, { backgroundColor: CALL_BUTTON_FILL, marginBottom: 10 }]}
               onPress={handleCallPatient}
               activeOpacity={0.85}
             >
-              <Ionicons name="call" size={20} color="#FFFFFF" />
-              <Text style={styles.actionButtonText}>
+              <Ionicons name="call" size={20} color={callOnColor} />
+              <Text style={[styles.actionButtonText, { color: callOnColor }]}>
                 {isCalling ? 'Aranıyor...' : 'Hastayı Hemen Ara'}
               </Text>
             </TouchableOpacity>
@@ -326,18 +345,14 @@ export function CaregiverFullScreenAlertModal() {
             style={[
               styles.actionButton,
               {
-                backgroundColor: isSos
-                  ? 'rgba(255, 255, 255, 0.15)'
-                  : isTaken
-                    ? '#0D9488'
-                    : '#DC2626',
+                backgroundColor: isSos ? 'rgba(255, 255, 255, 0.15)' : dismissFill,
               },
             ]}
             onPress={handleDismiss}
             activeOpacity={0.85}
           >
-            <Ionicons name={isSos ? 'close' : 'checkmark-sharp'} size={20} color="#FFFFFF" />
-            <Text style={styles.actionButtonText}>
+            <Ionicons name={isSos ? 'close' : 'checkmark-sharp'} size={20} color={dismissOnColor} />
+            <Text style={[styles.actionButtonText, { color: dismissOnColor }]}>
               {isSos ? 'Bildirimi Kapat' : isTaken ? 'Harika, Teşekkürler!' : 'Anladım'}
             </Text>
           </TouchableOpacity>
@@ -387,7 +402,8 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   subtitleText: {
-    fontSize: 13.5,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     color: '#94A3B8',
     textAlign: 'center',
     marginBottom: 18,
@@ -425,7 +441,7 @@ const styles = StyleSheet.create({
     color: '#F8FAFC',
   },
   liveTrackText: {
-    fontSize: 10,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
     color: '#10B981',
     marginTop: 1,
@@ -465,15 +481,16 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   timeText: {
-    fontSize: 12.5,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   footerNote: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     color: '#64748B',
     textAlign: 'center',
     marginBottom: 20,
-    lineHeight: 17,
+    lineHeight: 20,
   },
   callButton: {
     flexDirection: 'row',
@@ -494,7 +511,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   actionButtonText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '700',
   },

@@ -87,6 +87,13 @@ const ROOT_COLLECTION_FIELDS = [
  * grubu sorguları tek-alan indeksi muafiyeti ister: `firestore.indexes.json`
  * (COLLECTION_GROUP kapsamı) bu fonksiyondan ÖNCE yayınlanmalı, yoksa sorgu
  * FAILED_PRECONDITION ile düşer ve silme tekrar denenebilir şekilde başarısız olur.
+ *
+ * ÜRÜN KARARI 2026-12-20: bakıcı hesabını silince yazdığı remoteReminders
+ * SİLİNİR (anonimleştirilmez) — hasta tarafında geçmiş görünümü yok, içerik
+ * bakıcının adı + serbest metni; hastanın uyum kaydı medicineLogs'tadır.
+ * İlişki yalnızca kaldırıldığında (hesap silinmeden) remoteReminders hastada
+ * kalır. medicineLogs BİLİNÇLİ OLARAK bu listede YOK: bakıcının yazdığı doz
+ * kayıtları (actorUid) hastanın tıbbi kaydıdır, K3 bütünlüğü gereği silinmez.
  */
 const COLLECTION_GROUP_SWEEPS = [
   { group: 'caregiverAlerts', field: 'patientId' },

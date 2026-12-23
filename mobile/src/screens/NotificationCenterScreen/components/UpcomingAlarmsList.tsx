@@ -9,6 +9,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { type UpcomingAlarmItem } from '../hooks/useNotificationCenterController';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface UpcomingAlarmsListProps {
   items: UpcomingAlarmItem[];
@@ -116,6 +117,9 @@ export function UpcomingAlarmsList({ items }: UpcomingAlarmsListProps) {
   );
 }
 
+/** Rozet/çip/overline metinleri için taban: 12sp (gövde metni MIN_FONT_SIZE = 14). */
+const BADGE_FONT_SIZE = 12;
+
 const styles = StyleSheet.create({
   listContainer: {
     paddingHorizontal: 16,
@@ -145,7 +149,7 @@ const styles = StyleSheet.create({
     minWidth: 64,
   },
   timeText: {
-    fontSize: 13.5,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '800',
   },
   cardContent: {
@@ -169,11 +173,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   countdownText: {
-    fontSize: 11.5,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
   dosageText: {
-    fontSize: 12.5,
+    fontSize: MIN_FONT_SIZE,
   },
   emptyContainer: {
     marginHorizontal: 16,
@@ -190,8 +194,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   emptySubtitle: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     textAlign: 'center',
-    lineHeight: 18,
+    lineHeight: 19,
   },
 });

@@ -18,6 +18,16 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useSymptomStore, SymptomType } from '../../stores/symptomStore';
 import type { ThemeColors } from '../../contexts/ThemeContext';
 
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { pickOnColor } from '../../theme/contrast';
+
+// Şiddet çipi dolguları; yazı rengi dolgudan kontrastla türetilir (turuncu/yeşilde beyaz < 4,5:1).
+const SEVERITY_FILL = {
+  mild: '#059669',
+  moderate: '#D97706',
+  severe: '#DC2626',
+} as const;
+
 interface RecordSymptomModalProps {
   visible: boolean;
   onClose: () => void;
@@ -132,7 +142,12 @@ export function RecordSymptomModal({
                   onPress={() => setSelectedType(opt.type)}
                 >
                   <Text style={styles.typeIcon}>{opt.icon}</Text>
-                  <Text style={[styles.typeLabel, { color: isSelected ? '#FFFFFF' : colors.text }]}>
+                  <Text
+                    style={[
+                      styles.typeLabel,
+                      { color: isSelected ? colors.textOnPrimary : colors.text },
+                    ]}
+                  >
                     {language === 'tr' ? opt.titleTr : opt.titleEn}
                   </Text>
                 </TouchableOpacity>
@@ -230,14 +245,7 @@ export function RecordSymptomModal({
                     style={[
                       styles.sevChip,
                       {
-                        backgroundColor:
-                          severity === sev
-                            ? sev === 'severe'
-                              ? '#DC2626'
-                              : sev === 'moderate'
-                                ? '#D97706'
-                                : '#059669'
-                            : colors.background,
+                        backgroundColor: severity === sev ? SEVERITY_FILL[sev] : colors.background,
                       },
                     ]}
                     onPress={() => setSeverity(sev)}
@@ -245,7 +253,7 @@ export function RecordSymptomModal({
                     <Text
                       style={[
                         styles.sevText,
-                        { color: severity === sev ? '#FFFFFF' : colors.text },
+                        { color: severity === sev ? pickOnColor(SEVERITY_FILL[sev]) : colors.text },
                       ]}
                     >
                       {sev === 'mild' ? 'Hafif' : sev === 'moderate' ? 'Orta' : 'Şiddetli'}
@@ -279,7 +287,7 @@ export function RecordSymptomModal({
             onPress={handleSave}
             activeOpacity={0.8}
           >
-            <Text style={styles.saveButtonText}>
+            <Text style={[styles.saveButtonText, { color: colors.textOnPrimary }]}>
               {language === 'tr' ? 'Kaydet & Günlüğe Ekle' : 'Save & Log'}
             </Text>
           </TouchableOpacity>
@@ -328,9 +336,10 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   medBadgeText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     color: '#374151',
+    flexShrink: 1,
   },
   typeScroll: {
     marginBottom: 14,
@@ -348,7 +357,7 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   typeLabel: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   rowInputs: {
@@ -364,7 +373,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   inputLabel: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     marginBottom: 4,
     textAlign: 'center',
@@ -396,14 +405,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sevText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   notesInput: {
     borderWidth: 1,
     borderRadius: 10,
     padding: 10,
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     marginBottom: 14,
   },
   saveButton: {
@@ -412,7 +421,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   saveButtonText: {
-    color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 14,
   },

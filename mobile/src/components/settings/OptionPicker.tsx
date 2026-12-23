@@ -13,6 +13,9 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useHaptics } from '../../hooks/useHaptics';
 
+/** Büyük harfli kısa başlık/rozet metni için en küçük boyut. */
+const BADGE_FONT_SIZE = 12;
+
 interface OptionPickerProps<T extends string | number> {
   options: T[];
   selectedValue: T;
@@ -137,7 +140,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   drawerHeaderText: {
-    fontSize: 11,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '800',
     letterSpacing: 0.3,
   },

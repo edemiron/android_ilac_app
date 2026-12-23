@@ -13,6 +13,7 @@ jest.mock('firebase/firestore', () => ({
   query: jest.fn(),
   where: jest.fn(),
   onSnapshot: jest.fn().mockReturnValue(() => {}),
+  serverTimestamp: jest.fn(() => 'SERVER_TS'),
   getDocs: jest.fn().mockResolvedValue({
     docs: [],
     empty: true,
@@ -378,6 +379,103 @@ describe('caregiverService', () => {
 
       const phone = await getPatientPhoneNumber('patient_99');
       expect(phone).toBe('05559876543');
+    });
+  });
+
+  // Bakıcı kayıtlarının gün bilgisi — ayrıntı: domain/caregiverLog.ts.
+  describe('bakıcı doz kaydı — günlü yazım ve doz başına sayım', () => {
+    const {
+      logMedicineTakenByCaregiver,
+      sendRemoteReminderToPatient,
+      getPatientFullSchedule,
+    } = require('../../services/caregiverService');
+    const { completeScheduledTime, getLocalDateKey } = require('../../domain/doseLog');
+
+    it('scheduledTime GÜNLÜ yerel metin, takenAt ile AYNI andan; reminderTimeId + medicineId yazılır', async () => {
+      const res = await logMedicineTakenByCaregiver(
+        'patient_1',
+        'Aspirin',
+        '23:30',
+        'med-1',
+        'rt-night'
+      );
+      expect(res.success).toBe(true);
+
+      const written = (setDoc as jest.Mock).mock.calls[0][1];
+      expect(written).toMatchObject({
+        medicineId: 'med-1',
+        medicineName: 'Aspirin',
+        reminderTimeId: 'rt-night',
+        status: 'taken',
+        source: 'caregiver_action',
+      });
+      expect(written.scheduledTime).toMatch(/^\d{4}-\d{2}-\d{2}T23:30:00$/);
+      // Gün, takenAt anından 12 saat kuralıyla — hasta tarafı aynı kuralı uygular.
+      expect(written.scheduledTime).toBe(
+        completeScheduledTime('23:30', null, new Date(written.takenAt))
+      );
+    });
+
+    it('reminderTimeId verilmezse alan HİÇ yazılmaz; saat yoksa uydurma saat yazılmaz', async () => {
+      await logMedicineTakenByCaregiver('patient_1', 'Aspirin', '');
+      const written = (setDoc as jest.Mock).mock.calls[0][1];
+      expect(written).not.toHaveProperty('reminderTimeId');
+      expect(written.scheduledTime).toBe('');
+      expect(written.medicineId).toBe('');
+    });
+
+    it('uzak hatırlatma: reminderTimeId taşınır, scheduledTime eski sürümler için HH:mm kalır', async () => {
+      await sendRemoteReminderToPatient({
+        patientId: 'patient_1',
+        caregiverId: 'cg_1',
+        caregiverName: 'Ayşe',
+        medicineId: 'med-1',
+        medicineName: 'Aspirin',
+        scheduledTime: '08:00',
+        reminderTimeId: 'rt-am',
+      });
+      const written = (setDoc as jest.Mock).mock.calls[0][1];
+      expect(written).toMatchObject({ scheduledTime: '08:00', reminderTimeId: 'rt-am' });
+      expect(Number.isNaN(new Date(written.createdAt).getTime())).toBe(false);
+    });
+
+    it('aynı doz için bakıcı kaydı + hasta köprü kaydı → tamamlanan doz BİR kez sayılır', async () => {
+      const today = getLocalDateKey(new Date());
+      const docs = (rows: Array<Record<string, unknown>>) => ({
+        docs: rows.map(row => ({ id: row.id, data: () => row })),
+      });
+      (getDocs as jest.Mock)
+        .mockResolvedValueOnce(docs([{ id: 'med-1', name: 'Aspirin' }]))
+        .mockResolvedValueOnce(
+          docs([
+            { id: 'rt-am', medicineId: 'med-1', time: '08:00' },
+            { id: 'rt-pm', medicineId: 'med-1', time: '20:00' },
+          ])
+        )
+        .mockResolvedValueOnce(
+          docs([
+            {
+              id: 'cg-1',
+              medicineId: 'med-1',
+              reminderTimeId: 'rt-am',
+              scheduledTime: `${today}T08:00:00`,
+              status: 'taken',
+              source: 'caregiver_action',
+            },
+            {
+              id: 'own-1',
+              medicineId: 'med-1',
+              reminderTimeId: 'rt-am',
+              scheduledTime: `${today}T08:00:00`,
+              status: 'taken',
+            },
+          ])
+        );
+
+      const schedule = await getPatientFullSchedule('patient_1');
+      expect(schedule.todayCompletedCount).toBe(1);
+      expect(schedule.todayTotalCount).toBe(2);
+      expect(schedule.todayPercent).toBe(50);
     });
   });
 });

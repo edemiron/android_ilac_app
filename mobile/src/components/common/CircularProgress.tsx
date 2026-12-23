@@ -12,6 +12,8 @@ interface CircularProgressProps {
   progressColor?: string; // alias for color
   trackColor?: string;
   textColor?: string;
+  /** Veri yok: ilerleme yayı çizilmez, yüzde yerine tire gösterilir (%0 uydurulmaz). */
+  empty?: boolean;
 }
 
 export const CircularProgress: React.FC<CircularProgressProps> = ({
@@ -23,6 +25,7 @@ export const CircularProgress: React.FC<CircularProgressProps> = ({
   progressColor,
   trackColor,
   textColor,
+  empty = false,
 }) => {
   let isDarkTheme = false;
   try {
@@ -41,7 +44,7 @@ export const CircularProgress: React.FC<CircularProgressProps> = ({
 
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const clampedProgress = Math.min(100, Math.max(0, actualProgress));
+  const clampedProgress = empty ? 0 : Math.min(100, Math.max(0, actualProgress));
   const strokeDashoffset = circumference - (clampedProgress / 100) * circumference;
 
   return (
@@ -56,23 +59,25 @@ export const CircularProgress: React.FC<CircularProgressProps> = ({
           strokeWidth={strokeWidth}
           fill="none"
         />
-        {/* Progress Fill */}
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          stroke={actualColor}
-          strokeWidth={strokeWidth}
-          fill="none"
-          strokeDasharray={`${circumference} ${circumference}`}
-          strokeDashoffset={strokeDashoffset}
-          strokeLinecap="round"
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
+        {/* Progress Fill (veri yokken çizilmez: boş halka) */}
+        {!empty && (
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            stroke={actualColor}
+            strokeWidth={strokeWidth}
+            fill="none"
+            strokeDasharray={`${circumference} ${circumference}`}
+            strokeDashoffset={strokeDashoffset}
+            strokeLinecap="round"
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          />
+        )}
       </Svg>
       <View style={styles.textContainer}>
         <Text style={[styles.percentText, { color: actualTextColor }]}>
-          %{Math.round(clampedProgress)}
+          {empty ? '—' : `%${Math.round(clampedProgress)}`}
         </Text>
       </View>
     </View>

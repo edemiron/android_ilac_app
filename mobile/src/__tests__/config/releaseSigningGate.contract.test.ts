@@ -12,10 +12,8 @@
  *    release buildType'ina bagladigi signingConfig "imzasiz" sayiliyordu.
  *  - CI'daki debug imzali AAB "Upload Release AAB (Google Play)" adiyla
  *    yukleniyordu (yaniltici).
- *  - seedMedicines.js yardim ciktisi bile FIREBASE_API_KEY istiyordu.
  */
 
-import { spawnSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 
@@ -63,29 +61,5 @@ describe('CI imza kapisi adimi (ci.yml)', () => {
     expect(ci).not.toContain('name: app-release-aab');
     expect(ci).toContain('name: verification-aab-debug-signed');
     expect(ci).toContain('name: verification-apk-debug-signed');
-  });
-});
-
-describe('seedMedicines.js ortam degiskeni kontrolu', () => {
-  const script = path.join(MOBILE_ROOT, 'scripts', 'seedMedicines.js');
-  const env = { ...process.env };
-  delete env.FIREBASE_API_KEY;
-
-  const run = (arg: string) =>
-    spawnSync(process.execPath, [script, arg], { env, encoding: 'utf8', timeout: 30000 });
-
-  it('yardim ciktisi FIREBASE_API_KEY istemez', () => {
-    const result = run('help');
-
-    expect(result.status).toBe(0);
-    expect(result.stdout).toContain('Kullanım');
-    expect(result.stderr).not.toContain('FIREBASE_API_KEY');
-  });
-
-  it('Firestore komutlari FIREBASE_API_KEY yoksa hata ile cikar', () => {
-    const result = run('list');
-
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain('FIREBASE_API_KEY');
   });
 });

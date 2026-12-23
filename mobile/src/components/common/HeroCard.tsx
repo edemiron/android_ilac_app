@@ -40,6 +40,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { radius, spacing, elevation } from '../../theme/tokens';
 import { withAlpha, ALPHA } from '../../utils/colors';
 
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 export type HeroCardVariant = 'premium' | 'free' | 'header' | 'warning' | 'success';
 export type HeroCardSize = 'sm' | 'md' | 'lg';
 
@@ -264,7 +265,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   subtitle: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
 });

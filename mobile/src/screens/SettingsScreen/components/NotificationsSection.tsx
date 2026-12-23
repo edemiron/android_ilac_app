@@ -7,6 +7,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Switch } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SettingsSection, SettingRow } from '../../../components/settings';
 import { useAlert } from '../../../contexts/AlertContext';
+import { darkColors, lightColors } from '../../../contexts/ThemeContext';
 import {
   ALARM_SOUND_LIST,
   getSoundDisplayName,
@@ -14,8 +15,14 @@ import {
   stopAlarmSound,
 } from '../../../utils/alarmSoundManager';
 import { useOemShieldStatus } from '../../../hooks/useOemShieldStatus';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList, UserSettings, AlarmSoundType } from '../../../types';
+
+// Seçili erteleme çipinin dolgusu Amber #F59E0B; beyaz yazı üstünde 2,1:1 kalırdı → koyu mürekkep.
+const AMBER_FILL = '#F59E0B';
+const ON_AMBER = pickOnColor(AMBER_FILL);
 
 interface NotificationsSectionProps {
   settings: UserSettings;
@@ -92,6 +99,7 @@ export function NotificationsSection({
   onGoToDiagnostics,
 }: NotificationsSectionProps) {
   const isTr = language === 'tr';
+  const errorInk = (isDark ? darkColors : lightColors).error;
   const [showCriticalDrawer, setShowCriticalDrawer] = useState(true);
   const [showSnoozeDrawer, setShowSnoozeDrawer] = useState(false);
 
@@ -440,7 +448,7 @@ export function NotificationsSection({
 
       {/* 3. Kilit ekranında tam ekran alarm (Genişletilebilir Inset Drawer) */}
       <SettingRow
-        icon={{ name: 'notifications', color: '#EF4444' }}
+        icon={{ name: 'notifications', color: errorInk }}
         label={isTr ? 'Kilit ekranında tam ekran alarm' : 'Full-screen alarm on lock screen'}
         description={
           fullScreenAlarmEnabled
@@ -508,10 +516,10 @@ export function NotificationsSection({
             <Ionicons
               name="shield-checkmark"
               size={13}
-              color="#EF4444"
+              color={errorInk}
               style={{ marginRight: 6 }}
             />
-            <Text style={[styles.drawerHeaderText, { color: isDark ? '#FCA5A5' : '#DC2626' }]}>
+            <Text style={[styles.drawerHeaderText, { color: errorInk }]}>
               {isTr
                 ? 'KİLİT EKRANI & KRİTİK ALARM KORUMASI'
                 : 'LOCK SCREEN & CRITICAL ALARM SHIELD'}
@@ -529,7 +537,7 @@ export function NotificationsSection({
                 },
               ]}
             >
-              <Ionicons name="heart-circle" size={18} color="#EF4444" />
+              <Ionicons name="heart-circle" size={18} color={errorInk} />
             </View>
 
             <View style={styles.textCol}>
@@ -609,7 +617,7 @@ export function NotificationsSection({
             ? 'Alarm çaldığında erteleme süresi ve maksimum sınır'
             : 'Snooze duration and maximum repeat limit'
         }
-        onPress={() => setShowSnoozeDrawer((prev) => !prev)}
+        onPress={() => setShowSnoozeDrawer(prev => !prev)}
         showChevron
         chevronDirection={showSnoozeDrawer ? 'up' : 'down'}
       />
@@ -634,7 +642,7 @@ export function NotificationsSection({
             ]}
           >
             <Ionicons name="time" size={13} color="#F59E0B" style={{ marginRight: 6 }} />
-            <Text style={[styles.drawerHeaderText, { color: isDark ? '#FCD34D' : '#D97706' }]}>
+            <Text style={[styles.drawerHeaderText, { color: isDark ? '#FCD34D' : '#92400E' }]}>
               {isTr ? 'ERTELEME & TEKRAR KONTROLÜ' : 'SNOOZE & REPEAT CONTROL'}
             </Text>
           </View>
@@ -645,7 +653,7 @@ export function NotificationsSection({
               {isTr ? 'Erteleme Süresi (Dakika):' : 'Snooze Duration (Minutes):'}
             </Text>
             <View style={styles.chipRow}>
-              {[5, 10, 15, 20].map((mins) => {
+              {[5, 10, 15, 20].map(mins => {
                 const isSelected = (settings.snoozeDuration || 5) === mins;
                 return (
                   <TouchableOpacity
@@ -655,7 +663,7 @@ export function NotificationsSection({
                       styles.snoozeChip,
                       {
                         backgroundColor: isSelected
-                          ? '#F59E0B'
+                          ? AMBER_FILL
                           : isDark
                             ? 'rgba(255, 255, 255, 0.08)'
                             : 'rgba(0, 0, 0, 0.05)',
@@ -668,7 +676,7 @@ export function NotificationsSection({
                       style={[
                         styles.chipText,
                         {
-                          color: isSelected ? '#FFFFFF' : isDark ? '#94A3B8' : '#475569',
+                          color: isSelected ? ON_AMBER : isDark ? '#94A3B8' : '#475569',
                           fontWeight: isSelected ? '700' : '500',
                         },
                       ]}
@@ -687,7 +695,7 @@ export function NotificationsSection({
               {isTr ? 'Maksimum Erteleme Hakkı:' : 'Maximum Repeat Limit:'}
             </Text>
             <View style={styles.chipRow}>
-              {[1, 2, 3, 5].map((cnt) => {
+              {[1, 2, 3, 5].map(cnt => {
                 const isSelected = (settings.maxSnoozeCount || 3) === cnt;
                 return (
                   <TouchableOpacity
@@ -697,7 +705,7 @@ export function NotificationsSection({
                       styles.snoozeChip,
                       {
                         backgroundColor: isSelected
-                          ? '#F59E0B'
+                          ? AMBER_FILL
                           : isDark
                             ? 'rgba(255, 255, 255, 0.08)'
                             : 'rgba(0, 0, 0, 0.05)',
@@ -710,7 +718,7 @@ export function NotificationsSection({
                       style={[
                         styles.chipText,
                         {
-                          color: isSelected ? '#FFFFFF' : isDark ? '#94A3B8' : '#475569',
+                          color: isSelected ? ON_AMBER : isDark ? '#94A3B8' : '#475569',
                           fontWeight: isSelected ? '700' : '500',
                         },
                       ]}
@@ -778,8 +786,8 @@ const styles = StyleSheet.create({
   },
   permissionWarningText: {
     flex: 1,
-    fontSize: 11.5,
-    lineHeight: 16,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '600',
   },
   drawerContainer: {
@@ -797,9 +805,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   drawerHeaderText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '800',
     letterSpacing: 0.3,
+    flexShrink: 1,
   },
   drawerItem: {
     flexDirection: 'row',
@@ -825,8 +834,8 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   itemDesc: {
-    fontSize: 11.5,
-    lineHeight: 15,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
   actionCol: {
     flexDirection: 'row',
@@ -836,18 +845,21 @@ const styles = StyleSheet.create({
   previewButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 6,
     borderRadius: 10,
     borderWidth: 1,
     gap: 4,
   },
   previewText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
   },
   snoozeLabel: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     marginBottom: 6,
   },
@@ -864,6 +876,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   chipText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
   },
 });

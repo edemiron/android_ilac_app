@@ -4,6 +4,8 @@
  * Sprint 4: Log normalizasyonu + slot-based deduplication.
  */
 
+import { isCaregiverActionLog } from '../../domain/caregiverLog';
+import { toLocalSlotMinute } from '../../domain/doseLog';
 import type { Medicine, MedicineLog, ReminderTime } from '../../types';
 
 /**
@@ -43,11 +45,17 @@ export function resolveMedicineLogArgs(
 }
 
 /**
- * Slot bazli unique key: reminderTimeId + scheduledTime.
+ * Slot bazli unique key: reminderTimeId + YEREL planlanan dakika.
  * Ayni slot icin birden fazla log varsa bu key ile dedupe edilir.
+ *
+ * Zaman, ham dize yerine `toLocalSlotMinute` ile kanoniklestirilir: ayni doz
+ * `2026-09-02T08:00:00` (yerel) ve `2026-09-02T05:00:00.000Z` (UTC) olarak
+ * yazilmis olabilir; ham dize iki ayri slot sayip Ana ekranda dozu "bekliyor"
+ * gosteriyor ve istatistikte cift sayiyordu (bkz. domain/doseLog.ts Hata 2).
+ * Ayristirilamayan deger eski davranisla ham dize olarak kalir.
  */
 export function buildMedicineLogSlotKey(reminderTimeId: string, scheduledTime: string): string {
-  return `${reminderTimeId}__${scheduledTime}`;
+  return `${reminderTimeId}__${toLocalSlotMinute(scheduledTime) ?? scheduledTime}`;
 }
 
 /**
@@ -89,6 +97,12 @@ export function getMedicineLogStatusPriority(status: MedicineLog['status']): num
 /**
  * Ayni slot (reminderTimeId + scheduledTime) icin birden fazla log varsa
  * en yuksek priority olan log'u tut. Sonuc scheduledTime'e gore siralanmis.
+ *
+ * Esit oncelikte sonraki kazanir; TEK istisna: bakici kaydi (`caregiver_action`)
+ * hastanin KENDI kaydini ezmez. Bakici "Hasta aldi" dediginde hasta cihazindaki
+ * kopru ayni doz icin yerel bir kayit da uretir; senkron bakici kaydini her
+ * indirmede listenin SONUNA ekledigi icin "sonraki kazanir" kurali iki kaydi her
+ * senkronda yer degistirirdi.
  */
 export function normalizeMedicineLogsBySlot(medicineLogs: MedicineLog[]): MedicineLog[] {
   const logsBySlot = new Map<string, MedicineLog>();
@@ -105,7 +119,12 @@ export function normalizeMedicineLogsBySlot(medicineLogs: MedicineLog[]): Medici
     const existingPriority = getMedicineLogStatusPriority(existingLog.status);
     const nextPriority = getMedicineLogStatusPriority(logEntry.status);
 
-    if (nextPriority > existingPriority || nextPriority === existingPriority) {
+    if (nextPriority > existingPriority) {
+      logsBySlot.set(slotKey, logEntry);
+    } else if (
+      nextPriority === existingPriority &&
+      !(isCaregiverActionLog(logEntry) && !isCaregiverActionLog(existingLog))
+    ) {
       logsBySlot.set(slotKey, logEntry);
     }
   });

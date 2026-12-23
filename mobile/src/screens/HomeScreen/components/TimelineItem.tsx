@@ -141,13 +141,15 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({
 
         {isTaken ? (
           <View style={styles.statusRow}>
-            <Ionicons name="checkmark-circle" size={13} color="#10B981" />
-            <Text style={styles.takenText}>{language === 'tr' ? 'Alındı' : 'Taken'}</Text>
+            <Ionicons name="checkmark-circle" size={13} color={colors.successText} />
+            <Text style={[styles.takenText, { color: colors.successText }]}>
+              {language === 'tr' ? 'Alındı' : 'Taken'}
+            </Text>
           </View>
         ) : isSkipped ? (
           <View style={styles.statusRow}>
-            <Ionicons name="play-skip-forward" size={13} color="#F59E0B" />
-            <Text style={[styles.takenText, { color: '#F59E0B' }]}>
+            <Ionicons name="play-skip-forward" size={13} color={colors.warningText} />
+            <Text style={[styles.takenText, { color: colors.warningText }]}>
               {language === 'tr' ? 'Atlandı' : 'Skipped'}
             </Text>
           </View>
@@ -181,12 +183,12 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({
             <Ionicons
               name={isTooEarly ? 'time-outline' : 'checkmark'}
               size={13}
-              color={isTooEarly ? (isDark ? '#2DD4BF' : '#0F766E') : '#FFFFFF'}
+              color={isTooEarly ? (isDark ? '#2DD4BF' : '#0F766E') : colors.textOnPrimary}
             />
             <Text
               style={[
                 styles.takeButtonText,
-                isTooEarly && { color: isDark ? '#2DD4BF' : '#0F766E' },
+                { color: isTooEarly ? (isDark ? '#2DD4BF' : '#0F766E') : colors.textOnPrimary },
               ]}
             >
               {isTooEarly
@@ -298,6 +300,5 @@ const styles = StyleSheet.create({
   takeButtonText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#FFFFFF',
   },
 });

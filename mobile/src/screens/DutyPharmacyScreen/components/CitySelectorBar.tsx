@@ -5,6 +5,12 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, FlatList } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
+
+/** Seçili şehir çipinin sabit dolgusu; yazı rengi kontrasta göre seçilir (beyaz 5,5:1). */
+const SELECTED_CHIP_BG = '#0F766E';
+const SELECTED_CHIP_FG = pickOnColor(SELECTED_CHIP_BG);
 
 interface CitySelectorBarProps {
   selectedCity: string;
@@ -37,7 +43,7 @@ export function CitySelectorBar({
               style={[
                 styles.cityChip,
                 isSelected
-                  ? { backgroundColor: '#0F766E', borderColor: '#0F766E' }
+                  ? { backgroundColor: SELECTED_CHIP_BG, borderColor: SELECTED_CHIP_BG }
                   : {
                       backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
                       borderColor: isDark ? '#334155' : '#E2E8F0',
@@ -49,7 +55,7 @@ export function CitySelectorBar({
                 style={[
                   styles.cityChipText,
                   {
-                    color: isSelected ? '#FFFFFF' : colors.text,
+                    color: isSelected ? SELECTED_CHIP_FG : colors.text,
                     fontWeight: isSelected ? '700' : '500',
                   },
                 ]}
@@ -73,12 +79,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cityChip: {
+    minHeight: 40,
+    justifyContent: 'center',
     paddingHorizontal: 16,
     paddingVertical: 7,
     borderRadius: 20,
     borderWidth: 1,
   },
   cityChipText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
   },
 });

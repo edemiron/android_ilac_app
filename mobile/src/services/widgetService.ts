@@ -6,6 +6,7 @@
 import { NativeModules, Platform } from 'react-native';
 import { Medicine, ReminderTime, MedicineLog } from '../types';
 import { createScopedLogger } from '../utils/logger';
+import { isLogOnLocalDate } from '../domain/doseLog';
 import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
 
@@ -67,7 +68,7 @@ function formatMedicinesForWidget(
           l =>
             l.medicineId === medicine.id &&
             l.reminderTimeId === time.id &&
-            l.scheduledTime.startsWith(today)
+            isLogOnLocalDate(l, today)
         );
 
         const isTaken = todayLog?.status === 'taken';

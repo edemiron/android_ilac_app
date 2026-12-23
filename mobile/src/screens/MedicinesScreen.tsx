@@ -22,14 +22,19 @@ import { MedicineSummaryCard } from './MedicinesScreen/components/MedicineSummar
 import { MedicineEmptyState } from './MedicinesScreen/components/MedicineEmptyState';
 import { SelectionActionBar } from './MedicinesScreen/components/SelectionActionBar';
 
-import { withAlpha } from '../utils/colors';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
+import { useSeniorMode } from '../hooks/useSeniorMode';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET, SENIOR_TOUCH_TARGET } from '../theme/a11y';
+
+/** Büyük harfli kısa bölüm başlığı: 12sp altına inmez. */
+const SECTION_TITLE_FONT_SIZE = 12;
 
 // Presenter Hook
 import { useMedicinesController } from './MedicinesScreen/hooks/useMedicinesController';
 
 export default function MedicinesScreen() {
   const { isTablet } = useResponsiveLayout();
+  const senior = useSeniorMode();
   const {
     navigation,
     colors,
@@ -99,7 +104,7 @@ export default function MedicinesScreen() {
           <View style={styles.selectionHeaderActions}>
             <TouchableOpacity
               onPress={selectAll}
-              style={styles.selectAllButton}
+              style={styles.selectionHeaderButton}
               accessibilityRole="button"
               accessibilityLabel={language === 'tr' ? 'Tümünü seç' : 'Select all'}
             >
@@ -118,15 +123,17 @@ export default function MedicinesScreen() {
               : `${medicines.length} registered medicines`
           }
           rightAction={
+            // Seffaf dokunma kabi >= 48dp (Kolay Mod 56); gorsel 36dp daire ic View'de.
             <TouchableOpacity
               onPress={handleAddMedicine}
-              style={[styles.headerAddBtn, { backgroundColor: colors.primary }]}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              style={[styles.headerAddTouch, senior && styles.headerAddTouchSenior]}
               activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityLabel={language === 'tr' ? 'İlaç ekle' : 'Add medicine'}
             >
-              <Ionicons name="add" size={22} color="#FFFFFF" />
+              <View style={[styles.headerAddBtn, { backgroundColor: colors.primary }]}>
+                <Ionicons name="add" size={22} color={colors.textOnPrimary} />
+              </View>
             </TouchableOpacity>
           }
         />
@@ -188,13 +195,15 @@ export default function MedicinesScreen() {
                     style={[
                       styles.sectionPillBadge,
                       {
-                        backgroundColor: withAlpha(colors.success, isDark ? 0.15 : 0.1),
-                        borderColor: withAlpha(colors.success, isDark ? 0.3 : 0.2),
+                        backgroundColor: isDark
+                          ? 'rgba(16, 185, 129, 0.15)'
+                          : 'rgba(16, 185, 129, 0.10)',
+                        borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : 'rgba(16, 185, 129, 0.2)',
                       },
                     ]}
                   >
-                    <Ionicons name="checkmark-circle" size={13} color={colors.success} />
-                    <Text style={[styles.sectionTitle, { color: colors.success }]}>
+                    <Ionicons name="checkmark-circle" size={13} color={colors.successText} />
+                    <Text style={[styles.sectionTitle, { color: colors.successText }]}>
                       {language === 'tr' ? 'AKTİF TEDAVİLER' : 'ACTIVE TREATMENTS'} (
                       {activeMedicines.length})
                     </Text>
@@ -464,6 +473,16 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  headerAddTouch: {
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerAddTouchSenior: {
+    minWidth: SENIOR_TOUCH_TARGET,
+    minHeight: SENIOR_TOUCH_TARGET,
+  },
   headerAddBtn: {
     width: 36,
     height: 36,
@@ -520,11 +539,8 @@ const styles = StyleSheet.create({
   },
   selectionHeaderButton: {
     padding: 8,
-  },
-  selectAllButton: {
-    padding: 8,
-    minWidth: 48,
-    minHeight: 48,
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -562,7 +578,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   sectionTitle: {
-    fontSize: 11.5,
+    flexShrink: 1,
+    fontSize: SECTION_TITLE_FONT_SIZE,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
@@ -590,7 +607,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   modalMoreText: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontStyle: 'italic',
     marginTop: 4,
     paddingLeft: 42,
@@ -613,7 +630,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   singleDeleteSubtitle: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   deleteWarningBox: {
@@ -627,8 +644,8 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   deleteWarningText: {
-    fontSize: 12.5,
-    lineHeight: 17,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     flex: 1,
     fontWeight: '500',
   },

@@ -15,6 +15,10 @@ import { View, Text, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+
+/** Büyük harfli durum rozeti — rozet için 12sp taban. */
+const BADGE_FONT_SIZE = 12;
 
 interface HeroSecurityShieldCardProps {
   securityEnabled: boolean;
@@ -170,7 +174,8 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   statusBadgeText: {
-    fontSize: 11.5,
+    flexShrink: 1,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '800',
     letterSpacing: 0.2,
   },
@@ -181,12 +186,13 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   cryptoBadgeText: {
-    fontSize: 11,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   description: {
-    fontSize: 12.5,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '500',
   },
 });

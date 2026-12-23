@@ -3,6 +3,9 @@ import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView } from 'rea
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { useSeniorMode } from '../../hooks/useSeniorMode';
+import { SENIOR_TOUCH_TARGET, seniorFontSize, seniorLineHeight } from '../../theme/a11y';
+import { pickOnColor } from '../../theme/contrast';
 
 export type AlertType = 'info' | 'success' | 'warning' | 'error' | 'confirm';
 
@@ -48,10 +51,30 @@ export function CustomAlert({
 }: CustomAlertProps) {
   const { colors } = useTheme();
   const { t } = useLanguage();
+  // Kolay Mod: yalnız bayrak açıkken başlık/mesaj/düğme büyür (hook koşulsuz).
+  const senior = useSeniorMode();
 
-  const config = alertConfig[type];
+  const config =
+    type === 'error' ? { ...alertConfig.error, color: colors.error } : alertConfig[type];
 
   const defaultButtons: AlertButton[] = buttons || [{ text: t('ok') || 'Tamam', onPress: onClose }];
+
+  const seniorTitleStyle = senior && {
+    fontSize: seniorFontSize(styles.title.fontSize, true),
+  };
+  const seniorMessageSize = seniorFontSize(styles.message.fontSize, true);
+  const seniorMessageStyle = senior && {
+    fontSize: seniorMessageSize,
+    lineHeight: seniorLineHeight(
+      styles.message.lineHeight,
+      styles.message.fontSize,
+      seniorMessageSize
+    ),
+  };
+  const seniorButtonStyle = senior && { minHeight: SENIOR_TOUCH_TARGET };
+  const seniorButtonTextStyle = senior && {
+    fontSize: seniorFontSize(styles.buttonText.fontSize, true),
+  };
 
   const handleButtonPress = (button: AlertButton) => {
     if (button.onPress) {
@@ -71,12 +94,14 @@ export function CustomAlert({
             <View style={[styles.iconContainer, { backgroundColor: config.color + '20' }]}>
               <Ionicons name={config.icon} size={28} color={config.color} />
             </View>
-            <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+            <Text style={[styles.title, { color: colors.text }, seniorTitleStyle]}>{title}</Text>
           </View>
 
           {/* Message */}
           {message && (
-            <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
+            <Text style={[styles.message, { color: colors.textSecondary }, seniorMessageStyle]}>
+              {message}
+            </Text>
           )}
 
           {/* Items List */}
@@ -124,6 +149,7 @@ export function CustomAlert({
                   key={index}
                   style={[
                     styles.button,
+                    seniorButtonStyle,
                     isPrimary && !isDestructive && { backgroundColor: colors.primary },
                     isDestructive && { backgroundColor: colors.error },
                     isCancel && {
@@ -143,8 +169,10 @@ export function CustomAlert({
                   <Text
                     style={[
                       styles.buttonText,
+                      seniorButtonTextStyle,
                       { color: colors.text },
-                      (isPrimary || isDestructive) && { color: '#FFFFFF' },
+                      isPrimary && { color: colors.textOnPrimary },
+                      isDestructive && { color: pickOnColor(colors.error) },
                       isCancel && { color: colors.textSecondary },
                       isNormal && { color: colors.primary },
                     ]}

@@ -17,6 +17,7 @@ jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 import {
   VitalCorrelationCard,
   classifyBloodPressure,
+  buildVitalInsight,
 } from '../../screens/StatisticsScreen/components/VitalCorrelationCard';
 import { useSymptomStore } from '../../stores/symptomStore';
 import type { Medicine } from '../../types';
@@ -85,7 +86,7 @@ describe('VitalCorrelationCard', () => {
       glucose: 96,
     });
 
-    const { getByText } = render(
+    const { getByText, getAllByText } = render(
       <VitalCorrelationCard
         medicines={mockMedicines}
         overallAdherenceRate={90}
@@ -96,8 +97,8 @@ describe('VitalCorrelationCard', () => {
       />
     );
 
-    // Ortalama tansiyon: 124/80 ve şeker: 96
-    expect(getByText(/124\/80/)).toBeTruthy();
+    // Ortalama tansiyon: 124/80 (hem metrik kutusunda hem içgörü şeridinde geçer) ve şeker: 96
+    expect(getAllByText(/124\/80/).length).toBeGreaterThan(0);
     expect(getByText(/96/)).toBeTruthy();
     expect(getByText('Normal')).toBeTruthy();
   });
@@ -118,6 +119,33 @@ describe('VitalCorrelationCard', () => {
     const btn = getByLabelText('Yeni Ölçüm Ekle');
     fireEvent.press(btn);
     expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('VitalCorrelationCard yerleşim sözleşmesi', () => {
+  const flat = (style: unknown): Record<string, unknown> =>
+    Object.assign({}, ...(Array.isArray(style) ? style : [style]).filter(Boolean));
+
+  it('kart diğer kartlarla aynı yatay kenar boşluğunu taşır, düğme 48dp ve başlık satırı sarar', () => {
+    const { getByLabelText, toJSON } = render(
+      <VitalCorrelationCard
+        medicines={mockMedicines}
+        overallAdherenceRate={85}
+        onOpenRecordVital={jest.fn()}
+        colors={mockColors}
+        isDark={false}
+        language="tr"
+      />
+    );
+    const root = toJSON() as { props: { style: unknown }; children: any[] };
+    expect(flat(root.props.style).paddingHorizontal).toBe(16);
+
+    const btn = getByLabelText('Yeni Ölçüm Ekle');
+    expect(flat(btn.props.style).minHeight).toBeGreaterThanOrEqual(48);
+
+    const card = root.children[0] as { children: any[] };
+    const header = card.children[0] as { props: { style: unknown } };
+    expect(flat(header.props.style).flexWrap).toBe('wrap');
   });
 });
 
@@ -164,5 +192,92 @@ describe('classifyBloodPressure (tablo tabanlı sınır değerler)', () => {
     );
     expect(getByText('Evre 2 Yüksek')).toBeTruthy();
     expect(queryByText('Evre 1 Yüksek')).toBeNull();
+    // Evre 2: nedensellik iddiası yok, hekime yönlendirme var
+    expect(getByText(/hekiminizle paylaşın/)).toBeTruthy();
+    expect(queryByText(/dengede/)).toBeNull();
+  });
+});
+
+describe('buildVitalInsight', () => {
+  const base = { avgSystolic: 124, avgDiastolic: 80 };
+
+  it('Evre 2: hekime yönlendirir, nedensellik iddiası yapmaz (uyum yüksek olsa da)', () => {
+    const r = buildVitalInsight({
+      stage: 'stage2',
+      avgSystolic: 170,
+      avgDiastolic: 85,
+      adherenceRate: 90,
+    });
+    expect(r.tone).toBe('alert');
+    expect(r.tr).toContain('hekiminizle');
+    expect(r.tr).toContain('kendiniz değiştirmeyin');
+    expect(r.tr).not.toContain('dengede');
+    expect(r.tr).not.toContain('yardımcı');
+    expect(r.en).not.toMatch(/helping|stable/);
+  });
+
+  it('Evre 2 ve uyum <%80: uyum yüzdesini ekler', () => {
+    const r = buildVitalInsight({
+      stage: 'stage2',
+      avgSystolic: 170,
+      avgDiastolic: 85,
+      adherenceRate: 50,
+    });
+    expect(r.tr).toContain('%50');
+    expect(r.en).toContain('(50%)');
+  });
+
+  it('Evre 1: caution tonu ve hekime yönlendirme', () => {
+    const r = buildVitalInsight({ stage: 'stage1', ...base, adherenceRate: 90 });
+    expect(r.tone).toBe('caution');
+    expect(r.tr).toContain('hekiminizle');
+    expect(r.tr).not.toContain('aksatmak');
+  });
+
+  it('Evre 1 ve uyum <%80: doz aksatma uyarısını ekler', () => {
+    const r = buildVitalInsight({ stage: 'stage1', ...base, adherenceRate: 60 });
+    expect(r.tone).toBe('caution');
+    expect(r.tr).toContain('Dozları aksatmak');
+  });
+
+  it('Normal ve uyum >=%80: info tonu, uyum ve ortalama tansiyonu yan yana verir', () => {
+    const r = buildVitalInsight({
+      stage: 'normal',
+      avgSystolic: 124,
+      avgDiastolic: 79,
+      adherenceRate: 85,
+    });
+    expect(r.tone).toBe('info');
+    expect(r.tr).toContain('%85');
+    expect(r.tr).toContain('124/79 mmHg');
+    expect(r.tr).not.toMatch(/yardımcı|dengede/);
+    expect(r.en).not.toMatch(/helping|stable/);
+  });
+
+  it('Optimal ve uyum <%80: caution tonu', () => {
+    const r = buildVitalInsight({
+      stage: 'optimal',
+      avgSystolic: 110,
+      avgDiastolic: 70,
+      adherenceRate: 60,
+    });
+    expect(r.tone).toBe('caution');
+    expect(r.tr).toContain('%80');
+  });
+
+  it('Tansiyon ölçümü yok: varsayılan metin, info tonu', () => {
+    const r = buildVitalInsight({
+      stage: null,
+      avgSystolic: null,
+      avgDiastolic: null,
+      adherenceRate: 90,
+    });
+    expect(r.tone).toBe('info');
+    expect(r.tr).toContain('Tansiyon veya şeker ölçümlerinizi kaydederek');
+  });
+
+  it('uyum oranını yuvarlar (84.6 -> %85)', () => {
+    const r = buildVitalInsight({ stage: 'normal', ...base, adherenceRate: 84.6 });
+    expect(r.tr).toContain('%85');
   });
 });

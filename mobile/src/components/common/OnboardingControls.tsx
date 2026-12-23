@@ -17,6 +17,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useTheme } from '../../contexts/ThemeContext';
+import { MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { spacing } from '../../theme/tokens';
 
 export interface OnboardingControlsProps {
@@ -90,7 +91,7 @@ export function OnboardingControls({
           accessibilityRole="button"
           accessibilityLabel={isLast ? startLabel : nextLabel}
         >
-          <Text style={styles.nextBtnText}>
+          <Text style={[styles.nextBtnText, { color: colors.textOnPrimary }]}>
             {isLast ? startLabel : nextLabel}
           </Text>
         </TouchableOpacity>
@@ -107,10 +108,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'flex-end',
     paddingHorizontal: 16,
-    paddingTop: 8,
-    height: 44,
+    minHeight: MIN_TOUCH_TARGET,
   },
-  skipBtn: { padding: 8 },
+  skipBtn: {
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   skipText: { fontSize: 16, fontWeight: '600' },
   dots: {
     flexDirection: 'row',
@@ -134,7 +140,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   nextBtnText: {
-    color: '#fff',
     fontSize: 17,
     fontWeight: '700',
   },

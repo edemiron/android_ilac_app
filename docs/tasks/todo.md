@@ -1,6 +1,28 @@
 # Proje TODO ve Sprint Durumu
 
-**Son güncelleme:** 2026-12-19
+**Son güncelleme:** 2026-12-20
+
+## ✅ 2026-12-20 Açık işlerin kapatılması (ürün kararları + uygulama)
+
+Ayrıntı: [docs/archive/v2.5.1_2026-12-20_01-40_acik-isler-karar-ve-uygulama.md](../archive/v2.5.1_2026-12-20_01-40_acik-isler-karar-ve-uygulama.md)
+
+- ✅ **Karar verildi + uygulandı:** SOS bayraktan bağımsız (S1), bakıcı hesabı silinince `remoteReminders` silinir (S2), AI kotası 60/gün + sıkı model/token (S3a), `seedMedicines.js` silindi + `importTITCK.js` Firebase kolu kaldırıldı (M1), widget Toast (W1), tansiyon metni nedensellik iddiasız (W2), Türkçe eşanlamlılar (K1), NxM doz incelemesi (K2), `endDate` geriye uyumlu okuma (K3), Kolay Mod MVP (M2), %200 ölçek/48dp/ikon glifi/Switch/Premium radyo/hareketi azalt (A1–A7).
+- ✅ **App Check istemci kurulumu yapıldı (S3b, izleme modu)**; cihazda doğrulanmadı.
+- ⏳ **Açık (kullanıcı/hesap/süre gerekir):** App Check Console kaydı + zorunlu kılma (S3c: ≥30 gün izleme, doğrulanmış oran ≥%98); anahtar rotasyonu; cihaz doğrulaması; Play Console/KVKK; gizlilik/KVKK taslak cümlelerinin hukuk incelemesi.
+- ✅ **Tasarım sprinti yapıldı** (palet AA, 14sp taban, tablet/640dp, Kolay Mod yayılımı) + emülatör görsel doğrulaması (23 bulgu + yeniden doğrulamadaki 5 yeni sorun) düzeltildi; ayrıntı: [docs/archive/v2.5.1_2026-12-20_03-45_tasarim-sprinti-gorsel-dogrulama-ve-duzeltmeler.md](../archive/v2.5.1_2026-12-20_03-45_tasarim-sprinti-gorsel-dogrulama-ve-duzeltmeler.md).
+- ✅ **Kod tarafı açık işleri kapatıldı (fix10):** sabit beyaz göçü, 12sp altı yazı kalmadı (depo kapısı), `error`/`textMuted` token kontrastı, doz günü yerel saat eşlemesi.
+- ✅ **Geniş emülatör taraması + fix11:** 8 bulgu giderildi (başlık/Premium/kontrast/48dp).
+- ✅ **fix12:** primary-tint metin + sabit kırmızı token göçü, Switch satırları, bakıcı kayıtları günlü yazılır/eski 'HH:mm' okunur (kural değişmedi).
+- ✅ **fix13:** son emülatör bulguları (kontrast, Switch satırı tamamı dokunulabilir, 48dp hedefleri) giderildi; emülatörde yeniden ölçülmedi.
+- ✅ **fix14:** bakıcı ekranları "bugün"ü hastanın IANA saat diliminden hesaplar (`users/{uid}.timeZone`, yalnız değişince yazılır; alan yoksa eski davranış; kural değişmedi). Doz geçmişi sekmesi gösterimi bakıcı saat diliminde kaldı.
+- ✅ **fix13/fix14 emülatörde doğrulandı; fix15:** Alarm Teşhisi rozet kontrastı + kalan 48dp hedefler.
+- ✅ **fix17:** Takvim %200 taşmaları + Hekim Raporu kartı büyük yazı; emülatörde doğrulandı.
+- ✅ **fix18:** Tam 1.30 yazı ölçeğinde yığılma tetiklenmiyordu (Android float32 1.2999999523); `isLargeFontScale`'e tolerans eklendi. Emülatörde 1.30 yeniden ölçülmedi.
+- ✅ **fix19:** Karne/ilaç analizi dönemi gün sınırlarına hizalandı: erken alınan (ileri saate planlı) doz genel özet ve ilaç bazlı analizden düşüyordu (`buildStatsDateRange`).
+- ✅ **fix20:** Uyum Takvimi gün özeti büyük yazıda yığılır. fix18/fix19/fix20 emülatörde doğrulandı (arşiv 4k).
+- ⏳ Gerçek cihazda 'Ayarlar'dan font değiştir → uygulamaya dön' akışı: açıkken font değişiminde kartlarda geçici metin kırpılması gözlendi (yeniden başlatınca düzelir, arşiv 4k).
+- 🎨 **Kalan:** bakıcı bildirimi 'Hasta Aldı' verisi, Hero kartı boş durum, yeşil/amber metin kontrastı, gerçek cihaz (TalkBack, Xiaomi) doğrulaması.
+- 🚀 **Deploy sırası:** `firestore:indexes` → `functions` → `firestore:rules` → uygulama (SOS için `functions` uygulamadan önce).
 
 ## 🔄 2026-12-19 Yayın takip düzeltmeleri (`fix2/yayin-takip`)
 
@@ -8,7 +30,7 @@
 - ✅ `ci.yml` `build-android`: her koşuda `gradlew -m assembleRelease` kapı doğrulaması (bayraksız → başarısız, bayraklı → başarılı). Debug imzalı APK/AAB artifact'ları `verification-apk-debug-signed` / `verification-aab-debug-signed` olarak yeniden adlandırıldı (Play'e yüklenmemeli).
 - ✅ `seedMedicines.js`: `FIREBASE_API_KEY` kontrolü yalnız Firestore'a erişen komutlara (`seed/list/clear`) taşındı; yardım çıktısı env istemez.
 - ✅ `.env.example`: "react-native-config BuildConfig'e gömer" iddiası doğrulandı: `android/app/build.gradle` `dotenv.gradle`'i uygulamıyor, yani bugün gömülmüyor; yorum gerçek davranışa göre düzeltildi.
-- ⚠️ **Karar bekliyor:** `seedMedicines.js` ve `importTITCK.js --upload-firebase` güncel `firestore.rules` ile çalışmaz (`globalMedicines`: `allow write: if false`, okuma için de oturum gerekir; betikler oturum açmaz). Betiklere uyarı yorumu eklendi. Seçenekler: (a) sil, (b) Admin SDK'ya taşı (servis hesabı gerekir), (c) olduğu gibi bırak (yalnız emülatör). Karar proje sahibinin.
+- ✅ **Karar verildi (2026-12-20, M1):** `seedMedicines.js`/`addTestMedicine.js` silindi, `importTITCK.js` Firebase kolu kaldırıldı. Eski not: `seedMedicines.js` ve `importTITCK.js --upload-firebase` güncel `firestore.rules` ile çalışmaz (`globalMedicines`: `allow write: if false`, okuma için de oturum gerekir; betikler oturum açmaz). Betiklere uyarı yorumu eklendi. Seçenekler: (a) sil, (b) Admin SDK'ya taşı (servis hesabı gerekir), (c) olduğu gibi bırak (yalnız emülatör). Karar proje sahibinin.
 - 📝 Yerel `mobile/.env` (git dışı, dokunulmadı) hâlâ `ANTHROPIC_API_KEY` ve `GEMINI_API_KEY` satırlarını taşıyor; istemciye ihtiyaç yok, silinmeleri önerilir (sunucu tarafı sırlar Secret Manager'da).
 
 ## 🔄 2026-12-19 Yayın / CI / Repo hijyeni (`fix/yayin-ci-ve-hijyen`)

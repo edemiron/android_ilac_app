@@ -26,10 +26,10 @@ jest.mock('../../components/settings', () => {
         React.createElement('Text', { key: 'title' }, title),
         children,
       ]),
-    SettingRow: ({ label, description, onPress }: any) =>
+    SettingRow: ({ label, description, onPress, labelColor, icon, chevronColor }: any) =>
       React.createElement(
         'TouchableOpacity',
-        { testID: `setting-row-${label}`, onPress },
+        { testID: `setting-row-${label}`, onPress, labelColor, icon, chevronColor },
         [
           React.createElement('Text', { key: 'label' }, label),
           React.createElement('Text', { key: 'desc' }, description),
@@ -38,6 +38,17 @@ jest.mock('../../components/settings', () => {
   };
 });
 
+let mockIsDark = false;
+jest.mock('../../contexts/ThemeContext', () => {
+  const { mockUseTheme } = require('../helpers/themeMock');
+  return {
+    ...(jest.requireActual('../../contexts/ThemeContext') as object),
+    useTheme: () => mockUseTheme(undefined, mockIsDark),
+  };
+});
+
+import { contrastRatio } from '../../theme/contrast';
+import { darkColors, lightColors } from '../../contexts/ThemeContext';
 import { DataSecuritySection } from '../../screens/SettingsScreen/components/DataSecuritySection';
 
 describe('DataSecuritySection', () => {
@@ -124,6 +135,34 @@ describe('DataSecuritySection', () => {
 
     expect(queryByText('Hesabımı ve Verilerimi Sil')).toBeTruthy();
   });
+
+  it.each([
+    ['koyu', true, darkColors],
+    ['açık', false, lightColors],
+  ])(
+    "%s temada hesap silme satırı tema error token'ını kullanır ve kartta >= 4,5:1 kalır",
+    (_l, dark, palette) => {
+      mockIsDark = dark;
+      const { getByTestId } = render(
+        <DataSecuritySection
+          onExportBackup={mockOnExportBackup}
+          onImportBackup={mockOnImportBackup}
+          navigation={mockNavigation}
+          language="tr"
+          onDeleteAccountPress={mockOnDeleteAccount}
+        />
+      );
+      mockIsDark = false;
+
+      const row = getByTestId('setting-row-Hesabımı ve Verilerimi Sil');
+      expect(row.props.labelColor).toBe(palette.error);
+      expect(row.props.chevronColor).toBe(palette.error);
+      expect(row.props.icon.color).toBe(palette.error);
+      expect(contrastRatio(palette.error, palette.card) ?? 0).toBeGreaterThanOrEqual(4.5);
+      // Eski sabit #DC2626 koyu kartta (#1E293B) 3,03:1 idi.
+      expect(contrastRatio('#DC2626', darkColors.card) ?? 0).toBeLessThan(4.5);
+    }
+  );
 
   it('navigates to proper screens when clinical tool rows are pressed', () => {
     const { getByTestId } = render(

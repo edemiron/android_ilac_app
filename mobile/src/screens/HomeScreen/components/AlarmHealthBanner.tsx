@@ -3,6 +3,13 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useOemShieldStatus } from '../../../hooks/useOemShieldStatus';
 import { openOEMShieldSetting } from '../../../utils/oemShieldEngine';
+import { MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
+
+/** Eylem düğmesi zemini: #D97706 üstünde beyaz 3,19:1 idi, #B45309 üstünde 5,02:1. */
+const ACTION_BUTTON_BG = '#B45309';
+/** Yazı rengi zeminden hesaplanır; bu zeminde beyaz seçilir. */
+const ACTION_BUTTON_TEXT = pickOnColor(ACTION_BUTTON_BG);
 
 interface AlarmHealthBannerProps {
   language?: 'tr' | 'en';
@@ -140,6 +147,9 @@ export function AlarmHealthBanner({ language = 'tr', isDark = false }: AlarmHeal
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
+    // Büyük yazı ölçeğinde (%200) eylem düğmeleri alt satıra insin; metin sütunu
+    // harf harf kırılmasın (emülatörde 2026-12-19 görüldü).
+    flexWrap: 'wrap',
     alignItems: 'center',
     marginHorizontal: 16,
     marginVertical: 6,
@@ -154,6 +164,7 @@ const styles = StyleSheet.create({
   },
   textContainer: {
     flex: 1,
+    minWidth: 160,
     marginRight: 8,
   },
   title: {
@@ -169,25 +180,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    marginLeft: 'auto',
   },
   actionButton: {
-    backgroundColor: '#D97706',
+    backgroundColor: ACTION_BUTTON_BG,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
-    minHeight: 40,
+    minHeight: MIN_TOUCH_TARGET,
     justifyContent: 'center',
     alignItems: 'center',
   },
   actionButtonText: {
-    color: '#FFFFFF',
+    color: ACTION_BUTTON_TEXT,
     fontSize: 14,
     fontWeight: '600',
   },
   dismissButton: {
     padding: 6,
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
     justifyContent: 'center',
     alignItems: 'center',
   },

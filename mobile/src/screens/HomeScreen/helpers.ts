@@ -5,6 +5,8 @@
 
 import { differenceInMinutes, format } from 'date-fns';
 import type { MedicineLog } from '../../types';
+import type { TodayReminder } from './types';
+import type { TimeSlotGroupData } from './components/TimeSlotGrid';
 
 export interface RelativeTimeResult {
   text: string;
@@ -88,4 +90,38 @@ export function getRelativeTimeText(
     isPast: false,
     minutesDiff,
   };
+}
+
+export type TimeSlotKey = TimeSlotGroupData['key'];
+
+/** Saati zaman dilimine eşler: sabah <12, öğle <17, akşam <21, gece diğer. */
+export function getTimeSlotKey(hour: number): TimeSlotKey {
+  if (hour < 12) return 'morning';
+  if (hour < 17) return 'noon';
+  if (hour < 21) return 'evening';
+  return 'night';
+}
+
+/**
+ * Bugünkü hatırlatmaları 4 zaman dilimine böler. Dilim kartları gün özetidir:
+ * hero karttaki (şu anki) doz da sayıma girer; aksi hâlde o dilim "İlaç yok"
+ * görünür ve toplam doz sayısıyla çelişir.
+ */
+export function groupRemindersBySlot(
+  reminders: TodayReminder[],
+  language: string
+): TimeSlotGroupData[] {
+  const tr = language === 'tr';
+  const slots: TimeSlotGroupData[] = [
+    { key: 'morning', emoji: '🌅', label: tr ? 'Sabah' : 'Morning', items: [] },
+    { key: 'noon', emoji: '☀️', label: tr ? 'Öğle' : 'Noon', items: [] },
+    { key: 'evening', emoji: '🌆', label: tr ? 'Akşam' : 'Evening', items: [] },
+    { key: 'night', emoji: '🌙', label: tr ? 'Gece' : 'Night', items: [] },
+  ];
+  reminders.forEach(reminder => {
+    const hour = parseInt(reminder.reminderTime.time.split(':')[0], 10);
+    const key = getTimeSlotKey(hour);
+    slots.find(slot => slot.key === key)?.items.push(reminder);
+  });
+  return slots;
 }

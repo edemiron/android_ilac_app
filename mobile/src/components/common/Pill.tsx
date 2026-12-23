@@ -15,6 +15,10 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { withAlpha, ALPHA } from '../../utils/colors';
 
+// Rozet etiketi (kısa durum metni): 12sp tabanı; md bir kademe büyük.
+const PILL_LABEL_FONT_SIZE = 12;
+const PILL_LABEL_FONT_SIZE_MD = 13;
+
 export type PillVariant = 'success' | 'warning' | 'error' | 'info' | 'muted' | 'primary';
 export type PillSize = 'xs' | 'sm' | 'md';
 
@@ -91,7 +95,7 @@ export function Pill({
 
   const sizeStyle =
     size === 'xs' ? styles.xs : size === 'sm' ? styles.sm : styles.md;
-  const labelSize = size === 'xs' ? 10 : size === 'sm' ? 11 : 12;
+  const labelSize = size === 'md' ? PILL_LABEL_FONT_SIZE_MD : PILL_LABEL_FONT_SIZE;
   const computedIconSize = iconSize ?? (size === 'xs' ? 10 : size === 'sm' ? 11 : 13);
 
   return (
@@ -144,5 +148,6 @@ const styles = StyleSheet.create({
   },
   label: {
     fontWeight: '700',
+    flexShrink: 1,
   },
 });

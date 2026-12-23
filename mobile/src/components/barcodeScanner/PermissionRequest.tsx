@@ -29,14 +29,12 @@ export function PermissionRequest(props: Props) {
 
   return (
     <View style={[scannerStyles.container, { backgroundColor: colors.background }]}>
-      <Text style={[permissionStyles.text, { color: colors.text }]}>
-        {permissionText}
-      </Text>
+      <Text style={[permissionStyles.text, { color: colors.text }]}>{permissionText}</Text>
       <TouchableOpacity
         style={[permissionStyles.button, { backgroundColor: colors.primary }]}
         onPress={onRequestPermission}
       >
-        <Text style={permissionStyles.buttonText}>Izin Ver</Text>
+        <Text style={[permissionStyles.buttonText, { color: colors.textOnPrimary }]}>Izin Ver</Text>
       </TouchableOpacity>
     </View>
   );

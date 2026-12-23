@@ -11,6 +11,9 @@ import { View, Text, StyleSheet, type StyleProp, type ViewStyle } from 'react-na
 import { MotiPressable } from './MotiPressable';
 import { useTheme } from '../../contexts/ThemeContext';
 
+// Küçük çip etiketi: kısa çip metni için 12sp izinli.
+const CHIP_LABEL_FONT_SIZE_SM = 12;
+
 interface ChipProps {
   label: string;
   selected: boolean;
@@ -85,6 +88,6 @@ const styles = StyleSheet.create({
   label: {
     fontWeight: '500',
   },
-  label_sm: { fontSize: 12 },
+  label_sm: { fontSize: CHIP_LABEL_FONT_SIZE_SM },
   label_md: { fontSize: 14 },
 });

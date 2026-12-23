@@ -21,6 +21,9 @@ import {
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import type { ThemeColors } from '../../contexts/ThemeContext';
+import { useReduceMotion } from '../../hooks/useReduceMotion';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { primaryTintInk } from '../../theme/primaryTint';
 
 export interface CelebrationData {
   visible: boolean;
@@ -46,47 +49,67 @@ export function MedicineAddedCelebrationModal({ data, onDismiss, colors, languag
   const opacityAnim = useRef(new Animated.Value(0)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
+  const reduceMotion = useReduceMotion();
+
+  // Haptik titreşim: animasyon tercihinden bağımsız, yalnız açılışta bir kez.
   useEffect(() => {
     if (data.visible) {
-      // Haptik titreşim ver
       ReactNativeHapticFeedback.trigger('notificationSuccess');
+    }
+  }, [data.visible]);
 
-      // Giriş animasyonu
-      Animated.parallel([
-        Animated.spring(scaleAnim, {
-          toValue: 1,
-          friction: 6,
-          tension: 40,
-          useNativeDriver: true,
-        }),
-        Animated.timing(opacityAnim, {
-          toValue: 1,
-          duration: 250,
-          easing: Easing.out(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ]).start();
-
-      // Nabız (pulse) animasyonu
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulseAnim, {
-            toValue: 1.12,
-            duration: 900,
-            useNativeDriver: true,
-          }),
-          Animated.timing(pulseAnim, {
-            toValue: 1,
-            duration: 900,
-            useNativeDriver: true,
-          }),
-        ])
-      ).start();
-    } else {
+  useEffect(() => {
+    if (!data.visible) {
       scaleAnim.setValue(0.3);
       opacityAnim.setValue(0);
+      return;
     }
-  }, [data.visible, scaleAnim, opacityAnim, pulseAnim]);
+
+    // Sistemde "hareketi azalt" açıksa dekoratif hareket yok; rozet doğrudan görünür.
+    if (reduceMotion) {
+      scaleAnim.setValue(1);
+      opacityAnim.setValue(1);
+      return;
+    }
+
+    // Giriş animasyonu
+    Animated.parallel([
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        friction: 6,
+        tension: 40,
+        useNativeDriver: true,
+      }),
+      Animated.timing(opacityAnim, {
+        toValue: 1,
+        duration: 250,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    // Nabız (pulse) animasyonu — sonsuz döngü, cleanup'ta durdurulur.
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 1.12,
+          duration: 900,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 900,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    loop.start();
+
+    return () => {
+      loop.stop();
+      pulseAnim.setValue(1);
+    };
+  }, [data.visible, reduceMotion, scaleAnim, opacityAnim, pulseAnim]);
 
   const handleShareWithFamily = async () => {
     try {
@@ -198,10 +221,10 @@ export function MedicineAddedCelebrationModal({ data, onDismiss, colors, languag
                 <Ionicons
                   name="alarm-outline"
                   size={18}
-                  color={colors.primary}
+                  color={primaryTintInk(colors)}
                   style={{ marginRight: 6 }}
                 />
-                <Text style={[styles.reminderText, { color: colors.primary }]}>
+                <Text style={[styles.reminderText, { color: primaryTintInk(colors) }]}>
                   {data.isEditing
                     ? isTr
                       ? `Sonraki doz ${data.isTomorrow ? 'yarın' : 'bugün'} saat ${data.firstReminderTime}'de ⏰`
@@ -218,10 +241,19 @@ export function MedicineAddedCelebrationModal({ data, onDismiss, colors, languag
               style={[styles.shareBtn, { borderColor: '#10B981', backgroundColor: '#10B98115' }]}
               onPress={handleShareWithFamily}
               activeOpacity={0.8}
-              accessibilityLabel="share-with-family-btn"
+              testID="share-with-family-btn"
+              accessibilityRole="button"
+              accessibilityLabel={
+                isTr ? 'Aileye veya bakıcıya bildir' : 'Share with family or caregiver'
+              }
             >
-              <Ionicons name="logo-whatsapp" size={18} color="#10B981" style={{ marginRight: 8 }} />
-              <Text style={[styles.shareBtnText, { color: '#10B981' }]}>
+              <Ionicons
+                name="logo-whatsapp"
+                size={18}
+                color={colors.successText}
+                style={{ marginRight: 8 }}
+              />
+              <Text style={[styles.shareBtnText, { color: colors.successText }]}>
                 {isTr ? 'Aileye / Bakıcıya Bildir' : 'Share with Family / Caregiver'}
               </Text>
             </TouchableOpacity>
@@ -231,9 +263,13 @@ export function MedicineAddedCelebrationModal({ data, onDismiss, colors, languag
               style={[styles.confirmBtn, { backgroundColor: colors.primary }]}
               onPress={onDismiss}
               activeOpacity={0.8}
-              accessibilityLabel="confirm-celebration-btn"
+              testID="confirm-celebration-btn"
+              accessibilityRole="button"
+              accessibilityLabel={isTr ? 'Harika, kapat' : 'Great, close'}
             >
-              <Text style={styles.confirmBtnText}>{isTr ? 'Harika!' : 'Great!'}</Text>
+              <Text style={[styles.confirmBtnText, { color: colors.textOnPrimary }]}>
+                {isTr ? 'Harika!' : 'Great!'}
+              </Text>
             </TouchableOpacity>
           </Animated.View>
         </TouchableOpacity>
@@ -318,7 +354,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   reminderText: {
-    fontSize: 13,
+    flexShrink: 1,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   shareBtn: {
@@ -327,6 +364,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 12,
+    minHeight: MIN_TOUCH_TARGET,
     borderRadius: 14,
     borderWidth: 1.5,
     marginBottom: 10,
@@ -338,11 +376,13 @@ const styles = StyleSheet.create({
   confirmBtn: {
     width: '100%',
     paddingVertical: 12,
+    // Gerçek kap >= 48dp ('Harika' 46dp idi).
+    minHeight: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
     borderRadius: 14,
     alignItems: 'center',
   },
   confirmBtnText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '700',
   },

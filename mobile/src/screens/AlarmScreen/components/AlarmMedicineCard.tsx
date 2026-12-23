@@ -8,6 +8,21 @@ import {
   detectFoodInteractions,
   FOOD_INTERACTION_DETAILS,
 } from '../../../utils/clinicalSafetyEngine';
+import { useSeniorMode } from '../../../hooks/useSeniorMode';
+import {
+  ALARM_ACTION_SURFACE,
+  ALARM_ACTION_TEXT,
+  MIN_TOUCH_TARGET,
+  SENIOR_TOUCH_TARGET,
+  seniorFontSize,
+  withSeniorStyle,
+} from '../../../theme/a11y';
+import { getAlarmInk, type AlarmInk } from '../../../theme/alarmInk';
+import { pickOnColor } from '../../../theme/contrast';
+
+/** Hayati ilaç rozeti zemini; yazı/ikon rengi zeminden hesaplanır (kırmızı üstünde beyaz 4,83:1). */
+const CRITICAL_BADGE_BG = '#DC2626';
+const CRITICAL_BADGE_INK = pickOnColor(CRITICAL_BADGE_BG);
 
 interface AlarmMedicineCardProps {
   medicine: Medicine;
@@ -23,6 +38,8 @@ interface AlarmMedicineCardProps {
    */
   concealed?: boolean;
   language?: string;
+  /** Zemine (ilaç rengi) göre okunur mürekkep. Verilmezse `medicine.color`'dan türetilir. */
+  ink?: AlarmInk;
 }
 
 export function AlarmMedicineCard({
@@ -34,7 +51,10 @@ export function AlarmMedicineCard({
   onOpenMissedDoseGuide,
   concealed = false,
   language = 'tr',
+  ink: inkProp,
 }: AlarmMedicineCardProps) {
+  const senior = useSeniorMode();
+  const ink = inkProp ?? getAlarmInk(medicine.color);
   const foodInteractions = concealed
     ? []
     : medicine.foodInteractions ||
@@ -42,7 +62,12 @@ export function AlarmMedicineCard({
 
   return (
     <View style={styles.medicineSection}>
-      <Animated.View style={[styles.iconContainer, { transform: [{ scale: pulseAnim }] }]}>
+      <Animated.View
+        style={[
+          styles.iconContainer,
+          { backgroundColor: ink.iconDisc, transform: [{ scale: pulseAnim }] },
+        ]}
+      >
         {/*
           v1.8.7: hero gorseli bir emoji karakteriydi (U+1F48A). Emoji
           render'i cihazin emoji fontuna bagli — eksikse bos kutu cizilir ve
@@ -53,13 +78,13 @@ export function AlarmMedicineCard({
         <MaterialCommunityIcons
           name="pill"
           size={72}
-          color="#FFFFFF"
+          color={ink.text}
           accessibilityElementsHidden
           importantForAccessibility="no"
         />
       </Animated.View>
 
-      <Text style={styles.alarmTitle}>{t('alarm_time_to_take')}</Text>
+      <Text style={[styles.alarmTitle, { color: ink.text }]}>{t('alarm_time_to_take')}</Text>
       {concealed ? (
         <Text style={styles.dosageText}>
           {language === 'tr'
@@ -68,15 +93,22 @@ export function AlarmMedicineCard({
         </Text>
       ) : (
         <>
-          <Text style={styles.medicineName}>{medicine.name}</Text>
-          <Text style={styles.dosageText}>{medicine.dosage}</Text>
+          <Text style={[styles.medicineName, { color: ink.text }]}>{medicine.name}</Text>
+          {medicine.dosage?.trim() ? (
+            <Text style={styles.dosageText}>{medicine.dosage}</Text>
+          ) : null}
         </>
       )}
 
       {/* Hayati / Kritik İlaç Rozeti */}
       {medicine.isCritical && (
         <View style={styles.criticalBadge}>
-          <Ionicons name="shield-checkmark" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
+          <Ionicons
+            name="shield-checkmark"
+            size={16}
+            color={CRITICAL_BADGE_INK}
+            style={{ marginRight: 6 }}
+          />
           {/* v1.8.7: bastaki siren emojisi KALDIRILDI — solundaki kalkan
               ikonu ayni isi zaten yapiyordu, emoji MUKERRERDI. */}
           <Text style={styles.criticalBadgeText}>Hayati İlaç — Israrlı Alarm & Ses Kalkanı</Text>
@@ -85,18 +117,20 @@ export function AlarmMedicineCard({
 
       <View style={styles.badgesWrapper}>
         {instructionDisplayText && (
-          <View style={styles.instructionBadge}>
+          <View style={[styles.instructionBadge, { backgroundColor: ink.chipSurface }]}>
             {instructionIconName ? (
               <Ionicons
                 name={instructionIconName}
                 size={14}
-                color="#FFFFFF"
+                color={ink.text}
                 style={{ marginRight: 6 }}
                 accessibilityElementsHidden
                 importantForAccessibility="no"
               />
             ) : null}
-            <Text style={styles.instructionText}>{instructionDisplayText}</Text>
+            <Text style={[styles.instructionText, { color: ink.text }]}>
+              {instructionDisplayText}
+            </Text>
           </View>
         )}
 
@@ -105,8 +139,14 @@ export function AlarmMedicineCard({
           const info = FOOD_INTERACTION_DETAILS[type];
           if (!info) return null;
           return (
-            <View key={type} style={styles.foodBadge}>
-              <Text style={styles.foodBadgeText}>
+            <View
+              key={type}
+              style={[
+                styles.foodBadge,
+                { backgroundColor: ink.chipSurface, borderColor: ink.chipBorder },
+              ]}
+            >
+              <Text style={[styles.foodBadgeText, { color: ink.text }]}>
                 {info.icon} {info.titleTr}
               </Text>
             </View>
@@ -117,17 +157,25 @@ export function AlarmMedicineCard({
       {/* Kaçırılan Doz Klinik Rehberlik Butonu */}
       {onOpenMissedDoseGuide && (
         <TouchableOpacity
-          style={styles.missedDoseButton}
+          style={withSeniorStyle(styles.missedDoseButton, seniorStyles.missedDoseButton, senior)}
           onPress={onOpenMissedDoseGuide}
           activeOpacity={0.8}
         >
           <Ionicons
             name="help-circle-outline"
             size={16}
-            color="#FFFFFF"
+            color={ALARM_ACTION_TEXT}
             style={{ marginRight: 6 }}
           />
-          <Text style={styles.missedDoseButtonText}>Geç mi Kaldım? Ne Yapmalıyım?</Text>
+          <Text
+            style={withSeniorStyle(
+              styles.missedDoseButtonText,
+              seniorStyles.missedDoseButtonText,
+              senior
+            )}
+          >
+            Geç mi Kaldım? Ne Yapmalıyım?
+          </Text>
         </TouchableOpacity>
       )}
     </View>
@@ -143,7 +191,6 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 60,
-    backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 30,
@@ -151,32 +198,37 @@ const styles = StyleSheet.create({
   alarmTitle: {
     fontSize: 24,
     fontWeight: '300',
-    color: 'rgba(255,255,255,0.9)',
     marginBottom: 16,
   },
   medicineName: {
     fontSize: 36,
     fontWeight: 'bold',
-    color: '#FFFFFF',
     textAlign: 'center',
     marginBottom: 8,
   },
+  // Zemin ilacın rengi (rastgele) olduğundan doz etiketi opak koyu hapta durur
+  // (AA >= 4,5:1; kırmızı zeminde düz beyaz yazı 2,5:1 idi).
   dosageText: {
     fontSize: 20,
-    color: 'rgba(255,255,255,0.9)',
+    color: ALARM_ACTION_TEXT,
+    backgroundColor: ALARM_ACTION_SURFACE,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: 12,
+    overflow: 'hidden',
+    textAlign: 'center',
     marginBottom: 20,
   },
   instructionBadge: {
     // v1.8.7: rozet artik ikon + metin tasiyor.
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.2)',
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
   },
   instructionText: {
-    color: '#FFFFFF',
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -188,22 +240,21 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   foodBadge: {
-    backgroundColor: 'rgba(0,0,0,0.3)',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.3)',
   },
   foodBadgeText: {
-    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '700',
   },
   missedDoseButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.25)',
+    justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET,
+    backgroundColor: ALARM_ACTION_SURFACE,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
@@ -212,20 +263,20 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.4)',
   },
   missedDoseButtonText: {
-    color: '#FFFFFF',
+    color: ALARM_ACTION_TEXT,
     fontSize: 14,
     fontWeight: '700',
   },
   criticalBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#DC2626',
+    backgroundColor: CRITICAL_BADGE_BG,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
     marginBottom: 16,
     borderWidth: 1.5,
-    borderColor: '#FFFFFF',
+    borderColor: CRITICAL_BADGE_INK,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
@@ -233,8 +284,24 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   criticalBadgeText: {
-    color: '#FFFFFF',
+    color: CRITICAL_BADGE_INK,
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: '800',
+  },
+});
+
+/**
+ * Kolay Mod: "Geç mi Kaldım?" düğmesi >= 56dp, metni büyür. İlaç adı (36) ve
+ * doz (20) zaten >= 16 olduğundan değişmez. Satır düzeni `alignItems: center`
+ * olduğu için içerik dikeyde ortalanır; ScrollView içinde olduğundan büyüme
+ * kaydırmayla karşılanır.
+ */
+const seniorStyles = StyleSheet.create({
+  missedDoseButton: {
+    minHeight: SENIOR_TOUCH_TARGET,
+  },
+  missedDoseButtonText: {
+    fontSize: seniorFontSize(styles.missedDoseButtonText.fontSize, true),
   },
 });

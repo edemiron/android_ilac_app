@@ -1,5 +1,5 @@
 import React from 'react';
-import { Switch, LayoutAnimation } from 'react-native';
+import { Switch } from 'react-native';
 import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { SettingsSection } from './SettingsSection';
 import { SettingRow } from './SettingRow';
@@ -7,6 +7,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Settings } from './types';
 import { WheelTimePickerModal } from '../common/WheelTimePickerModal';
+import { configureLayoutAnimation } from '../../utils/reduceMotion';
 
 interface QuietHoursSectionProps {
   settings: Settings;
@@ -36,7 +37,7 @@ export const QuietHoursSection: React.FC<QuietHoursSectionProps> = ({
   const { language } = useLanguage();
 
   const handleQuietHoursToggle = (value: boolean) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    configureLayoutAnimation();
     onSettingChange({ quietHoursEnabled: value });
   };
 

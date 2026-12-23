@@ -6,6 +6,17 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { TranslationKey } from '../../../contexts/LanguageContext';
+import { useSeniorMode } from '../../../hooks/useSeniorMode';
+import {
+  ALARM_ACTION_DISABLED_SURFACE,
+  ALARM_ACTION_DISABLED_TEXT,
+  ALARM_ACTION_SURFACE,
+  ALARM_ACTION_TEXT,
+  MIN_TOUCH_TARGET,
+  SENIOR_TOUCH_TARGET,
+  seniorFontSize,
+  withSeniorStyle,
+} from '../../../theme/a11y';
 
 interface AlarmActionButtonsProps {
   canSnooze: boolean;
@@ -28,6 +39,7 @@ export function AlarmActionButtons({
   onSnooze,
   onSkip,
 }: AlarmActionButtonsProps) {
+  const senior = useSeniorMode();
   const durationLabel =
     snoozeDuration < 1
       ? `${Math.round(snoozeDuration * 60)} ${language === 'tr' ? 'sn' : 'sec'}`
@@ -59,7 +71,7 @@ export function AlarmActionButtons({
     <View style={styles.actionSection}>
       {/* Ana buton - Aldım */}
       <TouchableOpacity
-        style={styles.takeButton}
+        style={withSeniorStyle(styles.takeButton, seniorStyles.takeButton, senior)}
         onPress={onTake}
         activeOpacity={0.8}
         accessibilityRole="button"
@@ -84,15 +96,27 @@ export function AlarmActionButtons({
 
       {/* Erteleme butonu */}
       <TouchableOpacity
-        style={[styles.snoozeButton, !canSnooze && styles.snoozeButtonDisabled]}
+        style={withSeniorStyle(
+          [styles.snoozeButton, !canSnooze && styles.snoozeButtonDisabled],
+          seniorStyles.snoozeButton,
+          senior
+        )}
         onPress={onSnooze}
         // v1.7.7: "disabled" GORUNEN ama basilabilen buton kaldirildi.
         // Eskiden bu butona dokunmak dozu atlandi olarak kaydediyordu.
         disabled={!canSnooze}
+        accessibilityRole="button"
+        accessibilityLabel={snoozeButtonLabel}
         accessibilityState={{ disabled: !canSnooze }}
         activeOpacity={0.8}
       >
-        <Text style={[styles.snoozeButtonText, !canSnooze && styles.snoozeButtonTextDisabled]}>
+        <Text
+          style={withSeniorStyle(
+            [styles.snoozeButtonText, !canSnooze && styles.snoozeButtonTextDisabled],
+            seniorStyles.snoozeButtonText,
+            senior
+          )}
+        >
           {snoozeButtonLabel}
         </Text>
       </TouchableOpacity>
@@ -109,14 +133,16 @@ export function AlarmActionButtons({
 
       {/* Atla butonu */}
       <TouchableOpacity
-        style={styles.skipButton}
+        style={withSeniorStyle(styles.skipButton, seniorStyles.skipButton, senior)}
         onPress={onSkip}
         activeOpacity={0.8}
         accessibilityRole="button"
         accessibilityLabel={language === 'tr' ? 'İlacı Atla' : 'Skip Dose'}
         hitSlop={{ top: 12, bottom: 12, left: 24, right: 24 }}
       >
-        <Text style={styles.skipButtonText}>{language === 'tr' ? 'İlacı Atla' : 'Skip Dose'}</Text>
+        <Text style={withSeniorStyle(styles.skipButtonText, seniorStyles.skipButtonText, senior)}>
+          {language === 'tr' ? 'İlacı Atla' : 'Skip Dose'}
+        </Text>
       </TouchableOpacity>
     </View>
   );
@@ -149,30 +175,34 @@ const styles = StyleSheet.create({
     color: '#1A1A2E',
   },
   snoozeButton: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: ALARM_ACTION_SURFACE,
     paddingVertical: 16,
     borderRadius: 12,
     alignItems: 'center',
   },
   snoozeButtonDisabled: {
-    backgroundColor: 'rgba(100,100,100,0.3)',
+    backgroundColor: ALARM_ACTION_DISABLED_SURFACE,
   },
   snoozeButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: ALARM_ACTION_TEXT,
   },
   snoozeButtonTextDisabled: {
-    color: 'rgba(255,255,255,0.5)',
+    color: ALARM_ACTION_DISABLED_TEXT,
   },
   skipButton: {
     marginTop: 12,
     paddingVertical: 12,
+    minHeight: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
     alignItems: 'center',
+    borderRadius: 12,
+    backgroundColor: ALARM_ACTION_SURFACE,
   },
   skipButtonText: {
     fontSize: 15,
-    color: 'rgba(255,255,255,0.7)',
+    color: ALARM_ACTION_TEXT,
     textDecorationLine: 'underline',
   },
   voiceButton: {
@@ -192,5 +222,29 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '600',
+  },
+});
+
+/**
+ * Kolay Mod (seniorModeEnabled): dokunma hedefi >= 56dp, ertele/atla metni
+ * büyür. "Şimdi Al" metni zaten 22 (>= 16); büyütmek taşma riski getirir.
+ * Yalnız boyut taşır, renk taşımaz.
+ */
+const seniorStyles = StyleSheet.create({
+  takeButton: {
+    minHeight: SENIOR_TOUCH_TARGET,
+  },
+  snoozeButton: {
+    minHeight: SENIOR_TOUCH_TARGET,
+    justifyContent: 'center',
+  },
+  snoozeButtonText: {
+    fontSize: seniorFontSize(styles.snoozeButtonText.fontSize, true),
+  },
+  skipButton: {
+    minHeight: SENIOR_TOUCH_TARGET,
+  },
+  skipButtonText: {
+    fontSize: seniorFontSize(styles.skipButtonText.fontSize, true),
   },
 });

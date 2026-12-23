@@ -9,6 +9,10 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+
+// Büyük harfli kısa durum rozeti için en küçük yazı boyutu.
+const BADGE_FONT_SIZE = 12;
 
 interface CaregiverHeroCardProps {
   caregiverCount: number;
@@ -135,9 +139,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 10,
   },
   statusBadge: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 10,
@@ -151,7 +157,8 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   badgeText: {
-    fontSize: 11,
+    flexShrink: 1,
+    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
     letterSpacing: 0.5,
   },
@@ -162,8 +169,8 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   heroSubtitle: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     marginBottom: 14,
   },
   securityPill: {
@@ -176,7 +183,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   securityText: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '500',
     flex: 1,
   },

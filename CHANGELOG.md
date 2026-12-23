@@ -7,6 +7,50 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Fixed (2026-12-21 istatistik dönemi, yayınlanmadı)
+- Sağlık Karnem başlığı ve ilaç bazlı analiz, bugün ileri saate planlı ama erken alınan dozları saymıyordu (%0 / 'kayıt yok'); dönem artık gün başı–gün sonuna hizalı, ilk günün sabah dozları da dahil.
+- Uyum Takvimi gün özeti büyük yazıda (≥1.3) yığılır; tarih artık dört satıra bölünmez.
+
+### Fixed (2026-12-21 yazı ölçeği 1.30 eşiği, yayınlanmadı)
+- Büyük yazı yerleşimleri tam 1.30 ölçekte (Pixel 'Büyük') tetiklenmiyordu: Android float32 1.3 değeri 1.2999999523 geliyordu. Eşik karşılaştırmasına 0.001 tolerans eklendi.
+
+### Changed (2026-12-21 Takvim %200 taşmaları, yayınlanmadı)
+- Takvim sekmeleri, uyum rozeti, Vital Bulgular başlığı ve Klinik Rapor düğmeleri büyük yazıda (≥1.3) yığılır/sarar.
+
+### Changed (2026-12-21 emülatör doğrulaması bulguları, yayınlanmadı)
+- Alarm Teşhisi rozetleri AA; ModalSheet Kapat, eylem/onay satırları, kan grubu çipleri, Premium Plan rozeti 48dp.
+
+### Changed (2026-12-20 kalan kod işleri, yayınlanmadı)
+- Hero kartı boş durumu nötr; kalan ikon düğmeleri 48dp; bakıcı bildirimi doz verisi (`doseTime/medicineId/reminderTimeId`); hasta saat dilimi `users/{uid}.timeZone` ve bakıcı ekranlarında hasta gününe göre 'bugün'.
+
+### Changed (2026-12-20 son emülatör bulguları, yayınlanmadı)
+- Saat çipleri/form düğmeleri/Aktif yeşil-amber metinler/Takvim rozetleri AA; Switch satırlarının tamamı dokunulabilir (`ToggleRow`); İlaç Ekle ve diğer ekranlarda 48dp hedefler.
+
+### Changed (2026-12-20 açık işlerin kapatılması, yayınlanmadı)
+- **SOS** artık `canReceiveAlerts`'tan bağımsız: tüm AKTİF bakıcılara gider; bayrak yalnız doz uyarılarını kapsar (izin ekranı metni "Doz Uyarıları"). **`functions` uygulamadan ÖNCE deploy edilmeli.**
+- Günlük AI kotası 100 → 60; izinli Gemini modelleri `2.0-flash`/`-lite`; çıktı üst sınırı 4096.
+- Widget [Alındı]: saati gelmemiş satıra dokunuşta ilaç adsız Toast.
+- Tansiyon kartı: nedensellik iddiası kaldırıldı; Evre 2'de hekim uyarısı.
+- İlaç eşleştirme: Türkçe harf katlama + yazım eşanlamlıları (Coumadin/Kumadin/Varfarin…).
+- E-reçete/sesli giriş: kapsam dışı `NxM` doz sessizce varsayılana düşmez, incelemeye işaretlenir; toplu ekleme işaretlileri kaydetmez.
+- Kolay Mod MVP: `useSeniorMode`, gövde/etiket yazısı ölçeği, CustomAlert büyük yazı; kapalıyken davranış aynı.
+- Erişilebilirlik: %200 yazı ölçeğinde alt sekme/Takvim şeridi, 48dp dokunma hedefleri, ikon glifleri TalkBack'ten gizli, Switch adları, Premium radyo grubu, hareketi azalt desteği.
+- App Check istemci kurulumu (izleme modu; zorunlu değil): `@react-native-firebase/app-check` + Play Integrity; sunucuda `[appCheck]` logu. Release'te `EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN` boş olmalı.
+- Kaldırıldı: `seedMedicines.js`, `addTestMedicine.js`; `importTITCK.js --upload-firebase`.
+
+### Changed (2026-12-20 tasarım sprinti, yayınlanmadı)
+- Palet AA: açık tema vurgu renkleri beyaz yazıyla ≥4,5:1; koyu temada birincil dolgu üstü yazı `textOnPrimary` (koyu) — birincil düğme/rozet/segmentlerde 1,9–2,7:1 sorunu giderildi; metin amaçlı `primaryText` token'ı.
+- Tipografi tabanı 14sp, tablet tespiti (`min(w,h) >= 600`) ve 640dp okunur içerik genişliği; ThemedText ölçek tavanları.
+- Kolay Mod alarm ekranı, ilaç satırı ve Tedavi Özeti'ne yayıldı (56dp hedef); kapalıyken görünüm aynı.
+- %130/%200 yazıda Ayarlar satırları, bölüm başlıkları, teşhis kartı, Ana ekran başlığı/zaman dilimleri/gün şeridi ve Takvim Vital Bulgular kartı taşma/kırpılma düzeltmeleri; 48dp dokunma hedefleri.
+- Alarm ekranı ikincil eylemleri (Ertele/Atla/Geç mi Kaldım) opak koyu yüzeyle AA; 'Doz eklendi' penceresi düğmeleri Türkçe erişilebilirlik etiketi.
+- Ana ekran: ilk alınmamış doz Sabah dilimi kartında gizleniyordu; düzeltildi.
+- ~170 sabit beyaz yazı/ikon rengi tema token'ına (textOnPrimary/pickOnColor) taşındı; 12sp altı yazı kalmadı; `error`/`textMuted` açık+koyu tema AA.
+- Kolay Mod büyük yazı başlığı, Premium rozeti, alarm tablet yerleşimi; açık tema Ertele/Atla kontrastı; 48dp altı kalan hedefler.
+- Bakıcı 'Hasta aldı' kaydı günlü yerel zamanla yazılır; eski günsüz kayıtlar hasta tarafında çözülür (Firestore kuralı değişmedi).
+- primary-tonlu zemin üstü primary metinler ve sabit kırmızı metin/ikonlar AA'lı token'lara taşındı.
+- Doz günü eşlemesi yerel saate göre (UTC-Z/ofsetli/yerel kayıtlar birlikte; TR 00:00–03:00 arası alınan dozlar bugüne sayılır); eski kayıtlar korunur.
+
 ### Fixed (2026-12-19 konsolidasyon, yayınlanmadı)
 - **Widget [Alındı]:** kalıcı aksiyon kuyruğuna bağlandı; yalnız saati gelmiş dozlar, bayat gün ve boş planlanan zaman kuralları, yarışsız kuyruk temizleme.
 - **Hasta güvenliği:** SOS'ta hasta adı sunucudan (Auth profili); hasta kendi kendine bakıcı atayamaz (ilişki/davet kuralları + taşıma kanıtı); bakıcı SOS'u yalnız kendi `patientId`'siyle yazabilir.

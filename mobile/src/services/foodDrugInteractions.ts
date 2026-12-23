@@ -354,7 +354,7 @@ export const FOOD_DRUG_RULES: FoodInteractionRule[] = [
   // ================= K VİTAMİNİ & KAN SULANDIRICI =================
   {
     id: 'vitamin-k-warfarin',
-    drugKeywords: ['coumadin', 'warfarin'],
+    drugKeywords: ['coumadin', 'warfarin', 'varfarin', 'kumadin', 'orfarin'],
     category: 'vitamin_k',
     categoryTitleTr: 'K Vitamini & Pıhtılaşma Dengesi',
     categoryTitleEn: 'Vitamin K & Blood Clotting',

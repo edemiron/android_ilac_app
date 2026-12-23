@@ -20,6 +20,8 @@ import java.util.Locale
  *  - Planlanan zaman boşsa/çözülemezse (eski sürüm önbelleği) satırın "HH:mm"
  *    alanından BUGÜNÜN zamanı türetilir ve aynı erken kontrol uygulanır; o da yoksa
  *    dokunuş etkisiz sayılır.
+ *
+ * Ret durumunda kullanıcıya Toast ile dürüst geri bildirim verilir ([rejectionMessage]).
  */
 object WidgetTakeRules {
 
@@ -69,6 +71,34 @@ object WidgetTakeRules {
             ?: return Verdict.REJECT_UNKNOWN_TIME
         return if (scheduledMs > nowMs) Verdict.REJECT_EARLY else Verdict.ACCEPT
     }
+
+    /**
+     * Reddedilen dokunuş için kullanıcıya gösterilecek kısa mesaj; ACCEPT için null.
+     *
+     * Mesajda ilaç adı ve doz ASLA yer almaz (`hideMedicineNameInReminders` ile uyumlu;
+     * Toast kilit ekranında da görünebilir). İmza ad almadığı için bu yapısal olarak garantidir.
+     *
+     * @param scheduledTime satırın yerel `yyyy-MM-ddTHH:mm:ss` planlanan zamanı (boş olabilir)
+     * @param rowTime satırın "HH:mm" alanı (planlanan zaman yoksa geri dönüş)
+     */
+    @JvmStatic
+    fun rejectionMessage(verdict: Verdict, scheduledTime: String?, rowTime: String?): String? =
+        when (verdict) {
+            Verdict.ACCEPT -> null
+            Verdict.REJECT_EARLY -> {
+                val hhmm = parseScheduledMs(scheduledTime)
+                    ?.let { SimpleDateFormat("HH:mm", Locale.US).format(it) }
+                    ?: rowTime?.trim()?.takeIf { it.isNotEmpty() }
+                if (hhmm == null) {
+                    "Bu dozun saati henüz gelmedi. Saatinde tekrar dokunun."
+                } else {
+                    "Bu dozun saati henüz gelmedi ($hhmm). Saatinde tekrar dokunun."
+                }
+            }
+            Verdict.REJECT_STALE -> "Liste güncel değil. Dozu kaydetmek için uygulamayı açın."
+            Verdict.REJECT_UNKNOWN_TIME ->
+                "Doz saati okunamadı. Dozu kaydetmek için uygulamayı açın."
+        }
 
     private fun parseScheduledMs(scheduledTime: String?): Long? {
         if (scheduledTime.isNullOrEmpty()) return null

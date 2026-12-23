@@ -8,6 +8,12 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { pickOnColor } from '../../../theme/contrast';
+
+const WHATSAPP_FILL = '#25D366';
+// Beyaz yazı WhatsApp yeşilinde 2:1 kalır; dolgudan türetilen koyu mürekkep kullanılır.
+const WHATSAPP_ON_COLOR = pickOnColor(WHATSAPP_FILL);
 
 interface CaregiverQuickShareBarProps {
   onWhatsAppShare: () => void;
@@ -37,15 +43,15 @@ export function CaregiverQuickShareBar({
       <View style={styles.buttonsRow}>
         {/* WhatsApp Butonu */}
         <TouchableOpacity
-          style={[styles.quickButton, { backgroundColor: '#25D366' }]}
+          style={[styles.quickButton, { backgroundColor: WHATSAPP_FILL }]}
           onPress={onWhatsAppShare}
           activeOpacity={0.8}
         >
-          <Ionicons name="logo-whatsapp" size={20} color="#FFFFFF" />
-          <Text style={styles.quickButtonText}>WhatsApp</Text>
+          <Ionicons name="logo-whatsapp" size={20} color={WHATSAPP_ON_COLOR} />
+          <Text style={[styles.quickButtonText, { color: WHATSAPP_ON_COLOR }]}>WhatsApp</Text>
         </TouchableOpacity>
 
-        {/* SMS / Sistem Paylaşım Butonu */}
+        {/* SMS / Sistem Paylaşım Butonu — #475569 / #334155 üstünde beyaz 7,6:1 / 10,4:1 (>= 4,5:1) */}
         <TouchableOpacity
           style={[styles.quickButton, { backgroundColor: isDark ? '#334155' : '#475569' }]}
           onPress={onNativeShare}
@@ -84,10 +90,13 @@ const styles = StyleSheet.create({
   },
   buttonsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   quickButton: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 96,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -101,7 +110,9 @@ const styles = StyleSheet.create({
   },
   quickButtonText: {
     color: '#FFFFFF',
-    fontSize: 13,
+    flexShrink: 1,
+    textAlign: 'center',
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
 });

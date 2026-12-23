@@ -10,6 +10,7 @@ import { View, Text, Image, TouchableOpacity, Modal, StyleSheet, Alert } from 'r
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import type { ThemeColors } from '../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 
 interface Props {
   imageUri?: string;
@@ -84,7 +85,7 @@ export function MedicinePhotoChip({ imageUri, onRemovePhoto, colors, language }:
           accessibilityRole="button"
           accessibilityLabel="Fotoğrafı sil"
         >
-          <Ionicons name="trash-outline" size={18} color="#EF4444" />
+          <Ionicons name="trash-outline" size={18} color={colors.error} />
         </TouchableOpacity>
       </View>
 
@@ -143,11 +144,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   photoLabel: {
-    fontSize: 13,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   tapHint: {
-    fontSize: 11,
+    fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
   removeBtn: {

@@ -12,6 +12,7 @@ import {
   markMIUIWarningShown,
 } from '../../utils/miuiHelper';
 
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 interface BatteryOptimizationCardProps {
   onDismiss?: () => void;
   compact?: boolean;
@@ -108,10 +109,10 @@ export function BatteryOptimizationCard({
           <Ionicons
             name="shield-checkmark-outline"
             size={16}
-            color="#FFFFFF"
+            color={colors.textOnPrimary}
             style={{ marginRight: 4 }}
           />
-          <Text style={styles.primaryActionText}>
+          <Text style={[styles.primaryActionText, { color: colors.textOnPrimary }]}>
             {isTr ? 'Rehberi Gör & Ayarla' : 'Open Setup Guide'}
           </Text>
         </TouchableOpacity>
@@ -121,7 +122,9 @@ export function BatteryOptimizationCard({
           onPress={() => openMIUIBatterySettings()}
           activeOpacity={0.7}
         >
-          <Text style={[styles.quickSettingsText, { color: isDark ? '#38BDF8' : '#D97706' }]}>
+          <Text
+            style={[styles.quickSettingsText, { color: isDark ? '#38BDF8' : colors.warningText }]}
+          >
             {isTr ? 'Ayarları Aç' : 'Open Settings'}
           </Text>
         </TouchableOpacity>
@@ -165,8 +168,8 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   description: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
   closeBtn: {
     padding: 4,
@@ -178,6 +181,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     marginTop: 10,
     gap: 8,
+    flexWrap: 'wrap',
   },
   primaryActionBtn: {
     flexDirection: 'row',
@@ -185,18 +189,22 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 20,
+    minHeight: 48,
+    flexShrink: 1,
   },
   primaryActionText: {
-    color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
+    flexShrink: 1,
   },
   quickSettingsBtn: {
     paddingVertical: 6,
     paddingHorizontal: 10,
+    minHeight: 48,
+    justifyContent: 'center',
   },
   quickSettingsText: {
-    fontSize: 12,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
     textDecorationLine: 'underline',
   },

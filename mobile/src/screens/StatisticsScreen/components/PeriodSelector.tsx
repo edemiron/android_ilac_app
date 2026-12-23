@@ -6,6 +6,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { withAlpha, ALPHA } from '../../../utils/colors';
+import { primaryInkOnTint } from '../../../theme/primaryTint';
 import type { Period } from '../helpers';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { TranslationKey } from '../../../contexts/LanguageContext';
@@ -18,8 +19,10 @@ interface PeriodSelectorProps {
 }
 
 export function PeriodSelector({ selectedPeriod, onSelectPeriod, colors, t }: PeriodSelectorProps) {
+  // Seçili düğme: primary tonlu zeminde yazı AA (4,5:1) olacak şekilde türetilir.
+  const activeInk = primaryInkOnTint(colors, ALPHA.wash, colors.background, colors.card);
   return (
-    <View style={styles.periodSelector}>
+    <View style={styles.periodSelector} accessibilityRole="radiogroup">
       <TouchableOpacity
         style={[
           styles.periodButton,
@@ -30,8 +33,8 @@ export function PeriodSelector({ selectedPeriod, onSelectPeriod, colors, t }: Pe
           selectedPeriod === 'weekly' && { borderColor: colors.primary, borderWidth: 1 },
         ]}
         onPress={() => onSelectPeriod('weekly')}
-        accessibilityRole="button"
-        accessibilityState={{ selected: selectedPeriod === 'weekly' }}
+        accessibilityRole="radio"
+        accessibilityState={{ checked: selectedPeriod === 'weekly' }}
         accessibilityLabel={t('stats_weekly')}
       >
         <Ionicons
@@ -42,8 +45,10 @@ export function PeriodSelector({ selectedPeriod, onSelectPeriod, colors, t }: Pe
         <Text
           style={[
             styles.periodButtonText,
-            { color: selectedPeriod === 'weekly' ? colors.primary : colors.textSecondary },
+            { color: selectedPeriod === 'weekly' ? activeInk : colors.textSecondary },
           ]}
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.6}
         >
           {t('stats_weekly')}
         </Text>
@@ -59,8 +64,8 @@ export function PeriodSelector({ selectedPeriod, onSelectPeriod, colors, t }: Pe
           selectedPeriod === 'monthly' && { borderColor: colors.primary, borderWidth: 1 },
         ]}
         onPress={() => onSelectPeriod('monthly')}
-        accessibilityRole="button"
-        accessibilityState={{ selected: selectedPeriod === 'monthly' }}
+        accessibilityRole="radio"
+        accessibilityState={{ checked: selectedPeriod === 'monthly' }}
         accessibilityLabel={t('stats_monthly')}
       >
         <Ionicons
@@ -71,8 +76,10 @@ export function PeriodSelector({ selectedPeriod, onSelectPeriod, colors, t }: Pe
         <Text
           style={[
             styles.periodButtonText,
-            { color: selectedPeriod === 'monthly' ? colors.primary : colors.textSecondary },
+            { color: selectedPeriod === 'monthly' ? activeInk : colors.textSecondary },
           ]}
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.6}
         >
           {t('stats_monthly')}
         </Text>
@@ -93,6 +100,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: 48,
     paddingVertical: 12,
     borderRadius: 12,
     gap: 8,
@@ -100,5 +108,6 @@ const styles = StyleSheet.create({
   periodButtonText: {
     fontSize: 14,
     fontWeight: '600',
+    flexShrink: 1,
   },
 });

@@ -57,6 +57,20 @@ Gecmis olsun.`;
     expect(augmentin?.isTitckVerified).toBe(true);
   });
 
+  it("kapsam dışı NxM: güven puanı düşer ve doz doğrulama notu warningNote'a eklenir", async () => {
+    const result = await processPrescriptionScan('1. PAROL 500 MG TABLET (1x12)', false);
+    expect(result.success).toBe(true);
+    expect(result.medicines[0].confidenceScore).toBe(0.6);
+    expect(result.medicines[0].warningNote).toContain('1x12');
+    expect(result.medicines[0].warningNote).toContain('kaç adet');
+  });
+
+  it('geçerli NxM: güven puanı ve uyarı notu değişmez', async () => {
+    const result = await processPrescriptionScan('1. PAROL 500 MG TABLET (3x1 Tok)', false);
+    expect(result.medicines[0].confidenceScore).toBe(0.98);
+    expect(result.medicines[0].warningNote ?? '').not.toContain('3x1');
+  });
+
   it('returns friendly error when daily quota is depleted', async () => {
     // Consume all 5 quota items
     for (let i = 0; i < 5; i++) {
