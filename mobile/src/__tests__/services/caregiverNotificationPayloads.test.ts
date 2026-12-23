@@ -71,6 +71,7 @@ jest.mock('../../utils/notifications/wake', () => ({
 
 import notifee from '@notifee/react-native';
 import messaging from '@react-native-firebase/messaging';
+import { CAREGIVER_ACTION_CALL } from '../../services/caregiverNotification';
 import { getPatientFullSchedule } from '../../services/caregiverService';
 import {
   clearCurrentActiveAlert,
@@ -161,14 +162,27 @@ describe('uygulama kapalıyken gelen mesaj (index.ts)', () => {
     onBackgroundMessage = (messaging().setBackgroundMessageHandler as jest.Mock).mock.calls[0][0];
   });
 
-  it('SOS: arama düğmeli bildirim gösterilir ve uygulama öne açılır', async () => {
+  const sosData = { type: 'emergency_sos', alertId: 'a1', patientId: 'p1', patientName: 'Ayşe' };
+  const shownActionIds = () =>
+    displayed.mock.calls[0][0].android.actions.map(
+      (action: { pressAction: { id: string } }) => action.pressAction.id
+    );
+
+  it('SOS: bildirim gösterilir, ekran uyanır, "Hastayı Ara" işleyicisi olan eyleme bağlanır', async () => {
     await onBackgroundMessage({
       notification: { title: 'ACİL DURUM', body: 'Yardım' },
-      data: { type: 'emergency_sos', alertId: 'a1', patientId: 'p1', patientName: 'Ayşe' },
+      data: { ...sosData, patientPhone: '+905550000000' },
     });
 
     expect(await shownChannels(displayed)).toEqual([EMERGENCY_SOS_CHANNEL_ID]);
+    expect(shownActionIds()).toContain(CAREGIVER_ACTION_CALL);
     expect(wakeAndOpenApp).toHaveBeenCalledTimes(1);
+  });
+
+  it('SOS: telefon numarası gelmediyse işe yaramayacak arama düğmesi konmaz', async () => {
+    await onBackgroundMessage({ data: { ...sosData, patientPhone: '' } });
+
+    expect(shownActionIds()).toEqual(['dismiss_alert']);
   });
 
   it("Android'in zaten gösterdiği doz bildirimi ikinci kez gösterilmez", async () => {

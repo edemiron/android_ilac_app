@@ -24,6 +24,7 @@ import { STORAGE_KEYS } from '../constants';
 import { createScopedLogger } from '../utils/logger';
 import { withTimeout } from '../utils/withTimeout';
 import { CAREGIVER_ALERT_CHANNEL_ID } from '../utils/notifications/channels';
+import { CAREGIVER_WATCH_ID_PREFIX } from '../utils/notifications/ids';
 import { CAREGIVER_ALERT_VIBRATION } from '../utils/notifications/vibration';
 import { auth } from '../config/firebase';
 import {
@@ -39,10 +40,8 @@ const log = createScopedLogger('CaregiverWatchScheduler');
 
 const WATCH_NOTIFICATION_TYPE = 'caregiver_watch_dose';
 
-const WATCH_ID_PREFIX = 'caregiver_watch_';
-
 /** Bir hastanın bütün takip bildirimlerinin kimliği bu önekle başlar. */
-const watchIdPrefix = (patientId: string) => `${WATCH_ID_PREFIX}${patientId}_`;
+const watchIdPrefix = (patientId: string) => `${CAREGIVER_WATCH_ID_PREFIX}${patientId}_`;
 
 /** Hastanın programı bu sürede okunamazsa eşitleme bırakılır; sonraki eşitlemeleri kilitlemez. */
 const SCHEDULE_READ_TIMEOUT_MS = 30_000;
@@ -287,7 +286,7 @@ export async function cancelFormerPatientWatches(caregiverId: string): Promise<v
 
     // Liste bildirimlerden SONRA okunur: arada eklenen hastanın bildirimi silinmesin.
     const watchIds = (await notifee.getTriggerNotificationIds()).filter(id =>
-      id.startsWith(WATCH_ID_PREFIX)
+      id.startsWith(CAREGIVER_WATCH_ID_PREFIX)
     );
     if (watchIds.length === 0) return;
     const validPrefixes = (await fetchWatchablePatientIds(caregiverId)).map(watchIdPrefix);

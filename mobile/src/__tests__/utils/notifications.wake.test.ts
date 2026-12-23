@@ -35,7 +35,8 @@ describe('notifications/wake', () => {
       NativeModules.AlarmModule = { wakeAndOpenApp: wakeAndOpenAppMock };
       const result = await wakeAndOpenApp();
       expect(result).toBe(true);
-      expect(wakeAndOpenAppMock).toHaveBeenCalled();
+      // Kotlin tarafı bir parametre bekler; eksik verilirse köprü çağrıyı reddeder.
+      expect(wakeAndOpenAppMock).toHaveBeenCalledWith(null);
     });
 
     it('returns false when AlarmModule throws', async () => {

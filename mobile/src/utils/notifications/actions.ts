@@ -11,6 +11,7 @@ import { createNotificationChannels } from './channels';
 import { REMINDER_CHANNEL_ID } from './channels';
 import { ALARM_ACTIONS, PRESS_ACTION } from './config';
 import { buildAlarmTitle, buildAlarmBody } from './content';
+import { CAREGIVER_WATCH_ID_PREFIX } from './ids';
 
 const log = createScopedLogger('NotificationActions');
 
@@ -87,11 +88,22 @@ export async function sendTestNotification(): Promise<void> {
 }
 
 /**
- * Tüm notification'ları iptal et
+ * Tüm notification'ları iptal et.
+ *
+ * `keepCaregiverWatches`: kullanıcının kendi ilacı yoksa da izlediği hastalar olabilir;
+ * onların dozları için kurulan bildirimlere dokunma.
  */
-export async function cancelAllNotifications(): Promise<void> {
+export async function cancelAllNotifications({ keepCaregiverWatches = false } = {}): Promise<void> {
   try {
-    await notifee.cancelAllNotifications();
+    if (keepCaregiverWatches) {
+      const ownTriggerIds = (await notifee.getTriggerNotificationIds()).filter(
+        id => !id.startsWith(CAREGIVER_WATCH_ID_PREFIX)
+      );
+      if (ownTriggerIds.length > 0) await notifee.cancelTriggerNotifications(ownTriggerIds);
+      await notifee.cancelDisplayedNotifications();
+    } else {
+      await notifee.cancelAllNotifications();
+    }
     log.debug('Tum bildirimler iptal edildi');
   } catch (error) {
     log.error('Tum bildirimler iptal edilirken hata', error);

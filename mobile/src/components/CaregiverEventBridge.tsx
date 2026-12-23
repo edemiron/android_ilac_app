@@ -593,43 +593,48 @@ export function CaregiverEventBridge() {
     [activePatientId]
   );
 
-  const handleCallPatient = useCallback(async () => {
-    log.info('onCallPatient tetiklendi', { activePatientId });
+  const handleCallPatient = useCallback(
+    async (patientId?: string) => {
+      // Bildirim hangi hastaya aitse o aranır; eski yükte hasta kimliği yoksa aktif hastaya düşer.
+      const targetPatientId = patientId || activePatientId;
+      log.info('onCallPatient tetiklendi', { targetPatientId });
 
-    if (!activePatientId) {
-      log.warn('Aktif hasta yok, tel arama yapilamadi');
-      showAlert({
-        type: 'warning',
-        title: 'Aktif hasta yok',
-        message: 'Önce bir hasta seçmelisiniz.',
-      });
-      return;
-    }
-
-    const phone = await getPatientPhoneNumber(activePatientId);
-    if (!phone) {
-      log.warn('Hasta telefon numarasi yok');
-      showAlert({
-        type: 'warning',
-        title: 'Telefon bulunamadı',
-        message: 'Bu hastanın telefon numarası kayıtlı değil.',
-      });
-      return;
-    }
-
-    const telUrl = `tel:${phone.replace(/[^0-9+]/g, '')}`;
-    try {
-      const supported = await Linking.canOpenURL(telUrl);
-      if (!supported) {
-        log.warn('tel: URL desteklenmiyor', { telUrl });
+      if (!targetPatientId) {
+        log.warn('Aktif hasta yok, tel arama yapilamadi');
+        showAlert({
+          type: 'warning',
+          title: 'Aktif hasta yok',
+          message: 'Önce bir hasta seçmelisiniz.',
+        });
         return;
       }
-      await Linking.openURL(telUrl);
-      setLastActionAt(Date.now());
-    } catch (error) {
-      log.error('tel: acilamadi', error);
-    }
-  }, [activePatientId, showAlert]);
+
+      const phone = await getPatientPhoneNumber(targetPatientId);
+      if (!phone) {
+        log.warn('Hasta telefon numarasi yok');
+        showAlert({
+          type: 'warning',
+          title: 'Telefon bulunamadı',
+          message: 'Bu hastanın telefon numarası kayıtlı değil.',
+        });
+        return;
+      }
+
+      const telUrl = `tel:${phone.replace(/[^0-9+]/g, '')}`;
+      try {
+        const supported = await Linking.canOpenURL(telUrl);
+        if (!supported) {
+          log.warn('tel: URL desteklenmiyor', { telUrl });
+          return;
+        }
+        await Linking.openURL(telUrl);
+        setLastActionAt(Date.now());
+      } catch (error) {
+        log.error('tel: acilamadi', error);
+      }
+    },
+    [activePatientId, showAlert]
+  );
 
   const handleDismiss = useCallback(() => {
     log.info('onDismiss — caregiver notification kapatildi');

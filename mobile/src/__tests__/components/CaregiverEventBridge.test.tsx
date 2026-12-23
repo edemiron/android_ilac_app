@@ -3,6 +3,7 @@
  * dinlenemez; dozun alındığını yalnız bu mesaj söyler, kurulu bildirimi o iptal etmeli.
  */
 import React from 'react';
+import { Linking } from 'react-native';
 import { act, render } from '@testing-library/react-native';
 import { CaregiverEventBridge } from '../../components/CaregiverEventBridge';
 import { setupCaregiverMessageListener } from '../../services/caregiverNotificationService';
@@ -11,11 +12,15 @@ import {
   cancelFormerPatientWatches,
   cancelWatchForTakenDose,
 } from '../../services/caregiverWatchScheduler';
-import { subscribeToPatientsForCaregiver } from '../../services/caregiverService';
+import { useCaregiverEventHandler } from '../../services/caregiverEventHandler';
+import {
+  getPatientPhoneNumber,
+  subscribeToPatientsForCaregiver,
+} from '../../services/caregiverService';
 import { auth } from '../../config/firebase';
 
 jest.mock('react-native', () => ({
-  Linking: { openURL: jest.fn() },
+  Linking: { openURL: jest.fn(), canOpenURL: jest.fn().mockResolvedValue(true) },
   AppState: { currentState: 'active', addEventListener: () => ({ remove: jest.fn() }) },
 }));
 jest.mock('firebase/firestore', () => ({
@@ -38,6 +43,7 @@ jest.mock('../../hooks/useUserTimeZoneSync', () => ({ useUserTimeZoneSync: jest.
 jest.mock('../../services/caregiverEventHandler', () => ({ useCaregiverEventHandler: jest.fn() }));
 jest.mock('../../services/caregiverService', () => ({
   getPatientsForCaregiver: jest.fn().mockResolvedValue([]),
+  getPatientPhoneNumber: jest.fn().mockResolvedValue('+90 555 000 00 00'),
   subscribeToPatientsForCaregiver: jest.fn(() => jest.fn()),
 }));
 jest.mock('../../services/caregiverNotificationService', () => ({
@@ -68,6 +74,18 @@ describe('CaregiverEventBridge — hasta listesi değişince', () => {
 
     expect(caregiverId).toBe('bakici');
     expect(cancelFormerPatientWatches).toHaveBeenCalledWith('bakici');
+  });
+});
+
+describe('CaregiverEventBridge — bildirimdeki "Ara" düğmesi', () => {
+  it('hiç hasta seçili olmasa da bildirimin hastasını arar', async () => {
+    render(<CaregiverEventBridge />);
+    const { onCallPatient } = (useCaregiverEventHandler as jest.Mock).mock.lastCall[0];
+
+    await act(() => onCallPatient('p2'));
+
+    expect(getPatientPhoneNumber).toHaveBeenCalledWith('p2');
+    expect(Linking.openURL).toHaveBeenCalledWith('tel:+905550000000');
   });
 });
 

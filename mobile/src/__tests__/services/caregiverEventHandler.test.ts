@@ -36,7 +36,10 @@ import {
   parseCaregiverTakenPayload,
   useCaregiverEventHandler,
 } from '../../services/caregiverEventHandler';
-import { CAREGIVER_ACTION_TAKEN } from '../../services/caregiverNotification';
+import {
+  CAREGIVER_ACTION_CALL,
+  CAREGIVER_ACTION_TAKEN,
+} from '../../services/caregiverNotification';
 
 const FULL_DATA = {
   patientId: 'patient-1',
@@ -135,11 +138,18 @@ describe('handleCaregiverBackgroundAction (arka plan)', () => {
 });
 
 describe('useCaregiverEventHandler (ön plan)', () => {
-  const press = (data: unknown) =>
+  const press = (data: unknown, id = CAREGIVER_ACTION_TAKEN) =>
     mockForegroundListener?.({
       type: 2,
-      detail: { pressAction: { id: CAREGIVER_ACTION_TAKEN }, notification: { data } },
+      detail: { pressAction: { id }, notification: { data } },
     });
+
+  it('"Ara" bildirimin ait olduğu hastayla çağrılır (seçili hasta başkası olabilir)', () => {
+    const onCallPatient = jest.fn();
+    renderHook(() => useCaregiverEventHandler({ onCallPatient }));
+    press({ patientId: 'patient-2' }, CAREGIVER_ACTION_CALL);
+    expect(onCallPatient).toHaveBeenCalledWith('patient-2');
+  });
 
   it('onPatientTook çözülmüş yükle (hasta + ilaç + hatırlatma + doz zamanı) çağrılır', () => {
     const onPatientTook = jest.fn();

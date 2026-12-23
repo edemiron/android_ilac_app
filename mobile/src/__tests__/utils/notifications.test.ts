@@ -8,6 +8,7 @@ import {
   scheduleMedicineNotification,
   cancelNotification,
   cancelMedicineNotifications,
+  cancelAllNotifications,
   cleanupOrphanNotifications,
   requestExactAlarmPermission,
   stopAlarmVibration,
@@ -26,6 +27,7 @@ jest.mock('@notifee/react-native', () => ({
     cancelNotification: jest.fn().mockResolvedValue(undefined),
     cancelTriggerNotifications: jest.fn().mockResolvedValue(undefined),
     cancelAllNotifications: jest.fn().mockResolvedValue(undefined),
+    cancelDisplayedNotifications: jest.fn().mockResolvedValue(undefined),
     getTriggerNotificationIds: jest.fn().mockResolvedValue([]),
     getTriggerNotifications: jest.fn().mockResolvedValue([]),
     getNotificationSettings: jest.fn().mockResolvedValue({
@@ -238,6 +240,29 @@ describe('Notification Service', () => {
 
       // Should cancel the deleted medicine notification
       expect(notifee.cancelNotification).toHaveBeenCalledWith('alarm-med-deleted-rt-1');
+    });
+  });
+
+  describe('cancelAllNotifications', () => {
+    it('çıkışta kurulu ve görünen bütün bildirimleri siler', async () => {
+      await cancelAllNotifications();
+
+      expect(notifee.cancelAllNotifications).toHaveBeenCalledTimes(1);
+    });
+
+    it('kendi ilacı olmayan bakıcıda hasta takibi için kurulanları korur, gerisini siler', async () => {
+      (notifee.getTriggerNotificationIds as jest.Mock).mockResolvedValue([
+        'snooze-med-deleted-rt-1-s1',
+        'caregiver_watch_p1_rt-1_20261224',
+      ]);
+
+      await cancelAllNotifications({ keepCaregiverWatches: true });
+
+      expect(notifee.cancelTriggerNotifications).toHaveBeenCalledWith([
+        'snooze-med-deleted-rt-1-s1',
+      ]);
+      expect(notifee.cancelDisplayedNotifications).toHaveBeenCalledWith();
+      expect(notifee.cancelAllNotifications).not.toHaveBeenCalled();
     });
   });
 

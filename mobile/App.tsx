@@ -929,8 +929,8 @@ function AppContent() {
         const validMedicineIds = medicines.map(m => m.id);
 
         if (validMedicineIds.length === 0) {
-          appLog.debug('No medicines, cancelling all notifications');
-          await cancelAllNotifications();
+          appLog.debug('No medicines, cancelling own notifications');
+          await cancelAllNotifications({ keepCaregiverWatches: true });
         } else {
           const cancelledCount = await cleanupOrphanNotifications(validMedicineIds);
           if (cancelledCount > 0) {

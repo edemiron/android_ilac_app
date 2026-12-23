@@ -201,6 +201,12 @@ export function isSnoozeNotificationId(notificationId?: string): boolean {
   return !!notificationId?.startsWith('snooze-');
 }
 
+/**
+ * Bakıcının telefonunda, izlediği HASTANIN dozu için kurulan bildirimlerin öneki
+ * (bkz. services/caregiverWatchScheduler.ts). Bakıcının kendi ilaçlarıyla ilgisi yoktur.
+ */
+export const CAREGIVER_WATCH_ID_PREFIX = 'caregiver_watch_';
+
 export function belongsToMedicine(notificationId: string | undefined, medicineId: string): boolean {
   return (
     !!notificationId &&

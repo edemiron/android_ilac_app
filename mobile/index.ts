@@ -34,6 +34,10 @@ import {
 } from './src/utils/notifications/channels';
 import { CAREGIVER_ALERT_VIBRATION, SOS_VIBRATION } from './src/utils/notifications/vibration';
 import { wakeAndOpenApp } from './src/utils/notifications/wake';
+import {
+  CAREGIVER_ACTION_CALL,
+  CAREGIVER_ACTION_TAKEN,
+} from './src/services/caregiverNotification';
 // Bildirim metninin TEK KAYNAGI. Bu dosya eskiden ilac adini BASLIKTAN
 // ayristiriyordu; bkz. content.ts dosya basi.
 import {
@@ -137,15 +141,17 @@ messaging().setBackgroundMessageHandler(async remoteMessage => {
         autoCancel: true,
         actions: isEmergency
           ? [
-              {
-                // v1.8.2: Bildirim eylemlerinden emoji kaldirildi (bkz.
-                // utils/notifications/config.ts icindeki gerekce).
-                title: 'Hastayı Ara',
-                pressAction: {
-                  id: 'call_patient',
-                  launchActivity: 'default',
-                },
-              },
+              // Arka planda numara yalnız bu yükten okunur; yoksa düğme hiçbir şey yapamazdı.
+              ...(data?.patientPhone
+                ? [
+                    {
+                      // v1.8.2: Bildirim eylemlerinden emoji kaldirildi (bkz.
+                      // utils/notifications/config.ts icindeki gerekce).
+                      title: 'Hastayı Ara',
+                      pressAction: { id: CAREGIVER_ACTION_CALL, launchActivity: 'default' },
+                    },
+                  ]
+                : []),
               {
                 title: 'Bildirimi Kapat',
                 pressAction: {
@@ -696,7 +702,7 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
       } catch (e) {
         console.error('[BG] Snooze hatası:', e);
       }
-    } else if (actionId === 'CAREGIVER_ACTION_TAKEN' || actionId === 'CAREGIVER_ACTION_CALL') {
+    } else if (actionId === CAREGIVER_ACTION_TAKEN || actionId === CAREGIVER_ACTION_CALL) {
       try {
         const { handleCaregiverBackgroundAction } =
           await import('./src/services/caregiverEventHandler');

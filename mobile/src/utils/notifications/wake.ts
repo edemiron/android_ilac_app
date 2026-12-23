@@ -19,7 +19,8 @@ export async function wakeAndOpenApp(): Promise<boolean> {
   try {
     const { AlarmModule } = NativeModules;
     if (AlarmModule) {
-      await AlarmModule.wakeAndOpenApp();
+      // Kotlin tarafı bir parametre bekler (doz bilgisi). Doz yoksa yalnız ekranı uyandırır.
+      await AlarmModule.wakeAndOpenApp(null);
       log.debug('AlarmModule: Screen woken + app opened');
       return true;
     }
