@@ -6,13 +6,12 @@
  * Uygulama kapalıyken veya arka plandayken bile Android/iOS sistem bildirimini tetikler.
  */
 
-import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import messaging from '@react-native-firebase/messaging';
-import notifee, { AndroidImportance } from '@notifee/react-native';
 import { createScopedLogger } from '../utils/logger';
+import { CAREGIVER_ALERT_CHANNEL_ID } from '../utils/notifications/channels';
 import { updateCaregiverFcmToken } from './caregiverService';
 // K5 — bakıcı uyarısı yazılamazsa KALICI kuyruğa al.
 import { enqueueOutbox } from '../utils/outboxStore';
@@ -42,40 +41,6 @@ export async function setupCaregiverNotifications(userId: string): Promise<strin
     if (!userId) {
       log.warn('Kullanıcı ID yok, Push kurulumu atlanıyor');
       return null;
-    }
-
-    // Android bildirim kanallarını Notifee ve Notifications ile garantiye al
-    if (Platform.OS === 'android') {
-      try {
-        await notifee.createChannel({
-          id: 'emergency-sos-v6',
-          // v1.8.2: Kanal adindan emoji kaldirildi (bkz. notifications/channels.ts).
-          name: 'Acil Durum (SOS) Alarmları',
-          importance: AndroidImportance.HIGH,
-          sound: 'sound_urgent_alert',
-          vibration: true,
-          vibrationPattern: [0, 800, 400, 800, 400, 1200],
-          bypassDnd: true,
-        });
-
-        await notifee.createChannel({
-          id: 'caregiver-live-alerts-v6',
-          name: 'Bakıcı Canlı Bildirimleri',
-          importance: AndroidImportance.HIGH,
-          sound: 'default',
-          vibration: true,
-        });
-
-        await notifee.createChannel({
-          id: 'patient-remote-reminders-v1',
-          name: 'Hasta Canlı Hatırlatıcıları',
-          importance: AndroidImportance.HIGH,
-          sound: 'default',
-          vibration: true,
-        });
-      } catch (_chErr) {
-        log.debug('Channel setup skip');
-      }
     }
 
     // 1. İzin Kontrolü (FCM + Notifee)
@@ -347,7 +312,7 @@ export async function sendCaregiverNotification(
             body: notification.body,
             sound: 'default',
             priority: 'high',
-            channelId: 'caregiver-live-alerts-v1',
+            channelId: CAREGIVER_ALERT_CHANNEL_ID,
             data: {
               type: 'caregiver_alert',
               patientId: data.patientId,

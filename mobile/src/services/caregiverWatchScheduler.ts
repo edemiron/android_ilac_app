@@ -23,6 +23,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '../constants';
 import { createScopedLogger } from '../utils/logger';
 import { withTimeout } from '../utils/withTimeout';
+import { CAREGIVER_ALERT_CHANNEL_ID } from '../utils/notifications/channels';
+import { CAREGIVER_ALERT_VIBRATION } from '../utils/notifications/vibration';
 import { auth } from '../config/firebase';
 import {
   fetchWatchablePatientIds,
@@ -35,7 +37,6 @@ import { zonedWallTimeToDate } from '../domain/timeZone';
 
 const log = createScopedLogger('CaregiverWatchScheduler');
 
-const CAREGIVER_WATCH_CHANNEL = 'caregiver-live-alerts-v1';
 const WATCH_NOTIFICATION_TYPE = 'caregiver_watch_dose';
 
 const WATCH_ID_PREFIX = 'caregiver_watch_';
@@ -216,14 +217,14 @@ async function schedulePatientDoseWatches(patientId: string, patientName: string
           title,
           body,
           android: {
-            channelId: CAREGIVER_WATCH_CHANNEL,
+            channelId: CAREGIVER_ALERT_CHANNEL_ID,
             importance: AndroidImportance.HIGH,
             visibility: AndroidVisibility.PUBLIC,
             pressAction: {
               id: 'default',
             },
             sound: 'default',
-            vibrationPattern: [0, 250, 250, 250],
+            vibrationPattern: CAREGIVER_ALERT_VIBRATION,
           },
           data: {
             type: WATCH_NOTIFICATION_TYPE,

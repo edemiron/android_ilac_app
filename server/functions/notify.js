@@ -396,6 +396,18 @@ async function pruneDeadCaregiverTokens(db, deadTokens, relationshipRefs) {
   }
 }
 
+/**
+ * Uygulamanın kurduğu bildirim kanalları; tek kaynak
+ * mobile/src/utils/notifications/channels.ts, ayrışırsa `notifications.channelIds.test.ts`
+ * kırılır. Olmayan kanala giden push varsayılan ilaç kanalına düşer: SOS, siren yerine
+ * hatırlatma sesiyle çalar.
+ */
+const NOTIFICATION_CHANNELS = {
+  SOS: 'emergency-sos-r1',
+  CAREGIVER_ALERT: 'caregiver-live-alerts-r1',
+  PATIENT_REMINDER: 'patient-remote-reminders-r1',
+};
+
 /** FCM `data` kimlik/zaman alanları için üst sınır (hasta yazımı alan; şişirilemez). */
 const DOSE_FIELD_MAX_LENGTH = 128;
 
@@ -426,6 +438,7 @@ function buildDoseActionData(logData) {
 
 module.exports = {
   MULTICAST_BATCH,
+  NOTIFICATION_CHANNELS,
   DOSE_FIELD_MAX_LENGTH,
   buildDoseActionData,
   DEAD_TOKEN_ERRORS,

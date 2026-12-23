@@ -10,6 +10,13 @@ import { createScopedLogger } from '../logger';
 const log = createScopedLogger('NotificationVibration');
 
 /**
+ * Bakıcı ve SOS bildirimlerinin titreşimi: [bekle, titre, bekle, titre, …] (ms). Hemen
+ * başlaması için ilk bekleme 1'dir; Notifee 0'ı reddeder ve bildirim hiç gösterilmez.
+ */
+export const CAREGIVER_ALERT_VIBRATION = [1, 250, 250, 250];
+export const SOS_VIBRATION = [1, 800, 400, 800, 400, 1200];
+
+/**
  * Titreşim pattern'i seç
  */
 export function getVibrationPattern(

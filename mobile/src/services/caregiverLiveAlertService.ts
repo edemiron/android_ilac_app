@@ -6,14 +6,16 @@
  * 2. Uygulama içi tam ekran canlı uyarı modalını tetikler.
  */
 
-import { Platform } from 'react-native';
-import notifee, { AndroidImportance, AndroidVisibility } from '@notifee/react-native';
+import notifee, { AndroidImportance } from '@notifee/react-native';
 import { createScopedLogger } from '../utils/logger';
 import { playAlarmSound, stopAlarmSound } from '../utils/alarmSoundManager';
+import {
+  CAREGIVER_ALERT_CHANNEL_ID,
+  EMERGENCY_SOS_CHANNEL_ID,
+} from '../utils/notifications/channels';
+import { CAREGIVER_ALERT_VIBRATION, SOS_VIBRATION } from '../utils/notifications/vibration';
 
 const log = createScopedLogger('CaregiverLiveAlertService');
-
-const CAREGIVER_ALERTS_CHANNEL_ID = 'caregiver-live-alerts-v1';
 
 export interface LiveCaregiverAlertData {
   alertId?: string;
@@ -53,28 +55,6 @@ export function isCaregiverAlertDismissed(data: Partial<LiveCaregiverAlertData>)
     if (data.takenAt && isAlertDismissed(`${data.patientId}_${data.takenAt}`)) return true;
   }
   return false;
-}
-
-/**
- * Bakıcı bildirim kanalını hazırla
- */
-async function ensureCaregiverAlertChannel(): Promise<void> {
-  if (Platform.OS !== 'android') return;
-  try {
-    await notifee.createChannel({
-      id: CAREGIVER_ALERTS_CHANNEL_ID,
-      name: 'Hasta & Yakın İlaç Bildirimleri',
-      description: 'Takip ettiğiniz hastaların ilaç alma/atlama ve acil durum canlı bildirimleri',
-      importance: AndroidImportance.HIGH,
-      visibility: AndroidVisibility.PUBLIC,
-      sound: 'default',
-      vibration: true,
-      lights: true,
-      lightColor: '#DC2626',
-    });
-  } catch (err) {
-    log.error('Caregiver channel creation error', err);
-  }
 }
 
 /**
@@ -130,76 +110,73 @@ export async function triggerCaregiverLiveAlert(data: LiveCaregiverAlertData): P
     });
   }
 
-  // 3. Sistem Heads-Up Bildirimi (Arka planda çalışsın)
-  ensureCaregiverAlertChannel()
-    .then(async () => {
-      try {
-        // v1.8.2: Emoji kaldirildi (bkz. caregiverNotificationService.ts).
-        // "ACİL DURUM" BILEREK buyuk harfte kaldi — dort durumdan yalnizca
-        // biri gercekten acil ve bildirim golgesinde ondan ayirt edilmesi
-        // gerekiyor; artik bu ayrimi emoji degil metnin kendisi tasiyor.
-        const title = isSos
-          ? `ACİL DURUM: ${data.patientName} yardım istiyor`
-          : isTaken
-            ? `${data.patientName} ilacını aldı`
-            : isSkipped
-              ? `${data.patientName} ilacını atladı`
-              : `${data.patientName} — ilaç bildirimi`;
+  // 3. Sistem Heads-Up Bildirimi
+  try {
+    // v1.8.2: Emoji kaldirildi (bkz. caregiverNotificationService.ts).
+    // "ACİL DURUM" BILEREK buyuk harfte kaldi — dort durumdan yalnizca
+    // biri gercekten acil ve bildirim golgesinde ondan ayirt edilmesi
+    // gerekiyor; artik bu ayrimi emoji degil metnin kendisi tasiyor.
+    const title = isSos
+      ? `ACİL DURUM: ${data.patientName} yardım istiyor`
+      : isTaken
+        ? `${data.patientName} ilacını aldı`
+        : isSkipped
+          ? `${data.patientName} ilacını atladı`
+          : `${data.patientName} — ilaç bildirimi`;
 
-        const timeFormatted = (() => {
-          if (!data.scheduledTime) return '';
-          const trimmed = data.scheduledTime.trim();
-          if (/^\d{1,2}:\d{2}$/.test(trimmed)) {
-            return trimmed;
-          }
-          if (/^\d{1,2}:\d{2}:\d{2}$/.test(trimmed)) {
-            return trimmed.slice(0, 5);
-          }
-          const parsedDate = new Date(trimmed);
-          if (!isNaN(parsedDate.getTime())) {
-            return `${String(parsedDate.getHours()).padStart(2, '0')}:${String(parsedDate.getMinutes()).padStart(2, '0')}`;
-          }
-          return trimmed;
-        })();
-        const timeStr = timeFormatted ? ` (${timeFormatted})` : '';
-
-        const body = isSos
-          ? `${data.patientName} acil durum çağrısında bulundu. Lütfen hemen arayın!`
-          : isTaken
-            ? `${data.medicineName}${timeStr} dozunu başarıyla tamamladı.`
-            : isSkipped
-              ? `${data.medicineName}${timeStr} dozunu atladı.`
-              : `${data.medicineName} için işlem yapıldı.`;
-
-        const notificationId = isSos
-          ? `sos_${data.alertId || data.timestamp || Date.now()}`
-          : `med_log_${data.patientId || 'p'}_${data.scheduledTime || ''}_${data.status}`;
-
-        const notificationTag = isSos
-          ? `sos_${data.alertId || 'sos'}`
-          : `caregiver_log_${data.patientId || 'p'}`;
-
-        await notifee.displayNotification({
-          id: notificationId,
-          title,
-          body,
-          android: {
-            channelId: CAREGIVER_ALERTS_CHANNEL_ID,
-            importance: AndroidImportance.HIGH,
-            tag: notificationTag,
-            pressAction: {
-              id: 'default',
-            },
-            color: isSos ? '#DC2626' : isTaken ? '#10B981' : '#EF4444',
-            smallIcon: 'ic_launcher',
-            vibrationPattern: isSos ? [0, 500, 200, 500, 200, 500] : [0, 250, 250, 250],
-          },
-        });
-      } catch (err) {
-        log.warn('Sistem bildirimi gösterilemedi', err);
+    const timeFormatted = (() => {
+      if (!data.scheduledTime) return '';
+      const trimmed = data.scheduledTime.trim();
+      if (/^\d{1,2}:\d{2}$/.test(trimmed)) {
+        return trimmed;
       }
-    })
-    .catch(() => {});
+      if (/^\d{1,2}:\d{2}:\d{2}$/.test(trimmed)) {
+        return trimmed.slice(0, 5);
+      }
+      const parsedDate = new Date(trimmed);
+      if (!isNaN(parsedDate.getTime())) {
+        return `${String(parsedDate.getHours()).padStart(2, '0')}:${String(parsedDate.getMinutes()).padStart(2, '0')}`;
+      }
+      return trimmed;
+    })();
+    const timeStr = timeFormatted ? ` (${timeFormatted})` : '';
+
+    const body = isSos
+      ? `${data.patientName} acil durum çağrısında bulundu. Lütfen hemen arayın!`
+      : isTaken
+        ? `${data.medicineName}${timeStr} dozunu başarıyla tamamladı.`
+        : isSkipped
+          ? `${data.medicineName}${timeStr} dozunu atladı.`
+          : `${data.medicineName} için işlem yapıldı.`;
+
+    const notificationId = isSos
+      ? `sos_${data.alertId || data.timestamp || Date.now()}`
+      : `med_log_${data.patientId || 'p'}_${data.scheduledTime || ''}_${data.status}`;
+
+    const notificationTag = isSos
+      ? `sos_${data.alertId || 'sos'}`
+      : `caregiver_log_${data.patientId || 'p'}`;
+
+    await notifee.displayNotification({
+      id: notificationId,
+      title,
+      body,
+      android: {
+        // SOS ayrı kanalda: bakıcı doz bildirimlerini sustursa da acil çağrı duyulmalı.
+        channelId: isSos ? EMERGENCY_SOS_CHANNEL_ID : CAREGIVER_ALERT_CHANNEL_ID,
+        importance: AndroidImportance.HIGH,
+        tag: notificationTag,
+        pressAction: {
+          id: 'default',
+        },
+        color: isSos ? '#DC2626' : isTaken ? '#10B981' : '#EF4444',
+        smallIcon: 'ic_launcher',
+        vibrationPattern: isSos ? SOS_VIBRATION : CAREGIVER_ALERT_VIBRATION,
+      },
+    });
+  } catch (err) {
+    log.warn('Sistem bildirimi gösterilemedi', err);
+  }
 }
 
 /**

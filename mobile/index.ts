@@ -26,7 +26,13 @@ import { STORAGE_KEYS } from './src/constants';
 // Kanal kimliklerinin tek kaynagi. ONEMLI: bu dosya notifee ARKA PLAN
 // handler'ini kaydeder; eskiden `CHANNELS.ALARM` uzerinden eski `-v4` kanalina
 // bildirim gonderiyordu (uygulama kapaliyken calan alarm yolu).
-import { ALARM_CHANNEL_ID, EMERGENCY_SOS_CHANNEL_ID } from './src/utils/notifications/channels';
+import {
+  ALARM_CHANNEL_ID,
+  CAREGIVER_ALERT_CHANNEL_ID,
+  EMERGENCY_SOS_CHANNEL_ID,
+  createNotificationChannels,
+} from './src/utils/notifications/channels';
+import { CAREGIVER_ALERT_VIBRATION, SOS_VIBRATION } from './src/utils/notifications/vibration';
 import { wakeAndOpenApp } from './src/utils/notifications/wake';
 // Bildirim metninin TEK KAYNAGI. Bu dosya eskiden ilac adini BASLIKTAN
 // ayristiriyordu; bkz. content.ts dosya basi.
@@ -69,6 +75,10 @@ messaging().setBackgroundMessageHandler(async remoteMessage => {
       data?.type === 'EMERGENCY_SOS' ||
       data?.type === 'emergency';
 
+    // Doz ve hatırlatma push'unu Android zaten gösterdi; aynısı ikinci kez çıkmasın.
+    // SOS'ta kendi bildirimimiz de gerekir: "Hastayı Ara" düğmesi ve tam ekran onda.
+    if (remoteMessage.notification && !isEmergency) return;
+
     const title =
       remoteMessage.notification?.title ||
       (data?.title as string) ||
@@ -82,28 +92,11 @@ messaging().setBackgroundMessageHandler(async remoteMessage => {
       (data?.message as string) ||
       (isEmergency ? `${patientName} acil durum butonuna basarak yardım talep etti!` : '');
 
-    const channelId = isEmergency
-      ? EMERGENCY_SOS_CHANNEL_ID
-      : (data?.channelId as string) || 'caregiver-live-alerts-v6';
+    const channelId = isEmergency ? EMERGENCY_SOS_CHANNEL_ID : CAREGIVER_ALERT_CHANNEL_ID;
 
     const sound = isEmergency ? 'sound_urgent_alert' : 'default';
 
-    try {
-      await notifee.createChannel({
-        id: channelId,
-        name: isEmergency ? 'Acil Durum (SOS) Alarmları' : 'Bakıcı Canlı Bildirimleri',
-        importance: AndroidImportance.HIGH,
-        sound,
-        vibration: true,
-        vibrationPattern: isEmergency ? [0, 800, 400, 800, 400, 1200] : [0, 250, 250, 250],
-        bypassDnd: isEmergency,
-        visibility: AndroidVisibility.PUBLIC,
-        lights: true,
-        lightColor: '#FF0000',
-      });
-    } catch (_chErr) {
-      // ignore
-    }
+    if (isEmergency) await createNotificationChannels();
 
     const notificationId = isEmergency
       ? `sos_${data?.alertId || data?.id || 'alert'}`
@@ -122,7 +115,7 @@ messaging().setBackgroundMessageHandler(async remoteMessage => {
         importance: AndroidImportance.HIGH,
         sound,
         tag: notificationTag,
-        vibrationPattern: isEmergency ? [0, 800, 400, 800, 400, 1200] : [0, 250, 250, 250],
+        vibrationPattern: isEmergency ? SOS_VIBRATION : CAREGIVER_ALERT_VIBRATION,
         pressAction: {
           id: 'default',
           launchActivity: 'default',

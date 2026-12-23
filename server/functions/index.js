@@ -20,6 +20,7 @@ const admin = require('firebase-admin');
  * dahil — alabiliyordu. Gerekcenin tamami: `notify.js` dosya basi.
  */
 const {
+  NOTIFICATION_CHANNELS,
   getAuthorizedCaregiverTokens,
   getPatientToken,
   getPatientIdentity,
@@ -390,7 +391,7 @@ exports.onMedicineLogCreated = onDocumentCreated('users/{userId}/medicineLogs/{l
       priority: 'high',
       collapseKey,
       notification: {
-        channelId: 'caregiver-live-alerts-v1',
+        channelId: NOTIFICATION_CHANNELS.CAREGIVER_ALERT,
         sound: 'default',
         priority: 'max',
         visibility: 'public',
@@ -472,7 +473,7 @@ exports.onRemoteReminderCreated = onDocumentCreated('users/{userId}/remoteRemind
       priority: 'high',
       collapseKey,
       notification: {
-        channelId: 'patient-remote-reminders-v1',
+        channelId: NOTIFICATION_CHANNELS.PATIENT_REMINDER,
         sound: 'default',
         priority: 'max',
         visibility: 'public',
@@ -529,7 +530,7 @@ exports.onEmergencyAlertCreated = onDocumentCreated('users/{userId}/emergencyAle
       customNote,
       mapsUrl: alertData.location?.mapsUrl || '',
       createdAt: alertData.createdAt || new Date().toISOString(),
-      channelId: 'emergency-sos-v6',
+      channelId: NOTIFICATION_CHANNELS.SOS,
       sound: 'sound_urgent_alert',
     };
 
@@ -540,7 +541,7 @@ exports.onEmergencyAlertCreated = onDocumentCreated('users/{userId}/emergencyAle
       priority: 'high',
       collapseKey,
       notification: {
-        channelId: 'emergency-sos-v6',
+        channelId: NOTIFICATION_CHANNELS.SOS,
         sound: 'sound_urgent_alert',
         priority: 'max',
         visibility: 'public',
@@ -643,7 +644,7 @@ exports.onCaregiverAlertCreated = onDocumentCreated('users/{caregiverId}/caregiv
       customNote,
       mapsUrl: buildMapsUrl(alertData.location),
       createdAt: alertData.createdAt || new Date().toISOString(),
-      channelId: 'emergency-sos-v6',
+      channelId: NOTIFICATION_CHANNELS.SOS,
       sound: 'sound_urgent_alert',
     };
 
@@ -654,7 +655,7 @@ exports.onCaregiverAlertCreated = onDocumentCreated('users/{caregiverId}/caregiv
       priority: 'high',
       collapseKey,
       notification: {
-        channelId: 'emergency-sos-v6',
+        channelId: NOTIFICATION_CHANNELS.SOS,
         sound: 'sound_urgent_alert',
         priority: 'max',
         visibility: 'public',

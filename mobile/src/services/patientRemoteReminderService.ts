@@ -2,43 +2,20 @@
  * patientRemoteReminderService — Hasta İçin Uzaktan Hatırlatma Bildirimi ve Olay Dağıtıcısı
  *
  * Bakıcıdan gelen uzaktan ilaç hatırlatması (nudge) için:
- * 1. Android yüksek öncelikli sesli ve titreşimli heads-up bildirim kanalı açar.
- * 2. Notifee ile sistem bildirimi gösterir.
- * 3. Uygulama içi tam ekran modal abonelerine anlık sinyal gönderir.
+ * 1. Notifee ile sistem bildirimi gösterir.
+ * 2. Uygulama içi tam ekran modal abonelerine anlık sinyal gönderir.
  */
 
-import notifee, { AndroidImportance, AndroidVisibility } from '@notifee/react-native';
+import notifee, { AndroidImportance } from '@notifee/react-native';
 import type { RemoteReminderData } from './caregiverService';
 import { createScopedLogger } from '../utils/logger';
+import { PATIENT_REMOTE_REMINDER_CHANNEL_ID } from '../utils/notifications/channels';
 
 const log = createScopedLogger('PatientRemoteReminderService');
-
-const PATIENT_REMOTE_REMINDERS_CHANNEL_ID = 'patient-remote-reminders-v1';
 
 type PatientReminderListener = (reminder: RemoteReminderData | null) => void;
 const reminderListeners = new Set<PatientReminderListener>();
 let currentActiveReminder: RemoteReminderData | null = null;
-
-/**
- * Android bildirim kanalını güvenceye al
- */
-async function ensurePatientRemoteReminderChannel(): Promise<void> {
-  try {
-    await notifee.createChannel({
-      id: PATIENT_REMOTE_REMINDERS_CHANNEL_ID,
-      name: 'Bakıcı İlaç Hatırlatmaları',
-      description: 'Bakıcınızdan gelen acil ve canlı ilaç hatırlatma mesajları',
-      importance: AndroidImportance.HIGH,
-      visibility: AndroidVisibility.PUBLIC,
-      sound: 'default',
-      vibration: true,
-      lights: true,
-      lightColor: '#0D9488',
-    });
-  } catch (err) {
-    log.error('Patient reminder channel creation error', err);
-  }
-}
 
 /** "Doz hatırlatmalarında ilaç adını gizle" ayarı (lazy require: dairesel bağımlılık). */
 function isMedicineNameHidden(): boolean {
@@ -63,8 +40,6 @@ export async function triggerPatientRemoteReminder(data: RemoteReminderData): Pr
 
   // 1. Sistem Heads-Up Bildirimi
   try {
-    await ensurePatientRemoteReminderChannel();
-
     const title = `🔔 ${data.caregiverName} İlaç Hatırlatması Gönderdi!`;
     // Gizlilik ayari acikken ilac adi bildirime yazilmaz (bkz. content.ts).
     // Bakicinin kendi yazdigi mesaja dokunulmaz.
@@ -78,7 +53,7 @@ export async function triggerPatientRemoteReminder(data: RemoteReminderData): Pr
       title,
       body: message,
       android: {
-        channelId: PATIENT_REMOTE_REMINDERS_CHANNEL_ID,
+        channelId: PATIENT_REMOTE_REMINDER_CHANNEL_ID,
         importance: AndroidImportance.HIGH,
         pressAction: {
           id: 'default',
