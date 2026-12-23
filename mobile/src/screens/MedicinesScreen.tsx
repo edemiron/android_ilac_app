@@ -94,7 +94,7 @@ export default function MedicinesScreen() {
             onPress={exitSelectionMode}
             style={styles.selectionHeaderButton}
             accessibilityRole="button"
-            accessibilityLabel="Seçim modundan çık"
+            accessibilityLabel={language === 'tr' ? 'Seçim modundan çık' : 'Exit selection mode'}
           >
             <Ionicons name="close" size={24} color={colors.text} />
           </TouchableOpacity>
@@ -102,7 +102,12 @@ export default function MedicinesScreen() {
             {selectedIds.size} {language === 'tr' ? 'seçildi' : 'selected'}
           </Text>
           <View style={styles.selectionHeaderActions}>
-            <TouchableOpacity onPress={selectAll} style={styles.selectionHeaderButton}>
+            <TouchableOpacity
+              onPress={selectAll}
+              style={styles.selectionHeaderButton}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'tr' ? 'Tümünü seç' : 'Select all'}
+            >
               <Text style={[styles.selectAllText, { color: colors.primary }]}>
                 {language === 'tr' ? 'Tümü' : 'All'}
               </Text>
@@ -124,7 +129,7 @@ export default function MedicinesScreen() {
               style={[styles.headerAddTouch, senior && styles.headerAddTouchSenior]}
               activeOpacity={0.8}
               accessibilityRole="button"
-              accessibilityLabel="İlaç ekle"
+              accessibilityLabel={language === 'tr' ? 'İlaç ekle' : 'Add medicine'}
             >
               <View style={[styles.headerAddBtn, { backgroundColor: colors.primary }]}>
                 <Ionicons name="add" size={22} color={colors.textOnPrimary} />
@@ -534,6 +539,10 @@ const styles = StyleSheet.create({
   },
   selectionHeaderButton: {
     padding: 8,
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   selectionHeaderText: {
     flex: 1,

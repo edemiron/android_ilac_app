@@ -36,6 +36,12 @@ export function SelectionActionBar({
       <TouchableOpacity
         style={[styles.deleteSelectedButton, { backgroundColor: colors.error }]}
         onPress={onDeleteSelected}
+        accessibilityRole="button"
+        accessibilityLabel={
+          language === 'tr'
+            ? `Seçili ${selectedCount} ilacı sil`
+            : `Delete ${selectedCount} selected ${selectedCount === 1 ? 'medicine' : 'medicines'}`
+        }
       >
         <Ionicons name="trash-outline" size={20} color={onError} />
         <Text style={[styles.deleteSelectedText, { color: onError }]}>

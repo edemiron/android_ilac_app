@@ -158,7 +158,7 @@ describe('MedicineRow - Kolay Mod KAPALI (karakterizasyon)', () => {
   it('davranis prop lari ve basma olaylari', () => {
     const { main, more, onPress, onShowActionMenu, medicine } = renderRow();
     expect(more.props.hitSlop).toEqual({ top: 14, bottom: 14, left: 14, right: 14 });
-    expect(more.props.accessibilityLabel).toBe('İlaç Seçenekleri');
+    expect(more.props.accessibilityLabel).toBe('Aspirin seçenekleri');
     expect(more.props.accessibilityRole).toBe('button');
     expect(main.props.activeOpacity).toBe(0.75);
     fireEvent.press(main);
@@ -214,7 +214,7 @@ describe('MedicineRow - Kolay Mod ACIK', () => {
   it('davranis prop lari ve basma olaylari kapali modla ayni', () => {
     const { main, more, onPress, onShowActionMenu, medicine } = renderRow();
     expect(more.props.hitSlop).toEqual({ top: 14, bottom: 14, left: 14, right: 14 });
-    expect(more.props.accessibilityLabel).toBe('İlaç Seçenekleri');
+    expect(more.props.accessibilityLabel).toBe('Aspirin seçenekleri');
     expect(main.props.activeOpacity).toBe(0.75);
     fireEvent.press(main);
     fireEvent.press(more);
