@@ -282,12 +282,19 @@ function resolveCanViewSchedule(data) {
 }
 
 /**
- * "Program değişti" sessiz push'unun gideceği cihazlar.
- *
- * Mesajı tanımayan eski sürümler onu boş metinli bildirim olarak gösterir. Tanıyan sürüm
- * cihaz token'ını `users/{bakıcı}.scheduleSyncToken` alanına da yazar; yalnız ilişkideki
- * token bununla aynıysa gönderilir. `canReceiveAlerts` ARANMAZ: mesaj uyarı değildir, o
- * bakıcının telefonunda da kurulu doz bildirimi vardır.
+ * İlişkideki bakıcı cihazının token'ı, cihaz "program değişti" sessiz push'unu tanıyorsa;
+ * yoksa `null`. Tanımayan eski sürümler onu boş metinli bildirim olarak gösterir. Tanıyan
+ * sürüm token'ını `users/{bakıcı}.scheduleSyncToken` alanına da yazar; ikisi aynı olmalı.
+ */
+async function resolveScheduleSyncToken(db, { caregiverId, caregiverFcmToken: token }) {
+  if (!token || !caregiverId) return null;
+  const caregiver = await db.collection('users').doc(caregiverId).get();
+  return caregiver.exists && caregiver.data().scheduleSyncToken === token ? token : null;
+}
+
+/**
+ * "Program değişti" sessiz push'unun gideceği cihazlar. `canReceiveAlerts` ARANMAZ: mesaj
+ * uyarı değildir, o bakıcının telefonunda da kurulu doz bildirimi vardır.
  *
  * @returns {Promise<{ tokens: string[], relationshipRefs: Map<string, string[]> }>}
  */
@@ -301,11 +308,9 @@ async function getScheduleSyncTokens(db, patientId) {
   const relationshipRefs = new Map();
   await Promise.all(
     snapshot.docs.map(async (doc) => {
-      const { caregiverId, caregiverFcmToken: token } = doc.data();
-      if (!token || !caregiverId || !resolveCanViewSchedule(doc.data())) return;
-
-      const caregiver = await db.collection('users').doc(caregiverId).get();
-      if (!caregiver.exists || caregiver.data().scheduleSyncToken !== token) return;
+      if (!resolveCanViewSchedule(doc.data())) return;
+      const token = await resolveScheduleSyncToken(db, doc.data());
+      if (!token) return;
 
       relationshipRefs.set(token, [...(relationshipRefs.get(token) || []), doc.id]);
     })
@@ -425,9 +430,11 @@ module.exports = {
   buildDoseActionData,
   DEAD_TOKEN_ERRORS,
   resolveCanReceiveAlerts,
+  resolveCanViewSchedule,
   isActiveAlertRecipient,
   getAuthorizedCaregiverTokens,
   getScheduleSyncTokens,
+  resolveScheduleSyncToken,
   getPatientToken,
   getPatientIdentity,
   sanitizeAlertNote,

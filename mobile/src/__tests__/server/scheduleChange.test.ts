@@ -172,6 +172,66 @@ describe('handleScheduleWrite', () => {
   });
 });
 
+describe('handleRelationshipWrite (bakıcı artık programı göremiyor)', () => {
+  const snapshot = (data?: object) => ({ exists: data !== undefined, data: () => data });
+  const db = makeFakeFirestore({ 'users/bakici': caregiver() });
+  const send = jest.fn();
+  const handle = (before: object | undefined, after: object | undefined, store = db) =>
+    scheduleChange.handleRelationshipWrite(
+      { data: { before: snapshot(before), after: snapshot(after) } },
+      { db: store, send }
+    );
+
+  beforeEach(() => {
+    send.mockReset().mockResolvedValue({ sent: 1 });
+  });
+
+  it.each<[string, object, object | undefined]>([
+    ['ilişki silindi (kaldırma ya da hesap silme)', relationship(), undefined],
+    ['ilişki sona erdi', relationship(), relationship({ status: 'removed' })],
+    ['program izni kapandı', relationship(), relationship({ canViewSchedule: false })],
+    [
+      'program izni eski biçimde kapandı',
+      relationship(),
+      relationship({ permissions: { canViewSchedule: false } }),
+    ],
+  ])('%s → bakıcının cihazına sessiz mesaj gider', async (_label, before, after) => {
+    await handle(before, after);
+
+    expect(send).toHaveBeenCalledTimes(1);
+    const [, tokens, message] = send.mock.calls[0];
+    expect(tokens).toEqual(['token-yeni']);
+    expect(message).toEqual({
+      data: { type: 'caregiver_schedule_changed', patientId: 'hasta' },
+      android: { priority: 'high', ttl: 24 * 60 * 60 * 1000 },
+    });
+  });
+
+  it.each<[string, object | undefined, object | undefined]>([
+    ['yeni ilişki', undefined, relationship()],
+    ['cihaz token yenilendi', relationship({ caregiverFcmToken: 'token-eski' }), relationship()],
+    ['başka izin kapandı', relationship(), relationship({ canReceiveAlerts: false })],
+    ['program izni açıldı', relationship({ canViewSchedule: false }), relationship()],
+    ['zaten kapalı ilişki silindi', relationship({ status: 'paused' }), undefined],
+    ['zaten izinsiz ilişki silindi', relationship({ canViewSchedule: false }), undefined],
+    ['cihaz kaydı yok', relationship({ caregiverFcmToken: undefined }), undefined],
+    ['eski sürüm mesajı tanımaz', relationship({ caregiverFcmToken: 'token-eski' }), undefined],
+  ])('%s → gönderilmez', async (_label, before, after) => {
+    await handle(before, after);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('hesabını silen bakıcıya gönderilmez', async () => {
+    await handle(relationship(), undefined, makeFakeFirestore({}));
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('gönderim hatası fırlatılmaz', async () => {
+    send.mockRejectedValueOnce(new Error('FCM'));
+    await expect(handle(relationship(), undefined)).resolves.toBeUndefined();
+  });
+});
+
 describe('index.js (kaynak kapısı)', () => {
   const code = fs.readFileSync(path.join(SERVER_FUNCTIONS, 'index.js'), 'utf8');
 
@@ -182,5 +242,14 @@ describe('index.js (kaynak kapısı)', () => {
     const body = code.slice(code.indexOf(`exports.${name} = onDocumentWritten(`));
     expect(body).toContain(`users/{userId}/${collection}/{`);
     expect(body).toContain(`handleScheduleWrite('${collection}', event)`);
+  });
+
+  it('onCaregiverRelationshipWritten, ilişki kayıtlarını dinler', () => {
+    const body = code.slice(
+      code.indexOf('exports.onCaregiverRelationshipWritten = onDocumentWritten(')
+    );
+    expect(body).toMatch(
+      /^[^;]*'caregiverRelationships\/\{relationshipId\}'[^;]*handleRelationshipWrite/
+    );
   });
 });

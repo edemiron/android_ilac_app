@@ -22,6 +22,7 @@ import {
   where,
   onSnapshot,
   getDocs,
+  getDocsFromServer,
   serverTimestamp,
   type QuerySnapshot,
 } from 'firebase/firestore';
@@ -440,18 +441,32 @@ export async function updateCaregiverRelationship(
   }
 }
 
+const activeRelationshipsOf = (caregiverId: string) =>
+  query(
+    collection(db, RELATIONSHIPS_COLLECTION),
+    where('caregiverId', '==', caregiverId),
+    where('status', '==', 'active')
+  );
+
+/**
+ * Bakıcının programını görebildiği hastaların kimlikleri. Yanıtı SUNUCU verir; okunamazsa ya da
+ * çevrimdışıysa hata fırlatır. `getPatientsForCaregiver` bu durumda boş liste döner: "hasta
+ * kalmadı" ile karışacağı için bir şey silmeye karar verirken kullanılamaz.
+ */
+export async function fetchWatchablePatientIds(caregiverId: string): Promise<string[]> {
+  const snapshot = await getDocsFromServer(activeRelationshipsOf(caregiverId));
+  return snapshot.docs
+    .map(d => withResolvedPermissions(d.data() as CaregiverRelationship))
+    .filter(relationship => relationship.canViewSchedule)
+    .map(relationship => relationship.patientId);
+}
+
 /**
  * Bakıcının bağlı olduğu hastaları getir
  */
 export async function getPatientsForCaregiver(caregiverId: string): Promise<PatientInfo[]> {
   try {
-    const q = query(
-      collection(db, RELATIONSHIPS_COLLECTION),
-      where('caregiverId', '==', caregiverId),
-      where('status', '==', 'active')
-    );
-
-    const snapshot = await getDocs(q);
+    const snapshot = await getDocs(activeRelationshipsOf(caregiverId));
     const patients: PatientInfo[] = [];
 
     for (const relDoc of snapshot.docs) {
@@ -534,14 +549,8 @@ export function subscribeToPatientsForCaregiver(
   callback: (relationships: CaregiverRelationship[]) => void
 ): () => void {
   try {
-    const q = query(
-      collection(db, RELATIONSHIPS_COLLECTION),
-      where('caregiverId', '==', caregiverId),
-      where('status', '==', 'active')
-    );
-
     return onSnapshot(
-      q,
+      activeRelationshipsOf(caregiverId),
       snapshot => {
         const relationships: CaregiverRelationship[] = [];
         snapshot.forEach(doc => {

@@ -5,6 +5,8 @@
  * Hasta hatırlatmayı ya da ilacı kapatınca, uygulaması kapalı olan bakıcı bunu ancak bu
  * mesajla öğrenir; telefon programı yeniden okuyup kurulu bildirimleri eşitler
  * (mobile/src/services/caregiverWatchScheduler.ts → `resyncWatchesFromPush`).
+ * İlişki bitince ya da program izni kapanınca da aynı mesaj gider: telefon o hastanın
+ * bildirimlerini siler.
  *
  * ⚠️ AZ GÖNDER. Mesaj uygulamayı uyandırabilmek için yüksek önceliklidir ama ekranda
  * görünmez; FCM böyle mesajları çok gören uygulamanın önceliğini düşürebilir ve bu SOS'u
@@ -13,7 +15,12 @@
  */
 
 const admin = require('firebase-admin');
-const { getScheduleSyncTokens, sendToTokens } = require('./notify');
+const {
+  getScheduleSyncTokens,
+  resolveCanViewSchedule,
+  resolveScheduleSyncToken,
+  sendToTokens,
+} = require('./notify');
 
 const SCHEDULE_CHANGED_TYPE = 'caregiver_schedule_changed';
 
@@ -47,6 +54,14 @@ function isScheduleChange(collection, before, after) {
   );
 }
 
+const buildMessage = (patientId) => ({
+  data: { type: SCHEDULE_CHANGED_TYPE, patientId },
+  android: { priority: 'high', ttl: PUSH_TTL_MS },
+});
+
+/** Tetikleyici olayındaki belgenin verisi; belge yoksa `undefined`. */
+const read = (snapshot) => (snapshot && snapshot.exists ? snapshot.data() : undefined);
+
 /** Hasta kimliği → gönderilmeyi bekleyen mesaj. */
 const pendingPushes = new Map();
 
@@ -60,15 +75,7 @@ function pushScheduleChange(patientId, { db = admin.firestore(), send = sendToTo
     const { tokens, relationshipRefs } = await getScheduleSyncTokens(db, patientId);
     if (!tokens.length) return;
 
-    await send(
-      db,
-      tokens,
-      {
-        data: { type: SCHEDULE_CHANGED_TYPE, patientId },
-        android: { priority: 'high', ttl: PUSH_TTL_MS },
-      },
-      { label: 'scheduleChange', relationshipRefs }
-    );
+    await send(db, tokens, buildMessage(patientId), { label: 'scheduleChange', relationshipRefs });
   });
   pendingPushes.set(patientId, push);
   return push;
@@ -76,7 +83,6 @@ function pushScheduleChange(patientId, { db = admin.firestore(), send = sendToTo
 
 /** `users/{userId}/medicines|reminderTimes` yazma tetikleyicilerinin ortak gövdesi. */
 async function handleScheduleWrite(collection, event, options = {}) {
-  const read = (snapshot) => (snapshot && snapshot.exists ? snapshot.data() : undefined);
   const change = event.data;
   if (!change || !isScheduleChange(collection, read(change.before), read(change.after))) return;
 
@@ -87,4 +93,24 @@ async function handleScheduleWrite(collection, event, options = {}) {
   }
 }
 
-module.exports = { isScheduleChange, handleScheduleWrite };
+const canWatchSchedule = (relationship) =>
+  !!relationship && relationship.status === 'active' && resolveCanViewSchedule(relationship);
+
+/**
+ * `caregiverRelationships/{id}` yazma tetikleyicisi: bakıcı programı görme yetkisini yitirdiyse
+ * (ilişki silindi ya da bitti, hasta hesabını sildi, izin kapandı) cihazına haber verir.
+ * Alıcı ESKİ kayıttan bulunur; yenisi silinmiş olabilir.
+ */
+async function handleRelationshipWrite(event, { db = admin.firestore(), send = sendToTokens } = {}) {
+  const before = read(event.data && event.data.before);
+  if (!canWatchSchedule(before) || canWatchSchedule(read(event.data.after))) return;
+
+  try {
+    const token = await resolveScheduleSyncToken(db, before);
+    if (token) await send(db, [token], buildMessage(before.patientId), { label: 'relationshipEnded' });
+  } catch (error) {
+    console.error('[scheduleChange] iliski sonu push\'u gonderilemedi:', error);
+  }
+}
+
+module.exports = { isScheduleChange, handleScheduleWrite, handleRelationshipWrite };

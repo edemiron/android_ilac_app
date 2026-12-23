@@ -24,7 +24,11 @@ import { STORAGE_KEYS } from '../constants';
 import { createScopedLogger } from '../utils/logger';
 import { withTimeout } from '../utils/withTimeout';
 import { auth } from '../config/firebase';
-import { getPatientFullSchedule, getPatientsForCaregiver } from './caregiverService';
+import {
+  fetchWatchablePatientIds,
+  getPatientFullSchedule,
+  getPatientsForCaregiver,
+} from './caregiverService';
 import type { PatientInfo } from '../types';
 import { findDoseLogOnLocalDate } from '../domain/doseLog';
 import { zonedWallTimeToDate } from '../domain/timeZone';
@@ -34,8 +38,10 @@ const log = createScopedLogger('CaregiverWatchScheduler');
 const CAREGIVER_WATCH_CHANNEL = 'caregiver-live-alerts-v1';
 const WATCH_NOTIFICATION_TYPE = 'caregiver_watch_dose';
 
+const WATCH_ID_PREFIX = 'caregiver_watch_';
+
 /** Bir hastanın bütün takip bildirimlerinin kimliği bu önekle başlar. */
-const watchIdPrefix = (patientId: string) => `caregiver_watch_${patientId}_`;
+const watchIdPrefix = (patientId: string) => `${WATCH_ID_PREFIX}${patientId}_`;
 
 /** Hastanın programı bu sürede okunamazsa eşitleme bırakılır; sonraki eşitlemeleri kilitlemez. */
 const SCHEDULE_READ_TIMEOUT_MS = 30_000;
@@ -270,6 +276,31 @@ async function cancelStaleWatches(patientId: string, openIds: Set<string>): Prom
 }
 
 /**
+ * Bakıcının artık izleyemediği hastaların (ilişkisi biten, hesabını silen, program iznini
+ * kapatan) kurulu bildirimlerini iptal eder. Hasta listesi okunamazsa hiçbirine dokunmaz.
+ */
+export async function cancelFormerPatientWatches(caregiverId: string): Promise<void> {
+  try {
+    // Programı ilişki bitmeden okumuş eşitleme bildirimi sonradan kurmasın: önce bitsin.
+    await Promise.all(latestSync.values());
+
+    // Liste bildirimlerden SONRA okunur: arada eklenen hastanın bildirimi silinmesin.
+    const watchIds = (await notifee.getTriggerNotificationIds()).filter(id =>
+      id.startsWith(WATCH_ID_PREFIX)
+    );
+    if (watchIds.length === 0) return;
+    const validPrefixes = (await fetchWatchablePatientIds(caregiverId)).map(watchIdPrefix);
+
+    const formerIds = watchIds.filter(id => !validPrefixes.some(prefix => id.startsWith(prefix)));
+    if (formerIds.length === 0) return;
+    await notifee.cancelTriggerNotifications(formerIds);
+    log.info('Artık izlenmeyen hastaların bildirimleri iptal edildi', { count: formerIds.length });
+  } catch (error) {
+    log.warn('Artık izlenmeyen hastaların bildirimleri denetlenemedi', { error });
+  }
+}
+
+/**
  * "Hasta ilacını aldı" push'u geldiğinde o dozun kurulu bildirimini iptal eder.
  *
  * Uygulama kapalıyken arka plan işleyicisinden çağrılır; bu yüzden buluta gitmez, dozu
@@ -322,7 +353,8 @@ export async function cancelWatchForTakenDose(
 
 /**
  * Sessiz "hastanın programı değişti" push'u (server/functions/scheduleChange.js): programı
- * yeniden okuyup kurulu bildirimleri eşitler. Uygulama kapalıyken arka plan işleyicisinden
+ * yeniden okuyup kurulu bildirimleri eşitler; bakıcı artık o hastayı izleyemiyorsa
+ * bildirimlerini siler. Uygulama kapalıyken arka plan işleyicisinden
  * çağrılır. Mesaj bu türdense `true` döner; içeriği yoktur, ekranda gösterilmemeli.
  */
 export async function resyncWatchesFromPush(
@@ -336,6 +368,7 @@ export async function resyncWatchesFromPush(
     if (caregiverId) {
       const patients = await getPatientsForCaregiver(caregiverId);
       await syncCaregiverWatchSchedules(patients.filter(({ id }) => id === push.patientId));
+      await cancelFormerPatientWatches(caregiverId);
     }
   } catch (error) {
     log.warn('Program değişikliği işlenemedi', { error });

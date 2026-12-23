@@ -693,11 +693,17 @@ exports.onCaregiverAlertCreated = onDocumentCreated('users/{caregiverId}/caregiv
  * ⚡ OTOMATİK CLOUD TRIGGER: Hasta programını değiştirince (hatırlatmayı/ilacı kapatma, silme,
  * saat ya da gün değişikliği) bakıcının telefonundaki kurulu doz bildirimleri eşitlensin.
  */
-const { handleScheduleWrite } = require('./scheduleChange');
+const { handleScheduleWrite, handleRelationshipWrite } = require('./scheduleChange');
 
 exports.onMedicineWritten = onDocumentWritten('users/{userId}/medicines/{medicineId}', (event) =>
   handleScheduleWrite('medicines', event)
 );
 exports.onReminderTimeWritten = onDocumentWritten('users/{userId}/reminderTimes/{timeId}', (event) =>
   handleScheduleWrite('reminderTimes', event)
+);
+
+/** İlişki bitince ya da program izni kapanınca bakıcının telefonundaki bildirimler silinsin. */
+exports.onCaregiverRelationshipWritten = onDocumentWritten(
+  'caregiverRelationships/{relationshipId}',
+  (event) => handleRelationshipWrite(event)
 );

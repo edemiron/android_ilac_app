@@ -51,6 +51,7 @@ import {
 import { triggerCaregiverLiveAlert, isAlertDismissed } from '../services/caregiverLiveAlertService';
 import {
   cancelWatchForTakenDose,
+  cancelFormerPatientWatches,
   syncCaregiverWatchSchedules,
 } from '../services/caregiverWatchScheduler';
 import type { PatientInfo } from '../types';
@@ -172,8 +173,9 @@ export function CaregiverEventBridge() {
       const active = activeList.find(r => r.status === 'active');
       setActivePatientId(active?.id ?? null);
 
-      // Hastaların yerel izleme alarmlarını güncelle.
+      // Hastaların yerel izleme alarmlarını güncelle; listeden çıkanlarınkini sil.
       syncCaregiverWatchSchedules(activeList);
+      void cancelFormerPatientWatches(effectiveCaregiverId);
 
       /*
        * ⚠️ v1.8.5 — FCM TOPIC ABONELIGI KALDIRILDI.

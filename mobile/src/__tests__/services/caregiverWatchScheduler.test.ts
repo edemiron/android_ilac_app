@@ -14,6 +14,7 @@ jest.mock('firebase/firestore', () => ({
   query: jest.fn((path: string) => path),
   where: jest.fn(),
   getDocs: jest.fn(),
+  getDocsFromServer: jest.fn(),
 }));
 
 jest.mock('../../config/firebase', () => ({
@@ -40,9 +41,10 @@ jest.mock('../../services/cloudFunctions', () => ({
 
 import notifee from '@notifee/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getDoc, getDocs } from 'firebase/firestore';
+import { getDoc, getDocs, getDocsFromServer } from 'firebase/firestore';
 import { auth } from '../../config/firebase';
 import {
+  cancelFormerPatientWatches,
   cancelWatchForTakenDose,
   resyncWatchesFromPush,
   syncCaregiverWatchSchedules,
@@ -122,11 +124,13 @@ beforeEach(async () => {
       { id: 'r1', patientId: 'p1', caregiverId: 'bakici', patientName: 'Ayşe', status: 'active' },
     ],
   };
-  (getDocs as jest.Mock).mockImplementation(async (path: string) => {
-    const list = cloud[path.split('/').pop() as keyof typeof cloud];
-    if (!list) throw new Error('permission-denied');
-    return { docs: list.map(row => ({ id: row.id, data: () => row })) };
-  });
+  for (const read of [getDocs, getDocsFromServer] as unknown as jest.Mock[]) {
+    read.mockImplementation(async (path: string) => {
+      const list = cloud[path.split('/').pop() as keyof typeof cloud];
+      if (!list) throw new Error('permission-denied');
+      return { docs: list.map(row => ({ id: row.id, data: () => row })) };
+    });
+  }
 
   pending = new Map();
   const mocked = notifee as unknown as Record<string, jest.Mock>;
@@ -421,6 +425,22 @@ describe('resyncWatchesFromPush (uygulama kapalıyken gelen sessiz "program değ
     });
   });
 
+  it.each<[string, () => void]>([
+    ['ilişki bitmiş ya da hasta hesabını silmiş', () => void (cloud.caregiverRelationships = [])],
+    [
+      'hasta program iznini kapatmış',
+      () => {
+        cloud.caregiverRelationships![0].canViewSchedule = false;
+        cloud.medicines = null;
+      },
+    ],
+  ])('%s → o hastanın bildirimleri silinir', async (_label, arrange) => {
+    await sync();
+    arrange();
+    await expect(resyncWatchesFromPush(push())).resolves.toBe(true);
+    expect(pendingReminders()).toEqual([]);
+  });
+
   it.each<[string, () => void, Row]>([
     ['takip edilmeyen hasta', () => {}, push({ patientId: 'yabanci' })],
     ['ilişki okunamıyor', () => void (cloud.caregiverRelationships = null), push()],
@@ -451,4 +471,81 @@ describe('resyncWatchesFromPush (uygulama kapalıyken gelen sessiz "program değ
       await expect(resyncWatchesFromPush(data)).resolves.toBe(false);
     }
   );
+});
+
+describe('cancelFormerPatientWatches (ilişkisi biten hastanın kurulu bildirimleri)', () => {
+  const OTHER = { id: 'p2', name: 'Can' };
+  const relationTo = (patientId: string, fields: Row = {}): Row => ({
+    id: `${patientId}__bakici`,
+    patientId,
+    caregiverId: 'bakici',
+    status: 'active',
+    ...fields,
+  });
+  const pendingPatients = () => [
+    ...new Set([...pending.values()].map(({ notification }) => notification.data.patientId)),
+  ];
+
+  it('yalnız artık izlenmeyen hastanınkileri siler; hastanın kendi alarmına dokunmaz', async () => {
+    await sync(PATIENT, OTHER);
+    pending.set('gunluk-sabah', {
+      notification: { id: 'gunluk-sabah', data: { patientId: 'kendi-alarmi' } },
+      trigger: { timestamp: 0 },
+    });
+    cloud.caregiverRelationships = [relationTo('p2')];
+
+    await cancelFormerPatientWatches('bakici');
+    expect(pendingPatients()).toEqual(['p2', 'kendi-alarmi']);
+  });
+
+  it.each([{ canViewSchedule: false }, { permissions: { canViewSchedule: false } }])(
+    'program iznini kapatan hastanınkileri siler (%j)',
+    async fields => {
+      await sync(PATIENT, OTHER);
+      cloud.caregiverRelationships = [relationTo('p1', fields), relationTo('p2')];
+      await cancelFormerPatientWatches('bakici');
+      expect(pendingPatients()).toEqual(['p2']);
+    }
+  );
+
+  it('çevrimdışıyken hiçbirini silmez: SDK önbellekten boş liste döner', async () => {
+    await sync();
+    (getDocs as jest.Mock).mockResolvedValue({ docs: [], metadata: { fromCache: true } });
+    (getDocsFromServer as jest.Mock).mockRejectedValue(new Error('unavailable'));
+
+    await expect(cancelFormerPatientWatches('bakici')).resolves.toBeUndefined();
+    expect(pendingReminders()).toEqual(['aksam', 'sabah']);
+  });
+
+  it('kurulu bildirim yoksa buluta gitmez', async () => {
+    await cancelFormerPatientWatches('bakici');
+    expect(getDocsFromServer).not.toHaveBeenCalled();
+  });
+
+  it('ilişki biterken süren eşitlemenin kurduğu bildirim de silinir', async () => {
+    let answer!: () => void;
+    const answered = new Promise<void>(resolve => (answer = resolve));
+    const read = (getDocs as jest.Mock).getMockImplementation()!;
+    (getDocs as jest.Mock).mockImplementation(async (path: string) => {
+      const result = await read(path);
+      await answered;
+      return result;
+    });
+    const running = sync();
+    cloud.caregiverRelationships = [];
+    const cleanup = cancelFormerPatientWatches('bakici');
+    answer();
+    await Promise.all([running, cleanup]);
+    expect(pendingReminders()).toEqual([]);
+  });
+
+  it('liste okunurken eklenen hastanın bildirimi silinmez', async () => {
+    await sync();
+    (getDocsFromServer as jest.Mock).mockImplementationOnce(async () => {
+      await sync(OTHER); // okuma yanıtlanırken yeni hasta eklendi
+      return { docs: [{ id: 'r1', data: () => relationTo('p1') }] };
+    });
+    await cancelFormerPatientWatches('bakici');
+    expect(pendingPatients()).toEqual(['p1', 'p2']);
+  });
 });
