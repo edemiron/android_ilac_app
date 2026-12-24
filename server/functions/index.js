@@ -89,6 +89,18 @@ const { defineSecret } = require('firebase-functions/params');
 const geminiApiKey = defineSecret('GEMINI_API_KEY');
 
 /**
+ * Tüm AI çağrılarının modeli. `gemini-2.0-*` 2026-06-01'de kapatıldı; model
+ * değiştirirken https://ai.google.dev/gemini-api/docs/deprecations'a bak.
+ *
+ * Düşünme token'ları `maxOutputTokens` bütçesinden düşer: seviye yükselirse
+ * yanıt yarıda kesilebilir ya da boş dönebilir. `temperature` gönderilmez;
+ * bu model yok sayıyor, sonraki nesiller 400 döndürecek.
+ */
+const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+const GEMINI_THINKING_CONFIG = { thinkingLevel: 'minimal' };
+
+/**
  * Gemini API anahtarı URL sorgusuna (`?key=`) KONMAZ, `x-goog-api-key`
  * başlığıyla gönderilir: URL'ler HTTP istemcisi/proxy/hata günlüklerine ve
  * istisna mesajlarına sızar, başlıklar sızmaz.
@@ -166,11 +178,11 @@ exports.geminiSearch = onCall({ secrets: [geminiApiKey] }, async (request) => {
 
   try {
     const response = await axios.post(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent',
+      GEMINI_URL,
       {
         contents: [{ parts: [{ text: searchPrompt }] }],
         generationConfig: {
-          temperature: 0.7,
+          thinkingConfig: GEMINI_THINKING_CONFIG,
           maxOutputTokens: 2048,
         },
       },
@@ -196,16 +208,11 @@ exports.geminiSearch = onCall({ secrets: [geminiApiKey] }, async (request) => {
  *
  * Güvenlik notları:
  *  - `request.auth` zorunlu.
- *  - Model, izinli listeyle sınırlı: istemci keyfi model/endpoint enjekte edemez.
+ *  - Model sabit (`GEMINI_MODEL`): istemci keyfi model/endpoint enjekte edemez.
  *  - Görsel boyutu sınırlı (base64 ~8 MB) — bellek/maliyet koruması.
- *  - ÜRÜN KARARI 2026-12-20: pahalı `gemini-1.5-*` modelleri listeden çıktı ve
- *    `maxOutputTokens` üst sınırı 4096 (istemci en çok 4096 ister).
+ *  - ÜRÜN KARARI 2026-12-20: pahalı model kullanılmaz ve `maxOutputTokens` üst
+ *    sınırı 4096 (istemci en çok 4096 ister).
  */
-const ALLOWED_GEMINI_MODELS = new Set([
-  'gemini-2.0-flash',
-  'gemini-2.0-flash-lite',
-]);
-const DEFAULT_GEMINI_MODEL = 'gemini-2.0-flash';
 const MAX_INLINE_IMAGE_CHARS = 8 * 1024 * 1024; // base64 karakter sayısı
 
 exports.geminiGenerate = onCall({ secrets: [geminiApiKey] }, async (request) => {
@@ -213,7 +220,7 @@ exports.geminiGenerate = onCall({ secrets: [geminiApiKey] }, async (request) => 
     throw new HttpsError('unauthenticated', 'Bu servisi kullanmak için giriş yapmalısınız.');
   }
 
-  const { prompt, imageBase64, imageMimeType, model, temperature, maxOutputTokens } =
+  const { prompt, imageBase64, imageMimeType, maxOutputTokens } =
     request.data || {};
 
   if (typeof prompt !== 'string' || prompt.trim().length === 0) {
@@ -242,8 +249,6 @@ exports.geminiGenerate = onCall({ secrets: [geminiApiKey] }, async (request) => 
 
   await enforceAiQuota(request.auth.uid);
 
-  const selectedModel = ALLOWED_GEMINI_MODELS.has(model) ? model : DEFAULT_GEMINI_MODEL;
-
   const parts = [{ text: prompt }];
   if (imageBase64) {
     parts.push({
@@ -256,11 +261,11 @@ exports.geminiGenerate = onCall({ secrets: [geminiApiKey] }, async (request) => 
 
   try {
     const response = await axios.post(
-      `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent`,
+      GEMINI_URL,
       {
         contents: [{ parts }],
         generationConfig: {
-          temperature: typeof temperature === 'number' ? Math.min(Math.max(temperature, 0), 1) : 0.4,
+          thinkingConfig: GEMINI_THINKING_CONFIG,
           maxOutputTokens:
             typeof maxOutputTokens === 'number' ? Math.min(Math.max(maxOutputTokens, 64), 4096) : 2048,
         },
@@ -269,7 +274,7 @@ exports.geminiGenerate = onCall({ secrets: [geminiApiKey] }, async (request) => 
     );
 
     const result = response.data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    return { success: true, result, model: selectedModel };
+    return { success: true, result, model: GEMINI_MODEL };
   } catch (error) {
     console.error('geminiGenerate error:', error.message);
     throw new HttpsError('internal', 'AI servisi yanıt vermedi.');
