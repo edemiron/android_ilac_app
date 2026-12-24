@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useRef, useMemo, useCallback, useState } from 'react';
-import { Vibration, Animated, NativeModules } from 'react-native';
+import { Vibration, Animated, DeviceEventEmitter, NativeModules } from 'react-native';
 import { useNavigation, useRoute, RouteProp, CommonActions } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import notifee, { EventType } from '@notifee/react-native';
@@ -52,6 +52,7 @@ import {
 // kopya, `medicineId` OR dali yuzunden cok dozlu ilaclarin ikinci alarm
 // ekranini aninda kapatiyordu (bkz. src/domain/doseLog.ts).
 import { isDoseLogged } from '../../../domain/doseLog';
+import { useAlarmHandover } from './useAlarmHandover';
 // Alarm cozumlendiginde giris tekillestirme kaydini BIRAK: aksi halde ayni
 // doz icin kurulan YENI bir calma (ozellikle 5 saniyelik test alarmi)
 // "yinelenme" sanilip susturulur. Gerekce: notifications/alarmDedup.ts.
@@ -262,6 +263,7 @@ export function useAlarmController() {
   const isSnoozingRef = useRef<boolean>(false);
   const processTakeRef = useRef<() => Promise<void>>(() => Promise.resolve());
   const hasStartedAudioRef = useRef<boolean>(false);
+  const { isVisible, canPlaySound } = useAlarmHandover();
 
   const [skipModalVisible, setSkipModalVisible] = useState(false);
   // Artirildiginda ses/titresim/TTS effect'i yeniden calisir (atlama iptali).
@@ -384,10 +386,10 @@ export function useAlarmController() {
     log.debug('stopAlarm bitti');
   }, [stopAlarmAudio, clearAlarmNotifications]);
 
-  // Alarm ekranı açıldığında bu doza ait bildirimleri kapat.
-  // Bildirimin FullScreenIntent'i is gormus oldugu icin artik guvenle iptal edilebilir
-  // (bkz. listeners.ts — iptal ONCE degil, yonlendirmeden SONRA yapiliyor).
+  // Alarm ekranı GÖRÜNÜNCE bu doza ait bildirimleri kapat. Ekranın kurulmuş olması yetmez:
+  // kilitli telefonda onu öne getirecek olan bu bildirimlerdir (bkz. useAlarmHandover).
   useEffect(() => {
+    if (!isVisible) return;
     void withTimeout(dismissNotification(activeNotificationId), 'mount.dismissNotification');
     void withTimeout(
       cancelNativeAlarmNotification({ medicineId, reminderTimeId }, alarmKind),
@@ -397,7 +399,25 @@ export function useAlarmController() {
       activeNotificationId,
       alarmKind,
     });
-  }, [medicineId, reminderTimeId, activeNotificationId, alarmKind]);
+  }, [isVisible, medicineId, reminderTimeId, activeNotificationId, alarmKind]);
+
+  // Native bildirimdeki "İlacı Aldım" / "Ertele" düğmesi bu dozu çözdü: ekranı kapat.
+  // `stopAlarm` KULLANILMAZ: düğmenin ya da doz kaydının yeni kurduğu alarmı da silerdi.
+  useEffect(() => {
+    const subscription = DeviceEventEmitter.addListener(
+      'OnAlarmAction',
+      (event: { medicineId?: string; reminderTimeId?: string }) => {
+        if (event?.medicineId !== medicineId || event?.reminderTimeId !== reminderTimeId) return;
+        stopAlarmAudio();
+        void withTimeout(
+          notifee.cancelDisplayedNotification(activeNotificationId),
+          'nativeAction.cancelDisplayedNotification'
+        );
+        closeAlarmScreen();
+      }
+    );
+    return () => subscription.remove();
+  }, [medicineId, reminderTimeId, activeNotificationId, stopAlarmAudio, closeAlarmScreen]);
 
   // KADEME 3 Mount Auto-Dismiss Guard:
   // Eğer bu ilaç/doz bugün zaten alınmış veya atlanmışsa ses çalmadan anında ekranı kapat
@@ -490,6 +510,11 @@ export function useAlarmController() {
   useEffect(() => {
     if (!medicine && !isTestMode) {
       log.debug('Ilac bulunamadi, ses/titresim baslatilmiyor');
+      return;
+    }
+
+    if (!canPlaySound) {
+      log.debug('Ekran gorunmuyor, alarmi native servis caliyor');
       return;
     }
 
@@ -605,6 +630,7 @@ export function useAlarmController() {
     settings.ttsSpeakInstructions,
     language,
     alarmRestartNonce,
+    canPlaySound,
   ]);
 
   /**

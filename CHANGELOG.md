@@ -8,6 +8,7 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 
 ## [Unreleased]
 ### Fixed (2026-12-24, yayınlanmadı)
+- Kilitli telefonda doz alarmı çalarken alarm ekranı bazen açılmıyor, uygulama kilidin arkasında kalıyordu. Ses servisi bildirimindeki "İlacı Aldım" ve "10 Dk Ertele" artık arka planda açılmış alarm ekranını da kapatıyor.
 - Bakıcı bildirimine dokunduktan sonra telefon yeniden kilitlense de uygulama kilit ekranının üstünde görünüyor ve ekranı açık tutuyordu. Kilit ekranı penceresini artık yalnız doz alarmı ve SOS açar; SOS kapanınca pencere bırakılır.
 - SOS bildirimi kilitli telefonda tam ekran açılmıyor, uygulama kilidin arkasında kalıyordu.
 - Bakıcının telefonunda "İlaç saati geldi", canlı doz ve uygulamanın düğmeli SOS bildirimi hiç oluşmuyordu (Notifee'nin reddettiği titreşim deseni); artık oluşuyor.

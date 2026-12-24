@@ -94,10 +94,6 @@ import { useBootRecovery } from './src/hooks/useBootRecovery';
 import { useAlarmNavigation } from './src/hooks/useAlarmNavigation';
 import { ThemeTransitionOverlay } from './src/components/theme/ThemeTransitionOverlay';
 import type { AlarmScreenNavigationParams } from './src/utils/alarmNavigation';
-import {
-  getAlarmNotificationId,
-  buildSnoozeNotificationId as buildSnoozeNotificationIdWithSnoozeId,
-} from './src/utils/notifications/ids';
 import { reRegisterAllAlarms } from './src/utils/bootHandler';
 // K5 — kalıcı yazma kuyruğu flush koordinatörü (NetInfo + AppState).
 import { startOutboxFlusher } from './src/utils/outboxFlusher';
@@ -693,19 +689,8 @@ function AppContent() {
         isSnooze: data.isSnooze,
         snoozeId: data.snoozeId,
       });
-      // Bildirimi HEMEN iptal et — foreground DELIVERED handler tekrar tetiklenmesin.
-      // ERTELEME bildirimi `snooze-<med>-<rt>-<snoozeId>` kimligini tasir; eskiden
-      // burada kosulsuz `alarm-` kimligi iptal ediliyordu, erteleme bildirimi
-      // ekranda kaliyordu.
-      const displayedId =
-        data.isSnooze && data.snoozeId
-          ? buildSnoozeNotificationIdWithSnoozeId(
-              data.medicineId,
-              data.reminderTimeId,
-              data.snoozeId
-            )
-          : getAlarmNotificationId(data.medicineId, data.reminderTimeId);
-      notifee.cancelDisplayedNotification(displayedId).catch(() => undefined);
+      // Bildirim burada KAPATILMAZ: kilitli telefonda ekranı öne getirecek olan odur.
+      // AlarmScreen görünür olunca kapatır (useAlarmHandover).
     },
     cancelMedicineNotifications,
   });

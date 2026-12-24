@@ -79,6 +79,7 @@ interface AlarmModuleShape {
     soundName: string | null
   ) => Promise<boolean>;
   stopNativeAlarm?: () => Promise<boolean>;
+  isAlarmServiceRunning?: () => Promise<boolean>;
   checkAllAlarmPermissions?: () => Promise<AlarmPermissionsStatus>;
   cancelNativeAlarm?: (
     medicineId: string,
@@ -291,6 +292,16 @@ export async function cancelAllNativeAlarms(): Promise<boolean> {
     return await alarmModule.cancelAllNativeAlarms();
   } catch (error) {
     log.debug('cancelAllNativeAlarms başarısız', { error: String(error) });
+    return false;
+  }
+}
+
+/** Alarm sesini şu an native servis mi çalıyor? Bilinemiyorsa `false`: sesi ekran çalsın. */
+export async function isNativeAlarmRunning(): Promise<boolean> {
+  try {
+    return (await getAlarmModule()?.isAlarmServiceRunning?.()) === true;
+  } catch (error) {
+    log.debug('isAlarmServiceRunning başarısız', { error: String(error) });
     return false;
   }
 }

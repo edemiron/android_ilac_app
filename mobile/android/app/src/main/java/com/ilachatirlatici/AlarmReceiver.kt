@@ -346,7 +346,8 @@ class AlarmReceiver : BroadcastReceiver() {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
-            .setSilent(true)
+            // setSilent(true) KULLANMA: AndroidX bunu grup susturmasına çevirir, SystemUI da
+            // tam ekranı hiç açmaz. Sessizlik kanaldan gelir (FSI_CHANNEL_ID).
             .setTimeoutAfter(FSI_TIMEOUT_MS)
             .setContentIntent(fullScreenPendingIntent)
             .setFullScreenIntent(fullScreenPendingIntent, true)
