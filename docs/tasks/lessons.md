@@ -131,3 +131,9 @@
 
 **Pratik kural:** Bulut-yerel karşılaştırması için `services/cloudWriteDecision.ts` kullan.
 
+---
+
+## 15. Yayından Önce Canlıdaki Kodun Hangi Commit Olduğunu Bul (2026-12-24)
+**Sorun:** Dört sunucu işlevi, farkın yalnız kanal adları olduğu varsayılarak yayınlandı; canlıda ise 2026-09-06 kodu vardı ve aradaki SOS/bakıcı değişiklikleri de incelenmeden canlıya gitti.
+
+**Pratik kural:** Farkı son commit ile değil, canlıdaki sürümle al. Yöntem: [yayın kaydı](../archive/v2.5.1_2026-12-24_12-24_sos-ve-bakici-islevleri-yayini.md).

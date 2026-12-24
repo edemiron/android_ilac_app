@@ -7,9 +7,9 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
-### Fixed (2026-12-24, yayınlanmadı)
+### Fixed (2026-12-24, sunucu yayınlandı; uygulama yayınlanmadı)
 - Bakıcının telefonunda "İlaç saati geldi", canlı doz ve uygulamanın düğmeli SOS bildirimi hiç oluşmuyordu (Notifee'nin reddettiği titreşim deseni); artık oluşuyor.
-- SOS ve bakıcı mesajları eski kanal adıyla gittiği için ilaç hatırlatma sesiyle çalıyordu; artık kendi kanallarından gelir (sunucu işlevleri yayınlanınca geçerli olur).
+- SOS ve bakıcı mesajları eski kanal adıyla gittiği için ilaç hatırlatma sesiyle çalıyordu; artık kendi kanallarından gelir (sunucu işlevleri 2026-12-24 12:24'te yayınlandı).
 - SOS bildirimindeki "Hastayı Ara" düğmesi hiçbir şey yapmıyordu. Uygulama açıkken "Ara" ise seçili hastayı arıyordu; artık bildirimin ait olduğu hasta aranır.
 - Kendi ilacı olmayan bakıcıda uygulama açılırken, hastalar için kurulan bildirimler silinebiliyordu.
 
