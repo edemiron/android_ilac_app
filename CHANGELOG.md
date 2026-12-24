@@ -8,6 +8,8 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 
 ## [Unreleased]
 ### Fixed (2026-12-24, yayınlanmadı)
+- Bakıcı bildirimine dokunduktan sonra telefon yeniden kilitlense de uygulama kilit ekranının üstünde görünüyor ve ekranı açık tutuyordu. Kilit ekranı penceresini artık yalnız doz alarmı ve SOS açar; SOS kapanınca pencere bırakılır.
+- SOS bildirimi kilitli telefonda tam ekran açılmıyor, uygulama kilidin arkasında kalıyordu.
 - Bakıcının telefonunda "İlaç saati geldi", canlı doz ve uygulamanın düğmeli SOS bildirimi hiç oluşmuyordu (Notifee'nin reddettiği titreşim deseni); artık oluşuyor.
 - SOS ve bakıcı mesajları eski kanal adıyla gittiği için ilaç hatırlatma sesiyle çalıyordu; artık kendi kanallarından gelir (sunucu işlevleri yayınlanınca geçerli olur).
 - SOS bildirimindeki "Hastayı Ara" düğmesi hiçbir şey yapmıyordu. Uygulama açıkken "Ara" ise seçili hastayı arıyordu; artık bildirimin ait olduğu hasta aranır.

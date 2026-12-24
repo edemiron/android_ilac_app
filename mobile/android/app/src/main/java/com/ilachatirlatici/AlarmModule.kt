@@ -962,6 +962,7 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                         WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
                     )
                     MainActivity.alarmWindowActive = false
+                    MainActivity.sosWindowActive = false
                     Log.d(TAG, "clearLockScreenFlags: Lockscreen flags cleared")
                     promise.resolve(true)
                 } catch (e: Exception) {
@@ -971,6 +972,20 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
             }
         } else {
             promise.resolve(false)
+        }
+    }
+
+    /**
+     * SOS penceresi açıldı/kapandı. Kapanınca kilit ekranı bayrakları bırakılır; pencereyi o an
+     * bir doz alarmı tutuyorsa dokunulmaz (onu AlarmScreen bırakır).
+     */
+    @ReactMethod
+    fun setSosModalVisible(visible: Boolean, promise: Promise) {
+        MainActivity.sosModalVisible = visible
+        if (!visible && MainActivity.sosWindowActive) {
+            clearLockScreenFlags(promise)
+        } else {
+            promise.resolve(true)
         }
     }
 

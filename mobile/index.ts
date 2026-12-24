@@ -128,6 +128,9 @@ messaging().setBackgroundMessageHandler(async remoteMessage => {
           ? {
               id: 'default',
               launchActivity: 'default',
+              // Notifee tam ekran intent'ine bildirimi yalnız bu alan varsa ekler; yoksa native
+              // taraf SOS'u tanıyamaz ve ekran kilidin arkasında kalır.
+              mainComponent: 'main',
             }
           : undefined,
         category: isEmergency ? AndroidCategory.ALARM : AndroidCategory.REMINDER,
