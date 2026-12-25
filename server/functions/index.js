@@ -329,6 +329,11 @@ exports.redeemCaregiverInvite = require('./caregiverInvites').redeemCaregiverInv
 // Eski rastgele kimlikli ilişkilerin taşınması (istemci artık doğrudan yazamaz).
 exports.migrateCaregiverRelationshipIds = require('./caregiverInvites').migrateCaregiverRelationshipIds;
 
+// Super admin paneli (`admin/`): yalnız toplu sayılar; yetki kapısı `adminAuth.js`.
+exports.adminGetStats = require('./adminStats').adminGetStats;
+exports.adminRefreshStats = require('./adminStats').adminRefreshStats;
+exports.adminStatsNightly = require('./adminStats').adminStatsNightly;
+
 /**
  * ⚡ OTOMATİK CLOUD TRIGGER: Hasta İlaç Aldığında/Atladığında Bakıcıya Anında FCM Gönder
  * Hem Topic (`patient_{userId}`) hem Direct Token ile çift hat üzerinden garanti iletim.
