@@ -33,8 +33,8 @@ import {
   ensureUpcomingAlarmsFromStorage,
   isTodaysDoseClosed,
   shouldForceNextDay,
-  RINGING_WINDOW_MS,
 } from '../../utils/notifications/continuity';
+import { RINGING_WINDOW_MS } from '../../domain/alarmDose';
 import { getAlarmNotificationId } from '../../utils/notifications/ids';
 import { createDefaultUserSettings } from '../../utils/defaultSettings';
 import { STORAGE_KEYS } from '../../constants';

@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-25 12:31** | v2.5.1 — Gece yarısını geçen 23:59 dozunun alarm ekranı açılmıyordu | [`v2.5.1_2026-12-25_12-31_gece-yarisini-gecen-doz.md`](./v2.5.1_2026-12-25_12-31_gece-yarisini-gecen-doz.md) | Alarm / Kilit Ekranı / Android |
 | `v2.5.1` | **2026-12-25 10:23** | v2.5.1 — Geri çevrilen doz alarmı kilitli telefonda uygulamayı açık bırakıyordu | [`v2.5.1_2026-12-25_10-23_geri-cevrilen-alarm.md`](./v2.5.1_2026-12-25_10-23_geri-cevrilen-alarm.md) | Alarm / Kilit Ekranı / Android |
 | `v2.5.1` | **2026-12-24 16:35** | v2.5.1 — Kilitli telefonda doz alarmı bazen kilidin arkasında kalıyordu | [`v2.5.1_2026-12-24_16-35_kilitli-doz-alarmi.md`](./v2.5.1_2026-12-24_16-35_kilitli-doz-alarmi.md) | Alarm / Bildirim / Android |
 | `v2.5.1` | **2026-12-24 13:20** | v2.5.1 — Kilit ekranı penceresini yalnız doz alarmı ve SOS açıyor | [`v2.5.1_2026-12-24_13-20_kilit-ekrani-penceresi.md`](./v2.5.1_2026-12-24_13-20_kilit-ekrani-penceresi.md) | Bakıcı / Bildirim / Android |

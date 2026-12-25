@@ -11,6 +11,7 @@ import type { Medicine, MedicineLog, ReminderTime, Snooze } from '../types';
 // "Bu doz bugun zaten alindi mi?" kararinin TEK KAYNAGI (bkz. dosya basi
 // aciklamasi: domain/doseLog.ts).
 import { isDoseLogged } from '../domain/doseLog';
+import { EARLY_RING_TOLERANCE_MS, resolveRingingDoseAt } from '../domain/alarmDose';
 // Alarm giris tekillestirmesinin TEK KAYNAGI. Anahtar duvar saati ICERMEZ;
 // gerekce: notifications/alarmDedup.ts dosya basi.
 import { buildAlarmDedupKey } from './notifications/alarmDedup';
@@ -136,10 +137,11 @@ export function getNotificationIdForAlarmData(data: AlarmNavigationData): string
 }
 
 /**
- * Bugün için bu alarm zaten loglanmış mı kontrol eder.
+ * Çalan doz zaten kayıtlı mı? Gün, çalmanın ait olduğu gündür (gece yarısını geçen 23:59 alarmı
+ * dünün dozudur; bkz. domain/alarmDose.ts).
  */
-export function hasAlarmBeenLoggedToday(
-  medicineLogs: AlarmNavigationStore['medicineLogs'],
+export function hasRingingDoseBeenLogged(
+  store: Pick<AlarmNavigationStore, 'medicineLogs' | 'getReminderTimesForMedicine'>,
   data: AlarmNavigationData,
   now: Date
 ): boolean {
@@ -152,11 +154,19 @@ export function hasAlarmBeenLoggedToday(
   // aliyordu. Ayrica dize oneki karsilastirmasi `scheduledTime`in uc
   // formatindan (UTC-Z / saat dilimsiz / epoch-ms) yalnizca birinde
   // dogru calisiyordu.
+  const reminderTime = store
+    .getReminderTimesForMedicine(data.medicineId)
+    ?.find(item => item.id === data.reminderTimeId);
   return isDoseLogged(
-    medicineLogs || [],
+    store.medicineLogs || [],
     { reminderTimeId: data.reminderTimeId, medicineId: data.medicineId },
-    now
+    resolveRingingDoseAt(data, reminderTime?.time, now)
   );
+}
+
+/** Native erteleme bağlantısı mı? (`AlarmReceiver` her alarm bağlantısına `isSnooze` yazar.) */
+export function isSnoozeAlarmUrl(url: string): boolean {
+  return /[?&]isSnooze=true(?:&|$)/.test(url);
 }
 
 /**
@@ -168,7 +178,10 @@ export function hasAlarmBeenLoggedToday(
  */
 export function canLinkOpenAlarm(
   url: string,
-  store: Pick<AlarmNavigationStore, 'getMedicineById' | 'medicineLogs'>,
+  store: Pick<
+    AlarmNavigationStore,
+    'getMedicineById' | 'medicineLogs' | 'getReminderTimesForMedicine'
+  >,
   isStoreHydrated: boolean,
   now: Date = new Date()
 ): boolean {
@@ -179,8 +192,13 @@ export function canLinkOpenAlarm(
   const medicineId = idOf('medicineId');
   if (!isStoreHydrated || !medicineId || medicineId === 'test-medicine') return true;
   if (!store.getMedicineById(medicineId)) return false;
-  const data = { medicineId, reminderTimeId: idOf('reminderTimeId'), scheduledTime: '' };
-  return !hasAlarmBeenLoggedToday(store.medicineLogs, data, now);
+  const data = {
+    medicineId,
+    reminderTimeId: idOf('reminderTimeId'),
+    scheduledTime: idOf('scheduledTime'),
+    isSnooze: idOf('isSnooze'),
+  };
+  return !hasRingingDoseBeenLogged(store, data, now);
 }
 
 export async function handleIncomingAlarmNavigation(
@@ -196,7 +214,7 @@ export async function handleIncomingAlarmNavigation(
     // yetmez: ertelenmiş bir dozun yeni çalması da bu işareti taşıyabilir; kayıtlı doz yeter.
     if (!dependencies.isAlarmScreenOpenFor?.(data)) {
       await dependencies.endRejectedAlarm(data, {
-        stopRinging: hasAlarmBeenLoggedToday(dependencies.storeState.medicineLogs, data, now),
+        stopRinging: hasRingingDoseBeenLogged(dependencies.storeState, data, now),
       });
     }
     return 'handled';
@@ -266,7 +284,7 @@ export async function handleIncomingAlarmNavigation(
       return 'dismissed';
     }
 
-    if (hasAlarmBeenLoggedToday(dependencies.storeState.medicineLogs, data, now)) {
+    if (hasRingingDoseBeenLogged(dependencies.storeState, data, now)) {
       dependencies.logger.warn('Alarm: reminder already logged for today', {
         medicineId: data.medicineId,
         reminderTimeId: data.reminderTimeId,
@@ -298,23 +316,17 @@ export async function handleIncomingAlarmNavigation(
     // Alarm saatine 15 dakikadan daha fazla süre varsa (örneğin 3 saat sonraki bir dozsa),
     // sistem/intent veya sahte tetiklemeyi reddet ve çalmasını engelle.
     if (reminderTime && !isSnooze) {
-      const [hh, mm] = reminderTime.time.split(':').map(Number);
-      const scheduledToday = new Date(now);
-      scheduledToday.setHours(hh, mm, 0, 0);
+      const doseAt = resolveRingingDoseAt(data, reminderTime.time, now);
+      const earlyMs = doseAt.getTime() - now.getTime();
 
-      const diffMs = scheduledToday.getTime() - now.getTime();
-      const diffMinutes = diffMs / (60 * 1000);
-
-      // Eğer alarm saati gelecekte ve 15 dakikadan daha uzaktaysa sahte tetiklemeyi engelle
-      if (diffMinutes > 15) {
+      if (earlyMs > EARLY_RING_TOLERANCE_MS) {
         dependencies.logger.warn('Alarm: premature trigger rejected (scheduled in future)', {
           medicineId: data.medicineId,
           reminderTime: reminderTime.time,
-          diffMinutes: Math.round(diffMinutes),
+          diffMinutes: Math.round(earlyMs / 60_000),
           scheduledTime: data.scheduledTime,
         });
-        // Ses susturulmaz: gece yarısından hemen önce çalan bir doz, yarısını geçince
-        // burada "yarına 23 saat var" diye görünür.
+        // Ses susturulmaz: planlanan zamanı okunamayan gerçek bir çalma da buraya düşebilir.
         await dependencies.endRejectedAlarm(data, { stopRinging: false });
         return 'dismissed';
       }

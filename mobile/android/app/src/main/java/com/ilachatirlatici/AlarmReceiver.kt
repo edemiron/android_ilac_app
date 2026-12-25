@@ -142,6 +142,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 context,
                 medicineId,
                 reminderTimeId,
+                scheduledTime,
                 medicineName,
                 dosage,
                 soundName,

@@ -47,6 +47,7 @@ class AlarmAudioService : Service() {
 
         const val EXTRA_MEDICINE_ID = "medicineId"
         const val EXTRA_REMINDER_TIME_ID = "reminderTimeId"
+        const val EXTRA_SCHEDULED_TIME = "scheduledTime"
         const val EXTRA_MEDICINE_NAME = "medicineName"
         const val EXTRA_DOSAGE = "dosage"
         const val EXTRA_SOUND_NAME = "soundName"
@@ -72,6 +73,7 @@ class AlarmAudioService : Service() {
             context: Context,
             medicineId: String,
             reminderTimeId: String,
+            scheduledTime: String,
             medicineName: String?,
             dosage: String?,
             soundName: String?,
@@ -81,6 +83,7 @@ class AlarmAudioService : Service() {
                 action = ACTION_START_ALARM
                 putExtra(EXTRA_MEDICINE_ID, medicineId)
                 putExtra(EXTRA_REMINDER_TIME_ID, reminderTimeId)
+                putExtra(EXTRA_SCHEDULED_TIME, scheduledTime)
                 putExtra(EXTRA_MEDICINE_NAME, medicineName)
                 putExtra(EXTRA_DOSAGE, dosage)
                 putExtra(EXTRA_SOUND_NAME, soundName)
@@ -172,6 +175,7 @@ class AlarmAudioService : Service() {
             if (wakeLock == null) acquireWakeLock()
             val medicineId = intent.getStringExtra(EXTRA_MEDICINE_ID) ?: ""
             val reminderTimeId = intent.getStringExtra(EXTRA_REMINDER_TIME_ID) ?: ""
+            val scheduledTime = intent.getStringExtra(EXTRA_SCHEDULED_TIME) ?: ""
             val medicineName = intent.getStringExtra(EXTRA_MEDICINE_NAME) ?: "İlaç Zamanı"
             val dosage = intent.getStringExtra(EXTRA_DOSAGE) ?: "İlacınızı alma vakti geldi."
             val soundName = intent.getStringExtra(EXTRA_SOUND_NAME)
@@ -182,7 +186,7 @@ class AlarmAudioService : Service() {
             activeReminderTimeId = reminderTimeId
 
             // 1. Foreground bildirimini göster
-            val notification = buildForegroundNotification(medicineId, reminderTimeId, medicineName, dosage, isSnooze)
+            val notification = buildForegroundNotification(medicineId, reminderTimeId, scheduledTime, medicineName, dosage, isSnooze)
             startForeground(NOTIFICATION_ID, notification)
 
             // 2. Audio focus al ve sesi başlat
@@ -356,6 +360,7 @@ class AlarmAudioService : Service() {
     private fun buildForegroundNotification(
         medicineId: String,
         reminderTimeId: String,
+        scheduledTime: String,
         medicineName: String,
         dosage: String,
         isSnooze: Boolean
@@ -364,12 +369,14 @@ class AlarmAudioService : Service() {
 
         val isSnoozeFlag = if (isSnooze) "true" else "false"
 
-        // Tam ekran açılış intent'i (MainActivity'ye yönlendirir)
+        // Tam ekran açılış intent'i (MainActivity'ye yönlendirir). Soğuk açılışta ekranı ilk bu açar;
+        // `scheduledTime` olmazsa JS çalmayı "şimdi" sayar ve gece yarısını geçen dozu reddeder.
         val fullScreenIntent = Intent(this, MainActivity::class.java).apply {
             action = Intent.ACTION_VIEW
-            data = Uri.parse("ilachatirlatici://alarm?medicineId=$medicineId&reminderTimeId=$reminderTimeId&isSnooze=$isSnoozeFlag")
+            data = Uri.parse("ilachatirlatici://alarm?medicineId=$medicineId&reminderTimeId=$reminderTimeId&scheduledTime=$scheduledTime&isSnooze=$isSnoozeFlag")
             putExtra("medicineId", medicineId)
             putExtra("reminderTimeId", reminderTimeId)
+            putExtra("scheduledTime", scheduledTime)
             putExtra("isSnooze", isSnoozeFlag)
             putExtra("isAlarmTrigger", true)
             addFlags(

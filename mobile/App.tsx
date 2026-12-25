@@ -92,7 +92,11 @@ import { usePermissionsGate } from './src/hooks/usePermissionsGate';
 import { useSecurityGate } from './src/hooks/useSecurityGate';
 import { useBootRecovery } from './src/hooks/useBootRecovery';
 import { useAlarmNavigation } from './src/hooks/useAlarmNavigation';
-import { canLinkOpenAlarm } from './src/utils/alarmNavigation';
+import {
+  canLinkOpenAlarm,
+  hasRingingDoseBeenLogged,
+  isSnoozeAlarmUrl,
+} from './src/utils/alarmNavigation';
 import { ThemeTransitionOverlay } from './src/components/theme/ThemeTransitionOverlay';
 import type { AlarmScreenNavigationParams } from './src/utils/alarmNavigation';
 import { reRegisterAllAlarms } from './src/utils/bootHandler';
@@ -101,7 +105,7 @@ import { startOutboxFlusher } from './src/utils/outboxFlusher';
 // "Bu doz bugun zaten alindi mi?" ve "bugun" gun anahtari icin TEK KAYNAK.
 // Bu dosyada iki kopya predicate ve UTC gun oneki vardi; ayrintili gerekce
 // src/domain/doseLog.ts dosya basinda.
-import { isDoseLogged, getLocalDateKey } from './src/domain/doseLog';
+import { buildHandledAlarmKey, resolveDoseLogTime } from './src/domain/alarmDose';
 // Alarm deep link TUKETIMI: `Linking.getInitialURL()` Activity intent'ini
 // okur ve o intent hic temizlenmedigi icin ayni alarmi surekli dondurur.
 // Gerekce ve cihaz olcumleri: src/utils/notifications/alarmDedup.ts.
@@ -640,36 +644,30 @@ function AppContent() {
         return false;
       }
     },
-    isAlarmAlreadyHandled: async (
-      medicineId: string,
-      reminderTimeId: string,
-      _scheduledTime: string
-    ) => {
-      if (medicineId === 'test-medicine') return false;
-      // ⚠️ v1.7.4 — gün anahtarı YEREL. Eskiden `toISOString().split('T')[0]`
-      // ile UTC günü alınıyordu; TR (UTC+3) 00:00–03:00 arası dozlar bir
-      // önceki güne düşüyordu ve `isAlarmHandled` anahtarı index.ts ile
-      // aynı günü göstermiyordu.
-      const today = getLocalDateKey(new Date());
-      const handledInSet = await isAlarmHandled(`${medicineId}-${reminderTimeId}-${today}`);
-      if (handledInSet) return true;
+    isAlarmAlreadyHandled: async data => {
+      if (data.medicineId === 'test-medicine') return false;
+      if (await isAlarmHandled(buildHandledAlarmKey(data))) return true;
 
-      // Store medicineLogs kontrolü — karar `src/domain/doseLog.ts`te.
+      // Store medicineLogs kontrolü — karar `src/domain/doseLog.ts`te, gün `alarmDose.ts`te.
       // Eskiden burada `reminderTimeId || medicineId` OR'u vardı; `medicineId`
       // her logda dolu olduğu için ilacın sabah dozu alınınca akşam alarmı da
       // "zaten işlenmiş" sayılıp hiç açılmıyordu.
-      const state = useMedicineStore.getState();
-      if (isDoseLogged(state.medicineLogs || [], { reminderTimeId, medicineId })) {
-        return true;
-      }
+      const now = new Date();
+      if (hasRingingDoseBeenLogged(useMedicineStore.getState(), data, now)) return true;
 
       // AsyncStorage fallback (store henüz hydrate olmadıysa)
       try {
         const raw = await AsyncStorage.getItem(STORAGE_KEYS.MEDICINE_STORAGE);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          const logs = parsed?.state?.medicineLogs || [];
-          return isDoseLogged(logs, { reminderTimeId, medicineId });
+          const persisted = JSON.parse(raw)?.state;
+          return hasRingingDoseBeenLogged(
+            {
+              medicineLogs: persisted?.medicineLogs || [],
+              getReminderTimesForMedicine: () => persisted?.reminderTimes || [],
+            },
+            data,
+            now
+          );
         }
       } catch (_e) {
         /* ignore */
@@ -782,13 +780,19 @@ function AppContent() {
         }
       };
 
+      // Kayıt, ertelemenin çaldığı ana değil dozun kendi gününe ve saatine yazılır.
+      const doseLogTime = () =>
+        resolveDoseLogTime({
+          ...data,
+          reminderTime: useMedicineStore
+            .getState()
+            .getReminderTimesForMedicine(data.medicineId)
+            .find(item => item.id === data.reminderTimeId)?.time,
+        });
+
       if (actionId === 'take' || actionId === 'taken') {
         // İlaç alındı olarak işaretle (medicineId fallback ile)
-        logMedicineTaken(
-          data.reminderTimeId,
-          data.scheduledTime || new Date().toISOString(),
-          data.medicineId
-        );
+        logMedicineTaken(data.reminderTimeId, doseLogTime(), data.medicineId);
         await clearAllRelatedNotifications();
         // Kalıcı bildirim varsa onu da kaldır
         if (data.isPersistent === 'true') {
@@ -800,11 +804,7 @@ function AppContent() {
         console.log('İlaç alındı işaretlendi:', data.medicineId);
       } else if (actionId === 'skip') {
         // İlaç atlandı olarak işaretle (medicineId fallback ile)
-        logMedicineSkipped(
-          data.reminderTimeId,
-          data.scheduledTime || new Date().toISOString(),
-          data.medicineId
-        );
+        logMedicineSkipped(data.reminderTimeId, doseLogTime(), data.medicineId);
         await clearAllRelatedNotifications();
         await rearmAfterNotificationAction();
         console.log('İlaç atlandı işaretlendi:', data.medicineId);
@@ -885,7 +885,6 @@ function AppContent() {
         // Eski displayed bildirimleri temizle
         // Sadece non-alarm bildirimleri ve zaten handle edilmiş alarmları temizle
         const displayedNotifications = await notifee.getDisplayedNotifications();
-        const today = getLocalDateKey(new Date()); // YEREL gun (UTC degil) — bkz. src/domain/doseLog.ts
 
         for (const notification of displayedNotifications) {
           const id = notification.notification.id;
@@ -901,8 +900,7 @@ function AppContent() {
 
           // Alarm bildirimi — handle edildi mi kontrol et
           if (data?.medicineId && data?.reminderTimeId) {
-            const key = `${data.medicineId}-${data.reminderTimeId}-${today}`;
-            const handled = await isAlarmHandled(key);
+            const handled = await isAlarmHandled(buildHandledAlarmKey(data));
             if (handled) {
               await notifee.cancelDisplayedNotification(id);
               appLog.debug('Startup: Handled alarm temizlendi', { id });
@@ -1060,6 +1058,8 @@ function AppContent() {
               medicineId: initAlarm.medicineId,
               reminderTimeId: initAlarm.reminderTimeId || 'test-reminder',
               scheduledTime: initAlarm.scheduledTime || new Date().toISOString(),
+              isSnooze: initAlarm.isSnooze,
+              snoozeId: initAlarm.snoozeId,
             });
             return;
           }
@@ -1081,9 +1081,7 @@ function AppContent() {
               snoozeCount: pending.snoozeCount,
               ageMs: Date.now() - pending.ts,
             });
-            const today = getLocalDateKey(new Date()); // YEREL gun (UTC degil) — bkz. src/domain/doseLog.ts
-            const key = `${pending.medicineId}-${pending.reminderTimeId}-${today}`;
-            const handled = await isAlarmHandled(key);
+            const handled = await isAlarmHandled(buildHandledAlarmKey(pending));
             if (!handled) {
               handleIncomingAlarmRef.current({
                 medicineId: pending.medicineId,
@@ -1130,6 +1128,7 @@ function AppContent() {
               scheduledTime: schedMatch
                 ? decodeURIComponent(schedMatch[1])
                 : new Date().toISOString(),
+              isSnooze: isSnoozeAlarmUrl(initialUrl) ? 'true' : undefined,
             });
             return;
           }
@@ -1153,8 +1152,7 @@ function AppContent() {
 
         // Bu alarm zaten handle edildi mi kontrol et (ertele/aldım)
         if (data?.medicineId && data?.reminderTimeId) {
-          const today = getLocalDateKey(new Date()); // YEREL gun (UTC degil) — bkz. src/domain/doseLog.ts
-          const key = `${data.medicineId}-${data.reminderTimeId}-${today}`;
+          const key = buildHandledAlarmKey(data);
           const handled = await isAlarmHandled(key);
           if (handled) {
             console.log('Alarm already handled, skipping alarm screen:', key);
@@ -1219,6 +1217,7 @@ function AppContent() {
             scheduledTime: schedMatch
               ? decodeURIComponent(schedMatch[1])
               : new Date().toISOString(),
+            isSnooze: isSnoozeAlarmUrl(url) ? 'true' : undefined,
           });
           return;
         }
@@ -1268,6 +1267,8 @@ function AppContent() {
                 medicineId: initAlarm.medicineId,
                 reminderTimeId: initAlarm.reminderTimeId || 'test-reminder',
                 scheduledTime: initAlarm.scheduledTime || new Date().toISOString(),
+                isSnooze: initAlarm.isSnooze,
+                snoozeId: initAlarm.snoozeId,
               });
               return;
             }
@@ -1290,9 +1291,7 @@ function AppContent() {
               });
               const isTest =
                 pending.medicineId === 'test-medicine' || pending.isTestAlarm === 'true';
-              const today = getLocalDateKey(new Date()); // YEREL gun (UTC degil) — bkz. src/domain/doseLog.ts
-              const key = `${pending.medicineId}-${pending.reminderTimeId}-${today}`;
-              const handled = !isTest && (await isAlarmHandled(key));
+              const handled = !isTest && (await isAlarmHandled(buildHandledAlarmKey(pending)));
               if (!handled) {
                 handleIncomingAlarm({
                   medicineId: pending.medicineId,

@@ -79,6 +79,9 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                 if (params.hasKey("medicineId")) cacheMap["medicineId"] = params.getString("medicineId") ?: ""
                 if (params.hasKey("reminderTimeId")) cacheMap["reminderTimeId"] = params.getString("reminderTimeId") ?: ""
                 if (params.hasKey("scheduledTime")) cacheMap["scheduledTime"] = params.getString("scheduledTime") ?: ""
+                // Erteleme bilgisi düşerse gece yarısını geçen erteleme "erken alarm" sayılıp reddedilir.
+                if (params.hasKey("isSnooze")) cacheMap["isSnooze"] = params.getString("isSnooze") ?: ""
+                if (params.hasKey("snoozeId")) cacheMap["snoozeId"] = params.getString("snoozeId") ?: ""
                 lastAlarmData = cacheMap
             } catch (_e: Exception) {
                 // ignore
@@ -240,6 +243,8 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                 putString("medicineId", cached["medicineId"])
                 putString("reminderTimeId", cached["reminderTimeId"])
                 putString("scheduledTime", cached["scheduledTime"])
+                cached["isSnooze"]?.takeIf { it.isNotEmpty() }?.let { putString("isSnooze", it) }
+                cached["snoozeId"]?.takeIf { it.isNotEmpty() }?.let { putString("snoozeId", it) }
             }
             promise.resolve(map)
         } else {
@@ -472,14 +477,21 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                 return
             }
             val schedTime = data.getString("scheduledTime") ?: ""
+            val isSnooze = data.getString("isSnooze") ?: ""
+            val snoozeId = data.getString("snoozeId") ?: ""
 
             // 2. MainActivity'yi başlat (alarm deep link ile)
             val intent = Intent(context, MainActivity::class.java).apply {
                 action = Intent.ACTION_VIEW
-                this.data = Uri.parse("ilachatirlatici://alarm?medicineId=$medId&reminderTimeId=$remId")
+                this.data = Uri.parse(
+                    "ilachatirlatici://alarm?medicineId=$medId&reminderTimeId=$remId" +
+                        "&scheduledTime=${Uri.encode(schedTime)}&isSnooze=${isSnooze == "true"}"
+                )
                 putExtra("medicineId", medId)
                 putExtra("reminderTimeId", remId)
                 putExtra("scheduledTime", schedTime)
+                if (isSnooze.isNotEmpty()) putExtra("isSnooze", isSnooze)
+                if (snoozeId.isNotEmpty()) putExtra("snoozeId", snoozeId)
                 putExtra("isAlarmTrigger", true)
                 addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or
@@ -526,6 +538,8 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                 putString("medicineId", medId)
                 putString("reminderTimeId", remId)
                 putString("scheduledTime", schedTime)
+                if (isSnooze.isNotEmpty()) putString("isSnooze", isSnooze)
+                if (snoozeId.isNotEmpty()) putString("snoozeId", snoozeId)
             }
             emitAlarmTriggered(eventParams)
 
