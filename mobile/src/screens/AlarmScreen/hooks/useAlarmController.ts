@@ -488,14 +488,9 @@ export function useAlarmController() {
         if (!currentStoreMed) {
           log.debug('PHANTOM ALARM ALGILANDI - Ilac bulunamadi, kapatiliyor', { medicineId });
           isStoppedRef.current = true;
-          Vibration.cancel();
-          dismissNotification(`alarm-${medicineId}-${reminderTimeId}`);
+          void stopAlarm();
           cancelMedicineNotifications(medicineId);
-          dismissAlarm();
-          navigation.reset({
-            index: 0,
-            routes: [{ name: 'Main' }],
-          });
+          closeAlarmScreen();
         }
       }, 2500);
 
@@ -504,7 +499,7 @@ export function useAlarmController() {
       };
     }
     return undefined;
-  }, [medicine, isTestMode, medicineId, reminderTimeId, navigation, dismissAlarm]);
+  }, [medicine, isTestMode, medicineId, stopAlarm, closeAlarmScreen]);
 
   // Titreşim, ses ve TTS döngüsü
   useEffect(() => {

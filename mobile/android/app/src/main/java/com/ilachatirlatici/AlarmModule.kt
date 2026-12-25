@@ -11,6 +11,8 @@ import android.content.Intent
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
@@ -513,7 +515,7 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                         WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON or
                         WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                     )
-                    MainActivity.alarmWindowActive = true
+                    MainActivity.windowOwners.openForDose(medId, remId)
                 } catch (_e: Exception) {
                     // ignore
                 }
@@ -949,26 +951,9 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
         val activity = reactApplicationContext.currentActivity
         if (activity != null) {
             activity.runOnUiThread {
-                try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                        activity.setShowWhenLocked(false)
-                        activity.setTurnScreenOn(false)
-                    }
-                    @Suppress("DEPRECATION")
-                    activity.window?.clearFlags(
-                        WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                        WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
-                        WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
-                        WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
-                    )
-                    MainActivity.alarmWindowActive = false
-                    MainActivity.sosWindowActive = false
-                    Log.d(TAG, "clearLockScreenFlags: Lockscreen flags cleared")
-                    promise.resolve(true)
-                } catch (e: Exception) {
-                    Log.e(TAG, "clearLockScreenFlags error", e)
-                    promise.resolve(false)
-                }
+                MainActivity.windowOwners.clear()
+                promise.resolve(MainActivity.clearAlarmWindowFlags(activity))
+                Log.d(TAG, "clearLockScreenFlags: Lockscreen flags cleared")
             }
         } else {
             promise.resolve(false)
@@ -982,7 +967,7 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
     @ReactMethod
     fun setSosModalVisible(visible: Boolean, promise: Promise) {
         MainActivity.sosModalVisible = visible
-        if (!visible && MainActivity.sosWindowActive) {
+        if (!visible && MainActivity.windowOwners.isSosOnly) {
             clearLockScreenFlags(promise)
         } else {
             promise.resolve(true)
@@ -1154,6 +1139,43 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
         } catch (e: Exception) {
             Log.e(TAG, "stopNativeAlarm hatası", e)
             promise.resolve(false)
+        }
+    }
+
+    /**
+     * JS'in geri çevirdiği doz alarmını kapatır (alarm ekranı açılmadığı için başka kimse kapatmaz).
+     *
+     * Yalnız bu doza dokunur: aynı dakikada çalan başka bir dozun sesi ve penceresi, açık SOS
+     * penceresi yerinde kalır. Ana iş parçacığında çalışır; böylece alarmı JS'e haber veren
+     * `AlarmReceiver.onReceive` bildirimlerini atmayı bitirmiş olur.
+     */
+    @ReactMethod
+    fun endRejectedAlarm(
+        medicineId: String,
+        reminderTimeId: String,
+        stopRinging: Boolean,
+        promise: Promise
+    ) {
+        Handler(Looper.getMainLooper()).post {
+            try {
+                val context = reactApplicationContext
+                if (stopRinging) {
+                    val manager = NotificationManagerCompat.from(context)
+                    val kinds = listOf(AlarmReceiver.KIND_MAIN, AlarmReceiver.KIND_SNOOZE) +
+                        AlarmReceiver.BACKUP_KINDS
+                    kinds.forEach { kind ->
+                        manager.cancel(AlarmReceiver.buildNotificationId(medicineId, reminderTimeId, kind))
+                    }
+                    AlarmAudioService.stopFor(context, medicineId, reminderTimeId)
+                }
+                val released = MainActivity.windowOwners.rejectDose(medicineId, reminderTimeId)
+                if (released) context.currentActivity?.let { MainActivity.clearAlarmWindowFlags(it) }
+                Log.d(TAG, "endRejectedAlarm: $medicineId/$reminderTimeId ses=$stopRinging pencere=$released")
+                promise.resolve(true)
+            } catch (e: Exception) {
+                Log.e(TAG, "endRejectedAlarm hatası", e)
+                promise.resolve(false)
+            }
         }
     }
 

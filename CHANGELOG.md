@@ -7,6 +7,9 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Fixed (2026-12-25, yayınlanmadı)
+- Silinmiş bir ilacın ya da zaten kaydedilmiş bir dozun alarmı gelince uygulama kilitli telefonda görünür kalabiliyor, ses sürebiliyordu. Böyle bir alarm artık hemen kapanıyor; aynı anda çalan başka bir dozun ekranına ve sesine dokunmuyor.
+
 ### Fixed (2026-12-24, yayınlanmadı)
 - Kilitli telefonda doz alarmı çalarken alarm ekranı bazen açılmıyor, uygulama kilidin arkasında kalıyordu. Ses servisi bildirimindeki "İlacı Aldım" ve "10 Dk Ertele" artık arka planda açılmış alarm ekranını da kapatıyor.
 - Bakıcı bildirimine dokunduktan sonra telefon yeniden kilitlense de uygulama kilit ekranının üstünde görünüyor ve ekranı açık tutuyordu. Kilit ekranı penceresini artık yalnız doz alarmı ve SOS açar; SOS kapanınca pencere bırakılır.

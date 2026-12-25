@@ -78,6 +78,14 @@ export interface AlarmNavigationDependencies {
   scheduleAlarmKeyCleanup: (alarmKey: string) => void;
   navigateToAlarmScreen: (params: AlarmScreenNavigationParams) => void;
   cancelMedicineNotifications: (medicineId: string) => Promise<void> | void;
+  /**
+   * Geri çevrilen çalmanın native tarafta açtıklarını kapatır: kilit ekranı penceresi ve
+   * (`stopRinging`) ses ile bildirimler. AlarmScreen açılmadıysa bunu başka kimse yapmaz.
+   */
+  endRejectedAlarm: (
+    data: AlarmNavigationData,
+    options: { stopRinging: boolean }
+  ) => Promise<void> | void;
   storeState: AlarmNavigationStore;
   logger: {
     debug: (msg: string, meta?: unknown) => void;
@@ -151,31 +159,28 @@ export function hasAlarmBeenLoggedToday(
   );
 }
 
-async function dismissCurrentNotification(
-  data: AlarmNavigationData,
-  _dependencies: AlarmNavigationDependencies
-): Promise<void> {
-  const notificationId = getNotificationIdForAlarmData(data);
-  if (notificationId) {
-    try {
-      // notifee global instance; test ortamında mock'lanmış olabilir
-      let notifeeInstance: { cancelDisplayedNotification: (id: string) => Promise<void> } | null =
-        null;
-      try {
-        const mod = await import('@notifee/react-native');
-        notifeeInstance =
-          (mod as { notifee?: { cancelDisplayedNotification: (id: string) => Promise<void> } })
-            .notifee ?? null;
-      } catch {
-        notifeeInstance = null;
-      }
-      if (notifeeInstance) {
-        await notifeeInstance.cancelDisplayedNotification(notificationId).catch(() => undefined);
-      }
-    } catch {
-      /* ignore */
-    }
-  }
+/**
+ * React Navigation bu `ilachatirlatici://alarm?…` bağlantısıyla AlarmScreen'i açabilir mi?
+ *
+ * Bağlantı, `handleIncomingAlarmNavigation`dan bağımsız olarak ekranı doğrudan açar. Ekranın açılır
+ * açılmaz kendini kapatacağı alarmlarda (ilaç yok, doz kayıtlı) buna izin verilmez: o sırada çalan
+ * başka bir dozun ekranı bununla değişir, sonra ikisi birden kapanırdı.
+ */
+export function canLinkOpenAlarm(
+  url: string,
+  store: Pick<AlarmNavigationStore, 'getMedicineById' | 'medicineLogs'>,
+  isStoreHydrated: boolean,
+  now: Date = new Date()
+): boolean {
+  const idOf = (name: string) => {
+    const value = new RegExp(`[?&]${name}=([^&]+)`).exec(url)?.[1];
+    return value ? decodeURIComponent(value) : '';
+  };
+  const medicineId = idOf('medicineId');
+  if (!isStoreHydrated || !medicineId || medicineId === 'test-medicine') return true;
+  if (!store.getMedicineById(medicineId)) return false;
+  const data = { medicineId, reminderTimeId: idOf('reminderTimeId'), scheduledTime: '' };
+  return !hasAlarmBeenLoggedToday(store.medicineLogs, data, now);
 }
 
 export async function handleIncomingAlarmNavigation(
@@ -187,6 +192,13 @@ export async function handleIncomingAlarmNavigation(
 
   if (await dependencies.isAlarmHandled(alarmKey)) {
     dependencies.logger.debug('Alarm already handled, skipping', { alarmKey });
+    // Ekran bu doz için açıksa pencereyi o bırakır. "İşlendi" işareti tek başına sesi susturmaya
+    // yetmez: ertelenmiş bir dozun yeni çalması da bu işareti taşıyabilir; kayıtlı doz yeter.
+    if (!dependencies.isAlarmScreenOpenFor?.(data)) {
+      await dependencies.endRejectedAlarm(data, {
+        stopRinging: hasAlarmBeenLoggedToday(dependencies.storeState.medicineLogs, data, now),
+      });
+    }
     return 'handled';
   }
 
@@ -249,7 +261,7 @@ export async function handleIncomingAlarmNavigation(
         medicineId: data.medicineId,
         reminderTimeId: data.reminderTimeId,
       });
-      await dismissCurrentNotification(data, dependencies);
+      await dependencies.endRejectedAlarm(data, { stopRinging: true });
       await Promise.resolve(dependencies.cancelMedicineNotifications(data.medicineId));
       return 'dismissed';
     }
@@ -259,7 +271,7 @@ export async function handleIncomingAlarmNavigation(
         medicineId: data.medicineId,
         reminderTimeId: data.reminderTimeId,
       });
-      await dismissCurrentNotification(data, dependencies);
+      await dependencies.endRejectedAlarm(data, { stopRinging: true });
       if (isSnooze && data.snoozeId) {
         dependencies.storeState.deactivateSnooze(data.snoozeId);
       }
@@ -273,7 +285,7 @@ export async function handleIncomingAlarmNavigation(
           snoozeId: data.snoozeId,
           medicineId: data.medicineId,
         });
-        await dismissCurrentNotification(data, dependencies);
+        await dependencies.endRejectedAlarm(data, { stopRinging: true });
         return 'dismissed';
       }
     }
@@ -301,7 +313,9 @@ export async function handleIncomingAlarmNavigation(
           diffMinutes: Math.round(diffMinutes),
           scheduledTime: data.scheduledTime,
         });
-        await dismissCurrentNotification(data, dependencies);
+        // Ses susturulmaz: gece yarısından hemen önce çalan bir doz, yarısını geçince
+        // burada "yarına 23 saat var" diye görünür.
+        await dependencies.endRejectedAlarm(data, { stopRinging: false });
         return 'dismissed';
       }
     }
@@ -325,7 +339,6 @@ export async function handleIncomingAlarmNavigation(
     isSnooze: isSnooze || undefined,
     snoozeId: isSnooze ? data.snoozeId : undefined,
   });
-
-  await dismissCurrentNotification(data, dependencies);
+  // Bildirimleri burada KAPATMA: ekranı kilidin üstüne getiren onlardır (bkz. useAlarmHandover).
   return 'navigated';
 }

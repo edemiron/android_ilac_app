@@ -92,6 +92,7 @@ import { usePermissionsGate } from './src/hooks/usePermissionsGate';
 import { useSecurityGate } from './src/hooks/useSecurityGate';
 import { useBootRecovery } from './src/hooks/useBootRecovery';
 import { useAlarmNavigation } from './src/hooks/useAlarmNavigation';
+import { canLinkOpenAlarm } from './src/utils/alarmNavigation';
 import { ThemeTransitionOverlay } from './src/components/theme/ThemeTransitionOverlay';
 import type { AlarmScreenNavigationParams } from './src/utils/alarmNavigation';
 import { reRegisterAllAlarms } from './src/utils/bootHandler';
@@ -1447,6 +1448,9 @@ function AppContent() {
 
   const appLinking: LinkingOptions<RootStackParamList> = {
     prefixes: ['ilachatirlatici://'],
+    filter: url =>
+      !url.startsWith('ilachatirlatici://alarm') ||
+      canLinkOpenAlarm(url, useMedicineStore.getState(), useMedicineStore.persist.hasHydrated()),
     config: {
       screens: {
         Alarm: 'alarm',

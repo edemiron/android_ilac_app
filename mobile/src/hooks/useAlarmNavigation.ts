@@ -16,6 +16,7 @@ import {
   isAlarmIngressDuplicate,
   markAlarmIngressNavigated,
 } from '../utils/notifications/alarmDedup';
+import { endRejectedAlarm } from '../utils/notifications/rejectedAlarm';
 
 /**
  * Bildirimden GELEN alarm verisi. Tum alanlar STRING'dir cunku notifee/FCM
@@ -160,6 +161,7 @@ export function useAlarmNavigation(options: UseAlarmNavigationOptions): UseAlarm
           options.navigateToAlarmScreen(params);
         },
         cancelMedicineNotifications: options.cancelMedicineNotifications,
+        endRejectedAlarm,
         storeState: {
           getMedicineById: store.getMedicineById,
           getReminderTimesForMedicine: store.getReminderTimesForMedicine,

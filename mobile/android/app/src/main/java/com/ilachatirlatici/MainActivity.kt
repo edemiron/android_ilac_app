@@ -1,5 +1,6 @@
 package com.ilachatirlatici
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -29,30 +30,42 @@ class MainActivity : ReactActivity() {
     /** SOS bildirimi açıldı ama SOS penceresi bu sürede gelmediyse bayraklar bırakılır. */
     private const val SOS_WINDOW_GRACE_MS = 60_000L
 
-    /**
-     * Alarm penceresi (showWhenLocked + turnScreenOn) su an aktif mi?
-     * AlarmModule.clearLockScreenFlags tarafindan da sifirlanir.
-     */
-    @Volatile
+    /** Alarm penceresini (showWhenLocked + turnScreenOn) su an tutanlar; AlarmModule de yazar. */
     @JvmStatic
-    var alarmWindowActive: Boolean = false
-
-    /** Pencereyi SOS mu açtı? Doz alarmı açıkken false: SOS kapanınca alarmın penceresi düşmez. */
-    @Volatile
-    @JvmStatic
-    var sosWindowActive: Boolean = false
+    val windowOwners = LockScreenWindowOwners()
 
     /** SOS penceresi (JS) şu an ekranda mı? AlarmModule.setSosModalVisible yazar. */
     @Volatile
     @JvmStatic
     var sosModalVisible: Boolean = false
+
+    /** Alarm bittiginde pencereyi normale dondur — uygulama kilit ekraninda gorunur kalmasin. */
+    @JvmStatic
+    fun clearAlarmWindowFlags(activity: Activity): Boolean = try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+        activity.setShowWhenLocked(false)
+        activity.setTurnScreenOn(false)
+      }
+
+      @Suppress("DEPRECATION")
+      activity.window?.clearFlags(
+        WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+        WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
+        WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+        WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+      )
+      true
+    } catch (e: Exception) {
+      Log.e(TAG, "clearAlarmWindowFlags error", e)
+      false
+    }
   }
 
   private val mainHandler = Handler(Looper.getMainLooper())
 
   /** SOS penceresi hiç açılmadıysa (eski ya da kapatılmış çağrı) bayrakları bırakacak kimse yoktur. */
   private val releaseOrphanSosWindow = Runnable {
-    if (sosWindowActive && !sosModalVisible) releaseAlarmWindow()
+    if (!sosModalVisible && windowOwners.endSos()) clearAlarmWindowFlags(this)
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,9 +89,7 @@ class MainActivity : ReactActivity() {
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
     resetScreenBrightnessToDefault()
-    if (alarmWindowActive) {
-      applyAlarmWindow(if (sosWindowActive) Reason.SOS else Reason.DOSE_ALARM)
-    }
+    if (windowOwners.isOpen) applyAlarmWindow()
   }
 
   override fun onDestroy() {
@@ -90,8 +101,8 @@ class MainActivity : ReactActivity() {
     super.onResume()
     resetScreenBrightnessToDefault()
     // Alarm disi normal aciliste kilit ekrani bayraklarini birak.
-    if (!alarmWindowActive && lockScreenReason(intent) == null) {
-      releaseAlarmWindow()
+    if (!windowOwners.isOpen && lockScreenReason(intent) == null) {
+      clearAlarmWindowFlags(this)
     }
     intent?.let { handleAlarmIntent(it) }
   }
@@ -111,8 +122,6 @@ class MainActivity : ReactActivity() {
 
     val isAlarmUri = isAlarmUri(intent)
 
-    var medId = intent.getStringExtra("medicineId")
-    var remId = intent.getStringExtra("reminderTimeId")
     var schedTime = intent.getStringExtra("scheduledTime")
     // ERTELEME BILGISI: AlarmScreen hangi native requestCode uzayini (main /
     // snooze) iptal edecegine buna gore karar veriyor. Eskiden bu iki alan hic
@@ -121,10 +130,8 @@ class MainActivity : ReactActivity() {
     var snoozeIdStr = intent.getStringExtra("snoozeId")
 
     // Notifee bildiriminin data alanları
-    if (medId == null) {
+    if (intent.getStringExtra("medicineId") == null) {
       notificationData(intent)?.let { data ->
-        medId = data["medicineId"]
-        remId = data["reminderTimeId"]
         schedTime = data["scheduledTime"]
         if (isSnoozeStr == null) isSnoozeStr = data["isSnooze"]
         if (snoozeIdStr == null) snoozeIdStr = data["snoozeId"]
@@ -132,9 +139,7 @@ class MainActivity : ReactActivity() {
     }
 
     // Deep link Uri query params
-    if (medId == null && intent.data != null && isAlarmUri) {
-      medId = intent.data?.getQueryParameter("medicineId")
-      remId = intent.data?.getQueryParameter("reminderTimeId")
+    if (schedTime == null && intent.data != null && isAlarmUri) {
       schedTime = intent.data?.getQueryParameter("scheduledTime")
     }
     if (isSnoozeStr == null && intent.data != null && isAlarmUri) {
@@ -144,29 +149,20 @@ class MainActivity : ReactActivity() {
 
     // Sadece gerçek alarm tetiklemelerinde çalış:
     if (lockScreenReason(intent) == Reason.DOSE_ALARM) {
-      // v1.7.4 (Faz 0.4): kimlik uydurma ("test-medicine") KALDIRILDI.
-      // Kimliksiz bir intent (ör. tarayıcıdan gelen `ilachatirlatici://alarm`)
-      // JS tarafında doğrulamayı atlayan test moduna düşüyordu. Kimlik yoksa
-      // alarm penceresi de açılmaz.
-      if (medId.isNullOrBlank() || remId.isNullOrBlank()) {
-        Log.w(TAG, "handleAlarmIntent: medicineId/reminderTimeId yok, YOKSAYILDI")
+      val target = doseTarget(intent)
+      if (target == null) {
+        Log.w(TAG, "handleAlarmIntent: kimliksiz ya da sahte alarm intent'i, YOKSAYILDI")
         intent.putExtra("alarm_consumed", true)
         return
       }
-
-      // Ox Alpha Flux v4.0 (V-01 Hardening):
-      // Dış URI veya Deep Link üzerinden gelen sahte test-medicine isteklerini engelle.
-      if (isAlarmUri && (medId == "test-medicine" || remId == "test-reminder")) {
-        Log.w(TAG, "handleAlarmIntent: URI üzerinden sahte test-medicine tetiklemesi engellendi")
-        intent.putExtra("alarm_consumed", true)
-        return
-      }
+      val (medId, remId) = target
 
       // Intent'i tüketildi olarak işaretle — onResume tekrar tetiklemesin
       intent.putExtra("alarm_consumed", true)
 
       // Kilit ekrani ustunde goster + ekrani uyandir (keyguard dismiss YOK)
-      applyAlarmWindow(Reason.DOSE_ALARM)
+      windowOwners.openForDose(medId, remId)
+      applyAlarmWindow()
 
       val params = Arguments.createMap().apply {
         putString("medicineId", medId)
@@ -212,6 +208,30 @@ class MainActivity : ReactActivity() {
     return notificationData(intent)?.let { LockScreenWindowRules.forNotification(it) }
   }
 
+  /**
+   * Doz intent'inin (medicineId, reminderTimeId) çifti; null = açılacak alarm ekranı yok, pencere
+   * de açılmaz.
+   *
+   * v1.7.4 (Faz 0.4): kimlik uydurma ("test-medicine") KALDIRILDI: kimliksiz bir intent (ör.
+   * tarayıcıdan gelen `ilachatirlatici://alarm`) JS'te doğrulamayı atlayan test moduna düşüyordu.
+   * Ox Alpha Flux v4.0 (V-01 Hardening): dış bağlantıdan gelen test kimlikleri de reddedilir.
+   */
+  private fun doseTarget(intent: Intent): Pair<String, String>? {
+    val fromUri = isAlarmUri(intent)
+    val data = notificationData(intent)
+    fun idOf(name: String): String? = when {
+      intent.getStringExtra("medicineId") != null -> intent.getStringExtra(name)
+      data?.get("medicineId") != null -> data[name]
+      fromUri -> intent.data?.getQueryParameter(name)
+      else -> null
+    }
+    val medicineId = idOf("medicineId")
+    val reminderTimeId = idOf("reminderTimeId")
+    if (medicineId.isNullOrBlank() || reminderTimeId.isNullOrBlank()) return null
+    if (fromUri && (medicineId == "test-medicine" || reminderTimeId == "test-reminder")) return null
+    return medicineId to reminderTimeId
+  }
+
   private fun isAlarmUri(intent: Intent): Boolean =
     intent.data?.toString()?.startsWith("ilachatirlatici://alarm") == true
 
@@ -235,12 +255,21 @@ class MainActivity : ReactActivity() {
   }
 
   private fun openLockScreenWindow(intent: Intent?) {
-    val reason = lockScreenReason(intent) ?: return
-    applyAlarmWindow(reason)
-    if (reason == Reason.SOS) {
-      mainHandler.removeCallbacks(releaseOrphanSosWindow)
-      mainHandler.postDelayed(releaseOrphanSosWindow, SOS_WINDOW_GRACE_MS)
+    when (lockScreenReason(intent)) {
+      null -> return
+      Reason.DOSE_ALARM -> {
+        // Tüketilmiş intent (Activity yeniden yaratıldı) bitmiş alarmın penceresini geri açmaz.
+        if (intent == null || intent.getBooleanExtra("alarm_consumed", false)) return
+        val (medicineId, reminderTimeId) = doseTarget(intent) ?: return
+        windowOwners.openForDose(medicineId, reminderTimeId)
+      }
+      Reason.SOS -> {
+        windowOwners.openForSos()
+        mainHandler.removeCallbacks(releaseOrphanSosWindow)
+        mainHandler.postDelayed(releaseOrphanSosWindow, SOS_WINDOW_GRACE_MS)
+      }
     }
+    applyAlarmWindow()
   }
 
   /**
@@ -253,11 +282,8 @@ class MainActivity : ReactActivity() {
    * sormadan kilit ekranini "occlude" etmek icin yeterlidir.
    * Bu satirlari geri eklemeyin — Bug: "tam ekran bildirim kilit ekranini asamiyor".
    */
-  private fun applyAlarmWindow(reason: Reason) {
+  private fun applyAlarmWindow() {
     try {
-      sosWindowActive = reason == Reason.SOS && (sosWindowActive || !alarmWindowActive)
-      alarmWindowActive = true
-
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
         setShowWhenLocked(true)
         setTurnScreenOn(true)
@@ -274,31 +300,6 @@ class MainActivity : ReactActivity() {
       acquireAlarmWakeLock()
     } catch (e: Exception) {
       Log.e(TAG, "applyAlarmWindow error", e)
-    }
-  }
-
-  /**
-   * Alarm bittiginde pencereyi normale dondur — uygulama kilit ekraninda gorunur kalmasin.
-   */
-  private fun releaseAlarmWindow() {
-    try {
-      alarmWindowActive = false
-      sosWindowActive = false
-
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-        setShowWhenLocked(false)
-        setTurnScreenOn(false)
-      }
-
-      @Suppress("DEPRECATION")
-      window.clearFlags(
-        WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-        WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
-        WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
-        WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
-      )
-    } catch (e: Exception) {
-      Log.e(TAG, "releaseAlarmWindow error", e)
     }
   }
 

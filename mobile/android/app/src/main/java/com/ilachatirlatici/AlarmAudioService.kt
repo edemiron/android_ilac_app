@@ -42,6 +42,9 @@ class AlarmAudioService : Service() {
         const val ACTION_START_ALARM = "com.ilachatirlatici.ACTION_START_ALARM"
         const val ACTION_STOP_ALARM = "com.ilachatirlatici.ACTION_STOP_ALARM"
 
+        /** Yalnız kimliği verilen doz çalıyorsa durdur (bkz. AlarmModule.endRejectedAlarm). */
+        private const val ACTION_STOP_ALARM_FOR = "com.ilachatirlatici.ACTION_STOP_ALARM_FOR"
+
         const val EXTRA_MEDICINE_ID = "medicineId"
         const val EXTRA_REMINDER_TIME_ID = "reminderTimeId"
         const val EXTRA_MEDICINE_NAME = "medicineName"
@@ -94,6 +97,24 @@ class AlarmAudioService : Service() {
             }
         }
 
+        /**
+         * Karar servisin kendisinde verilir: o anda sırada bekleyen bir START varsa "şu an hangi
+         * doz çalıyor" sorusunun cevabı burada henüz bilinmez.
+         */
+        @JvmStatic
+        fun stopFor(context: Context, medicineId: String, reminderTimeId: String) {
+            val intent = Intent(context, AlarmAudioService::class.java).apply {
+                action = ACTION_STOP_ALARM_FOR
+                putExtra(EXTRA_MEDICINE_ID, medicineId)
+                putExtra(EXTRA_REMINDER_TIME_ID, reminderTimeId)
+            }
+            try {
+                context.startService(intent)
+            } catch (e: Exception) {
+                Log.e(TAG, "AlarmAudioService stopFor error: ${e.message}", e)
+            }
+        }
+
         @JvmStatic
         fun stop(context: Context) {
             val intent = Intent(context, AlarmAudioService::class.java).apply {
@@ -138,7 +159,17 @@ class AlarmAudioService : Service() {
             return START_NOT_STICKY
         }
 
+        if (action == ACTION_STOP_ALARM_FOR) {
+            val isTarget = activeMedicineId == intent.getStringExtra(EXTRA_MEDICINE_ID) &&
+                activeReminderTimeId == intent.getStringExtra(EXTRA_REMINDER_TIME_ID)
+            if (isTarget) stopAlarmInternal()
+            // `startId` ile: arkadan başka bir dozun START'ı geldiyse servis ayakta kalır.
+            if (!isRunning) stopSelf(startId)
+            return START_NOT_STICKY
+        }
+
         if (action == ACTION_START_ALARM) {
+            if (wakeLock == null) acquireWakeLock()
             val medicineId = intent.getStringExtra(EXTRA_MEDICINE_ID) ?: ""
             val reminderTimeId = intent.getStringExtra(EXTRA_REMINDER_TIME_ID) ?: ""
             val medicineName = intent.getStringExtra(EXTRA_MEDICINE_NAME) ?: "İlaç Zamanı"
