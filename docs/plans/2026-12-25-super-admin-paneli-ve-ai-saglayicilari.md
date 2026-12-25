@@ -16,7 +16,12 @@
 - Uygulamada yapay zekâ için ayrı rıza ekranı bulunamadı; aydınlatma taslağı olacağını söylüyor.
 
 ## Sağlayıcı
-"yuanyua" büyük olasılıkla Tencent **Hunyuan / Yuanbao**. Sahibi doğrulamalı. Eski Hunyuan API'si yerine bugün **TokenHub** kullanılıyor.
+**Düzeltme (2026-12-25):** sahibi `yuanyuaicloud.cn` (元语 AI) servisini kastetti, Tencent'i değil. Bu bir **aracı** servis: DeepSeek, GLM, Kimi, MiniMax, GPT ve Grok modellerini tek anahtarla satıyor. Adres `https://yuanyuaicloud.cn/v1`, OpenAI uyumlu.
+- "Yuanyu Pass" grubunda herkese açık listede 31 model var. OpenCode'daki 21 modelden 19'u kısa metin isteğine yanıt verdi; `gpt-6.1-terra` iki denemede sunucu hatası, `kimik03` "bu grupta kanal yok" döndü. Fotoğraf ve Türkçe ilaç yanıtı denenmedi.
+- **Hasta verisi için önerilmiyor:** sitenin ayarlarında gizlilik politikası ve kullanıcı sözleşmesi kapalı; bazı gruplar hesap havuzu (号池) diye tanıtılıyor; verinin hangi şirkete gittiği görülemiyor. Pass aboneliğinin bir uygulamanın son kullanıcılarına hizmet vermeye izin verip vermediği bilinmiyor.
+- Kullanım yeri: kişisel veri içermeyen karşılaştırma (4. aşama). Gerçek kullanıcı için modelin **kendi üreticisinden** ya da sözleşme imzalayan bir bulut sağlayıcısından anahtar alınmalı. Aşağıdaki Tencent bilgisi böyle bir seçenek olarak duruyor.
+
+### Tencent TokenHub (seçenek)
 
 | | `gemini-3.5-flash-lite` | `hy4-flash` | `hy4` |
 |---|---|---|---|
@@ -91,7 +96,7 @@ Her gece çalışan bir işlev özet belge yazar; panel yalnız bunu okur, "şim
 Her aşama ayrı commit ve test; canlıya yayın her seferinde ayrı onay.
 
 - [ ] **0. Ön koşul:** hazır Gemini düzeltmesini yayınla; canlı ve depo aynı noktaya gelsin.
-- [ ] **1. İstatistik paneli:** admin yetkisi, gece özeti, `admin/` sitesi, giriş ve kartlar, sunucu işlevlerinin testleri CI'a girer (bugün girmiyor). Yapay zekâya dokunmaz, en düşük risk.
+- [x] **1. İstatistik paneli (yazıldı, yayınlanmadı):** admin yetkisi, gece özeti, `admin/` sitesi, giriş ve kartlar, sunucu işlevlerinin testleri CI'a girer (bugün girmiyor). Yapay zekâya dokunmaz, en düşük risk.
 - [ ] **2. Sağlayıcı katmanı:** Gemini davranışı değişmeden bağdaştırıcıya taşınır, `openaiUyumlu` eklenir. Kaynak metnini okuyan `secretsHandling.test.ts` ve `gemini.test.js` buna göre güncellenir. `geminiSearch` aynı katmana ve sınırlara bağlanır.
 - [ ] **3. Yapay zekâ ayarları:** anahtar girme, deneme, etkinleştirme, geri alma, denetim kaydı, günlük tavan.
 - [ ] **4. Karşılaştırma:** kişisel veri içermeyen örneklerle Gemini ve `hy4-flash` yan yana denenir (Türkçe, JSON, kutu fotoğrafı, süre, maliyet).
@@ -104,6 +109,6 @@ Ayrı iş: Google Play satın alması. O bağlanmadan premium sayısı anlam kaz
 Tencent Cloud hesabı ve ödeme, Zero Data Retention'ı açma, API anahtarını panele girme, hukuki danışma. Anahtar sohbete yazılmamalı.
 
 ## Kararlar
-1. "yuanyua" Tencent Hunyuan mı?
-2. İlk aşama istatistik paneli mi, sağlayıcı mı?
+1. ~~"yuanyua" Tencent Hunyuan mı?~~ Hayır, `yuanyuaicloud.cn`. Gerçek kullanıcı için hangi sağlayıcıdan doğrudan anahtar alınacak?
+2. ~~İlk aşama?~~ İstatistik paneli seçildi.
 3. Panelden elle premium verilebilsin mi? (Öneri: ilk sürümde hayır.)

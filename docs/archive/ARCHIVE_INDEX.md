@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-25 12:10** | v2.5.1 — Süper admin istatistik paneli (yayınlanmadı) | [`v2.5.1_2026-12-25_12-10_istatistik-paneli.md`](./v2.5.1_2026-12-25_12-10_istatistik-paneli.md) | Sunucu / Yönetim Paneli / CI |
 | `v2.5.1` | **2026-12-24 15:50** | v2.5.1 — Yapay zekâ modeli ve hesap silme sırası düzeltildi | [`v2.5.1_2026-12-24_15-50_yapay-zeka-modeli-ve-hesap-silme-sirasi.md`](./v2.5.1_2026-12-24_15-50_yapay-zeka-modeli-ve-hesap-silme-sirasi.md) | Sunucu / Yapay zekâ / KVKK |
 | `v2.5.1` | **2026-12-24 13:00** | v2.5.1 — Canlıda eski kalan beş işlevin yayın incelemesi | [`v2.5.1_2026-12-24_13-00_eski-islevlerin-yayin-incelemesi.md`](./v2.5.1_2026-12-24_13-00_eski-islevlerin-yayin-incelemesi.md) | Sunucu / Yapay zekâ / KVKK |
 | `v2.5.1` | **2026-12-24 12:24** | v2.5.1 — SOS ve bakıcı bildirimi işlevleri canlıya yayınlandı | [`v2.5.1_2026-12-24_12-24_sos-ve-bakici-islevleri-yayini.md`](./v2.5.1_2026-12-24_12-24_sos-ve-bakici-islevleri-yayini.md) | Sunucu / Bakıcı / Bildirim |

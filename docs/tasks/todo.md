@@ -2,12 +2,13 @@
 
 **Son güncelleme:** 2026-12-23
 
-## 🧭 2026-12-25 Süper admin paneli ve yapay zekâ sağlayıcıları (onay bekliyor)
+## 🧭 2026-12-25 Süper admin paneli ve yapay zekâ sağlayıcıları (1. aşama yazıldı, yayın bekliyor)
 
 Plan: [2026-12-25-super-admin-paneli-ve-ai-saglayicilari.md](../plans/2026-12-25-super-admin-paneli-ve-ai-saglayicilari.md)
 
 - [ ] 0. Hazır Gemini düzeltmesini yayınla
-- [ ] 1. İstatistik paneli
+- [x] 1. İstatistik paneli: kod ve testler tamam ([kayıt](../archive/v2.5.1_2026-12-25_12-10_istatistik-paneli.md))
+- [ ] 1b. Paneli yayınla: web uygulaması, reCAPTCHA anahtarı, hosting sitesi, üç işlev, yetki
 - [ ] 2. Sağlayıcı katmanı
 - [ ] 3. Panelde yapay zekâ ayarları
 - [ ] 4. Gemini ile yeni modeli karşılaştır
