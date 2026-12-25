@@ -15,6 +15,8 @@ async function main() {
   if (!['ver', 'al'].includes(action) || !email || flag !== '--project' || !projectId) {
     throw new Error('Kullanım: node scripts/adminYetki.js <ver|al> <e-posta> --project <proje-kimliği>');
   }
+  // Kişisel Google kimliğiyle Auth API'si kota projesi ister.
+  process.env.GOOGLE_CLOUD_QUOTA_PROJECT ||= projectId;
   admin.initializeApp({ projectId });
   await setAdminClaim({ auth: admin.auth(), db: admin.firestore() }, { email, grant: action === 'ver' });
   console.log(action === 'ver' ? 'Yönetici yetkisi verildi.' : 'Yönetici yetkisi alındı, oturumlar kapatıldı.');
