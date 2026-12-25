@@ -2,6 +2,18 @@
 
 **Son güncelleme:** 2026-12-23
 
+## 🧭 2026-12-25 Süper admin paneli ve yapay zekâ sağlayıcıları (onay bekliyor)
+
+Plan: [2026-12-25-super-admin-paneli-ve-ai-saglayicilari.md](../plans/2026-12-25-super-admin-paneli-ve-ai-saglayicilari.md)
+
+- [ ] 0. Hazır Gemini düzeltmesini yayınla
+- [ ] 1. İstatistik paneli
+- [ ] 2. Sağlayıcı katmanı
+- [ ] 3. Panelde yapay zekâ ayarları
+- [ ] 4. Gemini ile yeni modeli karşılaştır
+- [ ] 5. Uygulamada rıza ekranı ve metinler
+- [ ] 6. Hukuki kontrolden sonra geçiş
+
 ## 🩹 2026-12-23 Temizlikte bulunan dört hata
 
 Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [arşiv kaydı](../archive/v2.5.1_2026-12-23_00-15_sos-bakici-skt-katalog-duzeltmeleri.md)
