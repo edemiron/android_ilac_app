@@ -10,7 +10,7 @@ Claude Code için proje yönergeleri — her oturum başında yüklenir, kısa t
 
 **İlaç Hatırlatıcı** — Türkçe React Native (Expo SDK 54) Android uygulaması; ilaç alarmı + doz takibi + bakıcı yönetimi + premium abonelik + AI yardımcıları. v2.5.1 / Android versionCode 95. Premium ekranı var ama satın alma henüz bağlı değil (IAP kütüphanesi yok).
 
-Depo: `mobile/` (RN/Android), `server/` (Express + Firebase Functions). Aktif `web/` paketi yok. Hedef: Android 7+, paket `com.ilachatirlatici`.
+Depo: `mobile/` (RN/Android), `server/` (Express + Firebase Functions), `admin/` (yönetim paneli, Vite + React). Aktif `web/` paketi yok. Hedef: Android 7+, paket `com.ilachatirlatici`.
 
 **Mimari, state, notification pipeline, güvenlik, bakıcı akışı ve backend →** [ARCHITECTURE.md](ARCHITECTURE.md)
 
