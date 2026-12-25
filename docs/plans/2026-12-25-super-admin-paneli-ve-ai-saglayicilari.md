@@ -21,6 +21,15 @@
 - **Hasta verisi için önerilmiyor:** sitenin ayarlarında gizlilik politikası ve kullanıcı sözleşmesi kapalı; bazı gruplar hesap havuzu (号池) diye tanıtılıyor; verinin hangi şirkete gittiği görülemiyor. Pass aboneliğinin bir uygulamanın son kullanıcılarına hizmet vermeye izin verip vermediği bilinmiyor.
 - Kullanım yeri: kişisel veri içermeyen karşılaştırma (4. aşama). Gerçek kullanıcı için modelin **kendi üreticisinden** ya da sözleşme imzalayan bir bulut sağlayıcısından anahtar alınmalı. Aşağıdaki Tencent bilgisi böyle bir seçenek olarak duruyor.
 
+### Ön karşılaştırma (2026-12-25)
+Uygulamanın kendi istemleri, çizilmiş uydurma kutu görselleri ve gerçek ilaç adlarıyla kişisel veri içermeyen sorular. İstekler OpenCode üzerinden gitti; sunucudaki koşulla birebir aynı değil.
+- **Fotoğraf:** `deepseek-v4.1-flash`, `kimi-k3` ve `kimi-k3.1-pro` dokuz denemenin dokuzunda adı ve dozu doğru okudu. `glm-5.3` ve `glm503` görsel okuyamıyor.
+- **Ad düzeltme riski:** `gpt-6.2-sol` ve `gpt-6-sol`, bulanık fotoğraftaki uydurma "Digozin" adını üç denemenin üçünde gerçek "Digoxin"e çevirdi. Dozları doğru okudular. Fotoğraf için kullanılmamalı.
+- **Türkçe ilaç metni** (adı gizli yanıtlar, üç yapay zekâ hakemi, 30 üzerinden; model başına tek örnek): `gpt-6.2-sol` 23,4; `gpt-6-sol` 22,5; `glm-5.3-flash` 19,5; `glm-5.4` 18,5; `deepseek-v4.1-flash` 16,3; `kimi-k3` 14,5; `minimax-m3.1-flash` 14,3; `kimi-k3.1-pro` 11 (bir yanıtı yok).
+- Yanıt gelen bütün modeller uydurma ilaç için `found: false` döndü.
+- **Öneri:** fotoğraf `deepseek-v4.1-flash`, metin `gpt-6.2-sol`. Gerçek kutu fotoğrafı ve eczacı kontrolü olmadan kesinleşmez. Gemini karşılaştırılamadı (yerel anahtar yetki hatası veriyor).
+- **Uygulama açığı:** model fotoğrafı göremeyip örnek JSON yazarsa `recognizeMedicineBoxPhotoAI` bu örneği okunmuş ilaç sanabilir (`glm503` yanıtında görüldü). İstemdeki "Parol" örneği kaldırılmalı, okunamadı durumu ayrı alanla istenmeli.
+
 ### Tencent TokenHub (seçenek)
 
 | | `gemini-3.5-flash-lite` | `hy4-flash` | `hy4` |
