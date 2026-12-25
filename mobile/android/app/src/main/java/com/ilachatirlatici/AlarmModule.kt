@@ -112,7 +112,8 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
          * onbellege aliyor; dugmeye basilan doz icin uygulama acildiginda alarm
          * ekrani YENIDEN caliyordu ve doz hic kaydedilmiyordu.
          *
-         * "take" KALICI kuyruga yazilir (JS o anda olu olabilir); JS ayaktaysa
+         * "take" (doz kaydi) ve "snooze" (erteleme hakki sayimi) KALICI kuyruga
+         * yazilir (JS o anda olu olabilir); JS ayaktaysa
          * `OnAlarmAction` olayi ile hemen haber verilir. Kuyrugu
          * `src/utils/notifications/nativeAlarmActions.ts` isler.
          *
@@ -121,7 +122,7 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
          * (`scheduledTime`) de tasir. Her iki alan opsiyoneldir: bildirim
          * dugmesinin kuyruk ogesi degismez.
          *
-         * @return "take" kalici kuyruga yazildiysa true.
+         * @return aksiyon kalici kuyruga yazildiysa true.
          */
         @JvmStatic
         fun recordAlarmAction(
@@ -134,7 +135,7 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
         ): Boolean {
             val now = System.currentTimeMillis()
             var queued = false
-            if (action == "take" && medicineId.isNotEmpty() && reminderTimeId.isNotEmpty()) {
+            if (medicineId.isNotEmpty() && reminderTimeId.isNotEmpty()) {
                 try {
                     synchronized(ACTION_QUEUE_LOCK) {
                         val prefs = context.applicationContext

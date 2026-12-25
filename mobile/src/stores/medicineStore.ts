@@ -68,9 +68,8 @@ import {
   calculateAdherenceRate,
   calculateCurrentStreak,
   filterLowStockMedicines,
-  countActiveSnoozes,
   buildDoseSnoozeKey,
-  countSnoozesForDose,
+  getDoseSnoozeCount,
   recordDoseSnoozeCount,
   uniqueNotificationIds,
   getActiveSnoozesForReminder,
@@ -270,7 +269,7 @@ interface MedicineState {
   snoozes: Snooze[];
   /**
    * Doz basina erteleme sayisi: `<reminderTimeId>|<yyyy-MM-dd>` → kac kez.
-   * YEREL ve yalnizca bilgi amacli (bkz. helpers/snoozes.ts).
+   * YEREL; erteleme hakki ve istatistik notu buradan okunur (bkz. helpers/snoozes.ts).
    */
   doseSnoozeCounts: Record<string, number>;
   settings: UserSettings;
@@ -350,6 +349,9 @@ interface MedicineState {
   ) => void;
   markMissedReminders: () => void;
 
+  /** Dozun erteleme sayacini bir artirir. `createSnooze` bunu kendisi cagirir. */
+  countDoseSnooze: (reminderTimeId: string, doseTime: string) => void;
+  /** `originalScheduledTime` DOZUN zamanidir; ertelenmis bir calmanin saati verilmez. */
   createSnooze: (
     medicineId: string,
     reminderTimeId: string,
@@ -1210,21 +1212,6 @@ export const useMedicineStore = create<MedicineState>()(
         const medicine = findMedicineById(medicines, actualMedicineId);
         const medicineName = medicine?.name;
 
-        // Bu doz kac kez ertelendi? Erteleme kayitlari gecici oldugu icin
-        // sayi SIMDI saklanir (bkz. helpers/snoozes.ts). Yalnizca bilgi notu.
-        const snoozeKey = buildDoseSnoozeKey(reminderTimeId, scheduledTime);
-        const snoozeCount = countSnoozesForDose(
-          get().snoozes,
-          actualMedicineId,
-          reminderTimeId,
-          scheduledTime
-        );
-        if (snoozeKey && snoozeCount > 0) {
-          set(state => ({
-            doseSnoozeCounts: recordDoseSnoozeCount(state.doseSnoozeCounts, snoozeKey, snoozeCount),
-          }));
-        }
-
         const baseLog = buildMedicineLogBase(
           actualMedicineId,
           reminderTimeId,
@@ -1715,6 +1702,18 @@ export const useMedicineStore = create<MedicineState>()(
         }
       },
 
+      countDoseSnooze: (reminderTimeId, doseTime) => {
+        const key = buildDoseSnoozeKey(reminderTimeId, doseTime);
+        if (!key) return;
+        set(state => ({
+          doseSnoozeCounts: recordDoseSnoozeCount(
+            state.doseSnoozeCounts,
+            key,
+            (state.doseSnoozeCounts?.[key] ?? 0) + 1
+          ),
+        }));
+      },
+
       createSnooze: (
         medicineId,
         reminderTimeId,
@@ -1723,29 +1722,25 @@ export const useMedicineStore = create<MedicineState>()(
         notificationId,
         snoozeId
       ) => {
-        const { snoozes, settings } = get();
-
-        // Sadece aktif snoozeleri say - Sprint 22.2: pure helper'a delege
-        const activeSnoozeCount = countActiveSnoozes(
-          snoozes,
-          medicineId,
+        const { doseSnoozeCounts, settings } = get();
+        const usedCount = getDoseSnoozeCount(
+          doseSnoozeCounts,
           reminderTimeId,
           originalScheduledTime
         );
 
-        const newSnoozeCount = activeSnoozeCount + 1;
-
-        // Max snooze kontrolü ekle - düzeltme
-        if (newSnoozeCount > settings.maxSnoozeCount) {
+        if (usedCount >= settings.maxSnoozeCount) {
           log.warn('Max snooze limiti aşıldı', {
             medicineId,
-            activeSnoozeCount,
+            usedCount,
             maxSnoozeCount: settings.maxSnoozeCount,
           });
           throw new Error(
             `Maximum ${settings.maxSnoozeCount} kez erteleme yapılabilir. Lütfen ilacı alın veya atlayın.`
           );
         }
+
+        get().countDoseSnooze(reminderTimeId, originalScheduledTime);
 
         const newSnooze: Snooze = {
           id: snoozeId || generateId(),
@@ -1754,7 +1749,7 @@ export const useMedicineStore = create<MedicineState>()(
           originalScheduledTime,
           triggerTime: triggerTime.toISOString(),
           notificationId,
-          snoozeCount: newSnoozeCount,
+          snoozeCount: usedCount + 1,
           isActive: true,
           createdAt: new Date().toISOString(),
         };

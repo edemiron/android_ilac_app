@@ -51,6 +51,7 @@ import {
 // susturuluyordu (bkz. src/domain/doseLog.ts dosya basi).
 import { isLogOnLocalDate } from './src/domain/doseLog';
 import { buildHandledAlarmKey, resolveDoseLogTime } from './src/domain/alarmDose';
+import { getDoseSnoozeCount } from './src/stores/helpers/snoozes';
 import { hasRingingDoseBeenLogged, type AlarmNavigationData } from './src/utils/alarmNavigation';
 import { applyPendingNativeAlarmActions } from './src/utils/notifications/nativeAlarmActions';
 import {
@@ -247,6 +248,17 @@ export async function isAlarmHandled(alarmKey: string): Promise<boolean> {
     /* ignore */
   }
   return false;
+}
+
+/** Calan bildirimin dozu kac kez ertelendi? */
+async function getUsedSnoozeCount(ring: AlarmNavigationData): Promise<number> {
+  await ensureStoreHydrated();
+  const { reminderTimes, doseSnoozeCounts } = useMedicineStore.getState();
+  const doseTime = resolveDoseLogTime({
+    ...ring,
+    reminderTime: reminderTimes?.find(item => item.id === ring.reminderTimeId)?.time,
+  });
+  return getDoseSnoozeCount(doseSnoozeCounts, ring.reminderTimeId, doseTime, ring.snoozeCount);
 }
 
 // ============================================================
@@ -528,8 +540,16 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
     // sahada ayirt edilebilsin.
     console.warn(`[BG] bildirim aksiyonu: ${actionId}`);
 
+    // Erteleme hakki bittiyse alarm asagida geri gosterilir: "islendi" isareti konursa geri
+    // gosterilen bildirim teslim edilir edilmez silinir ve doz sessizce kaybolur.
+    const usedSnoozeCount =
+      actionId === 'snooze' ? await getUsedSnoozeCount(data as unknown as AlarmNavigationData) : 0;
+    const snoozeSettings = actionId === 'snooze' ? await getSnoozeSettings() : null;
+    const isSnoozeLimitReached =
+      !!snoozeSettings && usedSnoozeCount >= snoozeSettings.maxSnoozeCount;
+
     // 1. Flag set et — foreground'da tekrar tetiklenmesin
-    await markAlarmHandled(key);
+    if (!isSnoozeLimitReached) await markAlarmHandled(key);
 
     // 2. Bildirimi tamamen iptal et
     await cancelAlarmCompletely(notification);
@@ -576,8 +596,8 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
     } else if (actionId === 'snooze') {
       console.log('[BG] Erteleniyor:', medicineId);
       try {
-        const { snoozeDuration, maxSnoozeCount } = await getSnoozeSettings();
-        const snoozeCount = parseInt((data?.snoozeCount as string) || '0', 10) + 1;
+        const { snoozeDuration, maxSnoozeCount } = snoozeSettings ?? (await getSnoozeSettings());
+        const snoozeCount = usedSnoozeCount + 1;
 
         // ⚠️ v1.7.7 — SESSIZ ATLAMA KALDIRILDI. N HAK = N ERTELEME.
         // ════════════════════════════════════════════════════════════════
@@ -596,8 +616,11 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
         // "Atlandi" KLINIK bir karardir; yalnizca kullanici acikca secerse
         // yazilir. Hak bitince yapilacak dogru is: alarmi GERI GOSTERMEK ve
         // karari kullaniciya birakmak.
-        if (snoozeCount > maxSnoozeCount) {
+        if (isSnoozeLimitReached) {
           console.log('[BG] Erteleme hakki bitti, alarm geri gosteriliyor:', medicineId);
+          // Zincir ONCE: `cancelAlarmCompletely` sonraki gunun tetikleyicisini de iptal etti ve
+          // yeniden kurmak ayni kimlikli, ekrandaki bildirimi siler.
+          await continueAlarmChain('bg-snooze-limit');
           try {
             await notifee.displayNotification({
               id: notification.id,
@@ -653,10 +676,7 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
               medicineId,
               reminderTimeId,
               scheduledTime: triggerTime.toISOString(),
-              originalScheduledTime:
-                (data?.originalScheduledTime as string) ||
-                (data?.scheduledTime as string) ||
-                new Date().toISOString(),
+              originalScheduledTime: logTime,
               isSnooze: 'true',
               snoozeId,
               snoozeCount: String(snoozeCount),
@@ -674,15 +694,7 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
         try {
           useMedicineStore
             .getState()
-            .createSnooze(
-              medicineId,
-              reminderTimeId,
-              (data?.originalScheduledTime as string) ||
-                (data?.scheduledTime as string) ||
-                new Date().toISOString(),
-              triggerTime,
-              notifId
-            );
+            .createSnooze(medicineId, reminderTimeId, logTime, triggerTime, notifId);
         } catch (_e) {
           /* ignore */
         }

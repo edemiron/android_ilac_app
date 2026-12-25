@@ -9,6 +9,10 @@ const mockSchedule = jest.fn((..._args: unknown[]) => Promise.resolve('alarm-m1-
 const mockDispatch = jest.fn();
 const mockRoute: { params: Record<string, unknown> } = { params: {} };
 const mockLogs: unknown[] = [];
+const mockCounts: Record<string, number> = {};
+const mockCreateSnooze = jest.fn();
+const mockLogMissed = jest.fn();
+const mockScheduleSnooze = jest.fn();
 
 jest.mock('react-native', () => ({
   AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
@@ -47,11 +51,15 @@ jest.mock('../../stores/medicineStore', () => {
     getMedicineById: () => medicine,
     getReminderTimesForMedicine: () => [{ id: 'r1', medicineId: 'm1', time: '23:59' }],
     dismissAlarm: jest.fn(),
-    createSnooze: jest.fn(),
+    createSnooze: (...args: unknown[]) => mockCreateSnooze(...args),
+    logMedicineMissed: (...args: unknown[]) => mockLogMissed(...args),
     get medicineLogs() {
       return mockLogs;
     },
     snoozes: [],
+    get doseSnoozeCounts() {
+      return mockCounts;
+    },
     settings: { vibrationEnabled: true, ttsEnabled: false },
   };
   return {
@@ -70,7 +78,10 @@ jest.mock('../../utils/advancedSpeech', () => ({
   speakAlarmNotification: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('../../utils/notifications', () => ({
-  scheduleSnoozeNotification: jest.fn(() => Promise.resolve(null)),
+  scheduleSnoozeNotification: (...args: unknown[]) => {
+    mockScheduleSnooze(...args);
+    return Promise.resolve({ notificationId: 'snooze-1', triggerTime: new Date() });
+  },
   scheduleMedicineNotification: (...args: unknown[]) => mockSchedule(...args),
   dismissNotification: jest.fn(() => Promise.resolve()),
   cancelMedicineNotifications: jest.fn(),
@@ -117,6 +128,7 @@ describe('AlarmScreen — gece yarısını geçen doz', () => {
     jest.useFakeTimers();
     jest.clearAllMocks();
     mockLogs.length = 0;
+    Object.keys(mockCounts).forEach(key => delete mockCounts[key]);
   });
   afterEach(() => {
     jest.useRealTimers();
@@ -167,6 +179,46 @@ describe('AlarmScreen — gece yarısını geçen doz', () => {
     });
     expect(mockSchedule).toHaveBeenCalledTimes(1);
     expect(mockSchedule.mock.calls[0][4]).toBe(forceNextDay);
+    view.unmount();
+  });
+
+  // Native yoldan gelen erteleme ne sayacı ne asıl doz zamanını taşır; yalnız kendi çalma anını.
+  const SNOOZE_RING = new Date(2026, 11, 25, 0, 7);
+  const AT_SNOOZE = new Date(2026, 11, 25, 0, 8);
+
+  it('ertelenen alarm yeniden çalınca kalan hak azalmış olur ve sayaç aynı doza yazılır', async () => {
+    mockCounts['r1|2026-12-24'] = 1;
+    const view = await openAt(AT_SNOOZE, SNOOZE_RING, { isSnooze: 'true' });
+    expect(view.result.current.remainingSnoozes).toBe(2);
+
+    await act(async () => {
+      const done = view.result.current.handleSnooze();
+      await jest.advanceTimersByTimeAsync(3_000);
+      await done;
+    });
+    expect(mockScheduleSnooze.mock.calls[0][0]).toMatchObject({
+      snoozeCount: 2,
+      originalScheduledTime: '2026-12-24T23:59:00',
+    });
+    expect(mockCreateSnooze.mock.calls[0][2]).toBe('2026-12-24T23:59:00');
+    view.unmount();
+  });
+
+  it('hak bitince ertelemez; 3 dakika yanıtsız kalırsa dozu kaçırıldı yazar ve ekranı kapatır', async () => {
+    mockCounts['r1|2026-12-24'] = 3;
+    const view = await openAt(AT_SNOOZE, SNOOZE_RING, { isSnooze: 'true' });
+    expect(view.result.current.canSnooze).toBe(false);
+    await act(async () => {
+      await view.result.current.handleSnooze();
+    });
+    expect(mockScheduleSnooze).not.toHaveBeenCalled();
+    expect(mockDispatch).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(185_000);
+    });
+    expect(mockLogMissed).toHaveBeenCalledWith('r1', '2026-12-24T23:59:00', 'm1');
+    expect(mockDispatch).toHaveBeenCalledTimes(1);
     view.unmount();
   });
 });

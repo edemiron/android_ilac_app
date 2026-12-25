@@ -106,6 +106,8 @@ import { startOutboxFlusher } from './src/utils/outboxFlusher';
 // Bu dosyada iki kopya predicate ve UTC gun oneki vardi; ayrintili gerekce
 // src/domain/doseLog.ts dosya basinda.
 import { buildHandledAlarmKey, resolveDoseLogTime } from './src/domain/alarmDose';
+import { getDoseSnoozeCount } from './src/stores/helpers/snoozes';
+import { resolveSnoozeRights } from './src/screens/AlarmScreen/helpers';
 // Alarm deep link TUKETIMI: `Linking.getInitialURL()` Activity intent'ini
 // okur ve o intent hic temizlenmedigi icin ayni alarmi surekli dondurur.
 // Gerekce ve cihaz olcumleri: src/utils/notifications/alarmDedup.ts.
@@ -819,9 +821,25 @@ function AppContent() {
           processedSnoozesRef.current.delete(notificationId);
         }, 30000);
 
+        const storeState = useMedicineStore.getState();
+        const originalScheduledTime = doseLogTime();
+        const usedSnoozeCount = getDoseSnoozeCount(
+          storeState.doseSnoozeCounts,
+          data.reminderTimeId,
+          originalScheduledTime,
+          data.snoozeCount
+        );
+        if (!resolveSnoozeRights(usedSnoozeCount, storeState.settings.maxSnoozeCount).canSnooze) {
+          // Hak bitti: bildirim kapatilmaz, karar (Al / Atla) alarm ekraninda kullaniciya sorulur.
+          handleIncomingAlarm({
+            ...data,
+            scheduledTime: data.scheduledTime || originalScheduledTime,
+          });
+          return;
+        }
+
         await dismissNotification(notificationId);
 
-        const storeState = useMedicineStore.getState();
         const medicine = storeState.getMedicineById(data.medicineId);
         if (medicine) {
           const reminderTimes = storeState.getReminderTimesForMedicine(data.medicineId);
@@ -831,14 +849,6 @@ function AppContent() {
           if (reminderTime) {
             const snoozeDuration = settings.snoozeDuration || 5;
             const snoozeId = generateId();
-            const originalScheduledTime = data.scheduledTime || new Date().toISOString();
-
-            const existingSnoozeCount = storeState.snoozes.filter(
-              s =>
-                s.medicineId === data.medicineId &&
-                s.reminderTimeId === data.reminderTimeId &&
-                s.originalScheduledTime === originalScheduledTime
-            ).length;
 
             const result = await scheduleSnoozeNotification({
               medicine,
@@ -846,7 +856,7 @@ function AppContent() {
               snoozeDuration,
               snoozeId,
               originalScheduledTime,
-              snoozeCount: existingSnoozeCount + 1,
+              snoozeCount: usedSnoozeCount + 1,
             });
 
             if (result) {
@@ -872,7 +882,7 @@ function AppContent() {
         console.log('Alarm kapatıldı:', data.medicineId);
       }
     },
-    [logMedicineTaken, logMedicineSkipped, settings.snoozeDuration]
+    [logMedicineTaken, logMedicineSkipped, settings.snoozeDuration, handleIncomingAlarm]
   );
 
   // Notifee event listener'larını kur

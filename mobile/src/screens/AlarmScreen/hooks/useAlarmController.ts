@@ -53,6 +53,7 @@ import {
 // ekranini aninda kapatiyordu (bkz. src/domain/doseLog.ts).
 import { isDoseLogged } from '../../../domain/doseLog';
 import { resolveDoseLogTime, resolveRingingDoseAt } from '../../../domain/alarmDose';
+import { getDoseSnoozeCount } from '../../../stores/helpers/snoozes';
 import { useAlarmHandover } from './useAlarmHandover';
 // Alarm cozumlendiginde giris tekillestirme kaydini BIRAK: aksi halde ayni
 // doz icin kurulan YENI bir calma (ozellikle 5 saniyelik test alarmi)
@@ -158,6 +159,7 @@ export function useAlarmController() {
     settings,
     createSnooze,
     snoozes,
+    doseSnoozeCounts,
   } = useMedicineStore();
 
   const isTestMode = medicineId === 'test-medicine';
@@ -231,27 +233,21 @@ export function useAlarmController() {
   const snoozeDuration = settings.snoozeDuration || 5;
   const maxSnoozeCount = settings.maxSnoozeCount || 3;
 
-  const currentSnoozeCount = useMemo(() => {
-    if (routeSnoozeCount !== undefined && routeSnoozeCount > 0) {
-      return routeSnoozeCount;
-    }
-    if (!medicine) return 0;
-    const originalTime = routeOriginalScheduledTime || scheduledTime || new Date().toISOString();
-    const reminderTimeToCheck = currentReminderTime?.id || 'test-reminder';
-    return snoozes.filter(
-      s =>
-        s.medicineId === medicine.id &&
-        s.reminderTimeId === reminderTimeToCheck &&
-        s.originalScheduledTime === originalTime
-    ).length;
-  }, [
-    medicine,
-    currentReminderTime,
-    scheduledTime,
-    snoozes,
-    routeSnoozeCount,
-    routeOriginalScheduledTime,
-  ]);
+  // Bu calmanin ait oldugu dozun kendi zamani. Hak, dozun zamanina gore sayilir: her erteleme
+  // yeni bir saatte calar, calma saatine gore saymak hakki her calmada bastan baslatirdi.
+  const resolveDoseTime = () =>
+    resolveDoseLogTime({
+      originalScheduledTime: routeOriginalScheduledTime,
+      scheduledTime,
+      isSnooze: isSnoozeAlarm,
+      reminderTime: doseClockTime,
+    });
+  const currentSnoozeCount = getDoseSnoozeCount(
+    doseSnoozeCounts,
+    reminderTimeId,
+    resolveDoseTime(),
+    routeSnoozeCount
+  );
 
   // Karar `helpers.resolveSnoozeRights` icinde — TEK KAYNAK.
   // Eskiden bu iki satirin uzerine dozu sessizce atlayan iki dal kurulmustu.
@@ -834,7 +830,7 @@ export function useAlarmController() {
 
       const reminderTimeToUse = currentReminderTime || testReminderTime;
       const snoozeId = generateId();
-      const originalScheduledTime = scheduledTime || new Date().toISOString();
+      const originalScheduledTime = resolveDoseTime();
       const newSnoozeCount = currentSnoozeCount + 1;
 
       try {
@@ -870,18 +866,12 @@ export function useAlarmController() {
           //
           // Ama gece yarisini gecen doz DUNE aittir (23:59 alarmi 00:02'de ertelendi):
           // yarina atlamak bu aksamin alarmini dusururdu.
-          const snoozedDose = resolveDoseLogTime({
-            originalScheduledTime: routeOriginalScheduledTime,
-            scheduledTime,
-            isSnooze: isSnoozeAlarm,
-            reminderTime: currentReminderTime.time,
-          });
           await scheduleMedicineNotification(
             medicine,
             currentReminderTime,
             settings,
             false,
-            shouldForceNextDay(snoozedDose)
+            shouldForceNextDay(originalScheduledTime)
           );
         } catch (e) {
           log.debug('Alarm yeniden planlama hatasi', { error: e });
@@ -910,7 +900,7 @@ export function useAlarmController() {
     stopAlarmAudio,
     clearAlarmNotifications,
     rearmNextOccurrence,
-    dismissAlarm,
+    closeAlarmScreen,
     reminderTimeId,
     scheduledTime,
     originalScheduledTime: routeOriginalScheduledTime,
@@ -939,7 +929,7 @@ export function useAlarmController() {
         stopAlarmAudio: stopAudio,
         clearAlarmNotifications: clearNotifications,
         rearmNextOccurrence: rearm,
-        dismissAlarm: dismiss,
+        closeAlarmScreen: closeScreen,
         reminderTimeId: rtId,
         scheduledTime: schedTime,
         originalScheduledTime: origSchedTime,
@@ -998,7 +988,8 @@ export function useAlarmController() {
       void withTimeout(clearNotifications(), 'autoSnooze.clearAlarmNotifications', 2500).then(() =>
         rearm()
       );
-      dismiss();
+      // `dismissAlarm` yetmez: ekran ve kilit ekrani penceresi acik kalir, telefon uyumazdi.
+      closeScreen();
     }, AUTO_SNOOZE_TIMEOUT_MS);
 
     return () => {

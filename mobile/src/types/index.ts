@@ -255,7 +255,7 @@ export interface Snooze {
   id: string;
   medicineId: string;
   reminderTimeId: string;
-  originalScheduledTime: string; // Orijinal alarm zamanı (ISO)
+  originalScheduledTime: string; // Ertelenen DOZUN zamanı (yerel, YYYY-MM-DDTHH:mm:00)
   triggerTime: string; // Snooze'un tetikleneceği zaman (ISO)
   notificationId: string; // Notifee notification ID
   snoozeCount: number; // Kaçıncı erteleme (1, 2, 3...)

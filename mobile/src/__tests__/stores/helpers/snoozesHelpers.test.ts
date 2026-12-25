@@ -10,7 +10,6 @@
  */
 
 import {
-  countActiveSnoozes,
   deactivateSnoozeById,
   deactivateSnoozesForMedicine,
   deactivateSnoozesIntersectingWith,
@@ -58,8 +57,7 @@ describe('Sprint 35.2: helpers/snoozes.ts alt modulu', () => {
     },
   ];
 
-  it('countActiveSnoozes + getActiveSnoozesForReminder + findActiveSnoozeForReminder tutarli', () => {
-    expect(countActiveSnoozes(snoozes, 'm1', 'rt1', 't1')).toBe(2);
+  it('getActiveSnoozesForReminder + findActiveSnoozeForReminder tutarli', () => {
     expect(getActiveSnoozesForReminder(snoozes, 'm1', 'rt1')).toHaveLength(2);
     expect(findActiveSnoozeForReminder(snoozes, 'm1', 'rt1')?.id).toBe('s1');
   });
