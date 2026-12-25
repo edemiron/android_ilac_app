@@ -11,7 +11,7 @@ export interface Snapshot {
   premium: { connected: false } | { connected: true; count: number };
 }
 
-export interface HistoryRow { day: string; total: number; active: number; sosTotal: number; aiCalls: number }
+export interface HistoryRow { day: string; total: number; active: number; activeRelationships: number; sosTotal: number; aiCalls: number }
 export interface Dashboard { latest: Snapshot | null; history: HistoryRow[] }
 export interface PanelUser { email: string | null }
 

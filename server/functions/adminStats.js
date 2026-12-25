@@ -101,7 +101,14 @@ async function readDashboard(db) {
   return {
     latest: snapshots[0] || null,
     history: snapshots
-      .map(({ day, users, sosTotal, ai }) => ({ day, total: users.total, active: users.active.d1, sosTotal, aiCalls: ai.calls }))
+      .map(({ day, users, activeRelationships, sosTotal, ai }) => ({
+        day,
+        total: users.total,
+        active: users.active.d1,
+        activeRelationships,
+        sosTotal,
+        aiCalls: ai.calls,
+      }))
       .reverse(),
   };
 }

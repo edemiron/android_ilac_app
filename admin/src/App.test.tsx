@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { expect, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { App } from './App';
 import type { AdminApi, Dashboard } from './types';
 
@@ -18,7 +18,10 @@ const dashboard: Dashboard = {
     ai: { calls: 62, users: 9 },
     premium: { connected: false },
   },
-  history: [{ day: '2026-12-30', total: 1234, active: 40, sosTotal: 5, aiCalls: 62 }],
+  history: [
+    { day: '2026-12-29', total: 1231, active: 38, activeRelationships: 16, sosTotal: 5, aiCalls: 58 },
+    { day: '2026-12-30', total: 1234, active: 40, activeRelationships: 17, sosTotal: 5, aiCalls: 62 },
+  ],
 };
 
 function fakeApi(over: Partial<AdminApi> = {}): AdminApi {
@@ -34,6 +37,10 @@ function fakeApi(over: Partial<AdminApi> = {}): AdminApi {
     ...over,
   };
 }
+
+beforeEach(() => {
+  window.location.hash = '';
+});
 
 test('giriş yapılmamışsa yalnız giriş düğmesi görünür ve istatistik istenmez', () => {
   const api = fakeApi({ onUser: listener => (listener(null), () => {}) });
@@ -51,9 +58,9 @@ test('sayılar Türkçe biçimde gösterilir', async () => {
 
 test('satın alma bağlı değilken premium için sayı gösterilmez', async () => {
   render(<App api={fakeApi()} />);
-  const card = (await screen.findByText('Premium')).closest('section')!;
-  expect(card.textContent).toContain('Henüz bağlı değil');
-  expect(card.textContent).not.toMatch(/\d/);
+  const row = (await screen.findByText('Premium')).closest('tr')!;
+  expect(row.textContent).toContain('Satın alma henüz bağlı değil');
+  expect(row.textContent).not.toMatch(/\d/);
 });
 
 test('yetkisiz hesaba sebep ve çıkış yolu gösterilir', async () => {
@@ -79,4 +86,29 @@ test('yenileme başarısız olursa eski sayılar ekranda kalır', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Şimdi yenile' }));
   expect((await screen.findByRole('alert')).textContent).toContain('alınamadı');
   expect(screen.getAllByText('1.234')).not.toHaveLength(0);
+});
+
+test('menüden sayfa değişir ve seçili sayfa işaretlenir', async () => {
+  render(<App api={fakeApi()} />);
+  await screen.findByRole('heading', { name: 'Özet' });
+  fireEvent.click(screen.getByRole('link', { name: 'Yapay zekâ' }));
+  expect(await screen.findByRole('heading', { name: 'Yapay zekâ' })).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Yapay zekâ' }).getAttribute('aria-current')).toBe('page');
+  expect(screen.getByRole('link', { name: 'Özet' }).getAttribute('aria-current')).toBeNull();
+});
+
+test('adresteki sayfa doğrudan açılır, bilinmeyen adres Özet’e düşer', async () => {
+  window.location.hash = '#kullanicilar';
+  const first = render(<App api={fakeApi()} />);
+  expect(await screen.findByRole('heading', { name: 'Kullanıcılar' })).toBeTruthy();
+  first.unmount();
+  window.location.hash = '#yok';
+  render(<App api={fakeApi()} />);
+  expect(await screen.findByRole('heading', { name: 'Özet' })).toBeTruthy();
+});
+
+test('yedi günlük geçmiş yokken haftalık değişim yerine bunu söyler', async () => {
+  render(<App api={fakeApi()} />);
+  const row = (await screen.findByText('Bakıcı ilişkisi')).closest('tr')!;
+  expect(row.textContent).toContain('Veri birikiyor');
 });

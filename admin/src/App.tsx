@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { DashboardView } from './DashboardView';
 import { formatMoment } from './format';
+import { AiPage, OverviewPage, UsersPage } from './pages';
 import type { AdminApi, Dashboard, PanelUser } from './types';
+import { useHashPage } from './useHashPage';
+
+const PAGES = [
+  { id: 'ozet', title: 'Özet', View: OverviewPage },
+  { id: 'kullanicilar', title: 'Kullanıcılar', View: UsersPage },
+  { id: 'yapay-zeka', title: 'Yapay zekâ', View: AiPage },
+];
 
 function describeError(error: unknown): string {
   const code = (error as { code?: string }).code ?? '';
@@ -58,26 +65,37 @@ function Panel({ api, user }: { api: AdminApi; user: PanelUser }) {
     void load(api.getStats);
   }, [api, load]);
 
+  const hash = useHashPage();
+  const page = PAGES.find(p => p.id === hash) ?? PAGES[0];
   const latest = data?.latest;
   return (
-    <>
-      <header className="topbar">
-        <div>
-          <h1>Yönetim paneli</h1>
-          <p>{latest ? `Son güncelleme: ${formatMoment(latest.generatedAt)}` : user.email}</p>
+    <div className="desk">
+      <aside>
+        <p className="brand">İlaç Hatırlatıcı</p>
+        <nav aria-label="Sayfalar">
+          {PAGES.map(p => (
+            <a key={p.id} href={`#${p.id}`} aria-current={p === page ? 'page' : undefined}>{p.title}</a>
+          ))}
+        </nav>
+        <div className="account">
+          <p>{user.email}</p>
+          <button onClick={() => api.signOut()}>Çıkış yap</button>
         </div>
-        <div className="actions">
+      </aside>
+      <main>
+        <header className="page-head">
+          <div>
+            <h1>{page.title}</h1>
+            {latest && <p className="soft">Son güncelleme: {formatMoment(latest.generatedAt)}</p>}
+          </div>
           <button onClick={() => load(api.refreshStats)} disabled={busy}>
             {busy ? 'Yükleniyor…' : 'Şimdi yenile'}
           </button>
-          <button onClick={() => api.signOut()}>Çıkış yap</button>
-        </div>
-      </header>
-      <main>
+        </header>
         {error && <p role="alert" className="error">{error}</p>}
-        {latest && <DashboardView latest={latest} history={data.history} />}
+        {latest && <page.View latest={latest} history={data.history} />}
         {data && !latest && <p className="status">Henüz özet yok. İlkini oluşturmak için “Şimdi yenile”ye bas.</p>}
       </main>
-    </>
+    </div>
   );
 }

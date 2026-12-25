@@ -53,6 +53,7 @@ test('özet yalnız toplu sayı içerir ve doğru sayar', async () => {
   assert.deepEqual(latest.ai, { calls: 4, users: 1 });
   assert.deepEqual(latest.premium, { connected: false });
   assert.equal(history.length, 1);
+  assert.equal(history[0].activeRelationships, 1);
   assert.doesNotMatch(JSON.stringify({ latest, history }), /example\.com|gizli|"u1"|"u2"|yonetici/);
 });
 
