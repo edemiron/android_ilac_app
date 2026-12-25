@@ -8,7 +8,7 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 
 ## [Unreleased]
 ### Fixed (2026-12-25, yayınlanmadı)
-- Erteleme hakkı azalmıyor, uygulama kapalıyken ertelenen alarm her çalışında yeniden 3 hak veriyordu. Haklar artık doz başına sayılıyor; bitince alarm "Aldım" ya da "Atla" bekliyor, 3 dakika yanıtsız kalırsa doz kaçırıldı yazılıp ekran kapanıyor. Bildirimdeki "10 Dk Ertele" de haktan düşüyor, ancak hak bitince de erteleyebiliyor.
+- Erteleme hakkı azalmıyor, uygulama kapalıyken ertelenen alarm her çalışında yeniden 3 hak veriyordu. Haklar artık doz başına sayılıyor; bitince alarm "Aldım" ya da "Atla" bekliyor, 3 dakika yanıtsız kalırsa doz kaçırıldı yazılıp ekran kapanıyor. Bildirimdeki "10 Dk Ertele" de haktan düşüyor ve hak bitince gösterilmiyor.
 - Gece yarısından hemen önceki bir dozun (ör. 23:59) alarmı saat 00:00'ı geçince ekranını açmıyordu. Artık açılıyor; "Aldım" ve "Atla" dozu doğru güne yazıyor, ertelemek o akşamki alarmı atlatmıyor.
 - Silinmiş bir ilacın ya da zaten kaydedilmiş bir dozun alarmı gelince uygulama kilitli telefonda görünür kalabiliyor, ses sürebiliyordu. Böyle bir alarm artık hemen kapanıyor; aynı anda çalan başka bir dozun ekranına ve sesine dokunmuyor.
 

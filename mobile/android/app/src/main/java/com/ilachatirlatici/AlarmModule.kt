@@ -203,6 +203,29 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                 org.json.JSONArray()
             }
 
+        /**
+         * Bu hatirlatmanin kuyrukta bekleyen (JS'in henuz saymadigi) erteleme basislari.
+         * PIN girilmeden once kuyruk okunamaz; o zaman bos doner.
+         */
+        fun pendingSnoozePresses(context: Context, reminderTimeId: String): List<Long> =
+            try {
+                val queue = synchronized(ACTION_QUEUE_LOCK) {
+                    readActionQueue(
+                        context.applicationContext
+                            .getSharedPreferences(ACTION_PREFS, Context.MODE_PRIVATE)
+                    )
+                }
+                (0 until queue.length()).mapNotNull { queue.optJSONObject(it) }
+                    .filter {
+                        it.optString("action") == "snooze" &&
+                            it.optString("reminderTimeId") == reminderTimeId
+                    }
+                    .map { it.optLong("timestamp") }
+            } catch (e: Exception) {
+                Log.w(TAG, "pendingSnoozePresses: kuyruk okunamadi (${e.message})")
+                emptyList()
+            }
+
         /** Tek bir (ilac, hatirlatma, tur) AlarmManager yuvasini iptal eder. */
         private fun cancelAlarmSlot(
             context: Context,
@@ -250,6 +273,17 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
             promise.resolve(map)
         } else {
             promise.resolve(null)
+        }
+    }
+
+    /** Native erteleme dugmesinin okudugu hak ozetini yazar. Bkz. [SnoozeRights]. */
+    @ReactMethod
+    fun setSnoozeRights(rightsJson: String, promise: Promise) {
+        try {
+            promise.resolve(SnoozeRights.save(reactApplicationContext, rightsJson))
+        } catch (e: Exception) {
+            Log.e(TAG, "setSnoozeRights hatası", e)
+            promise.resolve(false)
         }
     }
 

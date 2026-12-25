@@ -119,6 +119,7 @@ import { isLogOnLocalDate } from '../domain/doseLog';
 import { projectCaregiverLogs } from '../domain/caregiverLog';
 import { createScopedLogger } from '../utils/logger';
 import { updateWidgetData } from '../services/widgetService';
+import { mirrorSnoozeRights } from '../utils/notifications/snoozeRights';
 import {
   mergeMedicineLogsById,
   mergeMedicinesByUpdatedAt,
@@ -2431,6 +2432,9 @@ export const useMedicineStore = create<MedicineState>()(
     }
   )
 );
+
+// Native "10 Dk Ertele" dugmesi, uygulama kapaliyken de erteleme sinirini bilsin.
+mirrorSnoozeRights(useMedicineStore);
 
 /**
  * Persist edilmis state diskten yuklenene kadar bekler (en fazla `timeoutMs`).

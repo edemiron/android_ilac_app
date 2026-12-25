@@ -440,7 +440,12 @@ class AlarmAudioService : Service() {
             .setContentIntent(fullScreenPendingIntent)
             .setFullScreenIntent(fullScreenPendingIntent, true)
             .addAction(0, "✅ İlacı Aldım", takePendingIntent)
-            .addAction(0, "⏱️ 10 Dk Ertele", snoozePendingIntent)
+            .apply {
+                // Hak bittiyse düğme hiç gösterilmez.
+                if (SnoozeRights.canSnooze(this@AlarmAudioService, reminderTimeId)) {
+                    addAction(0, "⏱️ 10 Dk Ertele", snoozePendingIntent)
+                }
+            }
             .build()
     }
 

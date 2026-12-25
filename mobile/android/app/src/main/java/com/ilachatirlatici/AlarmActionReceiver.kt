@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.util.Log
+import android.widget.Toast
 import androidx.core.app.NotificationManagerCompat
 
 /**
@@ -35,7 +36,15 @@ class AlarmActionReceiver : BroadcastReceiver() {
 
         Log.d(TAG, "AlarmActionReceiver onReceive: $action (med: $medicineId, rem: $reminderTimeId)")
 
-        // 1. Her durumda sesi ve titreşimi anında kes
+        // Hak bittiyse erteleme YOK: alarm ve bildirim olduğu gibi sürer, kullanıcı Al/Atla seçer.
+        // Düğme zaten gösterilmez; bu denetim önceden atılmış bildirim içindir.
+        if (action == ACTION_SNOOZE && !SnoozeRights.canSnooze(context, reminderTimeId)) {
+            Log.d(TAG, "ACTION_SNOOZE reddedildi: erteleme hakki bitti")
+            Toast.makeText(context.applicationContext, SnoozeRights.LIMIT_MESSAGE, Toast.LENGTH_LONG).show()
+            return
+        }
+
+        // 1. Sesi ve titreşimi anında kes
         AlarmAudioService.stop(context)
 
         // 2. Bildirimi kapat

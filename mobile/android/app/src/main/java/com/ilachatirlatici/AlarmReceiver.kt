@@ -353,7 +353,12 @@ class AlarmReceiver : BroadcastReceiver() {
             .setContentIntent(fullScreenPendingIntent)
             .setFullScreenIntent(fullScreenPendingIntent, true)
             .addAction(0, "✅ İlacı Aldım", takePendingIntent)
-            .addAction(0, "⏱️ 10 Dk Ertele", snoozePendingIntent)
+            .apply {
+                // Hak bittiyse düğme hiç gösterilmez.
+                if (SnoozeRights.canSnooze(context, reminderTimeId)) {
+                    addAction(0, "⏱️ 10 Dk Ertele", snoozePendingIntent)
+                }
+            }
 
         NotificationManagerCompat.from(context).notify(notificationId, builder.build())
         Log.d(TAG, "FullScreen notification posted with id: $notificationId")

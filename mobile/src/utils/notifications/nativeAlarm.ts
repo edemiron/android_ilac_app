@@ -84,6 +84,7 @@ interface AlarmModuleShape {
     reminderTimeId: string,
     stopRinging: boolean
   ) => Promise<boolean>;
+  setSnoozeRights?: (rightsJson: string) => Promise<boolean>;
   isAlarmServiceRunning?: () => Promise<boolean>;
   checkAllAlarmPermissions?: () => Promise<AlarmPermissionsStatus>;
   cancelNativeAlarm?: (
@@ -180,6 +181,15 @@ export async function scheduleNativeAlarm(
   } catch (error) {
     log.debug('Native alarm kurulamadi', { ...target, kind, error: String(error) });
     return false;
+  }
+}
+
+/** Native erteleme düğmesinin okuduğu hak özetini yazar (bkz. `snoozeRights.ts`). */
+export async function setNativeSnoozeRights(rightsJson: string): Promise<void> {
+  try {
+    await getAlarmModule()?.setSnoozeRights?.(rightsJson);
+  } catch (error) {
+    log.warn('Erteleme haklari native tarafa yazilamadi', { error: String(error) });
   }
 }
 
