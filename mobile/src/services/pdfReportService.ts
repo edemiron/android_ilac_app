@@ -229,6 +229,7 @@ function generateHTMLReport(data: ReportData, options: ReportOptions): string {
       with_meal: 'Yemekle birlikte',
       empty_stomach: 'Aç karnına',
       before_sleep: 'Yatmadan önce',
+      any_time: 'Herhangi bir zaman',
     };
     const mapEn: Record<string, string> = {
       before_meal: 'Before meal',
@@ -236,6 +237,7 @@ function generateHTMLReport(data: ReportData, options: ReportOptions): string {
       with_meal: 'With meal',
       empty_stomach: 'Empty stomach',
       before_sleep: 'Before sleep',
+      any_time: 'Any time',
     };
     return (options.language === 'tr' ? mapTr[inst] : mapEn[inst]) || inst;
   };

@@ -73,7 +73,7 @@ function getInstructionLabel(ins?: MedicineInstruction, lang: 'tr' | 'en' = 'tr'
     case 'before_sleep':
       return lang === 'tr' ? 'Yatmadan' : 'Before Sleep';
     default:
-      return lang === 'tr' ? 'Tok' : 'After Meal';
+      return lang === 'tr' ? 'Talimat belirtilmemiş' : 'Instruction not specified';
   }
 }
 
@@ -226,7 +226,7 @@ export function EReceteImportModal({
             dosageAmount: item.dosageAmount,
             form: item.form || 'tablet',
             frequency: item.frequency || 1,
-            instructions: item.instructions || 'after_meal',
+            instructions: item.instructions,
             color: allocatedColor,
             startDate: new Date().toISOString(),
             isCritical: false,

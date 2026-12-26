@@ -1,6 +1,15 @@
 # Proje TODO ve Sprint Durumu
 
-**Son güncelleme:** 2026-12-20
+**Son güncelleme:** 2026-12-26
+
+## ✅ 2026-12-26 İçe aktarmada kullanım talimatı tahmini kaldırıldı
+
+Ayrıntı: [docs/archive/v2.5.1_2026-12-26_10-45_ice-aktarma-talimat-tahmini.md](../archive/v2.5.1_2026-12-26_10-45_ice-aktarma-talimat-tahmini.md)
+
+- ✅ Ayrıştırıcı, e-reçete/toplu ekleme modalları, AI fotoğraf, reçete tarayıcı, barkod ve store: talimat yazmıyorsa boş kalır.
+- ✅ PDF raporunda `any_time` Türkçe/İngilizce okunur; yatış gece yarısını geçince tek doz saati düzeltildi.
+- ⏳ **Açık (hasta güvenliği):** e-reçete ayrıştırıcısı `(3x1) (Tok)`, parantezsiz `günde 3 kez` ve dozun alt satırda yazıldığı biçimlerde günlük doz sayısını 1'e düşürüyor (eski hata).
+- ⏳ **Açık (ürün kararı):** barkod çıkarımında BID/TID ve ilaç sınıfı kuralları formda "tok" önermeye devam ediyor.
 
 ## ✅ 2026-12-20 Açık işlerin kapatılması (ürün kararları + uygulama)
 

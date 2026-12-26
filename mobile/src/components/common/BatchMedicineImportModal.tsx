@@ -48,7 +48,7 @@ import {
   getSeverityColor,
   getSeverityIcon,
 } from '../../services/drugInteraction';
-import { calculateMedicineTimes } from '../../utils/timeCalculator';
+import { calculateMedicineTimes, getInstructionText } from '../../utils/timeCalculator';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { pickOnColor } from '../../theme/contrast';
 import { primaryTintInk } from '../../theme/primaryTint';
@@ -146,7 +146,6 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
       dosage: '1 tablet',
       form: 'tablet',
       frequency: 1,
-      instructions: 'after_meal',
       isCritical: false,
       selected: true,
     };
@@ -178,7 +177,6 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
             selected: true,
             form: m.form || 'tablet',
             frequency: m.frequency || 1,
-            instructions: m.instructions || 'after_meal',
           }));
           setItems(mapped);
         } else {
@@ -292,7 +290,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
 
   // Hatırlatma saatleri önizleme yardımcısı
   const getPreviewTimes = useCallback(
-    (frequency: number, instructions?: string) => {
+    (frequency: number, instruction?: EditableBatchItem['instructions']) => {
       const wakeUpTime = settings?.wakeUpTime || '08:00';
       const sleepTime = settings?.sleepTime || '23:00';
       try {
@@ -300,7 +298,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
           wakeUpTime,
           sleepTime,
           frequency: frequency || 1,
-          instruction: (instructions as any) || 'after_meal',
+          instruction,
         });
         return times.map(t => t.time).join(', ');
       } catch (_e) {
@@ -391,7 +389,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
           dosage: item.dosage ? item.dosage.trim() : '1 tablet',
           form: item.form || 'tablet',
           frequency: item.frequency || 1,
-          instructions: item.instructions || 'after_meal',
+          instructions: item.instructions,
           color: allocatedColor,
           startDate: new Date().toISOString(),
           isCritical: !!item.isCritical,
@@ -838,11 +836,11 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                     {/* Kullanım Talimatı (Aç/Tok) Çipler */}
                     <View style={styles.inputGroup}>
                       <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-                        {isTr ? 'Kullanım Zamanı' : 'Instruction'}
+                        {`${isTr ? 'Kullanım Zamanı' : 'Instruction'}: ${getInstructionText(item.instructions, language)}`}
                       </Text>
                       <View style={styles.chipsGrid}>
                         {INSTRUCTION_OPTIONS.map(insOpt => {
-                          const isSelected = (item.instructions || 'after_meal') === insOpt.id;
+                          const isSelected = item.instructions === insOpt.id;
                           return (
                             <TouchableOpacity
                               key={insOpt.id}

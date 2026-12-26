@@ -1,4 +1,8 @@
-import { calculateMedicineTimes, getInstructionText, formatTimeDisplay } from '../utils/timeCalculator';
+import {
+  calculateMedicineTimes,
+  getInstructionText,
+  formatTimeDisplay,
+} from '../utils/timeCalculator';
 
 describe('calculateMedicineTimes', () => {
   const baseOptions = {
@@ -110,6 +114,19 @@ describe('calculateMedicineTimes', () => {
   });
 
   describe('edge cases', () => {
+    it.each([undefined, 'any_time'] as const)(
+      'yatış gece yarısını geçince tek doz (%p) gece saatine düşmez',
+      instruction => {
+        const [dose] = calculateMedicineTimes('med1', {
+          wakeUpTime: '08:00',
+          sleepTime: '00:30',
+          frequency: 1,
+          instruction,
+        });
+        expect(dose.time).toBe('16:15');
+      }
+    );
+
     it('should handle sleep time after midnight', () => {
       const result = calculateMedicineTimes('med-1', {
         wakeUpTime: '08:00',

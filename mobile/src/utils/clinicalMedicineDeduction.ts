@@ -25,7 +25,8 @@ export interface DeduceMedicineResult {
   dosage: string;
   dosageAmount: string;
   frequency: number;
-  instruction: MedicineInstruction;
+  /** Hiçbir klinik kural eşleşmediyse tanımsız: talimat bilinmiyordur. */
+  instruction?: MedicineInstruction;
   autoTimes: string[];
   detectedReason?: string;
   badgeText?: string;
@@ -229,9 +230,10 @@ export function deduceDosage(
   // Dozaj metni boşsa varsayılan biçim
   if (!detectedDosage) {
     if (form === 'drops') {
-      detectedDosage = normCombined.includes('flakon') || normCombined.includes('tek doz')
-        ? '1 flakon'
-        : `${dosageAmount} damla`;
+      detectedDosage =
+        normCombined.includes('flakon') || normCombined.includes('tek doz')
+          ? '1 flakon'
+          : `${dosageAmount} damla`;
     } else {
       detectedDosage = `${dosageAmount} ${form === 'tablet' ? 'tablet' : form === 'capsule' ? 'kapsül' : 'doz'}`;
     }
@@ -251,7 +253,7 @@ export function deduceFrequencyAndInstruction(
   atcCode?: string,
   genericName?: string,
   form: MedicineForm = 'tablet'
-): { frequency: number; instruction: MedicineInstruction; reason: string } {
+): { frequency: number; instruction?: MedicineInstruction; reason: string } {
   const normName = normalizeDeductionText(name);
   const normGeneric = normalizeDeductionText(genericName);
   const normAtc = (atcCode || '').toUpperCase().trim();
@@ -476,11 +478,10 @@ export function deduceFrequencyAndInstruction(
     };
   }
 
-  // 4. Genel Güvenli Klinik Fallback
+  // 4. Eşleşen kural yok: talimat uydurulmaz
   return {
     frequency: 1,
-    instruction: 'after_meal',
-    reason: 'Standart Günlük Kullanım (Günde 1 Kez Tok Karnına)',
+    reason: 'Standart Günlük Kullanım (Günde 1 Kez)',
   };
 }
 
@@ -525,8 +526,8 @@ export function deduceMedicineDetails(input: DeduceMedicineInput): DeduceMedicin
   };
 
   const formLabel = formLabels[form] || 'Tablet';
-  const instructionLabel = instructionLabels[instruction] || 'Tok';
-  const badgeText = `✨ Barkoddan otomatik tanımlandı: ${formLabel} • ${dosage} • Günde ${frequency}x (${instructionLabel})`;
+  const instructionSuffix = instruction ? ` (${instructionLabels[instruction]})` : '';
+  const badgeText = `✨ Barkoddan otomatik tanımlandı: ${formLabel} • ${dosage} • Günde ${frequency}x${instructionSuffix}`;
 
   return {
     form,

@@ -7,6 +7,13 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Fixed (2026-12-26 içe aktarmada talimat tahmini, yayınlanmadı)
+- E-reçete, toplu ekleme, fotoğraf ve reçete tarama yolları, talimatı yazmayan ilacı sessizce "tok karnına" kaydediyordu. Talimat artık boş kalır ve inceleme adımında "Belirtilmemiş" görünür; reçetede yazan talimat ("tok", "aç", "yatmadan" …) korunur ve ilaç adına göre tahmin onu ezmez.
+- AI fotoğraf istemleri yazmayan talimat için `null` ister; tanınmayan değer kaydedilmez. Barkod/otomatik tamamlama, hiçbir kurala uymayan ilaca "tok" önermez.
+- Talimatsız, günde tek dozlu ilacın otomatik saati "tok" saati (09:30) yerine günün ortasıdır (15:30; 08:00–23:00 için). Yatış saati gece yarısını geçince bu saat sabaha karşıya (04:15) düşüyordu, düzeltildi.
+- PDF raporunda ham `any_time` yerine "Herhangi bir zaman" / "Any time" yazar.
+- Mevcut kayıtlar değiştirilmedi: hangilerinin gerçekten "tok karnına" olduğu bilinemez.
+
 ### Fixed (2026-12-21 istatistik dönemi, yayınlanmadı)
 - Sağlık Karnem başlığı ve ilaç bazlı analiz, bugün ileri saate planlı ama erken alınan dozları saymıyordu (%0 / 'kayıt yok'); dönem artık gün başı–gün sonuna hizalı, ilk günün sabah dozları da dahil.
 - Uyum Takvimi gün özeti büyük yazıda (≥1.3) yığılır; tarih artık dört satıra bölünmez.

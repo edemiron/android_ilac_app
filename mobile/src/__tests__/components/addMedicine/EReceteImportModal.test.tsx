@@ -260,6 +260,33 @@ describe('EReceteImportModal', () => {
     });
   });
 
+  it('talimat yazmayan ilaç "belirtilmemiş" görünür ve boş kaydedilir; "Tok" yazan korunur', async () => {
+    const { getByPlaceholderText, getByText } = render(
+      <EReceteImportModal
+        visible={true}
+        onClose={mockOnClose}
+        onSelectMedicine={mockOnSelectMedicine}
+        colors={mockColors}
+        language="tr"
+      />
+    );
+    fireEvent.changeText(
+      getByPlaceholderText(/Sn. Hasta, 9AB87C/i),
+      'NUMARANIZ: 2QJQRFP - ILACLARINIZ: 1 ADET BETMIGA 50 MG TABLET (Gunde 1x1.0), 1 ADET PAROL 500 MG TABLET (3x1 Tok) - ACIL SIFALAR DILERIZ B002'
+    );
+    fireEvent.press(getByText('Reçeteyi Çözümle'));
+    await waitFor(() => {
+      expect(getByText(/Talimat belirtilmemiş/)).toBeTruthy();
+    });
+
+    fireEvent.press(getByText(/Reçetedeki Tüm İlaçları Toplu Ekle/));
+    await waitFor(() => expect(mockAddMedicine).toHaveBeenCalledTimes(2));
+
+    const saved = (mockAddMedicine.mock.calls as unknown as Array<[any]>).map(c => c[0]);
+    expect(saved.find(m => /BETMIGA/.test(m.name)).instructions).toBeUndefined();
+    expect(saved.find(m => /PAROL/.test(m.name)).instructions).toBe('after_meal');
+  });
+
   describe('doz kontrolü gereken (needsDoseReview) ilaçlar', () => {
     const renderAndParse = async (sms: string, onBatchSuccess = jest.fn()) => {
       const utils = render(
