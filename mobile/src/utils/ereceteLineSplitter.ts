@@ -70,7 +70,7 @@ export function splitOutsideDose(text: string, separator: RegExp): string[] {
 }
 
 const WORD_START_RE = /(^|[\s,;+&()/*•.:–-])(?=[a-z])/g;
-const STRENGTH_RE = /\d\s*(?:mg|mcg|µg|g|gr|iu|ml)\b|%\s*\d/;
+export const STRENGTH_RE = /\d\s*(?:mg|mcg|µg|g|gr|iu|ml)\b|%\s*\d/;
 /** Güç ve doz yazmayan parça en çok bu kadar sözcükse ad sayılır; uzunu açıklama cümlesidir. */
 const MAX_BARE_NAME_WORDS = 3;
 /** Ad, güç ve ambalaj bilgisi en çok bu kadar yer tutar; daha uzağa bakmak uzun metni yavaşlatır. */

@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-26 16:48** | v2.5.1 — E-reçetede başlık ve dilek metni aynı satırdaki ilacı düşürmüyor | [`v2.5.1_2026-12-26_16-48_erecete-baslik-metni-ilaci-dusurmesin.md`](./v2.5.1_2026-12-26_16-48_erecete-baslik-metni-ilaci-dusurmesin.md) | E-reçete / Hasta güvenliği |
 | `v2.5.1` | **2026-12-26 15:23** | v2.5.1 — E-reçetede aynı satıra yazılan ikinci ilaç kaybolmuyor | [`v2.5.1_2026-12-26_15-23_erecete-ayni-satirda-ikinci-ilac.md`](./v2.5.1_2026-12-26_15-23_erecete-ayni-satirda-ikinci-ilac.md) | E-reçete / Hasta güvenliği |
 | `v2.5.1` | **2026-12-26 14:45** | v2.5.1 — E-reçete ayrıştırıcısı günlük doz sayısını sessizce 1'e düşürmüyor | [`v2.5.1_2026-12-26_14-45_erecete-gunluk-doz-sayisi.md`](./v2.5.1_2026-12-26_14-45_erecete-gunluk-doz-sayisi.md) | E-reçete / Hasta güvenliği |
 | `v2.5.1` | **2026-12-26 10:45** | v2.5.1 — İçe aktarma yolları bilinmeyen kullanım talimatını "tok karnına" yazmıyor | [`v2.5.1_2026-12-26_10-45_ice-aktarma-talimat-tahmini.md`](./v2.5.1_2026-12-26_10-45_ice-aktarma-talimat-tahmini.md) | E-reçete / Toplu ekleme / AI fotoğraf / PDF |

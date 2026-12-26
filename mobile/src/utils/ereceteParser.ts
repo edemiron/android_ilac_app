@@ -24,6 +24,7 @@ import {
   splitOutsideDose,
   USAGE_START_RE,
 } from './ereceteLineSplitter';
+import { isNoticeName, mentionsMedicine, removeNotices } from './ereceteNotices';
 
 /**
  * Aç karnına kullanım ifadesi (katlanmış metin üzerinde): "ac", "ac karnina", "aclik",
@@ -237,7 +238,7 @@ function toEReceteItem({ name, usage, text, doubtfulLine }: PrescriptionEntry): 
     const quote = normalizeInput(usage).slice(unrecordedAmount.start, unrecordedAmount.end);
     doseReviewNote = `Reçetede "${quote}" yazıyor; tek seferde alınacak miktarı kontrol edin.`;
   } else if (doubtfulLine) {
-    doseReviewNote = `Reçetede "${doubtfulLine}" yazıyor; birden fazla ilaç olabilir. İlacı ve günlük doz sayısını kontrol edin.`;
+    doseReviewNote = `Reçetede "${doubtfulLine}" yazıyor; ilaç adı net değil ya da birden fazla ilaç olabilir. İlacı ve günlük doz sayısını kontrol edin.`;
   }
 
   return {
@@ -310,28 +311,15 @@ export function parseEReceteInput(input: string): EReceteData | null {
 
   // Metni satırlara ve tire / noktalı virgül parçalarına ayır
   // Örn: "NUMARANIZ: 20W0T04 - ILACLARINIZ: 1 ADET ... - ACIL SIFALAR DILERIZ B002"
-  const segments = text.split('\n').flatMap(line => splitOutsideDose(line, /\s+-\s+|\s*;\s*/g));
+  const segments = text
+    .split('\n')
+    .flatMap(line => splitOutsideDose(line, /\s+-\s+|\s*;\s*/g))
+    .flatMap(removeNotices);
 
   const candidateSegments: string[] = [];
   for (const seg of segments) {
     let trimmed = seg.trim();
     if (!trimmed) continue;
-
-    const lower = trimmed.toLowerCase();
-    if (
-      lower.includes('geçmiş olsun') ||
-      lower.includes('gecmis olsun') ||
-      lower.includes('acil şifalar') ||
-      lower.includes('acil sifalar') ||
-      lower.includes('dileriz') ||
-      lower.includes('mersis') ||
-      lower.match(/^[bB]\d{3}$/) ||
-      (lower.startsWith('sn.') && !lower.includes('adet')) ||
-      (lower.startsWith('numaranız') && !lower.includes('adet')) ||
-      (lower.startsWith('numaraniz') && !lower.includes('adet'))
-    ) {
-      continue;
-    }
 
     // "ILACLARINIZ:" veya "İLAÇLARINIZ:" ön ekini temizle
     trimmed = trimmed.replace(/^(?:ilaclariniz|ilaçlarınız|ilaçlar|ilaclar)[:\s]+/i, '').trim();
@@ -381,16 +369,16 @@ export function parseEReceteInput(input: string): EReceteData | null {
       .replace(/^[-*•\d.)]+\s*/, '')
       .replace(/[\s,:;(–-]+$/, '')
       .replace(/\s{2,}/g, ' ');
-    const lowerName = medName.toLowerCase();
-    if (
-      medName.length >= 3 &&
-      !lowerName.includes('reçete') &&
-      !lowerName.includes('recete') &&
-      !lowerName.includes('numaranız') &&
-      !lowerName.includes('numaraniz')
-    ) {
-      entries.push({ name: medName, usage, text: line.replace(QUANTITY_RE, ''), doubtfulLine });
-    }
+    if (medName.length < 3) continue;
+    // Başlık kalıntısı içeren ad ("SN. A*** PAROL 500 MG") düşürülmez, kullanıcıya sorulur.
+    const hasNotice = isNoticeName(medName);
+    if (hasNotice && !mentionsMedicine(line)) continue;
+    entries.push({
+      name: medName,
+      usage,
+      text: line.replace(QUANTITY_RE, ''),
+      doubtfulLine: doubtfulLine ?? (hasNotice ? line : undefined),
+    });
   }
 
   return {
