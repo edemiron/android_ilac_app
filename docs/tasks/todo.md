@@ -33,6 +33,17 @@ Dil şartnamesi: [docs/design/DOLU_GOZ_MENU_DILI.md](../design/DOLU_GOZ_MENU_DIL
 - **Açık:** güvenlik ekranındaki şifreleme ifadeleri (ürün/hukuk kararı); içe aktarmada bilinmeyen talimatın `after_meal` kaydedilmesi (ayrı iş); `CaregiverScreen.test.tsx` tek işçide bitince Jest süreci kapanmıyor (bu değişiklikten önce de öyleydi, `npm run test:caregiver` bekler).
 - Kayıt: [v2.5.1_2026-12-26_06-20_menu-dili-dolu-goz.md](../archive/v2.5.1_2026-12-26_06-20_menu-dili-dolu-goz.md), rapor: [rapor.html](../design/menu-yeniden-tasarim/rapor.html)
 
+## ✅ 2026-12-26 İçe aktarmada kullanım talimatı tahmini kaldırıldı
+
+Ayrıntı: [docs/archive/v2.5.1_2026-12-26_10-45_ice-aktarma-talimat-tahmini.md](../archive/v2.5.1_2026-12-26_10-45_ice-aktarma-talimat-tahmini.md)
+
+- ✅ Ayrıştırıcı, e-reçete/toplu ekleme modalları, AI fotoğraf, reçete tarayıcı, barkod ve store: talimat yazmıyorsa boş kalır.
+- ✅ PDF raporunda `any_time` Türkçe/İngilizce okunur; yatış gece yarısını geçince tek doz saati düzeltildi.
+- ⏳ **Açık (hasta güvenliği):** e-reçete ayrıştırıcısı `(3x1) (Tok)`, parantezsiz `günde 3 kez` ve dozun alt satırda yazıldığı biçimlerde günlük doz sayısını 1'e düşürüyor (eski hata).
+- ✅ Barkod çıkarımında BID/TID/QID yalnız sıklığı belirler; aç/tok ilacın kendi kuralından gelir.
+- ⏳ **Açık (ürün kararı):** barkod çıkarımındaki ilaç sınıfı kuralları (ör. ağrı kesici → tok) formda öneri olarak duruyor.
+- ⏳ **Açık:** inceleme ekranlarının emülatör kontrolü ve gerçek Gemini yanıtı.
+
 ## ✅ 2026-12-20 Açık işlerin kapatılması (ürün kararları + uygulama)
 
 Ayrıntı: [docs/archive/v2.5.1_2026-12-20_01-40_acik-isler-karar-ve-uygulama.md](../archive/v2.5.1_2026-12-20_01-40_acik-isler-karar-ve-uygulama.md)

@@ -235,7 +235,11 @@ describe('BatchMedicineImportModal — Klinik Güvenlik & Çoklu Ekleme', () => 
 
     fireEvent.press(getByText('Hızlı toplu giriş formunu aç'));
 
+    // Talimat seçilmedi: tek doz günün ortasına (08:00–23:00) önerilir
+    expect(getByText('15:30')).toBeTruthy();
+
     // calculateMedicineTimes tok karnına (after_meal) için 09:30 hesaplar
+    fireEvent.press(getByText('Tok Karnına'));
     expect(getByText('09:30')).toBeTruthy();
 
     // 2x butonuna bas
@@ -269,7 +273,7 @@ describe('BatchMedicineImportModal — Klinik Güvenlik & Çoklu Ekleme', () => 
           dosage: '1 tablet',
           form: 'tablet',
           frequency: 1,
-          instructions: 'after_meal',
+          instructions: undefined,
         })
       );
       expect(scheduleMedicineNotification).toHaveBeenCalled();

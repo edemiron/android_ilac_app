@@ -37,6 +37,55 @@ function foldTurkish(text: string): string {
  */
 const EMPTY_STOMACH_RE = /\bac(?:lik(?:ta)?|ken)?\b/;
 
+/** Tok karnına kullanım ifadesi; kelime sınırı "ketokonazol", "tokoferol" gibi adları eler. */
+const FULL_STOMACH_RE = /\btok(?:ken)?\b/;
+
+/**
+ * İlaç adını da içeren serbest satırda talimat ifadesinin başlangıcı. Tek başına "ac" burada
+ * SAYILMAZ: "BENZAC AC" gibi ticari adlarda geçer.
+ */
+const INSTRUCTION_PHRASE_RE =
+  /\b(?:tok(?:ken)?\b|ac(?:\s+karn|lik(?:ta)?\b|ken\b)|yemek(?:ten|le)\b|yatmadan\b|uyumadan\b)/;
+
+/**
+ * Katlanmış metinde AÇIKÇA yazan kullanım talimatı; yazmıyorsa `undefined`.
+ * Eksik talimat tahminle doldurulmaz: hasta onu hekimin yazdığı talimat sanır.
+ */
+function findExplicitInstruction(normalized: string): MedicineInstruction | undefined {
+  const hasDaytime = /\b(?:sabah|ogle)/.test(normalized);
+  if (
+    normalized.includes('yatmadan') ||
+    normalized.includes('uyumadan') ||
+    // "sabah gece" iki ayrı doz saatidir, "yatmadan önce" talimatı değil.
+    (normalized.includes('gece') && !hasDaytime)
+  ) {
+    return 'before_sleep';
+  }
+  if (EMPTY_STOMACH_RE.test(normalized)) return 'empty_stomach';
+  if (normalized.includes('once')) return 'before_meal';
+  if (normalized.includes('yemekle')) return 'with_meal';
+  if (FULL_STOMACH_RE.test(normalized) || normalized.includes('yemekten sonra')) {
+    return 'after_meal';
+  }
+  return undefined;
+}
+
+/** İlaç adıyla aynı satırda yazan talimatı bulur ("PAROL 500 MG tok karnına"). */
+export function findInstructionInLine(line: string): MedicineInstruction | undefined {
+  const folded = foldTurkish(line);
+  const start = folded.search(INSTRUCTION_PHRASE_RE);
+  return start === -1 ? undefined : findExplicitInstruction(folded.slice(start));
+}
+
+const INSTRUCTION_SUFFIX: Record<MedicineInstruction, string> = {
+  empty_stomach: ' Aç',
+  before_meal: ' Yemekten Önce',
+  before_sleep: ' Yatmadan Önce',
+  with_meal: ' Yemekle',
+  after_meal: ' Tok',
+  any_time: '',
+};
+
 /** Tek seferde alınacak adet (NxM'deki M) için kabul edilen üst sınır; ötesi OCR gürültüsüdür. */
 const MAX_UNITS_PER_DOSE = 10;
 
@@ -46,7 +95,8 @@ const MAX_UNITS_PER_DOSE = 10;
  */
 export function parseDosageInstruction(text: string): {
   frequency: number;
-  instructions: MedicineInstruction;
+  /** Metinde açıkça yazan talimat; yazmıyorsa tanımsız. */
+  instructions?: MedicineInstruction;
   dosageText: string;
   /** NxM'deki M (tek seferde alınacak adet). Metinde geçerli bir NxM yoksa tanımsız. */
   dosageAmount?: string;
@@ -126,22 +176,7 @@ export function parseDosageInstruction(text: string): {
   }
 
   // 2. Talimat tespiti (Yatmadan / Aç / Tok / Yemekle)
-  let instructions: MedicineInstruction = 'after_meal'; // Varsayılan tok
-  if (
-    normalized.includes('yatmadan') ||
-    normalized.includes('gece') ||
-    normalized.includes('uyumadan')
-  ) {
-    instructions = 'before_sleep';
-  } else if (EMPTY_STOMACH_RE.test(normalized)) {
-    instructions = 'empty_stomach';
-  } else if (normalized.includes('yemekten once') || normalized.includes('once')) {
-    instructions = 'before_meal';
-  } else if (normalized.includes('yemekle') || normalized.includes('birlikte')) {
-    instructions = 'with_meal';
-  } else if (normalized.includes('tok') || normalized.includes('yemekten sonra')) {
-    instructions = 'after_meal';
-  }
+  const instructions = findExplicitInstruction(normalized);
 
   return {
     frequency,
@@ -150,14 +185,8 @@ export function parseDosageInstruction(text: string): {
     nxmText,
     rawUnitsPerDose,
     doseReviewReason,
-    dosageText: `${frequency}x${dosageAmount ?? '1'} ${
-      instructions === 'empty_stomach'
-        ? 'Aç'
-        : instructions === 'before_meal'
-          ? 'Yemekten Önce'
-          : instructions === 'before_sleep'
-            ? 'Yatmadan Önce'
-            : 'Tok'
+    dosageText: `${frequency}x${dosageAmount ?? '1'}${
+      instructions ? INSTRUCTION_SUFFIX[instructions] : ''
     }`,
   };
 }
@@ -274,7 +303,7 @@ export function parseEReceteInput(input: string): EReceteData | null {
     // Parantez içindeki kullanım dozajını bul: (Gunde 1x1.0), (3x1 Tok), (1x1 Aç)
     // Not: (40 G TUP) veya (10 TABLET) ambalaj bilgisidir, kullanım talimatı değildir.
     const allParens = [...clean.matchAll(/\(([^)]+)\)/g)];
-    let dosageDetail = '1x1 Tok';
+    let dosageDetail = '1x1';
     let medName = clean;
 
     const dosageParen = allParens.reverse().find(m => {
@@ -286,7 +315,7 @@ export function parseEReceteInput(input: string): EReceteData | null {
         /\b(?:sabah|ogle|aksam)/.test(inner) ||
         EMPTY_STOMACH_RE.test(inner) ||
         inner.includes('gunde') ||
-        inner.includes('tok') ||
+        FULL_STOMACH_RE.test(inner) ||
         inner.includes(' kez') ||
         inner.includes(' defa') ||
         inner.includes('yatmadan')
@@ -328,12 +357,8 @@ export function parseEReceteInput(input: string): EReceteData | null {
     ) {
       const parsed = parseDosageInstruction(dosageDetail);
       const clinical = deduceMedicineDetails({ name: `${clean} ${medName}` });
-      const foldedDetail = foldTurkish(dosageDetail);
-      const hasExplicitFoodInSms =
-        /\btok|yemekten\s*once|yemekle/.test(foldedDetail) || EMPTY_STOMACH_RE.test(foldedDetail);
-      const finalInstruction = hasExplicitFoodInSms
-        ? parsed.instructions
-        : clinical.instruction || parsed.instructions;
+      // `clinical.instruction` (ilaç adına göre tahmin) bilerek kullanılmaz.
+      const instructions = parsed.instructions ?? findInstructionInLine(clean);
 
       // NxM'deki M (tek seferdeki adet) reçetede açıkça yazılıdır ("1x2" = dozda 2 tablet).
       // Sıvı/damla formlarında klinik çıkarım ölçü birimini (5 ml, 2 damla) belirler; M orada
@@ -370,7 +395,7 @@ export function parseEReceteInput(input: string): EReceteData | null {
         name: medName,
         dosage,
         frequency: parsed.frequency || clinical.frequency || 1,
-        instructions: finalInstruction,
+        instructions,
         form,
         dosageAmount,
         activeIngredients: detectFoodInteractions(medName).length > 0 ? [medName] : [],

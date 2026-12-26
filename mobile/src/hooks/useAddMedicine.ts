@@ -107,8 +107,7 @@ export function useAddMedicine() {
   // Sprint 19.3: getInitialAutoTimes helpers.ts'e taşındı
 
   // Başlangıç frekansı
-  const initialFrequency =
-    existingMedicine?.frequency || routeParams.prefillFrequency || 3;
+  const initialFrequency = existingMedicine?.frequency || routeParams.prefillFrequency || 3;
   // Form state
   const [formState, setFormState] = useState<AddMedicineFormState>({
     name: existingMedicine?.name || routeParams.prefillName || routeParams.scannedName || '',
@@ -127,8 +126,7 @@ export function useAddMedicine() {
         existingMedicine?.dosage || routeParams.prefillDosage || routeParams.scannedDosage || ''
       ),
     frequency: existingMedicine?.frequency || routeParams.prefillFrequency || 3,
-    instruction:
-      existingMedicine?.instructions || routeParams.prefillInstruction || 'any_time',
+    instruction: existingMedicine?.instructions || routeParams.prefillInstruction || 'any_time',
     selectedColor: initialColor,
     category: existingMedicine?.category,
     imageUri: existingMedicine?.imageUri,
@@ -364,7 +362,8 @@ export function useAddMedicine() {
       const dosageAmount = deduced.dosageAmount || prev.dosageAmount || '1';
       const dosage = deduced.dosage || item.dosage || buildDosageString(dosageAmount, validForm);
       const frequency = deduced.frequency || prev.frequency;
-      const instruction = deduced.instruction || prev.instruction;
+      // Bilinmeyen talimatta formun nötr değerine dön; önceki ilacınki devralınmaz.
+      const instruction = deduced.instruction ?? 'any_time';
       const customTimes = getInitialAutoTimes(frequency);
 
       return {

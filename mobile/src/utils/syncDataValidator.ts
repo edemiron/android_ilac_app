@@ -22,7 +22,7 @@ const COLOR_REGEX = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/;
 /**
  * Medicine instruction types
  */
-const MedicineInstructionSchema = z.enum([
+export const MedicineInstructionSchema = z.enum([
   'before_meal',
   'after_meal',
   'with_meal',

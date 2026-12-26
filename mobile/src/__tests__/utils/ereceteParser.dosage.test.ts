@@ -71,8 +71,8 @@ describe('parseDosageInstruction — talimat', () => {
     expect(parseDosageInstruction('yemekle birlikte').instructions).toBe('with_meal');
   });
 
-  it('varsayilan tok (after_meal)', () => {
-    expect(parseDosageInstruction('2x1').instructions).toBe('after_meal');
+  it('talimat yazmiyorsa bos kalir', () => {
+    expect(parseDosageInstruction('2x1').instructions).toBeUndefined();
   });
 
   it('dosageText siklik ve talimati birlestirir', () => {
@@ -110,7 +110,6 @@ describe('parseDosageInstruction — aksansiz (ASCII) metin ve buyuk harf', () =
     ['AKSAM YATMADAN', 'before_sleep'],
     ['YEMEKLE BIRLIKTE', 'with_meal'],
     ['TOK KARNINA', 'after_meal'],
-    ['ACIKLAMA YOK 2x1', 'after_meal'], // "ac" ile baslayan baska kelime aç karnına sayilmaz
   ];
   it.each(instrCases)('"%s" -> %s', (text, expected) => {
     expect(parseDosageInstruction(text).instructions).toBe(expected);

@@ -25,6 +25,14 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - Doğum tarihi seçicideki yaş sabit bir güne (6 Eylül 2026) göre hesaplanıyordu; artık bugüne göre.
 - Alarm ayarlarındaki "Tam ekran alarm" anahtarı ekran okuyucuyla açılamıyordu; kendi penceresine de kondu. Sekme etiketleri artık sayıyı da okuyor ("Geçmiş, 34").
 
+### Fixed (2026-12-26 içe aktarmada talimat tahmini, yayınlanmadı)
+- E-reçete, toplu ekleme, fotoğraf ve reçete tarama yolları, talimatı yazmayan ilacı sessizce "tok karnına" kaydediyordu. Talimat artık boş kalır ve inceleme adımında "Belirtilmemiş" görünür; reçetede yazan talimat ("tok", "aç", "yatmadan" …) korunur ve ilaç adına göre tahmin onu ezmez.
+- AI fotoğraf istemleri yazmayan talimat için `null` ister; tanınmayan değer kaydedilmez. Barkod/otomatik tamamlama, hiçbir kurala uymayan ilaca "tok" önermez.
+- Ticari addaki BID/TID/QID yalnız günlük sıklığı belirler. Eskiden "tok" da yazdırıyor, mide koruyucu gibi aç karnına alınan ilaçların kuralını eziyordu.
+- Talimatsız, günde tek dozlu ilacın otomatik saati "tok" saati (09:30) yerine günün ortasıdır (15:30; 08:00–23:00 için). Yatış saati gece yarısını geçince bu saat sabaha karşıya (04:15) düşüyordu, düzeltildi.
+- PDF raporunda ham `any_time` yerine "Herhangi bir zaman" / "Any time" yazar.
+- Mevcut kayıtlar değiştirilmedi: hangilerinin gerçekten "tok karnına" olduğu bilinemez.
+
 ### Fixed (2026-12-21 istatistik dönemi, yayınlanmadı)
 - Sağlık Karnem başlığı ve ilaç bazlı analiz, bugün ileri saate planlı ama erken alınan dozları saymıyordu (%0 / 'kayıt yok'); dönem artık gün başı–gün sonuna hizalı, ilk günün sabah dozları da dahil.
 - Uyum Takvimi gün özeti büyük yazıda (≥1.3) yığılır; tarih artık dört satıra bölünmez.

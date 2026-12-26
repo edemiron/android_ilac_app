@@ -25,7 +25,7 @@ describe('ereceteParser', () => {
     it('parses "Gunde 1x1.0" correctly', () => {
       const result = parseDosageInstruction('Gunde 1x1.0');
       expect(result.frequency).toBe(1);
-      expect(result.instructions).toBe('after_meal');
+      expect(result.instructions).toBeUndefined();
     });
   });
 
