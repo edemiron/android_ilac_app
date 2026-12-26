@@ -7,7 +7,8 @@
 Ayrıntı: [docs/archive/v2.5.1_2026-12-26_14-45_erecete-gunluk-doz-sayisi.md](../archive/v2.5.1_2026-12-26_14-45_erecete-gunluk-doz-sayisi.md)
 
 - ✅ `(3x1) (Tok)`, parantezsiz `günde 3 kez`, alt satırdaki doz ve benzer yazımlar okunur; okunamayan ya da her gün alınmayan ilaç kullanıcıya sorulur.
-- ⏳ **Açık (hasta güvenliği):** aynı satırdaki ikinci ilaç kaybolabiliyor (`PAROL 3x1, MAJEZIK 3x1`; `1. PAROL (3x1) 2. İBURAMIN (3x1)`), eski hata.
+- ✅ Aynı satırdaki ikinci ilaç kaybolmuyor (`PAROL 3x1, MAJEZIK 3x1`; `1. PAROL (3x1) 2. İBURAMIN (3x1)`): [arşiv kaydı](../archive/v2.5.1_2026-12-26_15-23_erecete-ayni-satirda-ikinci-ilac.md).
+- ⏳ **Açık:** ilaçla aynı satırda `RECETE TURU:` gibi bir başlık yazarsa satırın tamamı atlanıyor, ilaç listelenmiyor (eski davranış).
 - ⏳ **Açık:** cihazda gerçek e-reçete SMS'iyle deneme.
 
 ## ✅ 2026-12-26 İçe aktarmada kullanım talimatı tahmini kaldırıldı

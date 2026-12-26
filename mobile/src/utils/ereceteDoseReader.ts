@@ -163,6 +163,8 @@ export interface DailyDoseReading {
    *  - not_daily: ilaç her gün alınmıyor ("haftada bir")
    */
   problem?: 'out_of_range' | 'unclear' | 'not_daily';
+  /** Metinde (okunabilsin ya da okunmasın) bir doz ifadesi var mı? */
+  isStated: boolean;
   /** Metindeki ilk NxM; M ham değerdir, aralık denetimi çağırana aittir. */
   nxm?: { text: string; unitsPerDose: number };
 }
@@ -217,9 +219,14 @@ export function readDailyDose(folded: string): DailyDoseReading {
   if (slots >= 2 || (slots === 1 && counts.length === 0)) counts.push(slots);
 
   const isSupported = (n: number) => n >= 1 && n <= MAX_DOSES_PER_DAY;
-  const reading: DailyDoseReading = { frequency: counts.find(isSupported) ?? 1, nxm: nxms[0] };
+  const isNotDaily = NOT_DAILY_RE.test(folded);
+  const reading: DailyDoseReading = {
+    frequency: counts.find(isSupported) ?? 1,
+    isStated: isNotDaily || counts.length > 0,
+    nxm: nxms[0],
+  };
 
-  if (NOT_DAILY_RE.test(folded)) return { ...reading, frequency: 1, problem: 'not_daily' };
+  if (isNotDaily) return { ...reading, frequency: 1, problem: 'not_daily' };
   const isConsistent =
     new Set(counts).size === 1 && new Set(nxms.map(n => n.unitsPerDose)).size <= 1;
   if (!isConsistent || hasRange || LIMIT_RE.test(folded)) return { ...reading, problem: 'unclear' };

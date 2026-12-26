@@ -10,7 +10,6 @@ import { detectFoodInteractions } from './clinicalSafetyEngine';
 import { getLocalDateKey } from '../domain/doseLog';
 import { deduceMedicineDetails } from './clinicalMedicineDeduction';
 import {
-  DOSE_START,
   findStatedAmounts,
   foldTurkish,
   isBedtimeInstruction,
@@ -18,6 +17,13 @@ import {
   readDailyDose,
   StatedAmount,
 } from './ereceteDoseReader';
+import {
+  hasMedicineName,
+  INSTRUCTION_PHRASE_RE,
+  splitMedicines,
+  splitOutsideDose,
+  USAGE_START_RE,
+} from './ereceteLineSplitter';
 
 /**
  * Aç karnına kullanım ifadesi (katlanmış metin üzerinde): "ac", "ac karnina", "aclik",
@@ -29,18 +35,6 @@ const EMPTY_STOMACH_RE = /\bac(?:lik(?:ta)?|ken)?\b/;
 
 /** Tok karnına kullanım ifadesi; kelime sınırı "ketokonazol", "tokoferol" gibi adları eler. */
 const FULL_STOMACH_RE = /\btok(?:ken)?\b/;
-
-/**
- * İlaç adını da içeren serbest satırda talimat ifadesinin başlangıcı. Tek başına "ac" burada
- * SAYILMAZ: "BENZAC AC" gibi ticari adlarda geçer. Tek başına "gece" de öyle ("THERAFLU GECE").
- */
-const INSTRUCTION_PHRASE_RE =
-  /\b(?:tok(?:ken)?\b|ac(?:\s+kar[ni]|lik(?:ta)?\b|ken\b)|yemek(?:ten|lerden|le)\b|yemek\s+(?:once|sonra)|(?:gece\s+)?(?:yatmadan|yatarken|uyumadan)\b)/;
-
-/** Satırda ilaç adının bitip kullanım bilgisinin (doz, vakit, talimat, "Kullanım:") başladığı yer. */
-const USAGE_START_RE = new RegExp(
-  `${DOSE_START}|${INSTRUCTION_PHRASE_RE.source}|\\b(?:kullanim\\w*(?:\\s+sekli)?|doz\\w*|talimat\\w*)\\s*:`
-);
 
 /**
  * Katlanmış metinde AÇIKÇA yazan kullanım talimatı; yazmıyorsa `undefined`.
@@ -157,37 +151,6 @@ const LIST_NUMBER_RE = /^\s*\d+[.)-](?!\d)\s*/;
 /** Satır başındaki kutu miktarı ("2 ADET PAROL"). */
 const QUANTITY_RE = /^\d+\s*(?:adet|kutu|şişe|sise|paket|flakon)\s+/i;
 
-/** Tek başına ilaç adı sayılmayanlar: birim, form, süre, kullanım yolu, rakam ve noktalama. */
-const NOT_A_NAME_RE =
-  /\b(?:kullanim\w*|sekli|doz(?:u|aj|aji)?|talimat\w*|not|agiz(?:dan)?|oral|yolu(?:yla)?|ile|olarak|her|ve|toplam|tablet|film|tb|tab|kapsul|kap|draje|tane|adet|kutu|sise|paket|flakon|ampul|sase|tup|olcek|damla|ml|mg|mcg|g|gr|iu|gun(?:de|luk)?|hafta(?:da|lik)?|ay|sure(?:yle|since)?|boyunca|luzumu?|halinde|gerektiginde|gerekirse)\b|[\d\s!-/:-@[-`{-~•×–—]+/g;
-
-function hasMedicineName(text: string): boolean {
-  return foldTurkish(text).replace(NOT_A_NAME_RE, '').length > 0;
-}
-
-/**
- * Metni ayırıcılardan böler. Parantez içi ("(3x1 - Tok)", "(3 x 1) tok") ve doz ifadesinin
- * ortası ("3 x 1. Tok", "6 - 8 saatte bir") bölünmez: oradaki "1)" ya da "-" ayırıcı değildir.
- */
-function splitOutsideDose(text: string, separator: RegExp): string[] {
-  const parts: string[] = [];
-  let from = 0;
-  for (const m of text.matchAll(separator)) {
-    const before = text.slice(0, m.index);
-    const after = text.slice(m.index);
-    const inParens = before.lastIndexOf('(') > before.lastIndexOf(')') && /^[^(]*\)/.test(after);
-    const inNxm = /\d(?:\s*[x*×]\s*|\.)$/i.test(before);
-    const inRange =
-      /(?:^|\s)\d{1,2}$/.test(before) &&
-      /^\s+-\s+\d{1,2}\s*(?:kez|defa|kere|saat|[x*×])/i.test(after);
-    if (inParens || inNxm || inRange) continue;
-    parts.push(text.slice(from, m.index));
-    from = m.index + m[0].length;
-  }
-  parts.push(text.slice(from));
-  return parts;
-}
-
 /**
  * Satırı ilaç adı ve kullanım bilgisi olarak ayırır. Kullanım bilgisi birden çok parantezde
  * ("(3x1) (Tok)") ya da parantezsiz ("günde 3 kez tok") yazılabilir; hepsi birlikte toplanır.
@@ -216,6 +179,8 @@ interface PrescriptionEntry {
   usage: string;
   /** İlaca ait bütün metin (form ve güç çıkarımı için). */
   text: string;
+  /** Satırdaki ilaçlar kesin ayrılamadıysa satırın kendisi; kullanıcı doğrulamalıdır. */
+  doubtfulLine?: string;
 }
 
 /** Yazan miktar, kaydedilecek miktarla aynı mı? Şurupta "1 ölçek" varsayılan 5 ml'dir. */
@@ -224,7 +189,7 @@ function isRecordedAmount(stated: StatedAmount, form: string, dosageAmount: stri
   return stated.value === Number(dosageAmount);
 }
 
-function toEReceteItem({ name, usage, text }: PrescriptionEntry): EReceteItem {
+function toEReceteItem({ name, usage, text, doubtfulLine }: PrescriptionEntry): EReceteItem {
   const parsed = parseDosageInstruction(usage);
   // `clinical.instruction` ve `clinical.frequency` (ada göre tahmin) bilerek kullanılmaz.
   const clinical = deduceMedicineDetails({ name: `${text} ${name}` });
@@ -271,6 +236,8 @@ function toEReceteItem({ name, usage, text }: PrescriptionEntry): EReceteItem {
   } else if (unrecordedAmount) {
     const quote = normalizeInput(usage).slice(unrecordedAmount.start, unrecordedAmount.end);
     doseReviewNote = `Reçetede "${quote}" yazıyor; tek seferde alınacak miktarı kontrol edin.`;
+  } else if (doubtfulLine) {
+    doseReviewNote = `Reçetede "${doubtfulLine}" yazıyor; birden fazla ilaç olabilir. İlacı ve günlük doz sayısını kontrol edin.`;
   }
 
   return {
@@ -373,7 +340,7 @@ export function parseEReceteInput(input: string): EReceteData | null {
     // 1. Numaralandırılmış liste: "1. PAROL 2. MAJEZIK"
     // 2. Miktar bazlı liste (virgül veya yeni satır ile ayrılmış): ", 1 ADET NIMES... , 2 KUTU..."
     const splitRegex =
-      /(?=\b\d+[.)-]\s+[A-Za-z])|(?:,\s*|\n+)(?=\d+\s*(?:adet|kutu|şişe|sise|paket|flakon)\b)/gi;
+      /(?=\b\d+[.)-]\s+[A-Za-zÇĞİÖŞÜçğıöşü])|(?:,\s*|\n+)(?=\d+\s*(?:adet|kutu|şişe|sise|paket|flakon)\b)/gi;
     const items = splitOutsideDose(trimmed, splitRegex);
     for (const sub of items) {
       if (sub.trim()) candidateSegments.push(sub.trim());
@@ -381,8 +348,13 @@ export function parseEReceteInput(input: string): EReceteData | null {
   }
 
   const entries: PrescriptionEntry[] = [];
-  for (const seg of candidateSegments) {
-    const line = seg.replace(LIST_NUMBER_RE, '').trim();
+  const medicineTexts = candidateSegments.flatMap(seg =>
+    splitMedicines(seg).map(({ text: part, isDoubtful }) => ({
+      line: part.replace(LIST_NUMBER_RE, '').trim(),
+      doubtfulLine: isDoubtful ? seg : undefined,
+    }))
+  );
+  for (const { line, doubtfulLine } of medicineTexts) {
     const { name, usage } = splitNameAndUsage(line);
 
     // Adı olmayan satır ("3x1 Tok", "500 MG TABLET") üstündeki ilaca aittir.
@@ -393,6 +365,7 @@ export function parseEReceteInput(input: string): EReceteData | null {
         if (usage)
           owner.usage = `${owner.usage} ${name.replace(/^[\s•*.,:;–-]+/, '')} ${usage}`.trim();
         owner.text += ` ${line}`;
+        owner.doubtfulLine ??= doubtfulLine;
       }
       continue;
     }
@@ -416,7 +389,7 @@ export function parseEReceteInput(input: string): EReceteData | null {
       !lowerName.includes('numaranız') &&
       !lowerName.includes('numaraniz')
     ) {
-      entries.push({ name: medName, usage, text: line.replace(QUANTITY_RE, '') });
+      entries.push({ name: medName, usage, text: line.replace(QUANTITY_RE, ''), doubtfulLine });
     }
   }
 
