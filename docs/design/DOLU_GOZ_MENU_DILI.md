@@ -81,6 +81,9 @@ kartındaki renk şeridi ve saat çerçevesi ise ilacı tanıtır.
   `radiogroup`); çoklu `checkbox` + `checked`; anahtar `switch` + `checked`; filtre çipi `button` +
   `selected`; bölüm başlığı `header`.
 - Durum renge bırakılmaz: dolu/boş biçim, tik, kalın yazı; anahtarda "Açık/Kapalı".
+- Duraklatılmış öğe soluklaşmaz: kart ve yazı tam opak, yalnız renk şeridi ve avatar 0,65; ad
+  `textSecondary`, durum "Duraklatıldı" etiketiyle.
+- Tekrarlanan ikon düğmesi (⋮) öğenin adını söyler: "Aspirin seçenekleri". Etiket görünen yazıyı içerir.
 - Büyük yazı (≥1,3) ve Kolay Mod'da satır uzar, metin sarar; sabit yükseklik verilmez.
 - Zemini duruma göre var/yok olan yuvarlak `View`'a `collapsable={false}` ver; yoksa Android'de köşesi
   kaybolur (lessons #15).

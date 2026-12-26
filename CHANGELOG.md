@@ -14,6 +14,9 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - Menü metinleri cümle düzeninde; menülerdeki emoji ve renkli ikon kutuları kaldırıldı.
 
 ### Fixed (2026-12-26, yayınlanmadı)
+- İlaçlarım'da "Stok az" filtresi, uyarı eşiği kaydedilmemiş ilaçları atlıyordu (sayaç gösteriyor, liste boş kalıyordu); filtre, sayaç ve ana ekran uyarısı artık aynı kuralı kullanıyor.
+- Duraklatılmış ilaç kartının yazıları soluklaşıp okunmaz oluyordu; artık yalnız renk şeridi ve avatar soluk.
+- Ekran okuyucu ilaç menüsü düğmesinde ilacın adını, toplu seçimde "Tümünü seç" ve "Seçili 3 ilacı sil" ifadelerini okuyor.
 - Alarm sesi listesinde geçerli varsayılan (%80) yoktu, hiçbir düzey seçili görünmüyordu.
 - Profil kartı giriş yapmamış kullanıcıya "bulut eşitlemesi açık" diyordu.
 - Profil fotoğrafındaki düzenleme rozeti işlevsizdi; artık hesap bilgilerini açıyor.

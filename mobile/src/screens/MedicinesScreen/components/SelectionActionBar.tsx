@@ -43,6 +43,11 @@ export function SelectionActionBar({
     >
       <ClinicalButton
         title={language === 'tr' ? `${selectedCount} ilacı sil` : `Delete ${selectedCount}`}
+        accessibilityLabel={
+          language === 'tr'
+            ? `Seçili ${selectedCount} ilacı sil`
+            : `Delete ${selectedCount} selected ${selectedCount === 1 ? 'medicine' : 'medicines'}`
+        }
         onPress={onDeleteSelected}
         variant="dangerOutline"
         icon="trash-outline"

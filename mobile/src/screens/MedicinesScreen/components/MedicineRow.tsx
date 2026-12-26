@@ -224,7 +224,6 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
           shadowOpacity: isDark ? 0.3 : 0.08,
           elevation: isDark ? 1 : 3,
         },
-        !medicine.isActive && { opacity: 0.65 },
         // Seçili satır yalnız zemin alır; kenarlık kalınlaşmaz (seçimi göz anlatır).
         isSelected && { backgroundColor: menu.selectedSurface },
       ]}
@@ -235,6 +234,7 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
           styles.accentBar,
           {
             backgroundColor: medicine.isActive ? medColor : colors.textMuted,
+            opacity: medicine.isActive ? 1 : 0.65,
           },
         ]}
       />
@@ -264,7 +264,7 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
           )}
 
           {/* Squircle Form Avatar with Gradient */}
-          <View style={styles.avatarWrapper}>
+          <View style={[styles.avatarWrapper, !medicine.isActive && styles.inactiveAvatar]}>
             {medicine.imageUri ? (
               <Image source={{ uri: medicine.imageUri }} style={styles.avatarImage} />
             ) : (
@@ -309,7 +309,7 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
                   [
                     styles.medicineTitle,
                     { color: colors.text },
-                    !medicine.isActive && { color: colors.textMuted },
+                    !medicine.isActive && { color: colors.textSecondary },
                   ],
                   seniorStyles.medicineTitle,
                   senior
@@ -444,7 +444,7 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
           hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
           activeOpacity={0.6}
           accessibilityRole="button"
-          accessibilityLabel={isTr ? 'İlaç Seçenekleri' : 'Medicine Options'}
+          accessibilityLabel={isTr ? `${medicine.name} seçenekleri` : `${medicine.name} options`}
         >
           <Ionicons name="ellipsis-vertical" size={MENU.icon.row} color={menu.icon} />
         </TouchableOpacity>
@@ -498,6 +498,9 @@ const styles = StyleSheet.create({
   },
   avatarWrapper: {
     marginRight: 13,
+  },
+  inactiveAvatar: {
+    opacity: 0.65,
   },
   avatarGradient: {
     width: 48,

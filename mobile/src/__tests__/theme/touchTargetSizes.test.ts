@@ -56,7 +56,6 @@ const TARGETS: Target[] = [
   // K3 — diğer ekranlar
   { file: 'screens/SettingsScreen/components/NotificationsSection.tsx', key: 'previewButton' },
   { file: 'components/common/OnboardingControls.tsx', key: 'skipBtn' },
-  { file: 'screens/MedicinesScreen/components/MedicineEmptyState.tsx', key: 'addButton' },
   {
     file: 'screens/SettingsScreen/components/AccountDetailsModal.tsx',
     key: 'iconAction',
@@ -91,6 +90,7 @@ describe('48dp dokunma hedefi tabanı', () => {
       ['screens/DutyPharmacyScreen/components/PrescriptionCard.tsx', 'HeaderIconButton'],
       ['screens/DutyPharmacyScreen/components/PrescriptionCard.tsx', 'ClinicalButton'],
       ['screens/MedicinesScreen/components/SelectionActionBar.tsx', 'ClinicalButton'],
+      ['screens/MedicinesScreen/components/MedicineEmptyState.tsx', 'ClinicalButton'],
     ]) {
       expect(fs.readFileSync(path.join(SRC, file), 'utf8')).toMatch(`<${component}`);
     }

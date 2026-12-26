@@ -10,6 +10,7 @@ import { useState, useCallback, useMemo } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMedicineStore } from '../../../stores/medicineStore';
+import { filterLowStockMedicines } from '../../../stores/helpers/dateTime';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { useSubscription } from '../../../contexts/SubscriptionContext';
@@ -53,9 +54,7 @@ export function useMedicinesController() {
   const activeMedicines = useMemo(() => {
     let list = medicines.filter(m => m.isActive);
     if (filterMode === 'inactive') list = [];
-    if (filterMode === 'lowStock') {
-      list = list.filter(m => m.stockEnabled && (m.stockCount ?? 0) <= (m.stockThreshold ?? 0));
-    }
+    if (filterMode === 'lowStock') list = filterLowStockMedicines(list);
     const q = searchQuery.trim().toLowerCase();
     if (q.length > 0) list = list.filter(m => m.name.toLowerCase().includes(q));
     return list;
@@ -214,9 +213,7 @@ export function useMedicinesController() {
     const all = medicines.length;
     const active = medicines.filter(m => m.isActive).length;
     const inactive = medicines.filter(m => !m.isActive).length;
-    const lowStock = medicines.filter(
-      m => m.isActive && m.stockEnabled && (m.stockCount ?? 0) <= (m.stockThreshold ?? 5)
-    ).length;
+    const lowStock = filterLowStockMedicines(medicines).length;
     return { all, active, inactive, lowStock };
   }, [medicines]);
 

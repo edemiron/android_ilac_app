@@ -54,7 +54,12 @@ const medicine = {
 const flat = (style: unknown): Record<string, unknown> =>
   Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
 
-function renderRow(props: { isSelectionMode?: boolean; isSelected?: boolean }) {
+function renderRow(props: {
+  isSelectionMode?: boolean;
+  isSelected?: boolean;
+  medicine?: Medicine;
+  language?: 'tr' | 'en';
+}) {
   const utils = render(
     <MedicineRow
       medicine={medicine}
@@ -72,7 +77,7 @@ function renderRow(props: { isSelectionMode?: boolean; isSelected?: boolean }) {
     />
   );
   const touchables = utils.UNSAFE_root.findAllByType('TouchableOpacity' as never);
-  return { ...utils, main: touchables[0] };
+  return { ...utils, main: touchables[0], more: touchables[1] };
 }
 
 describe('MedicineRow - coklu secim', () => {
@@ -101,5 +106,39 @@ describe('MedicineRow - coklu secim', () => {
     const style = flat(card.style);
     expect(style.backgroundColor).toBe('#CCFBF1');
     expect(style.borderWidth).toBe(1);
+  });
+});
+
+describe('MedicineRow - duraklatilmis ilac', () => {
+  const paused = { ...medicine, isActive: false } as Medicine;
+  type Node = { type: unknown; props: { style?: unknown } };
+  const opacities = (root: { findAll: (f: (n: Node) => boolean) => Node[] }): unknown[] =>
+    root
+      .findAll(n => typeof n.type === 'string' && n.props.style !== undefined)
+      .map(n => flat(n.props.style).opacity)
+      .filter(o => o !== undefined && o !== 1);
+
+  it('kart soluklasmaz: yalniz renk seridi ve avatar soluk, yazi tam okunur', () => {
+    const { toJSON, UNSAFE_root, getByText } = renderRow({ medicine: paused });
+    const card = (toJSON() as { props: { style: unknown } }).props;
+    expect(flat(card.style).opacity).toBeUndefined();
+    expect(opacities(UNSAFE_root)).toEqual([0.65, 0.65]);
+    // Koyu temada secili zemin ustunde de AA: textMuted 4,40:1 kaliyordu.
+    expect(flat(getByText('Aspirin').props.style).color).toBe(colors.textSecondary);
+    // Ad, soluk bir kabin icinde degil.
+    for (let n = getByText('Aspirin').parent; n; n = n.parent) {
+      expect(flat(n.props.style).opacity).toBeUndefined();
+    }
+  });
+
+  it('etkin ilacta hicbir parca soluk degil', () => {
+    expect(opacities(renderRow({}).UNSAFE_root)).toEqual([]);
+  });
+});
+
+describe('MedicineRow - secenekler dugmesi', () => {
+  it('etiketi ilacin adini soyler', () => {
+    expect(renderRow({}).more.props.accessibilityLabel).toBe('Aspirin seçenekleri');
+    expect(renderRow({ language: 'en' }).more.props.accessibilityLabel).toBe('Aspirin options');
   });
 });

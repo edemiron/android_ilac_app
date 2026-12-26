@@ -92,6 +92,7 @@ export default function MedicinesScreen() {
             <View style={styles.selectionActions}>
               <ClinicalButton
                 title={isTr ? 'Tümü' : 'All'}
+                accessibilityLabel={isTr ? 'Tümünü seç' : 'Select all'}
                 onPress={selectAll}
                 variant="secondary"
                 size="sm"

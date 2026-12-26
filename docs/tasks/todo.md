@@ -2,6 +2,14 @@
 
 **Son güncelleme:** 2026-12-26
 
+## ✅ 2026-12-26 İlaçlarım iyileştirmelerini (PR 7) yeni tasarıma uyarlama
+
+- [x] PR 7 dalını birleştir, üç dosyadaki çakışmayı yeni tasarıma göre çöz
+- [x] "Stok az" filtresini ve sayacını tek kurala bağla
+- [x] Testler (3 yeni konu), tam test, tip, lint, iki bağımsız inceleme
+
+**İnceleme:** etiketler, okunur duraklatılmış kart ve filtre düzeltmesi alındı; görünüm yeni tasarımdan. Emülatörde/telefonda görülmedi. Kayıt: [v2.5.1_2026-12-26_14-45_ilaclarim-pr7-uyarlamasi.md](../archive/v2.5.1_2026-12-26_14-45_ilaclarim-pr7-uyarlamasi.md)
+
 ## ✅ 2026-12-26 Menülerin ortak dille yeniden tasarımı ("Dolu Göz")
 
 Dil şartnamesi: [docs/design/DOLU_GOZ_MENU_DILI.md](../design/DOLU_GOZ_MENU_DILI.md)
