@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-26 14:45** | v2.5.1 — E-reçete ayrıştırıcısı günlük doz sayısını sessizce 1'e düşürmüyor | [`v2.5.1_2026-12-26_14-45_erecete-gunluk-doz-sayisi.md`](./v2.5.1_2026-12-26_14-45_erecete-gunluk-doz-sayisi.md) | E-reçete / Hasta güvenliği |
 | `v2.5.1` | **2026-12-26 10:45** | v2.5.1 — İçe aktarma yolları bilinmeyen kullanım talimatını "tok karnına" yazmıyor | [`v2.5.1_2026-12-26_10-45_ice-aktarma-talimat-tahmini.md`](./v2.5.1_2026-12-26_10-45_ice-aktarma-talimat-tahmini.md) | E-reçete / Toplu ekleme / AI fotoğraf / PDF |
 | `v2.5.1` | **2026-12-23 22:35** | v2.5.1 — Oturum kapanışı: yazı ölçeği/istatistik düzeltmeleri push edildi (`2be9186`) ve açık maddeler | [`v2.5.1_2026-12-23_22-35_oturum-kapanisi-push-ve-acik-maddeler.md`](./v2.5.1_2026-12-23_22-35_oturum-kapanisi-push-ve-acik-maddeler.md) | Kapanış / açık maddeler |
 | `v2.5.1` | **2026-12-20 05:30** | v2.5.1 — Bakıcı ekranları "bugün"ü hastanın saat dilimine göre hesaplıyor (`users/{uid}.timeZone`) | [`v2.5.1_2026-12-20_05-30_bakici-ekranlari-hasta-saat-dilimi.md`](./v2.5.1_2026-12-20_05-30_bakici-ekranlari-hasta-saat-dilimi.md) | Bakıcı / saat dilimi |

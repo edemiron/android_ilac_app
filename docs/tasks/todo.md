@@ -2,13 +2,21 @@
 
 **Son güncelleme:** 2026-12-26
 
+## ✅ 2026-12-26 E-reçetede günlük doz sayısı sessizce 1'e düşmüyor
+
+Ayrıntı: [docs/archive/v2.5.1_2026-12-26_14-45_erecete-gunluk-doz-sayisi.md](../archive/v2.5.1_2026-12-26_14-45_erecete-gunluk-doz-sayisi.md)
+
+- ✅ `(3x1) (Tok)`, parantezsiz `günde 3 kez`, alt satırdaki doz ve benzer yazımlar okunur; okunamayan ya da her gün alınmayan ilaç kullanıcıya sorulur.
+- ⏳ **Açık (hasta güvenliği):** aynı satırdaki ikinci ilaç kaybolabiliyor (`PAROL 3x1, MAJEZIK 3x1`; `1. PAROL (3x1) 2. İBURAMIN (3x1)`), eski hata.
+- ⏳ **Açık:** cihazda gerçek e-reçete SMS'iyle deneme.
+
 ## ✅ 2026-12-26 İçe aktarmada kullanım talimatı tahmini kaldırıldı
 
 Ayrıntı: [docs/archive/v2.5.1_2026-12-26_10-45_ice-aktarma-talimat-tahmini.md](../archive/v2.5.1_2026-12-26_10-45_ice-aktarma-talimat-tahmini.md)
 
 - ✅ Ayrıştırıcı, e-reçete/toplu ekleme modalları, AI fotoğraf, reçete tarayıcı, barkod ve store: talimat yazmıyorsa boş kalır.
 - ✅ PDF raporunda `any_time` Türkçe/İngilizce okunur; yatış gece yarısını geçince tek doz saati düzeltildi.
-- ⏳ **Açık (hasta güvenliği):** e-reçete ayrıştırıcısı `(3x1) (Tok)`, parantezsiz `günde 3 kez` ve dozun alt satırda yazıldığı biçimlerde günlük doz sayısını 1'e düşürüyor (eski hata).
+- ✅ E-reçete ayrıştırıcısının günlük doz sayısını 1'e düşürmesi ayrı işte düzeltildi (üstteki bölüm).
 - ⏳ **Açık (ürün kararı):** barkod çıkarımında BID/TID ve ilaç sınıfı kuralları formda "tok" önermeye devam ediyor.
 
 ## ✅ 2026-12-20 Açık işlerin kapatılması (ürün kararları + uygulama)
