@@ -200,8 +200,9 @@ export function deduceDosage(
   const combined = `${rawDosage || ''} ${name || ''}`;
 
   // Yaygın dozaj kalıpları (ör: %1,4 + %0,6, 500 mg, 1000 mg, 120 mg/5 ml, 25 mcg, %0.1, %2, 100 u/ml)
+  // "5 gün" 5 gram değildir.
   const dosagePattern =
-    /(?:%[0-9.,]+(?:\s*\+\s*%?[0-9.,]+)?|[0-9.,]+%(?:\s*\+\s*[0-9.,]+%)?|\d+(?:[.,]\d+)?\s*(?:mg\/5\s*ml|mg\/ml|mcg|µg|mg|g|ml|iu|u\/ml)(?:\s*\+\s*\d+(?:[.,]\d+)?\s*(?:mg|mcg|ml))?)/i;
+    /(?:%[0-9.,]+(?:\s*\+\s*%?[0-9.,]+)?|[0-9.,]+%(?:\s*\+\s*[0-9.,]+%)?|\d+(?:[.,]\d+)?\s*(?:mg\/5\s*ml|mg\/ml|mcg|µg|mg|g(?![uü]n)|ml|iu|u\/ml)(?:\s*\+\s*\d+(?:[.,]\d+)?\s*(?:mg|mcg|ml))?)/i;
   const match = combined.match(dosagePattern);
 
   let detectedDosage = '';

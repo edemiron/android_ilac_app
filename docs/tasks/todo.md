@@ -2,6 +2,14 @@
 
 **Son güncelleme:** 2026-12-26
 
+## ✅ 2026-12-26 E-reçetede günlük doz sayısı sessizce 1'e düşmüyor
+
+Ayrıntı: [docs/archive/v2.5.1_2026-12-26_14-45_erecete-gunluk-doz-sayisi.md](../archive/v2.5.1_2026-12-26_14-45_erecete-gunluk-doz-sayisi.md)
+
+- ✅ `(3x1) (Tok)`, parantezsiz `günde 3 kez`, alt satırdaki doz ve benzer yazımlar okunur; okunamayan ya da her gün alınmayan ilaç kullanıcıya sorulur.
+- ⏳ **Açık (hasta güvenliği):** aynı satırdaki ikinci ilaç kaybolabiliyor (`PAROL 3x1, MAJEZIK 3x1`; `1. PAROL (3x1) 2. İBURAMIN (3x1)`), eski hata.
+- ⏳ **Açık:** cihazda gerçek e-reçete SMS'iyle deneme.
+
 ## ✅ 2026-12-26 İlaçlarım iyileştirmelerini (PR 7) yeni tasarıma uyarlama
 
 - [x] PR 7 dalını birleştir, üç dosyadaki çakışmayı yeni tasarıma göre çöz
@@ -30,7 +38,7 @@ Dil şartnamesi: [docs/design/DOLU_GOZ_MENU_DILI.md](../design/DOLU_GOZ_MENU_DIL
 - **Yeni tasarımda çıkıp incelemede yakalananlar düzeltildi:** bildirim izni kapalıyken olumlu yazan alarm kartı, bazı formlarda çift klavye payı.
 - **Doğrulandı:** 337 test paketi / 4627 test geçti (69 atlandı, 0 başarısız); `tsc` temiz; lint 0 hata. Emülatörde açık/koyu tema, %130/%200 yazı, Kolay Mod ve iki farklı vurgu rengi gözle incelendi.
 - **Doğrulanmadı:** fiziksel cihaz, TalkBack, girişli bakıcı/hasta ayrıntısı, İngilizce görünüm.
-- **Açık:** güvenlik ekranındaki şifreleme ifadeleri (ürün/hukuk kararı); içe aktarmada bilinmeyen talimatın `after_meal` kaydedilmesi (ayrı iş); `CaregiverScreen.test.tsx` tek işçide bitince Jest süreci kapanmıyor (bu değişiklikten önce de öyleydi, `npm run test:caregiver` bekler).
+- **Açık:** güvenlik ekranındaki şifreleme ifadeleri (ürün/hukuk kararı); `CaregiverScreen.test.tsx` tek işçide bitince Jest süreci kapanmıyor (bu değişiklikten önce de öyleydi, `npm run test:caregiver` bekler).
 - Kayıt: [v2.5.1_2026-12-26_06-20_menu-dili-dolu-goz.md](../archive/v2.5.1_2026-12-26_06-20_menu-dili-dolu-goz.md), rapor: [rapor.html](../design/menu-yeniden-tasarim/rapor.html)
 
 ## ✅ 2026-12-26 İçe aktarmada kullanım talimatı tahmini kaldırıldı
@@ -39,7 +47,7 @@ Ayrıntı: [docs/archive/v2.5.1_2026-12-26_10-45_ice-aktarma-talimat-tahmini.md]
 
 - ✅ Ayrıştırıcı, e-reçete/toplu ekleme modalları, AI fotoğraf, reçete tarayıcı, barkod ve store: talimat yazmıyorsa boş kalır.
 - ✅ PDF raporunda `any_time` Türkçe/İngilizce okunur; yatış gece yarısını geçince tek doz saati düzeltildi.
-- ⏳ **Açık (hasta güvenliği):** e-reçete ayrıştırıcısı `(3x1) (Tok)`, parantezsiz `günde 3 kez` ve dozun alt satırda yazıldığı biçimlerde günlük doz sayısını 1'e düşürüyor (eski hata).
+- ✅ E-reçete ayrıştırıcısının günlük doz sayısını 1'e düşürmesi ayrı işte düzeltildi (üstteki bölüm).
 - ✅ Barkod çıkarımında BID/TID/QID yalnız sıklığı belirler; aç/tok ilacın kendi kuralından gelir.
 - ⏳ **Açık (ürün kararı):** barkod çıkarımındaki ilaç sınıfı kuralları (ör. ağrı kesici → tok) formda öneri olarak duruyor.
 - ⏳ **Açık:** inceleme ekranlarının emülatör kontrolü ve gerçek Gemini yanıtı.

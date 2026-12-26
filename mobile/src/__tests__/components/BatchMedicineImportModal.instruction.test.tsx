@@ -18,6 +18,8 @@ jest.mock('react-native', () => ({
   StyleSheet: { create: <T,>(s: T): T => s, flatten: <T,>(s: T): T => s, hairlineWidth: 1 },
 }));
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+// Chip dokunma bileşeni reanimated'a bağlı: testte düz host bileşeni.
+jest.mock('../../components/common/MotiPressable', () => ({ MotiPressable: 'MotiPressable' }));
 
 const mockAddMedicine = jest.fn((_medicine: Record<string, unknown>) => 'med-1');
 const mockStoreState = {
@@ -38,9 +40,11 @@ jest.mock('../../contexts/ThemeContext', () => {
     background: '#F2F2F7',
     error: '#FF3B30',
   };
-  return { useThemeSafe: () => ({ colors, isDark: false }), lightColors: colors };
+  const theme = () => ({ colors, isDark: false });
+  return { useTheme: theme, useThemeSafe: theme, lightColors: colors };
 });
 jest.mock('../../contexts/LanguageContext', () => ({
+  useLanguage: () => ({ language: 'tr', t: (k: string) => k }),
   useLanguageSafe: () => ({ language: 'tr' }),
 }));
 jest.mock('../../utils/notifications', () => ({
@@ -65,7 +69,7 @@ import { recognizeMultipleMedicineBoxesPhotoAI } from '../../services/aiMedicine
 const mockRecognize = recognizeMultipleMedicineBoxesPhotoAI as jest.Mock;
 
 const saveAndGetInstruction = async (utils: ReturnType<typeof render>) => {
-  fireEvent.press(utils.getByText(/Seçili İlaçları Kaydet/i));
+  fireEvent.press(utils.getByText(/Seçili ilaçları kaydet/));
   await waitFor(() => expect(mockAddMedicine).toHaveBeenCalledTimes(1));
   return mockAddMedicine.mock.calls[0][0].instructions;
 };
@@ -76,7 +80,7 @@ const openWithPhoto = async (instructions?: string) => {
     medicines: [{ name: 'Betmiga', dosage: '50 mg', frequency: 1, instructions }],
   });
   const utils = render(<BatchMedicineImportModal visible={true} onClose={jest.fn()} />);
-  fireEvent.press(utils.getByText('Galeriden Fotoğraf Seç'));
+  fireEvent.press(utils.getByText('Galeriden fotoğraf seç'));
   await waitFor(() => expect(utils.getByDisplayValue('Betmiga')).toBeTruthy());
   return utils;
 };
@@ -86,25 +90,28 @@ describe('BatchMedicineImportModal — kullanım talimatı', () => {
 
   it('elle eklenen satır: talimat seçilmediyse boş kaydedilir', async () => {
     const utils = render(<BatchMedicineImportModal visible={true} onClose={jest.fn()} />);
-    fireEvent.press(utils.getByText('⚡ Hızlı Toplu Giriş Formunu Aç'));
+    fireEvent.press(utils.getByText('Hızlı toplu giriş formunu aç'));
     fireEvent.changeText(utils.getByPlaceholderText('Örn: Parol'), 'Betmiga');
 
-    expect(utils.getByText('Kullanım Zamanı: Belirtilmemiş')).toBeTruthy();
+    expect(utils.getByText('Kullanım zamanı: Belirtilmemiş')).toBeTruthy();
+    for (const chip of ['Aç karnına', 'Tok karnına']) {
+      expect(utils.getByLabelText(chip).props.accessibilityState.checked).toBe(false);
+    }
     expect(await saveAndGetInstruction(utils)).toBeUndefined();
   });
 
-  it('elle eklenen satır: kullanıcının seçtiği "Tok Karnına" kaydedilir', async () => {
+  it('elle eklenen satır: kullanıcının seçtiği "Tok karnına" kaydedilir', async () => {
     const utils = render(<BatchMedicineImportModal visible={true} onClose={jest.fn()} />);
-    fireEvent.press(utils.getByText('⚡ Hızlı Toplu Giriş Formunu Aç'));
+    fireEvent.press(utils.getByText('Hızlı toplu giriş formunu aç'));
     fireEvent.changeText(utils.getByPlaceholderText('Örn: Parol'), 'Betmiga');
-    fireEvent.press(utils.getByText('Tok Karnına'));
+    fireEvent.press(utils.getByText('Tok karnına'));
 
     expect(await saveAndGetInstruction(utils)).toBe('after_meal');
   });
 
   it('fotoğraf: talimat okunamadıysa "Belirtilmemiş" görünür ve boş kaydedilir', async () => {
     const utils = await openWithPhoto(undefined);
-    expect(utils.getByText('Kullanım Zamanı: Belirtilmemiş')).toBeTruthy();
+    expect(utils.getByText('Kullanım zamanı: Belirtilmemiş')).toBeTruthy();
     expect(await saveAndGetInstruction(utils)).toBeUndefined();
   });
 
@@ -115,6 +122,6 @@ describe('BatchMedicineImportModal — kullanım talimatı', () => {
 
   it('çipi olmayan talimat (yatmadan önce) inceleme adımında adıyla görünür', async () => {
     const utils = await openWithPhoto('before_sleep');
-    expect(utils.getByText('Kullanım Zamanı: Yatmadan önce')).toBeTruthy();
+    expect(utils.getByText('Kullanım zamanı: Yatmadan önce')).toBeTruthy();
   });
 });

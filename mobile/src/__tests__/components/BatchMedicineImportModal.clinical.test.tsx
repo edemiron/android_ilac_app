@@ -165,9 +165,11 @@ describe('BatchMedicineImportModal — Klinik Güvenlik & Çoklu Ekleme', () => 
       UNSAFE_queryAllByProps({ accessibilityRole: 'radiogroup' }).length
     ).toBeGreaterThanOrEqual(3);
 
-    // Varsayılanlar: 1x, Tablet, Tok karnına seçili
+    // Varsayılanlar: 1x ve Tablet seçili; kullanım zamanı bilinmediği için boş
     expect(getByLabelText('Günde 1 doz').props.accessibilityState.checked).toBe(true);
     expect(getByLabelText('Tablet').props.accessibilityState.checked).toBe(true);
+    expect(getByLabelText('Tok karnına').props.accessibilityState.checked).toBe(false);
+    fireEvent.press(getByLabelText('Tok karnına'));
     expect(getByLabelText('Tok karnına').props.accessibilityState.checked).toBe(true);
 
     fireEvent.press(getByLabelText('Günde 3 doz'));
@@ -239,7 +241,7 @@ describe('BatchMedicineImportModal — Klinik Güvenlik & Çoklu Ekleme', () => 
     expect(getByText('15:30')).toBeTruthy();
 
     // calculateMedicineTimes tok karnına (after_meal) için 09:30 hesaplar
-    fireEvent.press(getByText('Tok Karnına'));
+    fireEvent.press(getByText('Tok karnına'));
     expect(getByText('09:30')).toBeTruthy();
 
     // 2x butonuna bas

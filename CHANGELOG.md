@@ -25,6 +25,12 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - Doğum tarihi seçicideki yaş sabit bir güne (6 Eylül 2026) göre hesaplanıyordu; artık bugüne göre.
 - Alarm ayarlarındaki "Tam ekran alarm" anahtarı ekran okuyucuyla açılamıyordu; kendi penceresine de kondu. Sekme etiketleri artık sayıyı da okuyor ("Geçmiş, 34").
 
+### Fixed (2026-12-26 e-reçetede günlük doz sayısı, yayınlanmadı)
+- E-reçete içe aktarma bazı yazımlarda günlük dozu sessizce 1'e düşürüyordu: `(3x1) (Tok)`, parantezsiz `günde 3 kez` ve ilaç adının alt satırındaki `3x1 Tok`. Üçü de doğru okunur; `8 saatte bir`, `günde üç kez`, `sabah gece`, günde 5–6 doz ve `(3 x 1) tok` da.
+- Doz yazmıyorsa, çelişkiliyse ya da aralıksa (`2-3 kez`) günde 1 yazılmaz; "dozu kontrol edin" uyarısı çıkar ve ilaç toplu eklemeye girmez.
+- Haftalık, aylık ya da gün aşırı ilaç her güne alarm kurmaz, kullanıcıya sorulur.
+- Ambalaj ve ölçü (`(2x10 TABLET)`, `(5x5 CM)`) doz, "5 gün" ilaç gücü sanılmaz. `aç veya tok` "aç karnına" kaydedilmez.
+
 ### Fixed (2026-12-26 içe aktarmada talimat tahmini, yayınlanmadı)
 - E-reçete, toplu ekleme, fotoğraf ve reçete tarama yolları, talimatı yazmayan ilacı sessizce "tok karnına" kaydediyordu. Talimat artık boş kalır ve inceleme adımında "Belirtilmemiş" görünür; reçetede yazan talimat ("tok", "aç", "yatmadan" …) korunur ve ilaç adına göre tahmin onu ezmez.
 - AI fotoğraf istemleri yazmayan talimat için `null` ister; tanınmayan değer kaydedilmez. Barkod/otomatik tamamlama, hiçbir kurala uymayan ilaca "tok" önermez.

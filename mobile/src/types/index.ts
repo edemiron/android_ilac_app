@@ -94,7 +94,7 @@ export interface EReceteItem {
   durationDays?: number;
   form?: MedicineForm;
   dosageAmount?: string;
-  /** Reçetedeki NxM kapsam dışı/belirsiz olduğu için doz kullanıcı tarafından doğrulanmalı. */
+  /** Doz reçeteden kesin okunamadığı (yazmıyor, çelişkili, kapsam dışı) için kullanıcı doğrulamalı. */
   needsDoseReview?: boolean;
   /** needsDoseReview true iken kullanıcıya gösterilecek okunabilir not. */
   doseReviewNote?: string;
