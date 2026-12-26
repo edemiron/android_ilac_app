@@ -9,7 +9,9 @@ Ayrıntı: [docs/archive/v2.5.1_2026-12-26_10-45_ice-aktarma-talimat-tahmini.md]
 - ✅ Ayrıştırıcı, e-reçete/toplu ekleme modalları, AI fotoğraf, reçete tarayıcı, barkod ve store: talimat yazmıyorsa boş kalır.
 - ✅ PDF raporunda `any_time` Türkçe/İngilizce okunur; yatış gece yarısını geçince tek doz saati düzeltildi.
 - ⏳ **Açık (hasta güvenliği):** e-reçete ayrıştırıcısı `(3x1) (Tok)`, parantezsiz `günde 3 kez` ve dozun alt satırda yazıldığı biçimlerde günlük doz sayısını 1'e düşürüyor (eski hata).
-- ⏳ **Açık (ürün kararı):** barkod çıkarımında BID/TID ve ilaç sınıfı kuralları formda "tok" önermeye devam ediyor.
+- ✅ Barkod çıkarımında BID/TID/QID yalnız sıklığı belirler; aç/tok ilacın kendi kuralından gelir.
+- ⏳ **Açık (ürün kararı):** barkod çıkarımındaki ilaç sınıfı kuralları (ör. ağrı kesici → tok) formda öneri olarak duruyor.
+- ⏳ **Açık:** inceleme ekranlarının emülatör kontrolü ve gerçek Gemini yanıtı.
 
 ## ✅ 2026-12-20 Açık işlerin kapatılması (ürün kararları + uygulama)
 

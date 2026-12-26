@@ -132,7 +132,7 @@ describe('clinicalMedicineDeduction', () => {
   });
 
   describe('deduceFrequencyAndInstruction', () => {
-    it('detects BID indicators and defaults to 2x after meals', () => {
+    it('BID yalnız sıklığı belirler; aç/tok ilacın kendi kuralından gelir', () => {
       const result = deduceFrequencyAndInstruction('AUGMENTIN-BID 1000 MG FILM TABLET');
       expect(result.frequency).toBe(2);
       expect(result.instruction).toBe('after_meal');
@@ -142,7 +142,23 @@ describe('clinicalMedicineDeduction', () => {
     it('detects TID indicators and defaults to 3x', () => {
       const result = deduceFrequencyAndInstruction('KLASID-TID 500 MG TABLET');
       expect(result.frequency).toBe(3);
-      expect(result.instruction).toBe('after_meal');
+    });
+
+    it.each([
+      ['BETMIGA BID 50 MG TABLET', 2],
+      ['BETMIGA B.I.D. 50 MG TABLET', 2],
+      ['BETMIGA-TID 50 MG TABLET', 3],
+      ['BETMIGA QID 50 MG TABLET', 4],
+    ])('"%s": tanınmayan ilaçta sıklık okunur, talimat uydurulmaz', (name, frequency) => {
+      const result = deduceFrequencyAndInstruction(name);
+      expect(result.frequency).toBe(frequency);
+      expect(result.instruction).toBeUndefined();
+    });
+
+    it('BID, ilacın "aç karnına" kuralını ezmez', () => {
+      const result = deduceFrequencyAndInstruction('NEXIUM BID 40 MG KAPSUL');
+      expect(result.frequency).toBe(2);
+      expect(result.instruction).toBe('before_meal');
     });
 
     it('detects Proton Pump Inhibitors (PPI) and sets 1x before meal / empty stomach', () => {
@@ -199,7 +215,12 @@ describe('clinicalMedicineDeduction', () => {
     });
 
     it('sets appropriate default for eye and ear drops (2x daily)', () => {
-      const drops = deduceFrequencyAndInstruction('TOBRADEX GOZ DAMLASI', undefined, undefined, 'drops');
+      const drops = deduceFrequencyAndInstruction(
+        'TOBRADEX GOZ DAMLASI',
+        undefined,
+        undefined,
+        'drops'
+      );
       expect(drops.frequency).toBe(2);
     });
   });
@@ -295,4 +316,3 @@ describe('clinicalMedicineDeduction', () => {
     });
   });
 });
-

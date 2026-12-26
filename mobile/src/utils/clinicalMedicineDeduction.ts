@@ -245,6 +245,25 @@ export function deduceDosage(
   };
 }
 
+/** Ticari addaki doz sıklığı kısaltmaları: yalnız günde kaç kez alınacağını söyler. */
+const DOSE_FREQUENCY_MARKERS: { pattern: RegExp; frequency: number; reason: string }[] = [
+  {
+    pattern: /\bbid\b|\bb\.i\.d\.?\b/i,
+    frequency: 2,
+    reason: 'BID Belirteci (Günde 2 Kez 12 Saatte Bir)',
+  },
+  {
+    pattern: /\btid\b|\bt\.i\.d\.?\b/i,
+    frequency: 3,
+    reason: 'TID Belirteci (Günde 3 Kez 8 Saatte Bir)',
+  },
+  {
+    pattern: /\bqid\b|\bq\.i\.d\.?\b/i,
+    frequency: 4,
+    reason: 'QID Belirteci (Günde 4 Kez 6 Saatte Bir)',
+  },
+];
+
 /**
  * İlaç adı, ATC kodu ve etken madde üzerinden klinik sıklık (frequency) ve kullanım talimatını (instruction) belirler
  */
@@ -259,28 +278,17 @@ export function deduceFrequencyAndInstruction(
   const normAtc = (atcCode || '').toUpperCase().trim();
 
   // 1. İlaç Adındaki Belirgin Farmakolojik Kısaltmalar
-  if (/\bbid\b|\bb\.i\.d\.?\b/i.test(name || '')) {
-    return {
-      frequency: 2,
-      instruction: 'after_meal',
-      reason: 'BID Belirteci (Günde 2 Kez 12 Saatte Bir)',
-    };
-  }
-
-  if (/\btid\b|\bt\.i\.d\.?\b/i.test(name || '')) {
-    return {
-      frequency: 3,
-      instruction: 'after_meal',
-      reason: 'TID Belirteci (Günde 3 Kez 8 Saatte Bir)',
-    };
-  }
-
-  if (/\bqid\b|\bq\.i\.d\.?\b/i.test(name || '')) {
-    return {
-      frequency: 4,
-      instruction: 'any_time',
-      reason: 'QID Belirteci (Günde 4 Kez 6 Saatte Bir)',
-    };
+  // Sıklık kısaltmadan, aç/tok bilgisi (varsa) ilacın kendi kuralından gelir.
+  const marker = DOSE_FREQUENCY_MARKERS.find(m => m.pattern.test(name || ''));
+  if (marker) {
+    const nameWithoutMarker = (name || '').replace(marker.pattern, ' ');
+    const { instruction } = deduceFrequencyAndInstruction(
+      nameWithoutMarker,
+      atcCode,
+      genericName,
+      form
+    );
+    return { frequency: marker.frequency, instruction, reason: marker.reason };
   }
 
   if (
