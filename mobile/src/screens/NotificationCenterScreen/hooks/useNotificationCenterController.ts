@@ -9,6 +9,7 @@
  */
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { getInstructionDisplay } from '../../AlarmScreen/helpers';
 import { useMedicineStore } from '../../../stores/medicineStore';
 import {
   checkAllPermissions,
@@ -220,18 +221,7 @@ export function useNotificationCenterController() {
           countdown = 'Yarın ' + rt.time;
         }
 
-        let instructionLabel = '';
-        if (med.instructions) {
-          const map: Record<string, string> = {
-            before_meal: 'Yemekten Önce',
-            after_meal: 'Yemekten Sonra',
-            with_meal: 'Yemekle Birlikte',
-            empty_stomach: 'Aç Karnına',
-            before_sleep: 'Yatmadan Önce',
-            any_time: 'İstediğiniz Zaman',
-          };
-          instructionLabel = map[med.instructions] || med.instructions;
-        }
+        const instructionLabel = getInstructionDisplay(med.instructions, 'tr') ?? '';
 
         list.push({
           id: `${med.id}-${rt.id}`,

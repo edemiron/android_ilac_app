@@ -10,5 +10,5 @@ appId: com.ilachatirlatici
     id: "password-input"
 - inputText: "Test1234!"
 - tapOn:
-    text: "Giriş Yap"
+    text: "Giriş yap"
 - assertVisible: "Anasayfa"

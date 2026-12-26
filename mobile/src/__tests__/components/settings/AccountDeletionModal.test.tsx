@@ -27,6 +27,8 @@ jest.mock('react-native', () => ({
   Text: 'Text',
   Modal: 'Modal',
   ScrollView: 'ScrollView',
+  Pressable: 'Pressable',
+  KeyboardAvoidingView: 'KeyboardAvoidingView',
   TouchableOpacity: 'TouchableOpacity',
   ActivityIndicator: 'ActivityIndicator',
   TextInput: 'TextInput',
@@ -65,9 +67,9 @@ const baseProps = {
   onCancel: jest.fn(),
 };
 
-/** Ekrandaki "Kalıcı Olarak Sil" dugmesinin devre disi olup olmadigi. */
+/** Ekrandaki "Kalıcı olarak sil" dugmesinin devre disi olup olmadigi. */
 function deleteButtonDisabled(tree: ReturnType<typeof render>): boolean {
-  const label = tree.getByText('Kalıcı Olarak Sil');
+  const label = tree.getByText('Kalıcı olarak sil');
   // Metin -> onu saran TouchableOpacity
   let node: typeof label.parent = label.parent;
   while (node && node.props?.accessibilityState === undefined) {
@@ -98,7 +100,7 @@ describe('AccountDeletionModal', () => {
   it('geri alinamazligi acikca yaziyor', () => {
     const tree = render(<AccountDeletionModal {...baseProps} />);
 
-    expect(tree.getByText(/GERİ ALINAMAZ/)).toBeTruthy();
+    expect(tree.getByText(/geri alınamaz/)).toBeTruthy();
   });
 
   it('onay kelimesi yazilmadan silme dugmesi DEVRE DISI', () => {
@@ -160,7 +162,7 @@ describe('AccountDeletionModal', () => {
 
     expect(tree.getByText(message)).toBeTruthy();
     // Modal kapanmadi: onay alani ve dugmeler hala orada.
-    expect(tree.getByText('Kalıcı Olarak Sil')).toBeTruthy();
+    expect(tree.getByText('Kalıcı olarak sil')).toBeTruthy();
     expect(tree.getByText('Vazgeç')).toBeTruthy();
     // Ve tekrar denenebilir — dugme etkin kaldi.
     expect(deleteButtonDisabled(tree)).toBe(false);
@@ -171,13 +173,13 @@ describe('AccountDeletionModal', () => {
       <AccountDeletionModal {...baseProps} phase="deleting" confirmationInput="sil" canDelete />
     );
 
-    // "Kalıcı Olarak Sil" metni yerine ActivityIndicator var; Vazgec disabled.
+    // "Kalıcı olarak sil" metni yerine ActivityIndicator var; Vazgec disabled.
     const cancel = tree.getByText('Vazgeç');
     let node: typeof cancel.parent = cancel.parent;
     while (node && node.props?.accessibilityState === undefined) {
       node = node.parent;
     }
     expect(node?.props?.accessibilityState?.disabled).toBe(true);
-    expect(tree.queryByText('Kalıcı Olarak Sil')).toBeNull();
+    expect(tree.queryByText('Kalıcı olarak sil')).toBeNull();
   });
 });

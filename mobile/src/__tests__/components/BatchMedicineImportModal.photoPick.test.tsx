@@ -27,6 +27,15 @@ jest.mock('react-native', () => ({
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 
+// Chip dokunma bileşeni reanimated'a bağlı: testte düz host bileşeni.
+jest.mock('../../components/common/MotiPressable', () => {
+  const ReactLocal = require('react');
+  return {
+    MotiPressable: (props: { children?: React.ReactNode; [k: string]: unknown }) =>
+      ReactLocal.createElement('MotiPressable', props, props.children),
+  };
+});
+
 import { BatchMedicineImportModal } from '../../components/common/BatchMedicineImportModal';
 import { captureImageForAI } from '../../utils/imageCapture';
 import { recognizeMultipleMedicineBoxesPhotoAI } from '../../services/aiMedicineService';
@@ -107,7 +116,7 @@ describe('BatchMedicineImportModal — AI Fotoğraf Yakalama Davranışı', () =
 
     const { getByText } = render(<BatchMedicineImportModal visible={true} onClose={jest.fn()} />);
 
-    const cameraButton = getByText('Kamera ile Kutuları Çek');
+    const cameraButton = getByText('Kamera ile kutuları çek');
     fireEvent.press(cameraButton);
 
     await waitFor(() => {
@@ -122,7 +131,7 @@ describe('BatchMedicineImportModal — AI Fotoğraf Yakalama Davranışı', () =
 
     const { getByText } = render(<BatchMedicineImportModal visible={true} onClose={jest.fn()} />);
 
-    const cameraButton = getByText('Kamera ile Kutuları Çek');
+    const cameraButton = getByText('Kamera ile kutuları çek');
     fireEvent.press(cameraButton);
 
     await waitFor(() => {
@@ -139,7 +148,7 @@ describe('BatchMedicineImportModal — AI Fotoğraf Yakalama Davranışı', () =
 
     const { getByText } = render(<BatchMedicineImportModal visible={true} onClose={jest.fn()} />);
 
-    const cameraButton = getByText('Kamera ile Kutuları Çek');
+    const cameraButton = getByText('Kamera ile kutuları çek');
     fireEvent.press(cameraButton);
 
     await waitFor(() => {
@@ -171,13 +180,13 @@ describe('BatchMedicineImportModal — AI Fotoğraf Yakalama Davranışı', () =
       <BatchMedicineImportModal visible={true} onClose={jest.fn()} />
     );
 
-    const libraryButton = getByText('Galeriden Fotoğraf Seç');
+    const libraryButton = getByText('Galeriden fotoğraf seç');
     fireEvent.press(libraryButton);
 
     await waitFor(() => {
       expect(mockedCapture).toHaveBeenCalledWith('library');
       expect(getByDisplayValue('Aspirin Plus')).toBeTruthy();
-      expect(getByText('Tespit Edilen İlaçlar (1)')).toBeTruthy();
+      expect(getByText('Tespit edilen ilaçlar (1)')).toBeTruthy();
     });
   });
 
@@ -192,7 +201,7 @@ describe('BatchMedicineImportModal — AI Fotoğraf Yakalama Davranışı', () =
 
     const { getByText } = render(<BatchMedicineImportModal visible={true} onClose={jest.fn()} />);
 
-    const cameraButton = getByText('Kamera ile Kutuları Çek');
+    const cameraButton = getByText('Kamera ile kutuları çek');
     fireEvent.press(cameraButton);
 
     await waitFor(() => {

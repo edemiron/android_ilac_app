@@ -100,7 +100,7 @@ export function useSettingsController() {
   const handleFAQPress = () => {
     showAlert({
       type: 'info',
-      title: language === 'tr' ? 'Sıkça Sorulan Sorular' : 'FAQ',
+      title: language === 'tr' ? 'Sıkça sorulan sorular' : 'Frequently asked questions',
       message:
         language === 'tr'
           ? '1. Alarm çalmadığında ne yapmalıyım?\nAyarlardan pil optimizasyonunu kapatın ve bildirim izinlerini verin.\n\n2. Verilerim bulutta saklanıyor mu?\nEvet, Google hesabınızla giriş yaptığınızda tüm ilaçlarınız otomatik eşitlenir.'

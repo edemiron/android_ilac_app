@@ -14,6 +14,8 @@ jest.mock('react-native', () => ({
   },
   Modal: 'Modal',
   ScrollView: 'ScrollView',
+  Pressable: 'Pressable',
+  KeyboardAvoidingView: 'KeyboardAvoidingView',
   TouchableOpacity: 'TouchableOpacity',
   ActivityIndicator: 'ActivityIndicator',
   Image: 'Image',
@@ -35,6 +37,15 @@ jest.mock('react-native', () => ({
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+
+// Sayfa kabuğu (ModalSheet) ve düğmeler (ClinicalButton) temayı useTheme'den okur.
+jest.mock('../../../contexts/ThemeContext', () => {
+  const { mockUseTheme } = require('../../helpers/themeMock');
+  return {
+    ...(jest.requireActual('../../../contexts/ThemeContext') as object),
+    useTheme: () => mockUseTheme(),
+  };
+});
 
 // Mock caregiverService
 jest.mock('../../../services/caregiverService', () => ({
@@ -82,7 +93,6 @@ describe('AccountDetailsModal Component', () => {
     onLogout: jest.fn(),
     onUpdateDisplayName: jest.fn().mockResolvedValue(undefined),
     colors: mockColors,
-    isDark: true,
     language: 'tr',
   };
 
@@ -93,10 +103,10 @@ describe('AccountDetailsModal Component', () => {
   it('renders user details correctly', () => {
     const { getByText } = render(<AccountDetailsModal {...defaultProps} />);
 
-    expect(getByText('Hesap Bilgileri')).toBeTruthy();
+    expect(getByText('Hesap bilgileri')).toBeTruthy();
     expect(getByText('Enes Demir')).toBeTruthy();
     expect(getByText('enes@example.com')).toBeTruthy();
-    expect(getByText('Doğrulanmış Hesap')).toBeTruthy();
+    expect(getByText('Doğrulanmış hesap')).toBeTruthy();
   });
 
   it('opens name editing input when pencil icon is pressed', () => {
@@ -104,10 +114,10 @@ describe('AccountDetailsModal Component', () => {
       <AccountDetailsModal {...defaultProps} />
     );
 
-    const editButton = getByLabelText('Adı Düzenle');
+    const editButton = getByLabelText('Adı düzenle');
     fireEvent.press(editButton);
 
-    expect(getByText('Adınızı Değiştirin')).toBeTruthy();
+    expect(getByText('Adınızı değiştirin')).toBeTruthy();
     const input = getByPlaceholderText('Örn: Enes Demir');
     expect(input.props.value).toBe('Enes Demir');
   });
@@ -117,7 +127,7 @@ describe('AccountDetailsModal Component', () => {
       <AccountDetailsModal {...defaultProps} />
     );
 
-    fireEvent.press(getByLabelText('Adı Düzenle'));
+    fireEvent.press(getByLabelText('Adı düzenle'));
     const input = getByPlaceholderText('Örn: Enes Demir');
 
     fireEvent.changeText(input, '   ');
@@ -134,7 +144,7 @@ describe('AccountDetailsModal Component', () => {
       <AccountDetailsModal {...defaultProps} />
     );
 
-    fireEvent.press(getByLabelText('Adı Düzenle'));
+    fireEvent.press(getByLabelText('Adı düzenle'));
     const input = getByPlaceholderText('Örn: Enes Demir');
 
     fireEvent.changeText(input, 'E');
@@ -152,7 +162,7 @@ describe('AccountDetailsModal Component', () => {
       <AccountDetailsModal {...defaultProps} onUpdateDisplayName={onUpdateDisplayName} />
     );
 
-    fireEvent.press(getByLabelText('Adı Düzenle'));
+    fireEvent.press(getByLabelText('Adı düzenle'));
     const input = getByPlaceholderText('Örn: Enes Demir');
 
     fireEvent.changeText(input, 'Enes Demir (Yeni)');
@@ -168,11 +178,11 @@ describe('AccountDetailsModal Component', () => {
       <AccountDetailsModal {...defaultProps} />
     );
 
-    fireEvent.press(getByLabelText('Adı Düzenle'));
-    expect(getByText('Adınızı Değiştirin')).toBeTruthy();
+    fireEvent.press(getByLabelText('Adı düzenle'));
+    expect(getByText('Adınızı değiştirin')).toBeTruthy();
 
     fireEvent.press(getByText('Vazgeç'));
-    expect(queryByText('Adınızı Değiştirin')).toBeNull();
+    expect(queryByText('Adınızı değiştirin')).toBeNull();
     expect(getByText('Enes Demir')).toBeTruthy();
   });
 });

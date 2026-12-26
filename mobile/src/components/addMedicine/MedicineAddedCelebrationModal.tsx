@@ -2,28 +2,20 @@
  * MedicineAddedCelebrationModal — İlaç Başarıyla Kaydedildi Kutlama Modalı
  *
  * Kullanıcı yeni ilaç eklediğinde veya güncellediğinde;
- * animasyonlu yeşil onay rozeti, ilk doz hatırlatma saati ve
+ * animasyonlu onay rozeti, ilk doz hatırlatma saati ve
  * tatmin edici haptik titreşim eşliğinde görsel bir onay deneyimi sunar.
  */
 
 import React, { useEffect, useRef } from 'react';
-import {
-  View,
-  Text,
-  Modal,
-  TouchableOpacity,
-  StyleSheet,
-  Animated,
-  Easing,
-  Linking,
-  Share,
-} from 'react-native';
+import { View, Text, StyleSheet, Animated, Easing, Linking, Share } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import type { ThemeColors } from '../../contexts/ThemeContext';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
-import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
-import { primaryTintInk } from '../../theme/primaryTint';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { getMenuColors, MENU } from '../../theme/menu';
+import { ClinicalButton } from '../common/ClinicalButton';
+import { ModalSheet } from '../common/ModalSheet';
 
 export interface CelebrationData {
   visible: boolean;
@@ -50,6 +42,7 @@ export function MedicineAddedCelebrationModal({ data, onDismiss, colors, languag
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
   const reduceMotion = useReduceMotion();
+  const menu = getMenuColors(colors);
 
   // Haptik titreşim: animasyon tercihinden bağımsız, yalnız açılışta bir kez.
   useEffect(() => {
@@ -160,156 +153,106 @@ export function MedicineAddedCelebrationModal({ data, onDismiss, colors, languag
 
   if (!data.visible) return null;
 
+  const title = data.isEditing
+    ? isTr
+      ? 'İlaç güncellendi'
+      : 'Medicine updated'
+    : isTr
+      ? 'İlaç başarıyla eklendi'
+      : 'Medicine added';
+
+  const dayText = data.isTomorrow ? (isTr ? 'yarın' : 'tomorrow') : isTr ? 'bugün' : 'today';
+  const reminderText = data.isEditing
+    ? isTr
+      ? `Sonraki doz ${dayText} saat ${data.firstReminderTime}'de`
+      : `Next dose ${dayText} at ${data.firstReminderTime}`
+    : isTr
+      ? `İlk doz ${dayText} saat ${data.firstReminderTime}'de`
+      : `First dose ${dayText} at ${data.firstReminderTime}`;
+
+  // Dışa dokunmak ve geri tuşu kapatır (eski davranış); ayrı kapat düğmesi yok, "Harika" kapatır.
   return (
-    <Modal visible={data.visible} transparent animationType="none" onRequestClose={onDismiss}>
-      <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={onDismiss}>
-        <TouchableOpacity
-          activeOpacity={1}
-          onPress={e => e.stopPropagation?.()}
-          style={styles.cardContainer}
+    <ModalSheet
+      visible={data.visible}
+      title={title}
+      showCloseButton={false}
+      scrollable
+      closeLabel={isTr ? 'Kapat' : 'Close'}
+      onClose={onDismiss}
+      actions={
+        <>
+          {/* Aileye / bakıcıya paylaşım */}
+          <ClinicalButton
+            title={isTr ? 'Aileye veya bakıcıya bildir' : 'Share with family or caregiver'}
+            variant="secondary"
+            icon="logo-whatsapp"
+            fullWidth
+            onPress={handleShareWithFamily}
+            testID="share-with-family-btn"
+          />
+          <ClinicalButton
+            title={isTr ? 'Harika!' : 'Great!'}
+            accessibilityLabel={isTr ? 'Harika, kapat' : 'Great, close'}
+            fullWidth
+            onPress={onDismiss}
+            testID="confirm-celebration-btn"
+          />
+        </>
+      }
+    >
+      <View style={styles.content}>
+        {/* Onay rozeti: tek ton (vurgu rengi), giriş ve nabız animasyonu korunur */}
+        <Animated.View
+          style={[
+            styles.badgeContainer,
+            { opacity: opacityAnim, transform: [{ scale: scaleAnim }] },
+          ]}
         >
           <Animated.View
             style={[
-              styles.card,
-              {
-                backgroundColor: colors.card,
-                borderColor: colors.border,
-                opacity: opacityAnim,
-                transform: [{ scale: scaleAnim }],
-              },
+              styles.pulseRing,
+              { backgroundColor: menu.selectedSurface, transform: [{ scale: pulseAnim }] },
             ]}
-          >
-            {/* Işıltılı Yeşil Rozet */}
-            <View style={styles.badgeContainer}>
-              <Animated.View
-                style={[
-                  styles.pulseRing,
-                  {
-                    backgroundColor: '#10B98125',
-                    transform: [{ scale: pulseAnim }],
-                  },
-                ]}
-              />
-              <View style={styles.iconCircle}>
-                <Ionicons name="checkmark-circle" size={56} color="#10B981" />
-              </View>
-            </View>
+          />
+          <Ionicons name="checkmark-circle" size={56} color={menu.eyeFill} />
+        </Animated.View>
 
-            {/* Başlık */}
-            <Text style={[styles.title, { color: colors.text }]}>
-              {data.isEditing
-                ? isTr
-                  ? 'İlaç Güncellendi!'
-                  : 'Medicine Updated!'
-                : isTr
-                  ? 'İlaç Başarıyla Eklendi!'
-                  : 'Medicine Added!'}
-            </Text>
+        {/* İlaç özeti */}
+        <View style={[styles.summaryBadge, { backgroundColor: colors.background }]}>
+          <Ionicons
+            name="medkit-outline"
+            size={MENU.icon.row}
+            color={menu.icon}
+            style={styles.summaryIcon}
+          />
+          <Text style={[styles.summaryText, { color: menu.label }]}>
+            {data.medicineName}
+            {data.dosageAmount ? ` (${data.dosageAmount})` : ''}
+          </Text>
+        </View>
 
-            {/* İlaç Özeti */}
-            <View style={[styles.summaryBadge, { backgroundColor: colors.background }]}>
-              <Ionicons name="medkit" size={16} color={colors.primary} style={{ marginRight: 6 }} />
-              <Text style={[styles.summaryText, { color: colors.text }]} numberOfLines={1}>
-                {data.medicineName}
-                {data.dosageAmount ? ` (${data.dosageAmount})` : ''}
-              </Text>
-            </View>
-
-            {/* Hatırlatma Saati Çipi */}
-            {data.firstReminderTime ? (
-              <View style={[styles.reminderChip, { backgroundColor: colors.primary + '15' }]}>
-                <Ionicons
-                  name="alarm-outline"
-                  size={18}
-                  color={primaryTintInk(colors)}
-                  style={{ marginRight: 6 }}
-                />
-                <Text style={[styles.reminderText, { color: primaryTintInk(colors) }]}>
-                  {data.isEditing
-                    ? isTr
-                      ? `Sonraki doz ${data.isTomorrow ? 'yarın' : 'bugün'} saat ${data.firstReminderTime}'de ⏰`
-                      : `Next dose ${data.isTomorrow ? 'tomorrow' : 'today'} at ${data.firstReminderTime} ⏰`
-                    : isTr
-                      ? `İlk doz ${data.isTomorrow ? 'yarın' : 'bugün'} saat ${data.firstReminderTime}'de ⏰`
-                      : `First dose ${data.isTomorrow ? 'tomorrow' : 'today'} at ${data.firstReminderTime} ⏰`}
-                </Text>
-              </View>
-            ) : null}
-
-            {/* 👨‍👩‍👧‍👦 Viral Refakatçi & Aile Paylaşım Butonu */}
-            <TouchableOpacity
-              style={[styles.shareBtn, { borderColor: '#10B981', backgroundColor: '#10B98115' }]}
-              onPress={handleShareWithFamily}
-              activeOpacity={0.8}
-              testID="share-with-family-btn"
-              accessibilityRole="button"
-              accessibilityLabel={
-                isTr ? 'Aileye veya bakıcıya bildir' : 'Share with family or caregiver'
-              }
-            >
-              <Ionicons
-                name="logo-whatsapp"
-                size={18}
-                color={colors.successText}
-                style={{ marginRight: 8 }}
-              />
-              <Text style={[styles.shareBtnText, { color: colors.successText }]}>
-                {isTr ? 'Aileye / Bakıcıya Bildir' : 'Share with Family / Caregiver'}
-              </Text>
-            </TouchableOpacity>
-
-            {/* Kapat / Harika Butonu */}
-            <TouchableOpacity
-              style={[styles.confirmBtn, { backgroundColor: colors.primary }]}
-              onPress={onDismiss}
-              activeOpacity={0.8}
-              testID="confirm-celebration-btn"
-              accessibilityRole="button"
-              accessibilityLabel={isTr ? 'Harika, kapat' : 'Great, close'}
-            >
-              <Text style={[styles.confirmBtnText, { color: colors.textOnPrimary }]}>
-                {isTr ? 'Harika!' : 'Great!'}
-              </Text>
-            </TouchableOpacity>
-          </Animated.View>
-        </TouchableOpacity>
-      </TouchableOpacity>
-    </Modal>
+        {/* Hatırlatma saati */}
+        {data.firstReminderTime ? (
+          <View style={styles.reminderRow}>
+            <Ionicons name="alarm-outline" size={MENU.icon.row} color={menu.icon} />
+            <Text style={[styles.reminderText, { color: menu.label }]}>{reminderText}</Text>
+          </View>
+        ) : null}
+      </View>
+    </ModalSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
-    justifyContent: 'center',
+  content: {
     alignItems: 'center',
-    padding: 24,
-  },
-  cardContainer: {
-    width: '100%',
-    maxWidth: 360,
-    alignItems: 'center',
-  },
-  card: {
-    width: '100%',
-    maxWidth: 360,
-    borderRadius: 24,
-    borderWidth: 1,
-    padding: 24,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.25,
-    shadowRadius: 20,
-    elevation: 12,
   },
   badgeContainer: {
     width: 90,
     height: 90,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 12,
   },
   pulseRing: {
     position: 'absolute',
@@ -317,73 +260,34 @@ const styles = StyleSheet.create({
     height: 88,
     borderRadius: 44,
   },
-  iconCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    backgroundColor: '#10B98115',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: 12,
-  },
   summaryBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
+    paddingVertical: 8,
+    borderRadius: MENU.radius.action,
     marginBottom: 12,
   },
+  summaryIcon: {
+    marginRight: 8,
+  },
   summaryText: {
-    fontSize: 14,
+    flexShrink: 1,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: '600',
   },
-  reminderChip: {
+  reminderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 14,
-    marginBottom: 20,
-    width: '100%',
     justifyContent: 'center',
+    gap: 8,
+    width: '100%',
   },
   reminderText: {
     flexShrink: 1,
     fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '600',
-  },
-  shareBtn: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    minHeight: MIN_TOUCH_TARGET,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    marginBottom: 10,
-  },
-  shareBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  confirmBtn: {
-    width: '100%',
-    paddingVertical: 12,
-    // Gerçek kap >= 48dp ('Harika' 46dp idi).
-    minHeight: MIN_TOUCH_TARGET,
-    justifyContent: 'center',
-    borderRadius: 14,
-    alignItems: 'center',
-  },
-  confirmBtnText: {
-    fontSize: 16,
-    fontWeight: '700',
   },
 });

@@ -8,7 +8,6 @@ import React, { useCallback, useEffect, useRef, Suspense, lazy } from 'react';
 import {
   StatusBar,
   View,
-  Platform,
   ActivityIndicator,
   StyleSheet,
   TouchableOpacity,
@@ -29,10 +28,9 @@ import {
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import notifee from '@notifee/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 
 import {
   HomeScreen,
@@ -57,7 +55,6 @@ import {
 } from './src/screens';
 
 import { useAppFonts } from './src/hooks/useAppFonts'; // Sprint 103.2: Clinical Clarity font gate
-import { useHaptics } from './src/hooks/useHaptics';
 
 // Lazy load BarcodeScannerScreen - vision-camera is HEAVY and slows startup by ~5s
 const BarcodeScannerScreen = lazy(() => import('./src/screens/BarcodeScannerScreen'));
@@ -88,6 +85,8 @@ import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import { SubscriptionProvider } from './src/contexts/SubscriptionContext';
 import { AlertProvider } from './src/contexts/AlertContext';
 import ErrorBoundary from './src/components/common/ErrorBoundary';
+import { BottomTabBar } from './src/components/navigation/BottomTabBar';
+import { StackHeader } from './src/components/navigation/StackHeader';
 import { CaregiverEventBridge } from './src/components/CaregiverEventBridge'; // Sprint 72
 import { usePermissionsGate } from './src/hooks/usePermissionsGate';
 import { useSecurityGate } from './src/hooks/useSecurityGate';
@@ -154,273 +153,6 @@ function AuthNavigator() {
     </AuthStack.Navigator>
   );
 }
-
-// Alt sekme etiketleri tek satira kilitlenir: %200 yazi olceginde "Takvim" ile "Ayarlar"
-// birbirine yapisip iki satira tasmasin. Etiket zaten accessibilityLabel olarak okundugu
-// icin yazi buyutme tavani TalkBack bilgisini azaltmaz; sigmazsa kucultulur.
-const TAB_LABEL_MAX_FONT_SCALE = 1.3;
-const TAB_LABEL_TEXT_PROPS = {
-  numberOfLines: 1,
-  maxFontSizeMultiplier: TAB_LABEL_MAX_FONT_SCALE,
-  adjustsFontSizeToFit: true,
-  minimumFontScale: 0.75,
-  ellipsizeMode: 'clip',
-} as const;
-
-// Custom Tab Bar with Center Raised Squircle FAB (+ Ekle)
-interface CustomTabBarProps {
-  state: any;
-  descriptors: any;
-  navigation: any;
-}
-
-function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
-  const { colors, isDark } = useTheme();
-  const { language } = useLanguage();
-  const haptics = useHaptics();
-  const insets = useSafeAreaInsets();
-
-  // Tabletlerdeki Samsung One UI görev çubuğu / sanal butonlar veya Android 3-buton gezinme
-  // için insets.bottom kadar dinamik güvenli alan padding'i uygula
-  const bottomInset = Math.max(insets.bottom, Platform.OS === 'ios' ? 24 : 10);
-
-  const leftTabs = [
-    {
-      key: 'Home',
-      routeName: 'Home',
-      label: language === 'tr' ? 'Bugün' : 'Today',
-      iconActive: 'home',
-      iconInactive: 'home-outline',
-      onPress: () => {
-        haptics.trigger('selection');
-        navigation.navigate('Home');
-      },
-      tabIndex: 0,
-    },
-    {
-      key: 'Medicines',
-      routeName: 'Medicines',
-      label: language === 'tr' ? 'İlaçlarım' : 'Medicines',
-      iconActive: 'medical',
-      iconInactive: 'medical-outline',
-      onPress: () => {
-        haptics.trigger('selection');
-        navigation.navigate('Medicines');
-      },
-      tabIndex: 1,
-    },
-  ];
-
-  const rightTabs = [
-    {
-      key: 'Statistics',
-      routeName: 'Statistics',
-      label: language === 'tr' ? 'Takvim' : 'Calendar',
-      iconActive: 'calendar',
-      iconInactive: 'calendar-outline',
-      onPress: () => {
-        haptics.trigger('selection');
-        navigation.navigate('Statistics');
-      },
-      tabIndex: 2,
-    },
-    {
-      key: 'Settings',
-      routeName: 'Settings',
-      label: language === 'tr' ? 'Ayarlar' : 'Settings',
-      iconActive: 'settings',
-      iconInactive: 'settings-outline',
-      onPress: () => {
-        haptics.trigger('selection');
-        navigation.navigate('Settings');
-      },
-      tabIndex: 3,
-    },
-  ];
-
-  const handleAddPress = () => {
-    haptics.trigger('medium');
-    navigation.navigate('AddMedicine');
-  };
-
-  return (
-    <View style={{ backgroundColor: colors.background }}>
-      <View
-        style={[
-          tabBarStyles.container,
-          {
-            backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
-            borderColor: isDark ? '#334155' : '#E2E8F0',
-            paddingBottom: bottomInset,
-          },
-        ]}
-      >
-        {/* Sol 2 Tab: Bugün & İlaçlarım */}
-        {leftTabs.map(tab => {
-          const isFocused = state.index === tab.tabIndex;
-          return (
-            <TouchableOpacity
-              key={tab.key}
-              style={tabBarStyles.tab}
-              onPress={tab.onPress}
-              activeOpacity={0.7}
-              // Ana gezinme: TalkBack sekme oldugunu ve hangisinin secili
-              // oldugunu okuyabilmeli (eskiden rol/etiket/durum yoktu).
-              accessibilityRole="tab"
-              accessibilityLabel={tab.label}
-              accessibilityState={{ selected: isFocused }}
-            >
-              <Ionicons
-                name={(isFocused ? tab.iconActive : tab.iconInactive) as any}
-                size={22}
-                color={isFocused ? colors.primary : isDark ? '#94A3B8' : '#64748B'}
-              />
-              <Text
-                style={[
-                  tabBarStyles.label,
-                  {
-                    color: isFocused ? colors.primary : isDark ? '#94A3B8' : '#64748B',
-                    fontWeight: isFocused ? '700' : '500',
-                  },
-                ]}
-                {...TAB_LABEL_TEXT_PROPS}
-              >
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-
-        {/* Merkez: Yükseltilmiş Squircle FAB (+ Ekle) */}
-        <TouchableOpacity
-          style={tabBarStyles.centerFabContainer}
-          onPress={handleAddPress}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityLabel={language === 'tr' ? 'İlaç ekle' : 'Add medicine'}
-        >
-          <View
-            style={[
-              tabBarStyles.centerSquircle,
-              {
-                backgroundColor: colors.primary,
-                shadowColor: colors.primary,
-              },
-            ]}
-          >
-            <Ionicons name="add" size={28} color="#FFFFFF" />
-          </View>
-          <Text
-            style={[
-              tabBarStyles.centerLabel,
-              {
-                color: isDark ? '#94A3B8' : '#64748B',
-              },
-            ]}
-            {...TAB_LABEL_TEXT_PROPS}
-          >
-            {language === 'tr' ? 'Ekle' : 'Add'}
-          </Text>
-        </TouchableOpacity>
-
-        {/* Sağ 2 Tab: Takvim & Ayarlar */}
-        {rightTabs.map(tab => {
-          const isFocused = state.index === tab.tabIndex;
-          return (
-            <TouchableOpacity
-              key={tab.key}
-              style={tabBarStyles.tab}
-              onPress={tab.onPress}
-              activeOpacity={0.7}
-              // Ana gezinme: TalkBack sekme oldugunu ve hangisinin secili
-              // oldugunu okuyabilmeli (eskiden rol/etiket/durum yoktu).
-              accessibilityRole="tab"
-              accessibilityLabel={tab.label}
-              accessibilityState={{ selected: isFocused }}
-            >
-              <Ionicons
-                name={(isFocused ? tab.iconActive : tab.iconInactive) as any}
-                size={22}
-                color={isFocused ? colors.primary : isDark ? '#94A3B8' : '#64748B'}
-              />
-              <Text
-                style={[
-                  tabBarStyles.label,
-                  {
-                    color: isFocused ? colors.primary : isDark ? '#94A3B8' : '#64748B',
-                    fontWeight: isFocused ? '700' : '500',
-                  },
-                ]}
-                {...TAB_LABEL_TEXT_PROPS}
-              >
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
-const tabBarStyles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    paddingTop: 8,
-    paddingHorizontal: 8,
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    elevation: 10,
-  },
-  tab: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
-    paddingVertical: 4,
-    paddingHorizontal: 2,
-    minWidth: 0,
-    minHeight: 56,
-  },
-  label: {
-    fontSize: 11.5,
-    textAlign: 'center',
-    includeFontPadding: false,
-  },
-  centerFabContainer: {
-    flex: 1,
-    minWidth: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: -22,
-  },
-  centerSquircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  centerLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    marginTop: 3,
-    textAlign: 'center',
-    includeFontPadding: false,
-  },
-});
 
 // Tab Navigator with Theme Support
 function MainTabs() {
@@ -512,7 +244,7 @@ function MainTabs() {
           tabBar={props => {
             tabNavRef.current = props.navigation;
             tabIndexRef.current = props.state.index;
-            return <CustomTabBar {...props} />;
+            return <BottomTabBar state={props.state} navigation={props.navigation} />;
           }}
           screenOptions={{
             headerStyle: { backgroundColor: colors.header },
@@ -1492,16 +1224,7 @@ function AppContent() {
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <Stack.Navigator
         screenOptions={{
-          headerStyle: {
-            backgroundColor: colors.header,
-          },
-          headerShadowVisible: false,
-          headerTitleStyle: {
-            fontWeight: '600',
-            color: colors.headerText,
-          },
-          headerBackTitle: t('back'),
-          headerTintColor: colors.primary,
+          header: props => <StackHeader {...props} />,
         }}
       >
         <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
@@ -1526,6 +1249,7 @@ function AppContent() {
           name="Interactions"
           component={InteractionsScreen}
           options={{
+            headerShown: false,
             title: t('interaction_title'),
           }}
         />
@@ -1584,7 +1308,7 @@ function AppContent() {
           name="CaregiverInvite"
           component={CaregiverInviteScreen}
           options={{
-            title: language === 'tr' ? 'Daveti Kabul Et' : 'Accept Invite',
+            title: language === 'tr' ? 'Daveti kabul et' : 'Accept invite',
             presentation: 'card',
           }}
         />

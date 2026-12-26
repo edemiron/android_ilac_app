@@ -7,21 +7,20 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Modal,
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   Image,
-  ScrollView,
   ToastAndroid,
   Platform,
-  ActivityIndicator,
   Share,
   TextInput,
   Alert,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
+import { ModalSheet } from '../../../components/common/ModalSheet';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { getUserPhoneNumber, updateUserPhoneNumber } from '../../../services/caregiverService';
 import {
@@ -29,15 +28,9 @@ import {
   cleanPhoneNumber,
   isValidPhoneNumber,
 } from '../../../utils/phoneHelpers';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
-import { pickOnColor } from '../../../theme/contrast';
-
-// Sabit renkli dolgular (tema paletinden bağımsız) ve üstlerindeki okunur yazı/ikon rengi.
-// Beyaz: Teal #0D9488 üstünde 3,74:1, Yeşil #10B981 üstünde 2,54:1 (AA altı) → koyu mürekkep seçilir.
-const TEAL_FILL = '#0D9488';
-const GREEN_FILL = '#10B981';
-const ON_TEAL = pickOnColor(TEAL_FILL);
-const ON_GREEN = pickOnColor(GREEN_FILL);
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { getMenuColors, MENU } from '../../../theme/menu';
+import { spacing } from '../../../theme/tokens';
 
 interface AccountDetailsModalProps {
   visible: boolean;
@@ -54,7 +47,6 @@ interface AccountDetailsModalProps {
   onLogout: () => void;
   onUpdateDisplayName?: (name: string) => Promise<void>;
   colors: ThemeColors;
-  isDark: boolean;
   language: string;
 }
 
@@ -68,10 +60,10 @@ export function AccountDetailsModal({
   onLogout,
   onUpdateDisplayName,
   colors,
-  isDark,
   language,
 }: AccountDetailsModalProps) {
   const isTr = language === 'tr';
+  const menu = getMenuColors(colors);
   const [copiedUid, setCopiedUid] = useState(false);
   const [copiedPhone, setCopiedPhone] = useState(false);
 
@@ -268,795 +260,401 @@ export function AccountDetailsModal({
 
   const formattedDisplayPhone = phoneNumber ? formatPhoneNumber(phoneNumber) : '';
 
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View style={[styles.modalContainer, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF' }]}>
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={styles.headerTitleRow}>
-              <Ionicons name="person-circle" size={24} color="#0D9488" />
-              <Text style={[styles.title, { color: colors.text }]}>
-                {isTr ? 'Hesap Bilgileri' : 'Account Details'}
-              </Text>
-            </View>
-            <TouchableOpacity
-              onPress={onClose}
-              style={styles.closeButton}
-              accessibilityRole="button"
-              accessibilityLabel="Kapat"
-            >
-              <Ionicons name="close" size={24} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.content}
-          >
-            {/* Profil Kartı */}
-            <View style={[styles.profileCard, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
-              {user?.photoURL ? (
-                <Image source={{ uri: user.photoURL }} style={styles.avatar} />
-              ) : (
-                <View style={[styles.avatarPlaceholder, { backgroundColor: TEAL_FILL }]}>
-                  <Text style={styles.avatarLetter}>
-                    {(user?.displayName || user?.email || 'U').charAt(0).toUpperCase()}
-                  </Text>
-                </View>
-              )}
-
-              {!isEditingName ? (
-                <TouchableOpacity
-                  onPress={handleStartEditName}
-                  style={styles.nameRow}
-                  activeOpacity={0.7}
-                  accessibilityLabel={isTr ? 'Adı Düzenle' : 'Edit Name'}
-                >
-                  <Text style={[styles.displayName, { color: colors.text }]}>
-                    {user?.displayName || (isTr ? 'Kullanıcı' : 'User')}
-                  </Text>
-                  <View style={styles.editNameButton}>
-                    <Ionicons name="pencil" size={15} color="#0D9488" />
-                  </View>
-                </TouchableOpacity>
-              ) : (
-                <View style={styles.nameEditForm}>
-                  <Text style={[styles.nameEditLabel, { color: colors.textSecondary }]}>
-                    {isTr ? 'Adınızı Değiştirin' : 'Change Your Name'}
-                  </Text>
-                  <View
-                    style={[
-                      styles.nameInputWrapper,
-                      {
-                        borderColor: nameError ? '#EF4444' : isDark ? '#334155' : '#CBD5E1',
-                        backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
-                      },
-                    ]}
-                  >
-                    <Ionicons name="person" size={16} color="#0D9488" style={styles.inputIcon} />
-                    <TextInput
-                      style={[styles.nameInput, { color: colors.text }]}
-                      value={nameInput}
-                      onChangeText={text => {
-                        setNameInput(text);
-                        if (nameError) setNameError('');
-                      }}
-                      placeholder={isTr ? 'Örn: Enes Demir' : 'e.g. Enes Demir'}
-                      placeholderTextColor={colors.textSecondary}
-                      autoFocus
-                      maxLength={40}
-                      returnKeyType="done"
-                      onSubmitEditing={handleSaveName}
-                    />
-                    {nameInput.length > 0 && (
-                      <TouchableOpacity
-                        onPress={() => setNameInput('')}
-                        style={styles.clearInputButton}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                        accessibilityRole="button"
-                        accessibilityLabel="Adı temizle"
-                      >
-                        <Ionicons name="close-circle" size={16} color={colors.textSecondary} />
-                      </TouchableOpacity>
-                    )}
-                  </View>
-
-                  {nameError ? (
-                    <View style={styles.nameErrorRow}>
-                      <Ionicons name="alert-circle" size={13} color={colors.error} />
-                      <Text style={[styles.errorText, { color: colors.error }]}>{nameError}</Text>
-                    </View>
-                  ) : null}
-
-                  <View style={styles.nameEditActions}>
-                    <TouchableOpacity
-                      onPress={handleCancelEditName}
-                      style={[styles.cancelButton, { borderColor: isDark ? '#334155' : '#CBD5E1' }]}
-                      disabled={isSavingName}
-                    >
-                      <Text style={[styles.cancelButtonText, { color: colors.textSecondary }]}>
-                        {isTr ? 'Vazgeç' : 'Cancel'}
-                      </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      onPress={handleSaveName}
-                      style={[styles.saveNameButton, isSavingName && styles.disabledButton]}
-                      disabled={isSavingName}
-                    >
-                      {isSavingName ? (
-                        <ActivityIndicator size="small" color={ON_TEAL} />
-                      ) : (
-                        <>
-                          <Ionicons name="checkmark" size={15} color={ON_TEAL} />
-                          <Text style={styles.saveNameButtonText}>{isTr ? 'Kaydet' : 'Save'}</Text>
-                        </>
-                      )}
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              )}
-
-              <Text style={[styles.emailText, { color: colors.textSecondary }]}>
-                {user?.email || (isTr ? 'E-posta belirtilmemiş' : 'No email')}
-              </Text>
-
-              <View style={styles.verifiedBadge}>
-                <Ionicons name="checkmark-circle" size={16} color="#10B981" />
-                <Text style={styles.verifiedText}>
-                  {isTr ? 'Doğrulanmış Hesap' : 'Verified Account'}
-                </Text>
-              </View>
-            </View>
-
-            {/* Bilgi Listesi */}
-            <View style={styles.infoSection}>
-              {/* Telefon Numarası Row & Edit Form */}
-              <View
-                style={[
-                  styles.phoneContainerCard,
-                  { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' },
-                ]}
-              >
-                {!isEditingPhone ? (
-                  <View style={styles.phoneDisplayRow}>
-                    <View style={styles.infoLeft}>
-                      <View
-                        style={[styles.iconCircle, { backgroundColor: 'rgba(16, 185, 129, 0.15)' }]}
-                      >
-                        <Ionicons name="call" size={18} color="#10B981" />
-                      </View>
-                      <View style={styles.infoTexts}>
-                        <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>
-                          {isTr
-                            ? 'Telefon Numarası (Bakıcı Araması)'
-                            : 'Phone Number (Caregiver Call)'}
-                        </Text>
-                        <Text
-                          style={[
-                            styles.infoValue,
-                            { color: formattedDisplayPhone ? colors.text : colors.textSecondary },
-                            !formattedDisplayPhone && styles.italicText,
-                          ]}
-                          numberOfLines={formattedDisplayPhone ? 1 : 2}
-                        >
-                          {formattedDisplayPhone ||
-                            (isTr
-                              ? 'Numara eklenmedi (Bakıcı araması için ekleyin)'
-                              : 'No phone added')}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.phoneActionButtons}>
-                      {formattedDisplayPhone ? (
-                        <>
-                          <TouchableOpacity
-                            onPress={handleCopyPhone}
-                            style={styles.iconActionButton}
-                            accessibilityLabel="Numarayı Kopyala"
-                          >
-                            <Ionicons
-                              name={copiedPhone ? 'checkmark' : 'copy-outline'}
-                              size={17}
-                              color={copiedPhone ? '#10B981' : '#6366F1'}
-                            />
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            onPress={handleStartEditPhone}
-                            style={styles.editButton}
-                            accessibilityLabel="Numarayı Düzenle"
-                          >
-                            <Ionicons name="pencil" size={15} color="#0D9488" />
-                            <Text style={styles.editButtonText}>{isTr ? 'Düzenle' : 'Edit'}</Text>
-                          </TouchableOpacity>
-                        </>
-                      ) : (
-                        <TouchableOpacity
-                          onPress={handleStartEditPhone}
-                          style={styles.addPhoneButton}
-                          accessibilityLabel="Numara Ekle"
-                        >
-                          <Ionicons name="add" size={16} color={ON_GREEN} />
-                          <Text style={styles.addPhoneButtonText}>{isTr ? 'Ekle' : 'Add'}</Text>
-                        </TouchableOpacity>
-                      )}
-                    </View>
-                  </View>
-                ) : (
-                  /* Telefon Düzenleme Formu */
-                  <View style={styles.phoneEditForm}>
-                    <View style={styles.phoneEditHeader}>
-                      <Ionicons name="call-outline" size={18} color="#10B981" />
-                      <Text style={[styles.phoneEditTitle, { color: colors.text }]}>
-                        {isTr ? 'Telefon Numarasını Güncelle' : 'Update Phone Number'}
-                      </Text>
-                    </View>
-
-                    <Text style={[styles.phoneEditHint, { color: colors.textSecondary }]}>
-                      {isTr
-                        ? 'Acil SOS ve doz kaçırma durumlarında bakıcılarınızın sizi doğrudan arayabilmesi için numaranızı girin.'
-                        : 'Enter your phone so caregivers can call you directly during emergencies or missed doses.'}
-                    </Text>
-
-                    <View
-                      style={[
-                        styles.inputWrapper,
-                        { borderColor: phoneError ? '#EF4444' : isDark ? '#334155' : '#CBD5E1' },
-                      ]}
-                    >
-                      <Ionicons name="call" size={18} color="#0D9488" style={styles.inputIcon} />
-                      <TextInput
-                        style={[styles.phoneInput, { color: colors.text }]}
-                        value={phoneInput}
-                        onChangeText={text => {
-                          setPhoneInput(text);
-                          if (phoneError) setPhoneError('');
-                        }}
-                        placeholder={
-                          isTr ? 'Örn: 0555 123 45 67 veya +90...' : 'e.g. +90 555 123 45 67'
-                        }
-                        placeholderTextColor={colors.textSecondary}
-                        keyboardType="phone-pad"
-                        autoFocus
-                      />
-                    </View>
-
-                    {phoneInput.trim() !== '' && (
-                      <Text style={styles.previewFormattedText}>
-                        {isTr ? 'Formatlı Görünüm: ' : 'Preview: '}
-                        <Text style={{ fontWeight: '700', color: '#0D9488' }}>
-                          {formatPhoneNumber(phoneInput)}
-                        </Text>
-                      </Text>
-                    )}
-
-                    {phoneError ? (
-                      <View style={styles.errorRow}>
-                        <Ionicons name="alert-circle" size={14} color={colors.error} />
-                        <Text style={[styles.errorText, { color: colors.error }]}>
-                          {phoneError}
-                        </Text>
-                      </View>
-                    ) : null}
-
-                    <View style={styles.phoneEditActions}>
-                      <TouchableOpacity
-                        style={[
-                          styles.cancelButton,
-                          { borderColor: isDark ? '#475569' : '#CBD5E1' },
-                        ]}
-                        onPress={handleCancelEditPhone}
-                        disabled={isSavingPhone}
-                      >
-                        <Text style={[styles.cancelButtonText, { color: colors.textSecondary }]}>
-                          {isTr ? 'Vazgeç' : 'Cancel'}
-                        </Text>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        style={[styles.savePhoneButton, isSavingPhone && styles.disabledButton]}
-                        onPress={handleSavePhone}
-                        disabled={isSavingPhone}
-                      >
-                        {isSavingPhone ? (
-                          <ActivityIndicator size="small" color={ON_GREEN} />
-                        ) : (
-                          <>
-                            <Ionicons name="checkmark" size={16} color={ON_GREEN} />
-                            <Text style={styles.savePhoneButtonText}>
-                              {isTr ? 'Kaydet' : 'Save'}
-                            </Text>
-                          </>
-                        )}
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                )}
-              </View>
-
-              {/* UID Row */}
-              <View style={[styles.infoRow, { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }]}>
-                <View style={styles.infoLeft}>
-                  <View
-                    style={[styles.iconCircle, { backgroundColor: 'rgba(99, 102, 241, 0.15)' }]}
-                  >
-                    <Ionicons name="finger-print" size={18} color="#6366F1" />
-                  </View>
-                  <View style={styles.infoTexts}>
-                    <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>
-                      {isTr ? 'Kullanıcı Kimliği (UID)' : 'User ID (UID)'}
-                    </Text>
-                    <Text style={[styles.infoValue, { color: colors.text }]} numberOfLines={1}>
-                      {user?.uid || '-'}
-                    </Text>
-                  </View>
-                </View>
-                <TouchableOpacity
-                  onPress={handleCopyUid}
-                  style={styles.copyButton}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    copiedUid ? 'Kullanıcı kimliği kopyalandı' : 'Kullanıcı kimliğini kopyala'
-                  }
-                >
-                  <Ionicons
-                    name={copiedUid ? 'checkmark' : 'copy-outline'}
-                    size={17}
-                    color={copiedUid ? '#10B981' : '#6366F1'}
-                  />
-                </TouchableOpacity>
-              </View>
-
-              {/* Bulut Durumu Row */}
-              <View style={[styles.infoRow, { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }]}>
-                <View style={styles.infoLeft}>
-                  <View
-                    style={[styles.iconCircle, { backgroundColor: 'rgba(13, 148, 136, 0.15)' }]}
-                  >
-                    <Ionicons name="cloud-done-outline" size={18} color="#0D9488" />
-                  </View>
-                  <View style={styles.infoTexts}>
-                    <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>
-                      {isTr ? 'Bulut Eşitleme Durumu' : 'Cloud Sync Status'}
-                    </Text>
-                    <Text style={[styles.infoValue, { color: colors.text }]}>
-                      {isSyncing
-                        ? isTr
-                          ? 'Eşitleniyor...'
-                          : 'Syncing...'
-                        : isTr
-                          ? `Son Eşitleme: ${formatSyncTime(lastSyncAt)}`
-                          : `Last Synced: ${formatSyncTime(lastSyncAt)}`}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-
-              {/* Güvenlik & Oturum Türü */}
-              <View style={[styles.infoRow, { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }]}>
-                <View style={styles.infoLeft}>
-                  <View
-                    style={[styles.iconCircle, { backgroundColor: 'rgba(16, 185, 129, 0.15)' }]}
-                  >
-                    <Ionicons name="shield-checkmark-outline" size={18} color="#10B981" />
-                  </View>
-                  <View style={styles.infoTexts}>
-                    <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>
-                      {isTr ? 'Giriş Sağlayıcısı' : 'Auth Provider'}
-                    </Text>
-                    <Text style={[styles.infoValue, { color: colors.text }]}>
-                      {user?.photoURL?.includes('google') || user?.email?.includes('gmail')
-                        ? 'Google Sign-In (OAuth 2.0)'
-                        : 'Firebase Secure Auth'}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-            </View>
-
-            {/* Aksiyon Butonları */}
-            <View style={styles.actionsContainer}>
-              <TouchableOpacity
-                style={[styles.syncButton, isSyncing && styles.disabledButton]}
-                onPress={onSync}
-                disabled={isSyncing}
-              >
-                {isSyncing ? (
-                  <ActivityIndicator size="small" color={ON_TEAL} />
-                ) : (
-                  <>
-                    <Ionicons name="cloud-upload-outline" size={20} color={ON_TEAL} />
-                    <Text style={styles.syncButtonText}>
-                      {isTr ? 'Bulutla Şimdi Eşitle' : 'Sync to Cloud Now'}
-                    </Text>
-                  </>
-                )}
-              </TouchableOpacity>
-
-              <TouchableOpacity style={styles.logoutRowButton} onPress={onLogout}>
-                <Ionicons name="log-out-outline" size={20} color={colors.error} />
-                <Text style={[styles.logoutText, { color: colors.error }]}>
-                  {isTr ? 'Oturumu Kapat' : 'Sign Out'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </ScrollView>
-        </View>
+  /** Bilgi satırı: tek ton ikon, üstte ad, altta değer; sağda isteğe bağlı eylem. */
+  const infoRow = (
+    icon: string,
+    label: string,
+    value: string,
+    trailing?: React.ReactNode,
+    muted = false
+  ) => (
+    <View style={[styles.infoRow, { borderTopColor: menu.hairline }]}>
+      <Ionicons name={icon as never} size={MENU.icon.row} color={menu.icon} />
+      <View style={styles.infoTexts}>
+        <Text style={[styles.infoLabel, { color: menu.secondaryText }]}>{label}</Text>
+        <Text style={[styles.infoValue, { color: muted ? menu.secondaryText : menu.label }]}>
+          {value}
+        </Text>
       </View>
-    </Modal>
+      {trailing}
+    </View>
+  );
+
+  const iconAction = (icon: string, label: string, onPress: () => void) => (
+    <TouchableOpacity
+      onPress={onPress}
+      style={styles.iconAction}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Ionicons name={icon as never} size={MENU.icon.header} color={menu.icon} />
+    </TouchableOpacity>
+  );
+
+  const fieldError = (message: string) =>
+    message ? (
+      <View style={styles.errorRow}>
+        <Ionicons name="alert-circle-outline" size={MENU.icon.glyph + 2} color={menu.danger} />
+        <Text style={[styles.errorText, { color: menu.danger }]}>{message}</Text>
+      </View>
+    ) : null;
+
+  const inputStyle = (hasError: boolean) => [
+    styles.input,
+    {
+      color: menu.label,
+      borderColor: hasError ? menu.danger : menu.outline,
+      backgroundColor: colors.inputBackground,
+    },
+  ];
+
+  return (
+    <ModalSheet
+      visible={visible}
+      title={isTr ? 'Hesap bilgileri' : 'Account details'}
+      onClose={onClose}
+      closeLabel={isTr ? 'Kapat' : 'Close'}
+      scrollable
+    >
+      <View style={styles.profile}>
+        {user?.photoURL ? (
+          <Image source={{ uri: user.photoURL }} style={styles.avatar} />
+        ) : (
+          <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: menu.tray }]}>
+            <Text style={[styles.avatarLetter, { color: menu.label }]}>
+              {(user?.displayName || user?.email || 'U').charAt(0).toUpperCase()}
+            </Text>
+          </View>
+        )}
+
+        {!isEditingName ? (
+          <TouchableOpacity
+            onPress={handleStartEditName}
+            style={styles.nameRow}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={isTr ? 'Adı düzenle' : 'Edit name'}
+          >
+            <Text style={[styles.displayName, { color: menu.label }]}>
+              {user?.displayName || (isTr ? 'Kullanıcı' : 'User')}
+            </Text>
+            <Ionicons name="pencil" size={MENU.icon.glyph + 2} color={menu.icon} />
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.editForm}>
+            <Text style={[styles.infoLabel, { color: menu.secondaryText }]}>
+              {isTr ? 'Adınızı değiştirin' : 'Change your name'}
+            </Text>
+            <View style={styles.inputRow}>
+              <TextInput
+                style={[inputStyle(!!nameError), styles.inputFlex]}
+                value={nameInput}
+                onChangeText={text => {
+                  setNameInput(text);
+                  if (nameError) setNameError('');
+                }}
+                placeholder={isTr ? 'Örn: Enes Demir' : 'e.g. Enes Demir'}
+                placeholderTextColor={menu.secondaryText}
+                accessibilityLabel={isTr ? 'Adınız' : 'Your name'}
+                autoFocus
+                maxLength={40}
+                returnKeyType="done"
+                onSubmitEditing={handleSaveName}
+              />
+              {nameInput.length > 0
+                ? iconAction('close-circle-outline', isTr ? 'Adı temizle' : 'Clear name', () =>
+                    setNameInput('')
+                  )
+                : null}
+            </View>
+
+            {fieldError(nameError)}
+
+            <View style={styles.formActions}>
+              <ClinicalButton
+                title={isTr ? 'Vazgeç' : 'Cancel'}
+                variant="secondary"
+                onPress={handleCancelEditName}
+                disabled={isSavingName}
+                style={styles.formAction}
+              />
+              <ClinicalButton
+                title={isTr ? 'Kaydet' : 'Save'}
+                onPress={handleSaveName}
+                loading={isSavingName}
+                style={styles.formAction}
+              />
+            </View>
+          </View>
+        )}
+
+        <Text style={[styles.secondary, { color: menu.secondaryText }]}>
+          {user?.email || (isTr ? 'E-posta belirtilmemiş' : 'No email')}
+        </Text>
+        <Text style={[styles.secondary, { color: menu.secondaryText }]}>
+          {isTr ? 'Doğrulanmış hesap' : 'Verified account'}
+        </Text>
+      </View>
+
+      {!isEditingPhone ? (
+        infoRow(
+          'call-outline',
+          isTr ? 'Telefon numarası (bakıcı araması için)' : 'Phone number (for caregiver calls)',
+          formattedDisplayPhone ||
+            (isTr
+              ? 'Numara eklenmedi. Bakıcınız sizi arayabilsin diye ekleyin.'
+              : 'No phone added'),
+          formattedDisplayPhone ? (
+            <>
+              {iconAction(
+                copiedPhone ? 'checkmark' : 'copy-outline',
+                isTr ? 'Numarayı kopyala' : 'Copy number',
+                handleCopyPhone
+              )}
+              {iconAction(
+                'pencil',
+                isTr ? 'Numarayı düzenle' : 'Edit number',
+                handleStartEditPhone
+              )}
+            </>
+          ) : (
+            <ClinicalButton
+              title={isTr ? 'Ekle' : 'Add'}
+              variant="secondary"
+              size="sm"
+              icon="add"
+              onPress={handleStartEditPhone}
+            />
+          ),
+          !formattedDisplayPhone
+        )
+      ) : (
+        <View style={[styles.editForm, styles.phoneForm, { borderTopColor: menu.hairline }]}>
+          <Text style={[styles.formTitle, { color: menu.label }]}>
+            {isTr ? 'Telefon numarasını güncelle' : 'Update phone number'}
+          </Text>
+          <Text style={[styles.secondary, styles.formHint, { color: menu.secondaryText }]}>
+            {isTr
+              ? 'Acil durumda ve doz kaçırıldığında bakıcılarınızın sizi doğrudan arayabilmesi için numaranızı girin.'
+              : 'Enter your phone so caregivers can call you directly during emergencies or missed doses.'}
+          </Text>
+
+          <TextInput
+            style={inputStyle(!!phoneError)}
+            value={phoneInput}
+            onChangeText={text => {
+              setPhoneInput(text);
+              if (phoneError) setPhoneError('');
+            }}
+            placeholder={isTr ? 'Örn: 0555 123 45 67 veya +90...' : 'e.g. +90 555 123 45 67'}
+            placeholderTextColor={menu.secondaryText}
+            accessibilityLabel={isTr ? 'Telefon numarası' : 'Phone number'}
+            keyboardType="phone-pad"
+            autoFocus
+          />
+
+          {phoneInput.trim() !== '' && (
+            <Text style={[styles.secondary, styles.formHint, { color: menu.secondaryText }]}>
+              {isTr ? 'Yazılışı: ' : 'Preview: '}
+              <Text style={[styles.previewValue, { color: menu.label }]}>
+                {formatPhoneNumber(phoneInput)}
+              </Text>
+            </Text>
+          )}
+
+          {fieldError(phoneError)}
+
+          <View style={styles.formActions}>
+            <ClinicalButton
+              title={isTr ? 'Vazgeç' : 'Cancel'}
+              variant="secondary"
+              onPress={handleCancelEditPhone}
+              disabled={isSavingPhone}
+              style={styles.formAction}
+            />
+            <ClinicalButton
+              title={isTr ? 'Kaydet' : 'Save'}
+              onPress={handleSavePhone}
+              loading={isSavingPhone}
+              style={styles.formAction}
+            />
+          </View>
+        </View>
+      )}
+
+      {infoRow(
+        'finger-print-outline',
+        isTr ? 'Kullanıcı kimliği (UID)' : 'User ID (UID)',
+        user?.uid || '-',
+        iconAction(
+          copiedUid ? 'checkmark' : 'copy-outline',
+          copiedUid
+            ? isTr
+              ? 'Kullanıcı kimliği kopyalandı'
+              : 'User ID copied'
+            : isTr
+              ? 'Kullanıcı kimliğini kopyala'
+              : 'Copy user ID',
+          handleCopyUid
+        )
+      )}
+
+      {infoRow(
+        'cloud-done-outline',
+        isTr ? 'Bulut eşitleme durumu' : 'Cloud sync status',
+        isSyncing
+          ? isTr
+            ? 'Eşitleniyor…'
+            : 'Syncing…'
+          : isTr
+            ? `Son eşitleme: ${formatSyncTime(lastSyncAt)}`
+            : `Last synced: ${formatSyncTime(lastSyncAt)}`
+      )}
+
+      {infoRow(
+        'shield-checkmark-outline',
+        isTr ? 'Giriş sağlayıcısı' : 'Sign-in provider',
+        user?.photoURL?.includes('google') || user?.email?.includes('gmail')
+          ? 'Google Sign-In (OAuth 2.0)'
+          : 'Firebase Secure Auth'
+      )}
+
+      <View style={styles.actions}>
+        <ClinicalButton
+          title={isTr ? 'Bulutla şimdi eşitle' : 'Sync to cloud now'}
+          icon="cloud-upload-outline"
+          onPress={onSync}
+          loading={isSyncing}
+        />
+        <ClinicalButton
+          title={isTr ? 'Oturumu kapat' : 'Sign out'}
+          variant="secondary"
+          icon="log-out-outline"
+          onPress={onLogout}
+        />
+      </View>
+    </ModalSheet>
   );
 }
 
+const AVATAR_SIZE = 72;
+
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
-    justifyContent: 'flex-end',
-  },
-  modalContainer: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    maxHeight: '88%',
-    paddingBottom: 24,
-  },
-  header: {
-    flexDirection: 'row',
+  profile: {
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(150, 150, 150, 0.1)',
-  },
-  headerTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  closeButton: {
-    padding: 4,
-  },
-  content: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 20,
-  },
-  profileCard: {
-    alignItems: 'center',
-    padding: 20,
-    borderRadius: 20,
-    marginBottom: 18,
+    gap: spacing.xs,
+    paddingBottom: spacing.lg,
   },
   avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    marginBottom: 12,
-    borderWidth: 2,
-    borderColor: '#0D9488',
+    width: AVATAR_SIZE,
+    height: AVATAR_SIZE,
+    borderRadius: AVATAR_SIZE / 2,
+    marginBottom: spacing.sm,
   },
   avatarPlaceholder: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
   },
   avatarLetter: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: ON_TEAL,
-  },
-  displayName: {
-    fontSize: 20,
+    fontSize: 28,
     fontWeight: '700',
   },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    marginBottom: 4,
+    gap: spacing.sm,
+    minHeight: MIN_TOUCH_TARGET,
   },
-  editNameButton: {
-    padding: 6,
-    borderRadius: 8,
-    backgroundColor: 'rgba(13, 148, 136, 0.12)',
-  },
-  nameEditForm: {
-    width: '100%',
-    marginVertical: 6,
-    paddingHorizontal: 8,
-  },
-  nameEditLabel: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '600',
-    marginBottom: 6,
-    textAlign: 'center',
-  },
-  nameInputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1.5,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    height: 42,
-  },
-  nameInput: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '600',
-    paddingVertical: 0,
-  },
-  clearInputButton: {
-    padding: 4,
-  },
-  nameErrorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 4,
-    justifyContent: 'center',
-  },
-  nameEditActions: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 10,
-    marginTop: 10,
-    flexWrap: 'wrap',
-  },
-  saveNameButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: TEAL_FILL,
-    borderRadius: 8,
-  },
-  saveNameButtonText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
-    color: ON_TEAL,
-  },
-  emailText: {
-    fontSize: 14,
-    marginBottom: 10,
-  },
-  verifiedBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 12,
-    gap: 6,
-  },
-  verifiedText: {
-    fontSize: MIN_FONT_SIZE,
+  displayName: {
     flexShrink: 1,
-    fontWeight: '600',
-    color: '#10B981',
-  },
-  infoSection: {
-    gap: 10,
-    marginBottom: 20,
-  },
-  phoneContainerCard: {
-    borderRadius: 14,
-    overflow: 'hidden',
-  },
-  phoneDisplayRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 14,
-  },
-  phoneActionButtons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  iconActionButton: {
-    padding: 8,
-    backgroundColor: 'rgba(99, 102, 241, 0.12)',
-    borderRadius: 8,
-  },
-  editButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    backgroundColor: 'rgba(13, 148, 136, 0.12)',
-    borderRadius: 8,
-  },
-  editButtonText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
-    color: '#0D9488',
-  },
-  addPhoneButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    backgroundColor: GREEN_FILL,
-    borderRadius: 8,
-  },
-  addPhoneButtonText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
-    color: ON_GREEN,
-  },
-  phoneEditForm: {
-    padding: 16,
-  },
-  phoneEditHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 6,
-  },
-  phoneEditTitle: {
-    fontSize: 15,
+    fontSize: 20,
+    lineHeight: 26,
     fontWeight: '700',
   },
-  phoneEditHint: {
+  secondary: {
     fontSize: MIN_FONT_SIZE,
     lineHeight: 20,
-    marginBottom: 12,
+    textAlign: 'center',
   },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1.5,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+  formHint: {
+    textAlign: 'left',
   },
-  inputIcon: {
-    marginRight: 8,
+  editForm: {
+    alignSelf: 'stretch',
+    gap: spacing.sm,
   },
-  phoneInput: {
-    flex: 1,
-    height: 44,
-    fontSize: 15,
+  phoneForm: {
+    borderTopWidth: 1,
+    paddingVertical: spacing.md,
+  },
+  formTitle: {
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: '600',
   },
-  previewFormattedText: {
-    fontSize: MIN_FONT_SIZE,
-    color: '#64748B',
-    marginTop: 6,
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  input: {
+    minHeight: MIN_TOUCH_TARGET,
+    borderWidth: 1,
+    borderRadius: MENU.radius.action,
+    paddingHorizontal: spacing.md,
+    fontSize: 16,
+  },
+  inputFlex: {
+    flex: 1,
+  },
+  previewValue: {
+    fontWeight: '700',
   },
   errorRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 6,
+    alignItems: 'flex-start',
+    gap: spacing.xs,
   },
   errorText: {
+    flex: 1,
     fontSize: MIN_FONT_SIZE,
-    flexShrink: 1,
-    fontWeight: '500',
+    lineHeight: 20,
   },
-  phoneEditActions: {
+  formActions: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 10,
-    marginTop: 14,
-    flexWrap: 'wrap',
+    gap: spacing.sm,
   },
-  cancelButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  cancelButtonText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '600',
-  },
-  savePhoneButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: GREEN_FILL,
-    borderRadius: 8,
-  },
-  savePhoneButtonText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
-    color: ON_GREEN,
-  },
-  italicText: {
-    fontStyle: 'italic',
-    fontSize: MIN_FONT_SIZE,
+  formAction: {
+    flex: 1,
   },
   infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 14,
-    borderRadius: 14,
-  },
-  iconCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  infoLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    gap: 12,
+    gap: spacing.md,
+    minHeight: MENU.row.list,
+    paddingVertical: spacing.sm,
+    borderTopWidth: 1,
   },
   infoTexts: {
     flex: 1,
   },
   infoLabel: {
     fontSize: MIN_FONT_SIZE,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    marginBottom: 2,
+    lineHeight: 20,
   },
   infoValue: {
-    fontSize: 14,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: '600',
   },
-  copyButton: {
-    padding: 8,
-    backgroundColor: 'rgba(99, 102, 241, 0.12)',
-    borderRadius: 8,
-  },
-  actionsContainer: {
-    gap: 12,
-    marginTop: 4,
-  },
-  syncButton: {
-    backgroundColor: TEAL_FILL,
-    flexDirection: 'row',
+  iconAction: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 14,
-    gap: 8,
   },
-  disabledButton: {
-    opacity: 0.6,
-  },
-  syncButtonText: {
-    color: ON_TEAL,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  logoutRowButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 13,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.25)',
-    backgroundColor: 'rgba(239, 68, 68, 0.06)',
-    gap: 8,
-  },
-  logoutText: {
-    fontSize: 14,
-    fontWeight: '700',
+  actions: {
+    gap: spacing.sm,
+    paddingTop: spacing.md,
   },
 });

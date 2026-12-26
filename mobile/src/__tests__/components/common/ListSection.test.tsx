@@ -43,11 +43,11 @@ import { ListSection } from '../../../components/common/ListSection';
 describe('ListSection', () => {
   it('renders title', () => {
     const { getByText } = render(
-      <ListSection title="BAKICILAR">
+      <ListSection title="Bakıcılar">
         <></>
       </ListSection>
     );
-    expect(getByText('BAKICILAR')).toBeTruthy();
+    expect(getByText('Bakıcılar')).toBeTruthy();
   });
 
   it('renders subtitle when provided', () => {
@@ -97,17 +97,18 @@ describe('ListSection', () => {
     expect(getByText('Satır 2')).toBeTruthy();
   });
 
-  it('settings variant: title uppercase styling (fontSize 13)', () => {
+  it('settings variant: baslik cumle duzeninde (16, BUYUK HARF donusumu yok)', () => {
     const { UNSAFE_root } = render(
-      <ListSection variant="settings" title="BAKICILAR">
+      <ListSection variant="settings" title="Bakıcılar">
         <></>
       </ListSection>
     );
-    const titleText = UNSAFE_root.findByProps({ children: 'BAKICILAR' });
+    const titleText = UNSAFE_root.findByProps({ children: 'Bakıcılar' });
     const flatStyle = Array.isArray(titleText.props.style)
       ? Object.assign({}, ...titleText.props.style.flat())
       : titleText.props.style;
-    expect(flatStyle.fontSize).toBe(13);
+    expect(flatStyle.fontSize).toBe(16);
+    expect(flatStyle.textTransform).toBeUndefined();
   });
 
   it('list variant: title larger fontSize (17)', () => {

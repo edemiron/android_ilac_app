@@ -75,7 +75,7 @@ export interface OverallStats {
 export function useStatisticsController() {
   const { colors, isDark } = useTheme();
   const { t, language } = useLanguage();
-  const { showAlert, showError } = useAlert();
+  const { showError } = useAlert();
 
   const medicineLogs = useMedicineStore(state => state.medicineLogs);
   const medicines = useMedicineStore(state => state.medicines);
@@ -292,32 +292,6 @@ export function useStatisticsController() {
     [medicines, medicineLogs, settings, getAdherenceRate, getCurrentStreak, language, showError]
   );
 
-  const showPDFOptions = useCallback(() => {
-    showAlert({
-      type: 'info',
-      title: language === 'tr' ? 'Rapor Oluştur' : 'Generate Report',
-      message:
-        language === 'tr'
-          ? 'Hangi dönem için rapor oluşturmak istiyorsunuz?'
-          : 'Which period do you want to report?',
-      buttons: [
-        {
-          text: language === 'tr' ? 'Son 7 Gün' : 'Last 7 Days',
-          onPress: () => handleGeneratePDF(7),
-        },
-        {
-          text: language === 'tr' ? 'Son 30 Gün' : 'Last 30 Days',
-          onPress: () => handleGeneratePDF(30),
-        },
-        {
-          text: language === 'tr' ? 'Son 90 Gün' : 'Last 90 Days',
-          onPress: () => handleGeneratePDF(90),
-        },
-        { text: language === 'tr' ? 'İptal' : 'Cancel', style: 'cancel' },
-      ],
-    });
-  }, [language, showAlert, handleGeneratePDF]);
-
   const handleShareWhatsAppSummary = useCallback(async () => {
     try {
       const isTr = language === 'tr';
@@ -387,7 +361,6 @@ export function useStatisticsController() {
     healthInsight,
     medicineBreakdown,
     handleGeneratePDF,
-    showPDFOptions,
     handleShareWhatsAppSummary,
   };
 }

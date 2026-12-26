@@ -38,23 +38,23 @@ export function useLoginController() {
   const [showPassword, setShowPassword] = useState(false);
 
   const t = {
-    title: language === 'tr' ? 'Giriş Yap' : 'Login',
+    title: language === 'tr' ? 'Giriş yap' : 'Login',
     subtitle:
       language === 'tr'
         ? 'Verileriniz güvenli bir şekilde senkronize edilecek'
         : 'Your data will be securely synced',
     email: language === 'tr' ? 'E-posta' : 'Email',
     password: language === 'tr' ? 'Şifre' : 'Password',
-    login: language === 'tr' ? 'Giriş Yap' : 'Login',
-    googleLogin: language === 'tr' ? 'Google ile Giriş Yap' : 'Sign in with Google',
+    login: language === 'tr' ? 'Giriş yap' : 'Login',
+    googleLogin: language === 'tr' ? 'Google ile giriş yap' : 'Sign in with Google',
     guestLogin:
       language === 'tr'
-        ? '👤 Giriş Yapmadan Devam Et (Misafir / Test)'
-        : '👤 Continue without Account (Guest / Test)',
+        ? 'Giriş yapmadan devam et (misafir / test)'
+        : 'Continue without account (guest / test)',
     or: language === 'tr' ? 'veya' : 'or',
-    forgotPassword: language === 'tr' ? 'Şifremi Unuttum' : 'Forgot Password',
+    forgotPassword: language === 'tr' ? 'Şifremi unuttum' : 'Forgot password',
     noAccount: language === 'tr' ? 'Hesabınız yok mu?' : "Don't have an account?",
-    register: language === 'tr' ? 'Kayıt Ol' : 'Register',
+    register: language === 'tr' ? 'Kayıt ol' : 'Register',
     resetSent:
       language === 'tr'
         ? 'Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.'

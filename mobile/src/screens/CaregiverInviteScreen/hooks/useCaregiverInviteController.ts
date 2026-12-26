@@ -33,13 +33,13 @@ export function useCaregiverInviteController({ route }: UseCaregiverInviteContro
   const [isLoading, setIsLoading] = useState(false);
 
   const t = {
-    title: language === 'tr' ? 'Daveti Kabul Et' : 'Accept Invite',
+    title: language === 'tr' ? 'Daveti kabul et' : 'Accept invite',
     subtitle:
       language === 'tr'
         ? 'Hasta tarafından paylaşılan 6 haneli davet kodunu girin'
         : 'Enter the 6-character invite code shared by the patient',
     scan: language === 'tr' ? 'Tara' : 'Scan',
-    accept: language === 'tr' ? 'Daveti Kabul Et' : 'Accept Invite',
+    accept: language === 'tr' ? 'Daveti kabul et' : 'Accept invite',
     clear: language === 'tr' ? 'Temizle' : 'Clear',
     error: {
       invalid: language === 'tr' ? 'Geçersiz davet kodu' : 'Invalid invite code',
@@ -47,7 +47,7 @@ export function useCaregiverInviteController({ route }: UseCaregiverInviteContro
       notLoggedIn: language === 'tr' ? 'Oturum açmanız gerekiyor' : 'You need to be logged in',
     },
     success: {
-      title: language === 'tr' ? 'Davet Kabul Edildi' : 'Invite Accepted',
+      title: language === 'tr' ? 'Davet kabul edildi' : 'Invite accepted',
       message:
         language === 'tr'
           ? 'Artık bakıcı panelinden ilaç takibini görüntüleyebilirsiniz'

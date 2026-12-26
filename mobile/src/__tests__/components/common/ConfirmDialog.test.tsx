@@ -70,7 +70,7 @@ describe('ConfirmDialog', () => {
       <ConfirmDialog visible title="Test" onConfirm={() => {}} onClose={() => {}} />
     );
     expect(getByText('Onayla')).toBeTruthy();
-    expect(getByText('İptal')).toBeTruthy();
+    expect(getByText('Vazgeç')).toBeTruthy();
   });
 
   it('renders custom confirm + cancel labels', () => {
@@ -102,7 +102,7 @@ describe('ConfirmDialog', () => {
     const { getByText } = render(
       <ConfirmDialog visible title="Test" onConfirm={() => {}} onClose={onClose} />
     );
-    fireEvent.press(getByText('İptal'));
+    fireEvent.press(getByText('Vazgeç'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

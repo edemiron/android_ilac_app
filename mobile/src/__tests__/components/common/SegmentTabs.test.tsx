@@ -57,6 +57,23 @@ describe('SegmentTabs', () => {
     expect(onChange).toHaveBeenCalledWith('pending');
   });
 
+  it('sayıyı ekran okuyucu etiketine de koyar', () => {
+    const { UNSAFE_root } = render(
+      <SegmentTabs
+        items={[
+          { key: 'a', label: 'Uyarılar', count: 3 },
+          { key: 'b', label: 'İlaçlar', count: 5, accessibilityLabel: 'Beş ilaç' },
+        ]}
+        value="a"
+        onChange={jest.fn()}
+      />
+    );
+    const etiketler = UNSAFE_root.findAllByProps({ accessibilityRole: 'tab' }).map(
+      (tab: { props: { accessibilityLabel?: string } }) => tab.props.accessibilityLabel
+    );
+    expect(etiketler).toEqual(['Uyarılar, 3', 'Beş ilaç']);
+  });
+
   it('shows count when item has count prop', () => {
     const itemsWithCount = [
       { key: 'all', label: 'Tümü', count: 12 },
@@ -83,13 +100,6 @@ describe('SegmentTabs', () => {
     expect(inactiveTab.props.accessibilityState.selected).toBe(false);
   });
 
-  it('renders underline variant', () => {
-    const { UNSAFE_root } = render(
-      <SegmentTabs items={items} value="all" onChange={jest.fn()} variant="underline" />
-    );
-    expect(UNSAFE_root).toBeTruthy();
-  });
-
   it('renders icons when item has icon prop', () => {
     const itemsWithIcons = [
       { key: 'list', label: 'Liste', icon: 'list' },
@@ -105,26 +115,23 @@ describe('SegmentTabs', () => {
     const flat = (style: unknown): Record<string, any> =>
       Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
 
-    it.each(['segmented', 'underline'] as const)(
-      '%s: sekme minHeight 48, etiket >= 14sp ve sarilabilir',
-      variant => {
-        const { UNSAFE_root } = render(
-          <SegmentTabs items={items} value="all" onChange={jest.fn()} variant={variant} />
-        );
-        const tab = UNSAFE_root.findByProps({ accessibilityLabel: 'Bekleyen' });
-        expect(flat(tab.props.style).minHeight).toBe(48);
-        const label = UNSAFE_root.findAllByType('Text').find(
-          (t: { props: { children?: unknown } }) => {
-            const c = t.props.children;
-            return [c].flat(Infinity).join('').includes('Bekleyen');
-          }
-        )!;
-        const style = flat(label.props.style);
-        expect(style.fontSize).toBeGreaterThanOrEqual(14);
-        expect(style.flexShrink).toBe(1);
-        expect(style.textAlign).toBe('center');
-      }
-    );
+    it('sekme minHeight 48, etiket >= 14sp ve sarilabilir', () => {
+      const { UNSAFE_root } = render(
+        <SegmentTabs items={items} value="all" onChange={jest.fn()} />
+      );
+      const tab = UNSAFE_root.findByProps({ accessibilityLabel: 'Bekleyen' });
+      expect(flat(tab.props.style).minHeight).toBe(48);
+      const label = UNSAFE_root.findAllByType('Text').find(
+        (t: { props: { children?: unknown } }) => {
+          const c = t.props.children;
+          return [c].flat(Infinity).join('').includes('Bekleyen');
+        }
+      )!;
+      const style = flat(label.props.style);
+      expect(style.fontSize).toBeGreaterThanOrEqual(14);
+      expect(style.flexShrink).toBe(1);
+      expect(style.textAlign).toBe('center');
+    });
 
     it('kaydirmasiz: etiket 2 satira izin verir; kaydirmali: tek satir', () => {
       const labelLines = (scrollable: boolean) => {

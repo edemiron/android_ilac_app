@@ -33,6 +33,18 @@ jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('../../components/common/WheelTimePickerModal', () => ({
   WheelTimePickerModal: () => null,
 }));
+// Ortak menü bileşenleri (DayEye, ClinicalButton) tema bağlamını okur: gerçek renkler, seçili temayla.
+let mockIsDark = false;
+jest.mock('../../contexts/ThemeContext', () => {
+  const actual = jest.requireActual('../../contexts/ThemeContext');
+  return {
+    ...actual,
+    useTheme: () => ({
+      colors: mockIsDark ? actual.darkColors : actual.lightColors,
+      isDark: mockIsDark,
+    }),
+  };
+});
 jest.mock('../../hooks/useResponsiveLayout', () => ({
   useResponsiveLayout: () => ({ isTablet: false, fontSizeMultiplier: 1 }),
 }));
@@ -40,6 +52,7 @@ jest.mock('../../hooks/useResponsiveLayout', () => ({
 import { darkColors, lightColors } from '../../contexts/ThemeContext';
 import type { ThemeColors } from '../../contexts/ThemeContext';
 import { compositeOver, contrastRatio } from '../../theme/contrast';
+import { getMenuColors } from '../../theme/menu';
 import { ACCENT_LIST, derivePrimaryTokens } from '../../theme/palettes';
 import { hexAlpha, inkOnComposite, inkOnTint } from '../../theme/primaryTint';
 import { ReminderTimes } from '../../components/addMedicine/ReminderTimes';
@@ -49,6 +62,7 @@ import { DoctorReportCard } from '../../screens/StatisticsScreen/components/Doct
 import type { DailyStatItem } from '../../screens/StatisticsScreen/hooks/useStatisticsController';
 
 const AA = 4.5;
+const PILL_NEUTRAL = '#94A3B8';
 const THEMES: Array<[string, ThemeColors, boolean]> = [
   ['açık', lightColors as ThemeColors, false],
   ['koyu', darkColors as unknown as ThemeColors, true],
@@ -81,57 +95,38 @@ describe('inkOnComposite / inkOnTint', () => {
   });
 });
 
-describe.each(THEMES)('İlaç Ekle saat çipleri (%s tema)', (_name, colors) => {
-  // Kullanıcının seçebileceği ilaç renkleri (parlak nane dahil).
-  it.each(['#4ECDC4', '#0D9488', '#FFD166', '#EF476F', '#3B82F6'])(
-    'selectedColor %s: çip metni ve ✕ görünen zeminde AA',
-    selectedColor => {
-      const { getByText } = render(
-        <ReminderTimes
-          previewTimes={[]}
-          customTimes={['08:00']}
-          useCustomTimes
-          label="Saatler"
-          selectedColor={selectedColor}
-          wakeUpTime="07:00"
-          sleepTime="23:00"
-          timePickerState={{ showTimePicker: false, editingTimeIndex: null, tempTime: new Date() }}
-          onEditTime={jest.fn()}
-          onDeleteTime={jest.fn()}
-          onAddTime={jest.fn()}
-          onTimeChange={jest.fn()}
-          onConfirmTime={jest.fn()}
-          onCloseTimePicker={jest.fn()}
-          onSwitchToManual={jest.fn()}
-          colors={colors}
-          language="tr"
-        />
-      );
-      const text = flat(getByText('08:00').props.style).color as string;
-      const cross = flat(getByText('✕', { includeHiddenElements: true }).props.style)
-        .color as string;
-      for (const surface of [colors.background, colors.card]) {
-        const chipBg = compositeOver(selectedColor, hexAlpha('20'), surface);
-        const crossBg = compositeOver(selectedColor, hexAlpha('30'), chipBg);
-        expect(ratio(text, chipBg)).toBeGreaterThanOrEqual(AA);
-        expect(ratio(cross, crossBg)).toBeGreaterThanOrEqual(AA);
-      }
-    }
-  );
+describe.each(THEMES)('İlaç ekle saat çipleri (%s tema)', (_name, colors) => {
+  // Çip artık ilaç renginden bağımsız: kırmızı ilaç rengi saatleri uyarı gibi gösteriyordu.
+  it('saat ve sil ikonu çip zemininde AA', () => {
+    const { getByText, getByLabelText } = render(
+      <ReminderTimes
+        previewTimes={[]}
+        customTimes={['08:00']}
+        useCustomTimes
+        label="Saatler"
+        wakeUpTime="07:00"
+        sleepTime="23:00"
+        timePickerState={{ showTimePicker: false, editingTimeIndex: null, tempTime: new Date() }}
+        onEditTime={jest.fn()}
+        onDeleteTime={jest.fn()}
+        onAddTime={jest.fn()}
+        onTimeChange={jest.fn()}
+        onConfirmTime={jest.fn()}
+        onCloseTimePicker={jest.fn()}
+        onSwitchToManual={jest.fn()}
+        colors={colors}
+        language="tr"
+      />
+    );
+    const menu = getMenuColors(colors);
+    expect(getByLabelText('Saati sil 08:00')).toBeTruthy();
+    expect(flat(getByText('08:00').props.style).color).toBe(menu.label);
+    expect(ratio(menu.label, menu.tray)).toBeGreaterThanOrEqual(AA);
+    expect(ratio(menu.icon, menu.tray)).toBeGreaterThanOrEqual(AA);
+  });
 });
 
-// DosageInput.FORM_OPTIONS ile aynı sıra/renkler (kaynağı dışa açık değil).
-const FORM_COLORS = [
-  '#3B82F6',
-  '#8B5CF6',
-  '#06B6D4',
-  '#10B981',
-  '#F43F5E',
-  '#EC4899',
-  '#14B8A6',
-  '#6366F1',
-  '#F59E0B',
-];
+// DosageInput.FORM_OPTIONS ile aynı sıra (kaynağı dışa açık değil).
 const FORM_LABELS = [
   'Tablet',
   'Kapsül',
@@ -155,9 +150,14 @@ const FORM_VALUES = [
   'other',
 ] as const;
 
-describe.each(THEMES)('İlaç formu düğmeleri (%s tema)', (_name, colors) => {
+// "Dolu Göz": form hücreleri tek vurgu rengini kullanır (öğe başına sabit hex yok).
+describe.each(THEMES)('İlaç formu düğmeleri (%s tema)', (_name, colors, isDark) => {
+  beforeEach(() => {
+    mockIsDark = isDark;
+  });
+
   it.each(FORM_VALUES.map((v, i) => [v, i] as const))(
-    '%s seçili: seçili metin/ikon tonlu zeminde, pasif ikonlar kartta AA',
+    '%s seçili: etiket seçili zeminde, göz içindeki ikon dolgusunda, pasif ikonlar kartta AA',
     (value, index) => {
       const { getByText, UNSAFE_getAllByType } = render(
         <DosageInput
@@ -170,18 +170,19 @@ describe.each(THEMES)('İlaç formu düğmeleri (%s tema)', (_name, colors) => {
           language="tr"
         />
       );
-      const icons = UNSAFE_getAllByType('MaterialCommunityIcons' as unknown as React.ComponentType);
+      const icons = UNSAFE_getAllByType('Ionicons' as unknown as React.ComponentType);
       expect(icons).toHaveLength(9);
 
-      const activeBg = compositeOver(FORM_COLORS[index], hexAlpha('18'), colors.card);
+      const menu = getMenuColors(colors);
       const labelColor = flat(getByText(FORM_LABELS[index]).props.style).color as string;
-      expect(ratio(labelColor, activeBg)).toBeGreaterThanOrEqual(AA);
-      expect(ratio(icons[index].props.color, activeBg)).toBeGreaterThanOrEqual(AA);
+      expect(ratio(labelColor, menu.selectedSurface)).toBeGreaterThanOrEqual(AA);
+      // Seçili hücrenin ikonu dolu gözün içinde: grafik nesne eşiği 3:1 (WCAG 1.4.11), göz
+      // dolgusuna karşı ölçülür. Palet türevi tam eşik menuContrast.test.ts'de.
+      expect(ratio(icons[index].props.color, menu.eyeFill)).toBeGreaterThanOrEqual(3);
 
       icons.forEach((icon, i) => {
         if (i === index) return;
-        // Pasif düğme zemini saydam: ikon doğrudan kart üstünde.
-        expect(ratio(icon.props.color, colors.card)).toBeGreaterThanOrEqual(AA);
+        expect(ratio(icon.props.color, menu.groupSurface)).toBeGreaterThanOrEqual(AA);
       });
     }
   );
@@ -200,6 +201,10 @@ describe.each(THEMES)('Takvim doz şeridi (%s tema)', (_name, colors, isDark) =>
       pending,
     }) as DailyStatItem;
 
+  beforeEach(() => {
+    mockIsDark = isDark;
+  });
+
   it('seçili (son) gün sütununda gün adı ve kapsül yazısı hem kartta hem seçili zeminde AA', () => {
     // Her durum bir günde: tam, kısmi, sıfır, nötr(Yok), bekleyen.
     const stats = [
@@ -214,11 +219,8 @@ describe.each(THEMES)('Takvim doz şeridi (%s tema)', (_name, colors, isDark) =>
     const { getByText, getAllByText } = render(
       <WeeklyDoseTracker dailyStats={stats} colors={colors} isDark={isDark} language="tr" />
     );
-    const selectedBg = compositeOver(
-      isDark ? '#FFFFFF' : '#000000',
-      isDark ? 0.1 : 0.04,
-      colors.card
-    );
+    // Seçili sütun menü dilinin seçili zeminini (primaryLight) alır.
+    const selectedBg = colors.primaryLight;
     const surfaces = [colors.card, selectedBg];
     const tints = isDark
       ? { full: ['#34D399', 0.25], partial: ['#FBBF24', 0.25], zero: ['#F87171', 0.25] }
@@ -234,8 +236,10 @@ describe.each(THEMES)('Takvim doz şeridi (%s tema)', (_name, colors, isDark) =>
     };
     check('3/3', tints.full);
     check('1/3', tints.partial);
+    // '0/3' üç yerde geçer: 0. gün sıfır, 1. bekleyen (nötr ton), 2. son gün sıfır (seçili).
     check('0/3', tints.zero, 0);
-    check('0/3', tints.zero, 1);
+    check('0/3', [PILL_NEUTRAL, isDark ? 0.15 : 0.1], 1);
+    check('0/3', tints.zero, 2);
     const neutral = flat(getByText('Yok').props.style).color as string;
     for (const s of surfaces) {
       expect(
@@ -252,8 +256,12 @@ describe.each(THEMES)('Takvim doz şeridi (%s tema)', (_name, colors, isDark) =>
   });
 });
 
-describe.each(THEMES)('WhatsApp özeti düğmesi (%s tema)', (_name, colors, isDark) => {
-  it('yazı ve ikon düğme zemininde AA', () => {
+describe.each(THEMES)('Hekim raporu düğmeleri (%s tema)', (_name, colors, isDark) => {
+  beforeEach(() => {
+    mockIsDark = isDark;
+  });
+
+  it('WhatsApp özeti (ikincil düğme) yazı ve ikonu kart zemininde AA', () => {
     const { getByText, UNSAFE_getAllByType } = render(
       <DoctorReportCard
         onShowPDFOptions={jest.fn()}
@@ -264,13 +272,12 @@ describe.each(THEMES)('WhatsApp özeti düğmesi (%s tema)', (_name, colors, isD
         language="tr"
       />
     );
-    const bg = isDark ? compositeOver('#22C55E', 0.15, colors.card) : '#DCFCE7';
-    const color = flat(getByText('WhatsApp Özeti').props.style).color as string;
-    expect(ratio(color, bg)).toBeGreaterThanOrEqual(AA);
+    const wa = flat(getByText('WhatsApp özeti').props.style).color as string;
+    expect(ratio(wa, colors.card)).toBeGreaterThanOrEqual(AA);
     const whatsapp = UNSAFE_getAllByType('Ionicons' as unknown as React.ComponentType).find(
       i => i.props.name === 'logo-whatsapp'
     );
-    expect(ratio(whatsapp?.props.color, bg)).toBeGreaterThanOrEqual(AA);
+    expect(ratio(whatsapp?.props.color, colors.card)).toBeGreaterThanOrEqual(AA);
   });
 });
 

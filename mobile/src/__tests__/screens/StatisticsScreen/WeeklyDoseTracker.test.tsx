@@ -21,6 +21,23 @@ jest.mock('react-native', () => ({
   },
 }));
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+// Chip ve DayEye ortak bileşenlerdir: tema bağlamı ve dokunma kabuğu taklit edilir.
+jest.mock('../../../contexts/ThemeContext', () => ({
+  useTheme: () => ({
+    colors: {
+      primary: '#0D9488',
+      primaryLight: '#CCFBF1',
+      text: '#0F172A',
+      textOnPrimary: '#FFFFFF',
+      textMuted: '#556579',
+    },
+    isDark: false,
+  }),
+}));
+jest.mock('../../../components/common/MotiPressable', () => ({
+  MotiPressable: (props: { children?: React.ReactNode }) =>
+    require('react').createElement('MotiPressable', props, props.children),
+}));
 
 import { WeeklyDoseTracker } from '../../../screens/StatisticsScreen/components/WeeklyDoseTracker';
 import { PeriodSelector } from '../../../screens/StatisticsScreen/components/PeriodSelector';
@@ -29,6 +46,7 @@ import type { ThemeColors } from '../../../contexts/ThemeContext';
 
 const colors = {
   primary: '#0D9488',
+  primaryLight: '#CCFBF1',
   card: '#FFFFFF',
   text: '#0F172A',
   textSecondary: '#475569',
@@ -223,9 +241,27 @@ describe('WeeklyDoseTracker', () => {
       );
       expect(r.getByText('1/3')).toBeTruthy();
       expect(r.queryByText('1/1')).toBeNull();
-      expect(dayButtons(r)[6].props.accessibilityLabel).toContain('1 dozdan 1 alındı, 2 doz bekliyor');
+      expect(dayButtons(r)[6].props.accessibilityLabel).toContain(
+        '1 dozdan 1 alındı, 2 doz bekliyor'
+      );
       expect(r.UNSAFE_queryAllByProps({ name: 'checkmark-circle' })).toHaveLength(5);
     });
+  });
+
+  it('secili gun dolu goz: gun sayisi gozun icinde, secili degilse halkasiz yalin sayi', () => {
+    const r = renderTracker();
+    const selected = dayButtons(r)[6];
+    const unselected = dayButtons(r)[0];
+    const eye = (button: { findAllByType: (t: never) => { props: { style: unknown } }[] }) =>
+      flat(button.findAllByType('View' as never)[1].props.style);
+    expect(eye(selected).backgroundColor).toBe('#0D9488');
+    expect(eye(selected).width).toBe(36);
+    expect(eye(unselected).backgroundColor).toBeUndefined();
+    // Gun sayisi gozun icinde metin olarak durur
+    expect(r.getByText('20')).toBeTruthy();
+    // Secili sutun primaryLight zemin alir; kenarlik kalinlasmaz
+    expect(flat(selected.props.style).backgroundColor).toBe('#CCFBF1');
+    expect(flat(selected.props.style).borderWidth).toBeUndefined();
   });
 
   it('gun sutunlari esit paylasir (flex:1), sabit minWidth tasimaz, hedef >=48dp', () => {
@@ -239,15 +275,16 @@ describe('WeeklyDoseTracker', () => {
 describe('PeriodSelector', () => {
   const t = ((key: string) => key) as unknown as React.ComponentProps<typeof PeriodSelector>['t'];
   const renderSelector = (onSelect = jest.fn()) =>
-    render(
-      <PeriodSelector selectedPeriod="weekly" onSelectPeriod={onSelect} colors={colors} t={t} />
-    );
+    render(<PeriodSelector selectedPeriod="weekly" onSelectPeriod={onSelect} t={t} />);
+  // Donem secici Chip'tir (segment degil): kabuk MotiPressable, rol radio.
+  const radiosOf = (r: RenderResult) => r.UNSAFE_queryAllByType('MotiPressable' as never);
 
   it('radiogroup icinde iki radio; secili olan checked=true', () => {
     const r = renderSelector();
     expect(byRole(r, 'radiogroup')).toHaveLength(1);
-    const radios = byRole(r, 'radio');
+    const radios = radiosOf(r);
     expect(radios).toHaveLength(2);
+    expect(radios[0].props.accessibilityRole).toBe('radio');
     expect(radios[0].props.accessibilityState).toMatchObject({ checked: true });
     expect(radios[1].props.accessibilityState).toMatchObject({ checked: false });
   });
@@ -255,7 +292,7 @@ describe('PeriodSelector', () => {
   it('dokununca onSelectPeriod cagrilir ve hedef en az 48dp yuksekliktedir', () => {
     const onSelect = jest.fn();
     const r = renderSelector(onSelect);
-    const monthly = byRole(r, 'radio')[1];
+    const monthly = radiosOf(r)[1];
     fireEvent.press(monthly);
     expect(onSelect).toHaveBeenCalledWith('monthly');
     expect(flat(monthly.props.style).minHeight).toBeGreaterThanOrEqual(48);

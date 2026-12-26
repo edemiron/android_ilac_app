@@ -72,6 +72,14 @@ jest.mock('../../../hooks/useHaptics', () => ({
   useHaptics: () => ({ light: jest.fn() }),
 }));
 
+/** Switch, MenuSwitch içinde durur; gizleme kabı (InertControl) üst atalardan biridir. */
+type TreeNode = { parent: TreeNode | null; props: Record<string, unknown> };
+function inertAncestor(node: TreeNode): TreeNode | null {
+  let current = node.parent;
+  while (current && current.props.pointerEvents !== 'none') current = current.parent;
+  return current;
+}
+
 describe('SettingRow Component', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -96,34 +104,13 @@ describe('SettingRow Component', () => {
     expect(typeof SettingsSection).toBe('function');
   });
 
-  it('should create styles function', () => {
-    const { createSettingsStyles } = require('../../../components/settings/styles');
-    const mockColors = {
-      primary: '#4ECDC4',
-      text: '#1A1A2E',
-      textMuted: '#999999',
-      border: '#E0E0E0',
-      divider: '#F0F0F0',
-      card: '#FFFFFF',
-      background: '#F8F9FA',
-      textSecondary: '#666666',
-    };
-
-    const styles = createSettingsStyles(mockColors, false);
-
-    expect(styles.container).toBeDefined();
-    expect(styles.section).toBeDefined();
-    expect(styles.settingRow).toBeDefined();
-    expect(styles.pickerContainer).toBeDefined();
-  });
-
   it('should export types', () => {
     const types = require('../../../components/settings/types');
     expect(types).toBeDefined();
   });
 
   describe('erisilebilirlik', () => {
-    const icon = { name: 'notifications', color: '#000' };
+    const icon = 'notifications';
 
     it('etiketsiz Switch a satir etiketini ve aciklamasini verir', () => {
       const { SettingRow } = require('../../../components/settings/SettingRow');
@@ -234,7 +221,7 @@ describe('SettingRow Component', () => {
             rightElement={<Switch value={false} onValueChange={jest.fn()} />}
           />
         );
-        const wrapper = UNSAFE_getByType(Switch).parent;
+        const wrapper = inertAncestor(UNSAFE_getByType(Switch));
         expect(wrapper?.props.pointerEvents).toBe('none');
         expect(wrapper?.props.importantForAccessibility).toBe('no-hide-descendants');
         expect(findRow(getAllByLabelText, 'Bildirimler')).toBeDefined();
@@ -308,7 +295,7 @@ describe('SettingRow Component', () => {
   });
 
   describe('buyuk yazi yerlesimi', () => {
-    const icon = { name: 'musical-notes', color: '#000' };
+    const icon = 'musical-notes';
     const flat = (style: unknown): Record<string, unknown> =>
       ([] as unknown[]).concat(style).reduce<Record<string, unknown>>((acc, st) => {
         return st && typeof st === 'object' ? { ...acc, ...(st as object) } : acc;

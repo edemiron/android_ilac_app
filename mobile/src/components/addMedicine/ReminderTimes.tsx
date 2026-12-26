@@ -1,23 +1,13 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { formatTimeDisplay } from '../../utils/timeCalculator';
 import { TimePickerState } from '../../types/addMedicine.types';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { MIN_FONT_SIZE, TARGET_TOUCH_TARGET } from '../../theme/a11y';
-import { compositeOver } from '../../theme/contrast';
-import { hexAlpha, inkOnTint } from '../../theme/primaryTint';
+import { getMenuColors, MENU } from '../../theme/menu';
 import { WheelTimePickerModal } from '../common/WheelTimePickerModal';
-
-/**
- * Silme düğmesinin GÖRÜNÜR çapı. Dokunma alanı gerçek kap olarak 48dp'dir
- * (hitSlop ölçümde/erişilebilirlik ağacında sayılmaz, kap boyutu sayılır).
- */
-const TIME_CHIP_DELETE_SIZE = 30;
-
-/** Çip ve silme dairesi zemin tonları (selectedColor + hex alfa). */
-const CHIP_TINT = '20';
-const CHIP_DELETE_TINT = '30';
 
 interface PreviewTime {
   time: string;
@@ -27,7 +17,6 @@ interface Props {
   previewTimes: PreviewTime[];
   customTimes: string[];
   useCustomTimes: boolean;
-  selectedColor: string;
   wakeUpTime: string;
   sleepTime: string;
   timePickerState: TimePickerState;
@@ -47,7 +36,6 @@ export function ReminderTimes({
   previewTimes,
   customTimes,
   useCustomTimes,
-  selectedColor,
   wakeUpTime,
   sleepTime,
   timePickerState,
@@ -63,15 +51,7 @@ export function ReminderTimes({
   language,
 }: Props) {
   const styles = createStyles(colors);
-  // Yazı/✕ rengi: ilaç rengi (örn. açık nane #4ECDC4) kendi tonlu zemini üstünde 1,8:1 kalıyordu.
-  // Zemin altındaki yüzeylerde (background/card) görünen opak tona göre AA'ya türetilir.
-  const surfaces = [colors.background, colors.card];
-  const chipInk = inkOnTint(selectedColor, hexAlpha(CHIP_TINT), ...surfaces);
-  const deleteInk = inkOnTint(
-    selectedColor,
-    hexAlpha(CHIP_DELETE_TINT),
-    ...surfaces.map(s => compositeOver(selectedColor, hexAlpha(CHIP_TINT), s))
-  );
+  const menu = getMenuColors(colors);
   const displayTimes = useCustomTimes ? customTimes : previewTimes.map(t => t.time);
 
   return (
@@ -79,8 +59,13 @@ export function ReminderTimes({
       <View style={styles.timesHeader}>
         <Text style={styles.label}>{label}</Text>
         {!useCustomTimes && (
-          <TouchableOpacity onPress={onSwitchToManual}>
-            <Text style={styles.editTimesButton}>{language === 'tr' ? 'Duzenle' : 'Edit'}</Text>
+          <TouchableOpacity
+            style={styles.editTimesTarget}
+            onPress={onSwitchToManual}
+            accessibilityRole="button"
+            accessibilityLabel={language === 'tr' ? 'Saatleri düzenle' : 'Edit times'}
+          >
+            <Text style={styles.editTimesButton}>{language === 'tr' ? 'Düzenle' : 'Edit'}</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -102,7 +87,7 @@ export function ReminderTimes({
               style={[
                 styles.timeChip,
                 !useCustomTimes && styles.timeChipStatic,
-                { backgroundColor: selectedColor + CHIP_TINT },
+                { backgroundColor: menu.tray },
               ]}
             >
               <TouchableOpacity
@@ -118,7 +103,7 @@ export function ReminderTimes({
                     : formatTimeDisplay(time)
                 }
               >
-                <Text style={[styles.timeChipText, { color: chipInk }]}>
+                <Text style={[styles.timeChipText, { color: menu.label }]}>
                   {formatTimeDisplay(time)}
                 </Text>
               </TouchableOpacity>
@@ -129,23 +114,23 @@ export function ReminderTimes({
                   accessibilityRole="button"
                   accessibilityLabel={`${language === 'tr' ? 'Saati sil' : 'Delete time'} ${formatTimeDisplay(time)}`}
                 >
-                  <View
-                    style={[
-                      styles.timeChipDelete,
-                      { backgroundColor: selectedColor + CHIP_DELETE_TINT },
-                    ]}
-                    importantForAccessibility="no-hide-descendants"
-                  >
-                    <Text style={[styles.timeChipDeleteText, { color: deleteInk }]}>✕</Text>
-                  </View>
+                  <Ionicons name="close" size={20} color={menu.icon} />
                 </TouchableOpacity>
               )}
             </View>
           ))}
 
           {useCustomTimes && (
-            <TouchableOpacity style={styles.addTimeChip} onPress={onAddTime}>
-              <Text style={styles.addTimeChipText}>+ {language === 'tr' ? 'Ekle' : 'Add'}</Text>
+            <TouchableOpacity
+              style={[styles.addTimeChip, { borderColor: menu.outline }]}
+              onPress={onAddTime}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'tr' ? 'Saat ekle' : 'Add time'}
+            >
+              <Ionicons name="add" size={MENU.icon.header} color={menu.icon} />
+              <Text style={[styles.addTimeChipText, { color: menu.label }]}>
+                {language === 'tr' ? 'Ekle' : 'Add'}
+              </Text>
             </TouchableOpacity>
           )}
         </View>
@@ -157,11 +142,11 @@ export function ReminderTimes({
         title={
           timePickerState.editingTimeIndex !== null
             ? language === 'tr'
-              ? 'Saati Düzenle'
-              : 'Edit Time'
+              ? 'Saati düzenle'
+              : 'Edit time'
             : language === 'tr'
-              ? 'Saat Ekle'
-              : 'Add Time'
+              ? 'Saat ekle'
+              : 'Add time'
         }
         onConfirm={(timeStr, h, m) => {
           const date = new Date();
@@ -205,10 +190,17 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       marginBottom: 8,
     },
+    // Metin bağlantısı da 48dp'lik gerçek kap taşır.
+    editTimesTarget: {
+      minWidth: TARGET_TOUCH_TARGET,
+      minHeight: TARGET_TOUCH_TARGET,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     editTimesButton: {
       fontSize: 14,
       fontWeight: '600',
-      color: colors.primary,
+      color: colors.primaryText,
     },
     previewContainer: {
       borderRadius: 12,
@@ -228,7 +220,7 @@ const createStyles = (colors: ThemeColors) =>
       flexDirection: 'row',
       alignItems: 'center',
       paddingRight: 2,
-      borderRadius: 24,
+      borderRadius: MENU.radius.action,
       minHeight: TARGET_TOUCH_TARGET,
     },
     // Otomatik saatlerde sil düğmesi yok: sağ boşluk soldakiyle simetrik olsun.
@@ -246,76 +238,27 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 14,
       fontWeight: '600',
     },
-    // Gerçek dokunma hedefi: görsel daire küçük kalır, kap en az 48x48dp.
     timeChipDeleteTarget: {
       minWidth: TARGET_TOUCH_TARGET,
       minHeight: TARGET_TOUCH_TARGET,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    timeChipDelete: {
-      width: TIME_CHIP_DELETE_SIZE,
-      height: TIME_CHIP_DELETE_SIZE,
-      borderRadius: TIME_CHIP_DELETE_SIZE / 2,
-      backgroundColor: 'rgba(255,255,255,0.3)',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    // Renk çağrı yerinde selectedColor ile verilir.
-    timeChipDeleteText: {
-      fontSize: 14,
-      fontWeight: 'bold',
-      lineHeight: 16,
-    },
+    // Ekle kutusu eylemdir: köşeli (12dp), kesikli çerçeve; çerçeve rengi çağrı yerinde verilir.
     addTimeChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
       paddingHorizontal: 14,
       paddingVertical: 8,
       // Gerçek kap >= 48dp (+ Ekle 39dp idi).
       minHeight: TARGET_TOUCH_TARGET,
-      justifyContent: 'center',
-      borderRadius: 20,
+      borderRadius: MENU.radius.action,
       borderWidth: 2,
       borderStyle: 'dashed',
-      borderColor: colors.primary,
     },
     addTimeChipText: {
       fontSize: 14,
       fontWeight: '600',
-      color: colors.primary,
-    },
-    previewNote: {
-      fontSize: MIN_FONT_SIZE,
-      color: colors.textMuted,
-      marginTop: 12,
-      fontStyle: 'italic',
-    },
-    timePickerContainer: {
-      backgroundColor: colors.card,
-      borderRadius: 12,
-      marginTop: 12,
-      overflow: 'hidden',
-    },
-    timePickerHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.divider,
-    },
-    timePickerTitle: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: colors.text,
-    },
-    timePickerCancel: {
-      fontSize: 16,
-      color: colors.error,
-    },
-    timePickerConfirm: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: colors.primary,
     },
   });

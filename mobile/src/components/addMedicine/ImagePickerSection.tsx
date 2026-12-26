@@ -5,7 +5,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { useAlert } from '../../contexts/AlertContext';
 import { createScopedLogger } from '../../utils/logger';
-import { primaryTintInk } from '../../theme/primaryTint';
+import { getMenuColors, MENU } from '../../theme/menu';
+import { ClinicalButton } from '../common/ClinicalButton';
 
 const log = createScopedLogger('ImagePickerSection');
 
@@ -25,6 +26,7 @@ export const ImagePickerSection: React.FC<ImagePickerSectionProps> = ({
   language,
 }) => {
   const { showError } = useAlert();
+  const menu = getMenuColors(colors);
 
   const handlePickImage = async () => {
     try {
@@ -90,36 +92,34 @@ export const ImagePickerSection: React.FC<ImagePickerSectionProps> = ({
         {imageUri ? (
           <View style={styles.imageWrapper}>
             <Image source={{ uri: imageUri }} style={styles.image} />
+            {/* Gerçek dokunma kabı 48dp; görsel daire 32dp, fotoğrafın üstünde tema yüzeyiyle okunur. */}
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel="Fotoğrafı kaldır"
-              style={[styles.removeButton, { backgroundColor: 'rgba(0,0,0,0.6)' }]}
+              accessibilityLabel={language === 'tr' ? 'Fotoğrafı kaldır' : 'Remove photo'}
+              style={styles.removeTarget}
               onPress={() => onImageChange(undefined)}
             >
-              <Ionicons name="close" size={20} color="#fff" />
+              <View style={[styles.removeButton, { backgroundColor: menu.headerAction }]}>
+                <Ionicons name="close" size={MENU.icon.glyph + 2} color={menu.label} />
+              </View>
             </TouchableOpacity>
           </View>
         ) : (
           <View style={styles.buttonsRow}>
-            <TouchableOpacity
-              style={[styles.actionButton, { backgroundColor: colors.primary + '15' }]}
+            <ClinicalButton
+              title={language === 'tr' ? 'Fotoğraf çek' : 'Take photo'}
+              variant="secondary"
+              icon="camera-outline"
               onPress={handleTakePhoto}
-            >
-              <Ionicons name="camera-outline" size={24} color={primaryTintInk(colors)} />
-              <Text style={[styles.actionText, { color: primaryTintInk(colors) }]}>
-                {language === 'tr' ? 'Fotoğraf Çek' : 'Take Photo'}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.actionButton, { backgroundColor: colors.primary + '15' }]}
+              style={styles.actionButton}
+            />
+            <ClinicalButton
+              title={language === 'tr' ? 'Galeriden seç' : 'Choose from gallery'}
+              variant="secondary"
+              icon="images-outline"
               onPress={handlePickImage}
-            >
-              <Ionicons name="images-outline" size={24} color={primaryTintInk(colors)} />
-              <Text style={[styles.actionText, { color: primaryTintInk(colors) }]}>
-                {language === 'tr' ? 'Galeriden Seç' : 'Choose File'}
-              </Text>
-            </TouchableOpacity>
+              style={styles.actionButton}
+            />
           </View>
         )}
       </View>
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
   },
   pickerContainer: {
     padding: 16,
-    borderRadius: 12,
+    borderRadius: MENU.radius.tile,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -153,10 +153,16 @@ const styles = StyleSheet.create({
     height: 120,
     borderRadius: 60,
   },
-  removeButton: {
+  removeTarget: {
     position: 'absolute',
-    top: 0,
-    right: 0,
+    top: -8,
+    right: -8,
+    width: MENU.row.touch,
+    height: MENU.row.touch,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  removeButton: {
     width: 32,
     height: 32,
     borderRadius: 16,
@@ -165,21 +171,13 @@ const styles = StyleSheet.create({
   },
   buttonsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
     width: '100%',
   },
   actionButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    flexDirection: 'column',
-    width: '45%',
-  },
-  actionText: {
-    marginTop: 8,
-    fontSize: 14,
-    fontWeight: '500',
-    textAlign: 'center',
+    flexGrow: 1,
+    flexBasis: '45%',
   },
 });

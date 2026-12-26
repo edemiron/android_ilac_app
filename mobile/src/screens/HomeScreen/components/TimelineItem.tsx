@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { getInstructionDisplay } from '../../AlarmScreen/helpers';
+import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { ThemeColors } from '../../../contexts/ThemeContext';
 import { useHaptics } from '../../../hooks/useHaptics';
 import { formatTimeDisplay } from '../../../utils/timeCalculator';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
+import { getMenuColors, MENU } from '../../../theme/menu';
 import { type TodayReminder } from '../types';
 import { getRelativeTimeText } from '../helpers';
 
@@ -35,6 +38,7 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({
   const { log } = reminder;
   const { isDark } = useTheme();
   const haptics = useHaptics();
+  const menu = getMenuColors(colors);
   const isTaken = log?.status === 'taken';
   const isSkipped = log?.status === 'skipped';
   const {
@@ -61,21 +65,11 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({
     }
   };
 
-  // Instruction display label
-  const instructionLabel = React.useMemo(() => {
-    const inst = reminder.medicine.instructions;
-    if (!inst) return language === 'tr' ? 'Yemekten Sonra' : 'After Meal';
-    const map: Record<string, string> = {
-      before_meal: language === 'tr' ? 'Yemekten Önce' : 'Before Meal',
-      after_meal: language === 'tr' ? 'Yemekten Sonra' : 'After Meal',
-      with_meal: language === 'tr' ? 'Yemekle Birlikte' : 'With Meal',
-      empty_stomach: language === 'tr' ? 'Aç Karnına' : 'Empty Stomach',
-      before_sleep: language === 'tr' ? 'Yatmadan Önce' : 'Before Sleep',
-      morning: language === 'tr' ? 'Sabah' : 'Morning',
-      evening: language === 'tr' ? 'Akşam' : 'Evening',
-    };
-    return map[inst] || (language === 'tr' ? 'Yemekten Sonra' : 'After Meal');
-  }, [reminder.medicine.instructions, language]);
+  // Talimat girilmemişse etiket hiç çıkmaz; varsayılan bir talimat uydurulmaz.
+  const instructionLabel = getInstructionDisplay(
+    reminder.medicine.instructions,
+    language === 'tr' ? 'tr' : 'en'
+  );
 
   const dosageText = decodeDosage(reminder.medicine.dosage);
   const fullName = dosageText ? `${reminder.medicine.name} ${dosageText}` : reminder.medicine.name;
@@ -92,17 +86,13 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({
         isTaken && { opacity: 0.68 },
       ]}
     >
-      {/* 1. Left Icon Container */}
-      <View
-        style={[
-          styles.pillIconContainer,
-          {
-            backgroundColor: isDark ? 'rgba(13, 148, 136, 0.18)' : '#CCFBF1',
-          },
-        ]}
-      >
-        <Ionicons name="medical" size={18} color={colors.primary} />
-      </View>
+      {/* 1. Sol ikon: çıplak, tek ton */}
+      <Ionicons
+        name="medical-outline"
+        size={MENU.icon.row}
+        color={menu.icon}
+        style={styles.pillIcon}
+      />
 
       {/* 2. Middle Details (Name + Instruction Tag) */}
       <View style={styles.detailsContainer}>
@@ -117,20 +107,22 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({
           {fullName}
         </Text>
 
-        <View
-          style={[
-            styles.instructionTag,
-            {
-              backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : '#EFF6FF',
-              borderColor: isDark ? 'rgba(56, 189, 248, 0.35)' : '#BFDBFE',
-              borderWidth: 1,
-            },
-          ]}
-        >
-          <Text style={[styles.instructionText, { color: isDark ? '#38BDF8' : '#0284C7' }]}>
-            {instructionLabel}
-          </Text>
-        </View>
+        {instructionLabel && (
+          <View
+            style={[
+              styles.instructionTag,
+              {
+                backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : '#EFF6FF',
+                borderColor: isDark ? 'rgba(56, 189, 248, 0.35)' : '#BFDBFE',
+                borderWidth: 1,
+              },
+            ]}
+          >
+            <Text style={[styles.instructionText, { color: isDark ? '#38BDF8' : '#0284C7' }]}>
+              {instructionLabel}
+            </Text>
+          </View>
+        )}
       </View>
 
       {/* 3. Right Details (Time + Action Button) */}
@@ -154,65 +146,35 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({
             </Text>
           </View>
         ) : (
-          <TouchableOpacity
-            style={[
-              styles.takeButton,
-              isTooEarly
-                ? {
-                    backgroundColor: isDark
-                      ? 'rgba(45, 212, 191, 0.12)'
-                      : 'rgba(13, 148, 136, 0.08)',
-                    borderColor: isDark ? 'rgba(45, 212, 191, 0.35)' : 'rgba(13, 148, 136, 0.35)',
-                    borderWidth: 1,
-                  }
-                : { backgroundColor: colors.primary },
-            ]}
-            onPress={handleTakePress}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            activeOpacity={0.7}
-            accessibilityLabel={
+          // Erken alım onay istediği için dolgusuz (ikincil) çizilir.
+          <ClinicalButton
+            size="sm"
+            variant={isTooEarly ? 'secondary' : 'primary'}
+            icon={isTooEarly ? 'time-outline' : 'checkmark'}
+            title={
               isTooEarly
                 ? language === 'tr'
-                  ? 'Erken Al'
-                  : 'Take Early'
+                  ? 'Erken al'
+                  : 'Take early'
                 : language === 'tr'
                   ? 'Al'
                   : 'Take'
             }
-          >
-            <Ionicons
-              name={isTooEarly ? 'time-outline' : 'checkmark'}
-              size={13}
-              color={isTooEarly ? (isDark ? '#2DD4BF' : '#0F766E') : colors.textOnPrimary}
-            />
-            <Text
-              style={[
-                styles.takeButtonText,
-                { color: isTooEarly ? (isDark ? '#2DD4BF' : '#0F766E') : colors.textOnPrimary },
-              ]}
-            >
-              {isTooEarly
-                ? language === 'tr'
-                  ? 'Erken Al'
-                  : 'Take Early'
-                : language === 'tr'
-                  ? 'Al'
-                  : 'Take'}
-            </Text>
-          </TouchableOpacity>
+            onPress={handleTakePress}
+          />
         )}
       </View>
 
       {/* Klinik Erken Doz Güvenlik Onay Modalı */}
       <ConfirmDialog
         visible={showEarlyConfirm}
-        title={language === 'tr' ? '⚠️ Erken İlaç Alım Uyarısı' : '⚠️ Early Medication Warning'}
+        title={language === 'tr' ? 'Erken ilaç alım uyarısı' : 'Early medication warning'}
         message={
           language === 'tr'
             ? `${fullName} ilacınızın planlanan saati ${formatTimeDisplay(reminder.reminderTime.time)} (${relativeTime}).\n\nİlaçları planlanan saatinden çok önce almak etken maddenin vücutta birikmesine (doz aşımı) ve yan etkilere yol açabilir.\n\nİlacı gerçekten şimdi mi aldınız?`
             : `The scheduled time for ${fullName} is ${formatTimeDisplay(reminder.reminderTime.time)} (${relativeTime}).\n\nTaking medication significantly earlier than scheduled may cause drug accumulation and adverse side effects.\n\nDid you really take it now?`
         }
-        confirmLabel={language === 'tr' ? 'Evet, Erken Aldım' : 'Yes, Take Early'}
+        confirmLabel={language === 'tr' ? 'Evet, erken aldım' : 'Yes, I took it early'}
         cancelLabel={language === 'tr' ? 'Vazgeç' : 'Cancel'}
         onConfirm={() => {
           setShowEarlyConfirm(false);
@@ -240,12 +202,7 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 1,
   },
-  pillIconContainer: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
+  pillIcon: {
     marginRight: 10,
   },
   detailsContainer: {
@@ -288,17 +245,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: '#10B981',
-  },
-  takeButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  takeButtonText: {
-    fontSize: 14,
-    fontWeight: '700',
   },
 });

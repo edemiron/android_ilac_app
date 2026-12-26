@@ -10,7 +10,8 @@ import {
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
-import { radius, spacing } from '../../theme/tokens';
+import { spacing } from '../../theme/tokens';
+import { getMenuColors, MENU } from '../../theme/menu';
 import { TARGET_TOUCH_TARGET } from '../../theme/a11y';
 import { pickOnColor, readableOn } from '../../theme/contrast';
 
@@ -20,6 +21,7 @@ export type ClinicalButtonVariant =
   | 'inverted'
   | 'outlined'
   | 'danger'
+  | 'dangerOutline'
   | 'tertiary';
 
 export type ClinicalButtonSize = 'sm' | 'md' | 'lg';
@@ -36,6 +38,9 @@ export interface ClinicalButtonProps {
   fullWidth?: boolean;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
+  /** Başlık tek başına bağlam vermiyorsa (listede tekrar eden "Hatırlat" gibi) tam cümle. */
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
   testID?: string;
 }
 
@@ -51,9 +56,12 @@ export function ClinicalButton({
   fullWidth = false,
   style,
   textStyle,
+  accessibilityLabel,
+  accessibilityHint,
   testID,
 }: ClinicalButtonProps) {
   const { colors, isDark } = useTheme();
+  const menu = getMenuColors(colors);
 
   // Boyutlara göre padding ve font boyutu
   const getSizeStyles = (): { container: ViewStyle; text: TextStyle; iconSize: number } => {
@@ -63,7 +71,6 @@ export function ClinicalButton({
           container: {
             paddingVertical: spacing.xs + 2,
             paddingHorizontal: spacing.md,
-            borderRadius: radius.md,
           },
           text: {
             fontSize: 14,
@@ -76,7 +83,6 @@ export function ClinicalButton({
           container: {
             paddingVertical: spacing.lg,
             paddingHorizontal: spacing.xxl,
-            borderRadius: radius.lg,
           },
           text: {
             fontSize: 16,
@@ -90,7 +96,6 @@ export function ClinicalButton({
           container: {
             paddingVertical: spacing.md,
             paddingHorizontal: spacing.lg,
-            borderRadius: radius.lg,
           },
           text: {
             fontSize: 15,
@@ -107,9 +112,9 @@ export function ClinicalButton({
       case 'secondary':
         return {
           container: {
-            backgroundColor: isDark ? colors.surfaceContainerHigh : '#F1F5F9',
+            backgroundColor: 'transparent',
             borderWidth: 1,
-            borderColor: isDark ? colors.border : '#E2E8F0',
+            borderColor: menu.outline,
           },
           text: {
             color: colors.text,
@@ -142,15 +147,28 @@ export function ClinicalButton({
           },
           iconColor: colors.primary,
         };
+      // Yıkıcı yola giren ama henüz onaylamayan düğme: çerçeveli, yazısı kırmızı.
+      case 'dangerOutline':
+        return {
+          container: {
+            backgroundColor: menu.groupSurface,
+            borderWidth: 1,
+            borderColor: menu.outline,
+          },
+          text: {
+            color: menu.danger,
+          },
+          iconColor: menu.danger,
+        };
       case 'danger':
         return {
           container: {
-            backgroundColor: colors.accent, // #F43F5E
+            backgroundColor: menu.danger,
           },
           text: {
-            color: readableOn(colors.accent),
+            color: pickOnColor(menu.danger),
           },
-          iconColor: readableOn(colors.accent),
+          iconColor: pickOnColor(menu.danger),
         };
       case 'tertiary':
         return {
@@ -194,7 +212,8 @@ export function ClinicalButton({
       activeOpacity={0.8}
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
     >
       {loading ? (
@@ -227,8 +246,10 @@ export function ClinicalButton({
 }
 
 const styles = StyleSheet.create({
+  // Köşeli = eylem (yuvarlak biçim yalnız seçili durum içindir).
   baseButton: {
     minHeight: TARGET_TOUCH_TARGET,
+    borderRadius: MENU.radius.action,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -240,6 +261,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   baseText: {
+    flexShrink: 1,
     fontWeight: '600',
     textAlign: 'center',
   },

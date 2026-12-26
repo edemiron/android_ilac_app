@@ -8,14 +8,7 @@
  */
 
 import React, { useEffect, useRef } from 'react';
-import {
-  Animated,
-  Easing,
-  View,
-  StyleSheet,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Animated, Easing, View, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 export type SkeletonListItemVariant =
   | 'medicine-row'
@@ -69,7 +62,7 @@ export function SkeletonListItem({
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
         }),
-      ]),
+      ])
     );
     loop.start();
     return () => loop.stop();
@@ -91,13 +84,7 @@ export function SkeletonListItem({
       {showAvatar && <View style={[styles.block, styles.avatar]} />}
       <View style={styles.lines}>
         {Array.from({ length: lines }).map((_, i) => (
-          <View
-            key={i}
-            style={[
-              styles.block,
-              i === 0 ? styles.lineLong : styles.lineShort,
-            ]}
-          />
+          <View key={i} style={[styles.block, i === 0 ? styles.lineLong : styles.lineShort]} />
         ))}
       </View>
       {showTrailing && <View style={[styles.block, styles.trailing]} />}

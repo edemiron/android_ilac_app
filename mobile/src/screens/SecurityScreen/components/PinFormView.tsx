@@ -2,7 +2,7 @@
  * PinFormView — 2026 Modern PIN Oluşturma & Değiştirme Formu
  *
  * 2026 Sağlık & Güvenlik UI Standartları:
- * - Tek, ferah ve güvenli başlık (Double-header çakışması yok)
+ * - Tek başlık: ortak ScreenHeader (geri düğmesi dahil)
  * - 6 Haneli interaktif basamak kutucukları (Pill Boxes [ ● ][ ● ][ ● ][ · ][ · ][ · ])
  * - Aktif basamak odaklanma efekti (Teal Glow)
  * - Canlı PIN güç analizi ve anlık eşleşme rozetleri (Real-time Validation)
@@ -26,6 +26,8 @@ import type { PinMode } from '../hooks/useSecurityController';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { withAlpha, ALPHA } from '../../../utils/colors';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
+import { ScreenHeader } from '../../../components/common/ScreenHeader';
 import { primaryTintInk } from '../../../theme/primaryTint';
 
 const WEAK_PINS = [
@@ -185,34 +187,26 @@ export function PinFormView({
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={[styles.container, { backgroundColor: colors.background }]}
     >
-      {/* 1. Üst Başlık Çubuğu */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={onBack}
-          style={[styles.backButton, { backgroundColor: colors.card }]}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          accessibilityLabel="Geri Dön"
-        >
-          <Ionicons name="chevron-back" size={22} color={colors.text} />
-        </TouchableOpacity>
-
-        <View style={styles.headerTitleGroup}>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>
-            {pinMode === 'create'
-              ? isTr
-                ? '6 Haneli PIN Belirleyin'
-                : 'Set 6-Digit PIN'
-              : isTr
-                ? 'PIN Kodunu Değiştirin'
-                : 'Change PIN Code'}
-          </Text>
-          <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
-            {isTr
-              ? 'Sağlık verilerinizi ve uygulama açılışını korumak için kullanılır.'
-              : 'Protects your health data and locks the app.'}
-          </Text>
-        </View>
-      </View>
+      {/* 1. Üst başlık: ortak ScreenHeader (geri düğmesi 48dp, etiket "Geri Dön") */}
+      <ScreenHeader
+        title={
+          pinMode === 'create'
+            ? isTr
+              ? '6 haneli PIN belirleyin'
+              : 'Set 6-digit PIN'
+            : isTr
+              ? 'PIN kodunu değiştirin'
+              : 'Change PIN code'
+        }
+        subtitle={
+          isTr
+            ? 'Sağlık verilerinizi ve uygulama açılışını korumak için kullanılır.'
+            : 'Protects your health data and locks the app.'
+        }
+        showBack
+        onBack={onBack}
+        backLabel={isTr ? 'Geri Dön' : 'Go back'}
+      />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -234,24 +228,17 @@ export function PinFormView({
             <View style={styles.shieldBadge}>
               <Ionicons name="shield-checkmark" size={16} color={colors.primaryText} />
               <Text style={[styles.shieldBadgeText, { color: colors.primaryText }]}>
-                {isTr ? 'Uçtan Uca Şifreli' : 'Encrypted'}
+                {isTr ? 'Uçtan uca şifreli' : 'Encrypted'}
               </Text>
             </View>
 
-            <TouchableOpacity
-              style={[styles.toggleShowButton, { backgroundColor: colors.inputBackground }]}
+            <ClinicalButton
+              title={showPin ? (isTr ? 'Gizle' : 'Hide') : isTr ? 'Göster' : 'Show'}
+              icon={showPin ? 'eye-off-outline' : 'eye-outline'}
+              variant="secondary"
+              size="sm"
               onPress={onToggleShowPin}
-              activeOpacity={0.7}
-            >
-              <Ionicons
-                name={showPin ? 'eye-off-outline' : 'eye-outline'}
-                size={16}
-                color={colors.primaryText}
-              />
-              <Text style={[styles.toggleShowText, { color: colors.primaryText }]}>
-                {showPin ? (isTr ? 'Gizle' : 'Hide') : isTr ? 'Göster' : 'Show'}
-              </Text>
-            </TouchableOpacity>
+            />
           </View>
 
           {/* A) MEVCUT PIN (Sadece Değiştir Modunda) */}
@@ -308,15 +295,15 @@ export function PinFormView({
                   styles.badgeRow,
                   {
                     backgroundColor: isWeak
-                      ? withAlpha(colors.error || '#EF4444', 0.12)
-                      : withAlpha(colors.success || '#10B981', 0.12),
+                      ? withAlpha(colors.error, 0.12)
+                      : withAlpha(colors.success, 0.12),
                   },
                 ]}
               >
                 <Ionicons
                   name={isWeak ? 'alert-circle' : 'checkmark-circle'}
                   size={16}
-                  color={isWeak ? colors.error || '#EF4444' : colors.success || '#10B981'}
+                  color={isWeak ? colors.error : colors.success}
                 />
                 <Text
                   style={[
@@ -331,7 +318,7 @@ export function PinFormView({
                       ? 'Zayıf PIN: 123456 gibi ardışık veya aynı rakamları seçmeyin.'
                       : 'Weak PIN: Avoid sequential or repeated numbers.'
                     : isTr
-                      ? 'Güçlü ve Güvenli PIN'
+                      ? 'Güçlü ve güvenli PIN'
                       : 'Strong and Secure PIN'}
                 </Text>
               </View>
@@ -342,7 +329,7 @@ export function PinFormView({
           <View style={styles.fieldSection}>
             <View style={styles.labelRow}>
               <Text style={[styles.fieldLabel, { color: colors.text }]}>
-                {isTr ? 'PIN Tekrar (Doğrulama)' : 'Confirm PIN'}
+                {isTr ? 'PIN tekrar (doğrulama)' : 'Confirm PIN'}
               </Text>
               <Text style={[styles.counterText, { color: colors.textSecondary }]}>
                 {confirmPin.length}/6
@@ -364,9 +351,9 @@ export function PinFormView({
                   styles.badgeRow,
                   {
                     backgroundColor: isMatch
-                      ? withAlpha(colors.success || '#10B981', 0.12)
+                      ? withAlpha(colors.success, 0.12)
                       : isMismatch
-                        ? withAlpha(colors.error || '#EF4444', 0.12)
+                        ? withAlpha(colors.error, 0.12)
                         : withAlpha(colors.primary, 0.08),
                   },
                 ]}
@@ -381,11 +368,7 @@ export function PinFormView({
                   }
                   size={16}
                   color={
-                    isMatch
-                      ? colors.success || '#10B981'
-                      : isMismatch
-                        ? colors.error || '#EF4444'
-                        : primaryTintInk(colors)
+                    isMatch ? colors.success : isMismatch ? colors.error : primaryTintInk(colors)
                   }
                 />
                 <Text
@@ -393,21 +376,21 @@ export function PinFormView({
                     styles.badgeText,
                     {
                       color: isMatch
-                        ? colors.success || '#10B981'
+                        ? colors.success
                         : isMismatch
-                          ? colors.error || '#EF4444'
+                          ? colors.error
                           : primaryTintInk(colors),
                     },
                   ]}
                 >
                   {isMatch
                     ? isTr
-                      ? 'PIN kodları eşleşti ✅'
-                      : 'PIN codes match ✅'
+                      ? 'PIN kodları eşleşti'
+                      : 'PIN codes match'
                     : isMismatch
                       ? isTr
-                        ? 'PIN kodları birbiriyle uyuşmuyor ❌'
-                        : 'PIN codes do not match ❌'
+                        ? 'PIN kodları birbiriyle uyuşmuyor'
+                        : 'PIN codes do not match'
                       : isTr
                         ? 'PIN kodunu tekrar yazın...'
                         : 'Re-enter PIN code...'}
@@ -417,59 +400,34 @@ export function PinFormView({
           </View>
         </View>
 
-        {/* 3. Kaydet & Onayla Butonu */}
-        <TouchableOpacity
-          style={[
-            styles.saveButton,
-            {
-              backgroundColor: canSave ? colors.primary : withAlpha(colors.primary, 0.4),
-              shadowColor: colors.primary,
-            },
-          ]}
-          onPress={onSave}
-          disabled={!canSave}
-          activeOpacity={0.8}
-        >
-          <Ionicons
-            name="lock-closed"
-            size={20}
-            color={colors.textOnPrimary}
-            style={styles.buttonIcon}
-          />
-          <Text style={[styles.saveButtonText, { color: colors.textOnPrimary }]}>
-            {pinMode === 'create'
+        {/* 3. Kaydet ve onayla */}
+        <ClinicalButton
+          title={
+            pinMode === 'create'
               ? isTr
-                ? 'PIN’i Kaydet ve Kilidi Aç'
-                : 'Save PIN & Enable Lock'
+                ? 'PIN’i kaydet ve kilidi aç'
+                : 'Save PIN and enable lock'
               : isTr
-                ? 'Yeni PIN’i Güncelle'
-                : 'Update PIN Code'}
-          </Text>
-        </TouchableOpacity>
+                ? 'Yeni PIN’i güncelle'
+                : 'Update PIN code'
+          }
+          icon="lock-closed"
+          variant="primary"
+          fullWidth
+          disabled={!canSave}
+          onPress={onSave}
+        />
 
-        {/* 4. PIN Kaldırma Butonu (Varsa) */}
+        {/* 4. PIN kaldırma (varsa): yıkıcı eylem ayrı blokta, dolgusuz; onayı denetleyicide */}
         {hasPin && pinMode !== 'create' && (
-          <TouchableOpacity
-            style={[
-              styles.removeButton,
-              {
-                borderColor: withAlpha(colors.error || '#EF4444', 0.4),
-                backgroundColor: withAlpha(colors.error || '#EF4444', 0.06),
-              },
-            ]}
+          <ClinicalButton
+            title={isTr ? 'PIN korumasını kaldır' : 'Remove PIN protection'}
+            variant="secondary"
+            fullWidth
             onPress={onRemovePin}
-            activeOpacity={0.7}
-          >
-            <Ionicons
-              name="trash-outline"
-              size={18}
-              color={colors.error || '#EF4444'}
-              style={styles.buttonIcon}
-            />
-            <Text style={[styles.removeButtonText, { color: colors.error || '#EF4444' }]}>
-              {isTr ? 'PIN Korumasını Kaldır' : 'Remove PIN Protection'}
-            </Text>
-          </TouchableOpacity>
+            style={[styles.removeButton, { borderColor: colors.error }]}
+            textStyle={{ color: colors.error }}
+          />
         )}
       </ScrollView>
     </KeyboardAvoidingView>
@@ -479,33 +437,6 @@ export function PinFormView({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 16,
-    gap: 12,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitleGroup: {
-    flex: 1,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-  },
-  headerSubtitle: {
-    fontSize: MIN_FONT_SIZE,
-    marginTop: 2,
   },
   scrollContent: {
     paddingHorizontal: 16,
@@ -537,19 +468,6 @@ const styles = StyleSheet.create({
   },
   shieldBadgeText: {
     flexShrink: 1,
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '600',
-  },
-  toggleShowButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    minHeight: 40,
-    borderRadius: 10,
-  },
-  toggleShowText: {
     fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
@@ -622,36 +540,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     flex: 1,
   },
-  saveButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 15,
-    borderRadius: 16,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  buttonIcon: {
-    marginRight: 8,
-  },
-  saveButtonText: {
-    flexShrink: 1,
-    fontSize: 15.5,
-    fontWeight: '700',
-  },
   removeButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 13,
-    borderRadius: 16,
-    borderWidth: 1,
     marginTop: 12,
-  },
-  removeButtonText: {
-    fontSize: 14,
-    fontWeight: '700',
   },
 });

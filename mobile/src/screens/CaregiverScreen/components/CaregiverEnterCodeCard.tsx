@@ -8,17 +8,12 @@
  */
 
 import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { getMenuColors, MENU } from '../../../theme/menu';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
 
 interface CaregiverEnterCodeCardProps {
   code: string;
@@ -27,7 +22,6 @@ interface CaregiverEnterCodeCardProps {
   onScanQR: () => void;
   isLoading: boolean;
   colors: ThemeColors;
-  isDark: boolean;
   language: string;
 }
 
@@ -38,9 +32,9 @@ export function CaregiverEnterCodeCard({
   onScanQR,
   isLoading,
   colors,
-  isDark,
   language,
 }: CaregiverEnterCodeCardProps) {
+  const menu = getMenuColors(colors);
   const isTr = language === 'tr';
   const isValidLength = code.trim().length === 6;
   const isEnabled = isValidLength && !isLoading;
@@ -56,17 +50,16 @@ export function CaregiverEnterCodeCard({
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>
-        {isTr ? '🔑 Bir Yakınınızın Takibine Katılın' : '🔑 Connect to a Loved One'}
+      <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">
+        {isTr ? 'Bir yakınınızın takibine katılın' : 'Connect to a loved one'}
       </Text>
 
       <View
         style={[
           styles.card,
           {
-            backgroundColor: colors.card,
-            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-            shadowColor: colors.shadow,
+            backgroundColor: menu.groupSurface,
+            borderColor: menu.hairline,
           },
         ]}
       >
@@ -83,19 +76,14 @@ export function CaregiverEnterCodeCard({
             styles.inputRow,
             {
               backgroundColor: colors.inputBackground,
-              borderColor:
-                code.length === 6
-                  ? colors.primary
-                  : isDark
-                    ? 'rgba(255, 255, 255, 0.12)'
-                    : '#E2E8F0',
+              borderColor: code.length === 6 ? colors.primary : menu.outline,
             },
           ]}
         >
           <Ionicons
             name="key-outline"
             size={22}
-            color={code.length === 6 ? colors.primary : colors.textSecondary}
+            color={code.length === 6 ? colors.primaryText : menu.icon}
             style={styles.inputIcon}
           />
           <TextInput
@@ -128,93 +116,31 @@ export function CaregiverEnterCodeCard({
           )}
         </View>
 
-        {/* Butonlar Grubu: Bağlan & QR Tara */}
+        {/* Butonlar grubu: bağlan ve QR tara */}
         <View style={styles.buttonGroup}>
-          <TouchableOpacity
-            style={[
-              styles.submitButton,
-              {
-                backgroundColor: isEnabled
-                  ? colors.primary
-                  : isDark
-                    ? 'rgba(255, 255, 255, 0.08)'
-                    : '#F1F5F9',
-                borderWidth: isEnabled ? 0 : 1,
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#CBD5E1',
-                elevation: isEnabled ? 2 : 0,
-              },
-            ]}
+          <ClinicalButton
+            title={isTr ? 'Bağlan ve takip et' : 'Connect and track'}
+            icon="checkmark-circle"
             onPress={onSubmitCode}
             disabled={!isEnabled}
-            activeOpacity={0.8}
-          >
-            {isLoading ? (
-              // Yüklenirken isEnabled=false → düğme birincil değil pasif dolguda; textOnPrimary
-              // koyu temada orada kaybolur (#0F172A, ~1,6:1).
-              <ActivityIndicator size="small" color={colors.textSecondary} />
-            ) : (
-              <>
-                <Ionicons
-                  name="checkmark-circle"
-                  size={19}
-                  color={
-                    isEnabled
-                      ? colors.textOnPrimary
-                      : isDark
-                        ? 'rgba(255, 255, 255, 0.35)'
-                        : '#94A3B8'
-                  }
-                />
-                <Text
-                  style={[
-                    styles.submitButtonText,
-                    {
-                      color: isEnabled
-                        ? colors.textOnPrimary
-                        : isDark
-                          ? 'rgba(255, 255, 255, 0.35)'
-                          : '#94A3B8',
-                    },
-                  ]}
-                >
-                  {isTr ? 'Bağlan ve Takip Et' : 'Connect & Track'}
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.qrScanButton,
-              {
-                backgroundColor: isDark ? colors.inputBackground : '#F8FAFC',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#CBD5E1',
-              },
-            ]}
+            loading={isLoading}
+            style={styles.submitButton}
+          />
+          <ClinicalButton
+            title={isTr ? 'QR tara' : 'Scan QR'}
+            variant="secondary"
+            icon="qr-code-outline"
             onPress={onScanQR}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="qr-code-outline" size={20} color={colors.primary} />
-            <Text style={[styles.qrScanButtonText, { color: colors.text }]}>
-              {isTr ? 'QR Tara' : 'Scan QR'}
-            </Text>
-          </TouchableOpacity>
+            style={styles.qrScanButton}
+          />
         </View>
 
-        {/* Güvenlik & KVKK Rozeti */}
-        <View
-          style={[
-            styles.infoBox,
-            {
-              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F0FDF4',
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#DCFCE7',
-            },
-          ]}
-        >
-          <Ionicons name="shield-checkmark-outline" size={16} color="#16A34A" />
-          <Text style={[styles.infoText, { color: isDark ? colors.textSecondary : '#166534' }]}>
+        {/* Güvenlik ve KVKK bilgisi */}
+        <View style={[styles.infoBox, { backgroundColor: menu.tray }]}>
+          <Ionicons name="shield-checkmark-outline" size={20} color={menu.icon} />
+          <Text style={[styles.infoText, { color: menu.secondaryText }]}>
             {isTr
-              ? 'Bağlantı kurulduğunda hastanın izin verdiği ölçüde (Takvim, Geçmiş, Doz Bildirimleri) sağlık verilerini canlı izleyebilirsiniz.'
+              ? 'Bağlantı kurulduğunda hastanın izin verdiği ölçüde (takvim, geçmiş, doz bildirimleri) sağlık verilerini canlı izleyebilirsiniz.'
               : 'Once linked, you will receive real-time updates and adherence logs as permitted by the patient.'}
           </Text>
         </View>
@@ -236,12 +162,8 @@ const styles = StyleSheet.create({
   },
   card: {
     padding: 16,
-    borderRadius: 20,
+    borderRadius: MENU.radius.group,
     borderWidth: 1,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 3,
   },
   cardSubtitle: {
     fontSize: MIN_FONT_SIZE,
@@ -251,10 +173,10 @@ const styles = StyleSheet.create({
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 14,
+    borderRadius: MENU.radius.action,
     borderWidth: 1.5,
     paddingHorizontal: 14,
-    height: 52,
+    minHeight: 52,
     marginBottom: 12,
   },
   inputIcon: {
@@ -267,58 +189,34 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
     paddingVertical: 0,
   },
+  // Görsel ikon 20dp; dokunma kutusu 48dp (negatif kenar boşluğu satır hizasını korur).
   clearBtn: {
-    padding: 4,
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    marginRight: -14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   buttonGroup: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
     marginBottom: 14,
   },
   submitButton: {
-    flex: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 48,
-    paddingHorizontal: 8,
-    borderRadius: 14,
-    gap: 8,
-    overflow: 'hidden',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-  },
-  submitButtonText: {
-    flexShrink: 1,
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
-    backgroundColor: 'transparent',
-    letterSpacing: -0.1,
+    flexGrow: 2,
+    flexBasis: 160,
   },
   qrScanButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 48,
-    paddingHorizontal: 8,
-    borderRadius: 14,
-    borderWidth: 1,
-    gap: 6,
-  },
-  qrScanButtonText: {
-    flexShrink: 1,
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '600',
+    flexGrow: 1,
+    flexBasis: 110,
   },
   infoBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 8,
-    padding: 11,
-    borderRadius: 12,
-    borderWidth: 1,
+    padding: 12,
+    borderRadius: MENU.radius.action,
   },
   infoText: {
     flex: 1,

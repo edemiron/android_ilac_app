@@ -16,6 +16,7 @@ import { format, differenceInDays, startOfDay, parseISO } from 'date-fns';
 
 import { RootStackParamList } from '../types';
 import { withAlpha, ALPHA } from '../utils/colors';
+import { ClinicalButton } from '../components/common/ClinicalButton';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { SkipReasonModal } from '../components/common/SkipReasonModal';
 import { EmergencySosModal } from '../components/common/EmergencySosModal';
@@ -32,6 +33,8 @@ import { AlarmHealthBanner } from './HomeScreen/components/AlarmHealthBanner';
 import { StatsGrid } from './HomeScreen/components/StatsGrid';
 
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
+import { MIN_TOUCH_TARGET } from '../theme/a11y';
+import { getMenuColors, MENU } from '../theme/menu';
 import { layout } from '../theme/tokens';
 
 // Presenter Hook
@@ -88,6 +91,8 @@ export default function HomeScreen() {
     handleSnooze,
     handleEmergencySos,
   } = useHomeController();
+  const menu = getMenuColors(colors);
+  const isTr = language === 'tr';
 
   // 1. Yaşlı Dostu Modu (Senior Mode View)
   if (isSeniorMode) {
@@ -172,62 +177,66 @@ export default function HomeScreen() {
               style={[
                 styles.batchImportBanner,
                 isTablet && styles.tabletNoMargin,
-                {
-                  backgroundColor: isDark ? 'rgba(78, 205, 196, 0.12)' : '#E6FFFA',
-                  borderColor: isDark ? 'rgba(78, 205, 196, 0.3)' : '#B2F5EA',
-                },
+                { backgroundColor: menu.groupSurface, borderColor: menu.hairline },
               ]}
               onPress={() => setBatchImportVisible(true)}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={
+                isTr ? 'Çoklu ilaç ya da reçeteyi AI ile tara' : 'Batch AI medicine import'
+              }
+              accessibilityHint={
+                isTr
+                  ? 'Kutuları veya reçeteyi tek fotoğrafla listeye aktarın'
+                  : 'Import multiple boxes with one photo'
+              }
             >
-              <View style={[styles.batchImportIconBg, { backgroundColor: colors.primary }]}>
-                <Ionicons name="camera" size={16} color={colors.textOnPrimary} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.batchImportTitle, { color: colors.text }]}>
-                  {language === 'tr'
-                    ? '📸 Çoklu İlaç / Reçete AI ile Tara'
-                    : '📸 Batch AI Medicine Import'}
+              <Ionicons name="camera-outline" size={MENU.icon.row} color={menu.icon} />
+              <View style={styles.batchImportTexts}>
+                <Text style={[styles.batchImportTitle, { color: menu.label }]}>
+                  {isTr ? 'Çoklu ilaç ya da reçeteyi AI ile tara' : 'Batch AI medicine import'}
                 </Text>
-                <Text style={[styles.batchImportSubtitle, { color: colors.textSecondary }]}>
-                  {language === 'tr'
+                <Text style={[styles.batchImportSubtitle, { color: menu.secondaryText }]}>
+                  {isTr
                     ? 'Kutuları veya reçeteyi tek fotoğrafla listeye aktarın'
                     : 'Import multiple boxes with one photo'}
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
+              <Ionicons name="chevron-forward" size={20} color={menu.icon} />
             </TouchableOpacity>
           );
 
           const renderLowStockBanner = () => {
             if (!lowStockMedicines || lowStockMedicines.length === 0) return null;
+            const stockText = `${lowStockMedicines.length} ${
+              isTr ? 'ilacın stoğu azalıyor' : 'medicines low on stock'
+            }`;
+            const pharmacyText = isTr ? 'Nöbetçi eczaneler' : 'On-duty pharmacies';
             return (
               <TouchableOpacity
                 onPress={() => navigation.navigate('DutyPharmacy' as never)}
                 style={[
                   styles.slimLowStockBanner,
                   isTablet && styles.tabletNoMargin,
-                  {
-                    backgroundColor: isDark ? 'rgba(245, 158, 11, 0.12)' : '#FFFBEB',
-                    borderColor: isDark ? 'rgba(245, 158, 11, 0.35)' : '#FDE68A',
-                  },
+                  { backgroundColor: colors.warningContainer },
                 ]}
                 activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={`${stockText}. ${pharmacyText}`}
               >
                 <View style={styles.slimLowStockLeft}>
-                  <Ionicons name="warning" size={15} color="#F59E0B" />
-                  <Text
-                    style={[styles.slimLowStockText, { color: isDark ? '#FDE68A' : '#92400E' }]}
-                    numberOfLines={1}
-                  >
-                    {lowStockMedicines.length}{' '}
-                    {language === 'tr' ? 'ilacın stoğu azalıyor' : 'medicines low on stock'}
+                  <Ionicons name="warning-outline" size={20} color={colors.onWarningContainer} />
+                  <Text style={[styles.slimLowStockText, { color: colors.onWarningContainer }]}>
+                    {stockText}
                   </Text>
                 </View>
                 <View style={styles.slimLowStockAction}>
-                  <Text style={[styles.slimLowStockActionText, { color: colors.primary }]}>
-                    {language === 'tr' ? 'Nöbetçi Eczaneler ›' : 'Pharmacies ›'}
+                  <Text
+                    style={[styles.slimLowStockActionText, { color: colors.onWarningContainer }]}
+                  >
+                    {pharmacyText}
                   </Text>
+                  <Ionicons name="chevron-forward" size={16} color={colors.onWarningContainer} />
                 </View>
               </TouchableOpacity>
             );
@@ -239,36 +248,28 @@ export default function HomeScreen() {
                 <Text style={[styles.sectionTitleText, { color: colors.text }]}>
                   {isSelectedDateToday
                     ? language === 'tr'
-                      ? 'Sıradaki İlaç'
-                      : 'Next Dose'
+                      ? 'Sıradaki ilaç'
+                      : 'Next dose'
                     : format(
                         selectedCalendarDate,
                         language === 'tr' ? 'd MMMM, EEEE' : 'EEEE, MMM d',
                         {
                           locale: dateLocale,
                         }
-                      ) + (language === 'tr' ? ' İlaçları' : '')}
+                      ) + (language === 'tr' ? ' ilaçları' : '')}
                 </Text>
                 {!isSelectedDateToday && (
-                  <TouchableOpacity
+                  <ClinicalButton
+                    size="sm"
+                    variant="secondary"
+                    icon="return-down-back-outline"
+                    title={isTr ? 'Bugüne dön' : 'Back to today'}
                     onPress={() => setSelectedCalendarDate(new Date())}
-                    style={[
-                      styles.todayBadgeBtn,
-                      {
-                        backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : '#EFF6FF',
-                        borderColor: colors.primary,
-                      },
-                    ]}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={[styles.todayBadgeBtnText, { color: colors.primary }]}>
-                      {language === 'tr' ? 'Bugün ↩' : 'Today ↩'}
-                    </Text>
-                  </TouchableOpacity>
+                  />
                 )}
               </View>
               <Text style={[styles.doseSummaryText, { color: colors.textMuted }]}>
-                {completedCount}/{totalCount} {language === 'tr' ? 'Alındı' : 'Taken'}
+                {completedCount}/{totalCount} {language === 'tr' ? 'alındı' : 'taken'}
               </Text>
             </View>
           );
@@ -307,7 +308,6 @@ export default function HomeScreen() {
                     activeSlotKey={activeSlotKey}
                     onSelectSlot={slotKey => setActiveModalSlotKey(slotKey)}
                     colors={colors}
-                    isDark={isDark}
                     language={language}
                   />
                 </View>
@@ -321,9 +321,7 @@ export default function HomeScreen() {
                     ]}
                   >
                     <Text style={[styles.tabletCalendarTitle, { color: colors.text }]}>
-                      {language === 'tr'
-                        ? '📅 Haftalık Takvim & Doz Takibi'
-                        : '📅 Weekly Calendar & Adherence'}
+                      {isTr ? 'Haftalık takvim ve doz takibi' : 'Weekly calendar and adherence'}
                     </Text>
                     <WeeklyCalendarStrip
                       selectedDate={selectedCalendarDate}
@@ -348,68 +346,34 @@ export default function HomeScreen() {
                       { backgroundColor: colors.card, borderColor: colors.border },
                     ]}
                   >
-                    <Text style={[styles.tabletQuickActionsTitle, { color: colors.text }]}>
-                      {language === 'tr' ? '⚡ Hızlı Erişim' : '⚡ Quick Actions'}
+                    <Text
+                      style={[styles.tabletQuickActionsTitle, { color: colors.text }]}
+                      accessibilityRole="header"
+                    >
+                      {isTr ? 'Hızlı erişim' : 'Quick actions'}
                     </Text>
                     <View style={styles.tabletQuickActionsRow}>
-                      <TouchableOpacity
-                        style={[
-                          styles.tabletQuickActionButton,
-                          {
-                            backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#EFF6FF',
-                            borderColor: colors.primary,
-                          },
-                        ]}
+                      <ClinicalButton
+                        variant="secondary"
+                        icon="medical-outline"
+                        title={isTr ? 'Nöbetçi eczane' : 'On-duty pharmacy'}
                         onPress={() => navigation.navigate('DutyPharmacy' as never)}
-                        activeOpacity={0.7}
-                      >
-                        <Ionicons name="medical" size={17} color={colors.primary} />
-                        <Text style={[styles.tabletQuickActionText, { color: colors.primary }]}>
-                          {language === 'tr' ? 'Nöbetçi Eczane' : 'Pharmacy'}
-                        </Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[
-                          styles.tabletQuickActionButton,
-                          {
-                            backgroundColor: isDark ? 'rgba(78, 205, 196, 0.12)' : '#E6FFFA',
-                            borderColor: '#4ECDC4',
-                          },
-                        ]}
+                        style={styles.tabletQuickActionButton}
+                      />
+                      <ClinicalButton
+                        variant="secondary"
+                        icon="people-outline"
+                        title={isTr ? 'Refakatçi' : 'Caregiver'}
                         onPress={() => navigation.navigate('Caregiver' as never)}
-                        activeOpacity={0.7}
-                      >
-                        <Ionicons name="people" size={17} color="#4ECDC4" />
-                        <Text
-                          style={[
-                            styles.tabletQuickActionText,
-                            { color: isDark ? '#4ECDC4' : '#0D9488' },
-                          ]}
-                        >
-                          {language === 'tr' ? 'Refakatçi' : 'Caregiver'}
-                        </Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[
-                          styles.tabletQuickActionButton,
-                          {
-                            backgroundColor: isDark ? 'rgba(168, 85, 247, 0.12)' : '#FAF5FF',
-                            borderColor: '#A855F7',
-                          },
-                        ]}
+                        style={styles.tabletQuickActionButton}
+                      />
+                      <ClinicalButton
+                        variant="secondary"
+                        icon="stats-chart-outline"
+                        title={isTr ? 'Raporlar' : 'Reports'}
                         onPress={() => navigation.navigate('Statistics' as never)}
-                        activeOpacity={0.7}
-                      >
-                        <Ionicons name="stats-chart" size={17} color="#A855F7" />
-                        <Text
-                          style={[
-                            styles.tabletQuickActionText,
-                            { color: isDark ? '#C084FC' : '#7E22CE' },
-                          ]}
-                        >
-                          {language === 'tr' ? 'Raporlar' : 'Reports'}
-                        </Text>
-                      </TouchableOpacity>
+                        style={styles.tabletQuickActionButton}
+                      />
                     </View>
                   </View>
                 </View>
@@ -453,7 +417,6 @@ export default function HomeScreen() {
                 activeSlotKey={activeSlotKey}
                 onSelectSlot={slotKey => setActiveModalSlotKey(slotKey)}
                 colors={colors}
-                isDark={isDark}
                 language={language}
               />
             </>
@@ -466,7 +429,6 @@ export default function HomeScreen() {
           slot={selectedModalSlot}
           onClose={() => setActiveModalSlotKey(null)}
           colors={colors}
-          isDark={isDark}
           language={language}
           onTakeNow={handleTake}
           snoozes={snoozes}
@@ -478,7 +440,7 @@ export default function HomeScreen() {
       {/* Son Kullanma Tarihi Uyarısı Modalı */}
       <ConfirmDialog
         visible={expiryModalVisible}
-        title={language === 'tr' ? 'Son Kullanma Tarihi Uyarısı' : 'Expiry Date Warning'}
+        title={language === 'tr' ? 'Son kullanma tarihi uyarısı' : 'Expiry date warning'}
         message={
           language === 'tr'
             ? 'Aşağıdaki ilaçların son kullanma tarihi yaklaşıyor veya dolmuş:'
@@ -644,51 +606,37 @@ const styles = StyleSheet.create({
   },
   tabletQuickActionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
-    justifyContent: 'space-between',
   },
   tabletQuickActionButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    paddingHorizontal: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  tabletQuickActionText: {
-    fontSize: 14,
-    fontWeight: '600',
+    flexGrow: 1,
+    paddingHorizontal: 8,
   },
   batchImportBanner: {
     marginHorizontal: 16,
     marginTop: 10,
     marginBottom: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    minHeight: MENU.row.sheet,
+    borderRadius: MENU.radius.tile,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
-  batchImportIconBg: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: '#4ECDC4',
-    alignItems: 'center',
-    justifyContent: 'center',
+  batchImportTexts: {
+    flex: 1,
   },
   batchImportTitle: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '500',
   },
   batchImportSubtitle: {
     fontSize: 14,
-    marginTop: 1,
+    lineHeight: 20,
   },
   slimLowStockBanner: {
     marginHorizontal: 16,
@@ -696,24 +644,30 @@ const styles = StyleSheet.create({
     marginBottom: 4,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
+    minHeight: MIN_TOUCH_TARGET,
+    borderRadius: MENU.radius.tile,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
+    alignContent: 'center',
     justifyContent: 'space-between',
+    gap: 6,
   },
   slimLowStockLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    flex: 1,
+    flexShrink: 1,
   },
   slimLowStockText: {
     fontSize: 14,
     fontWeight: '600',
+    flexShrink: 1,
   },
   slimLowStockAction: {
-    paddingLeft: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
   },
   slimLowStockActionText: {
     fontSize: 14,
@@ -729,6 +683,7 @@ const styles = StyleSheet.create({
   },
   sectionTitleLeft: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
     flex: 1,
@@ -737,16 +692,7 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '700',
     letterSpacing: -0.3,
-  },
-  todayBadgeBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  todayBadgeBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
+    flexShrink: 1,
   },
   doseSummaryText: {
     fontSize: 14,

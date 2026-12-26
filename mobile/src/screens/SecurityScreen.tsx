@@ -30,7 +30,7 @@ export default function SecurityScreen() {
   useScreenSecurity(true);
 
   const navigation = useNavigation();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
 
   const {
     language,
@@ -107,11 +107,11 @@ export default function SecurityScreen() {
       edges={['top', 'bottom']}
     >
       <ScreenHeader
-        title={language === 'tr' ? 'Güvenlik & PIN' : 'Security & PIN'}
+        title={language === 'tr' ? 'Güvenlik ve PIN' : 'Security and PIN'}
         subtitle={
           language === 'tr'
-            ? 'Uygulama Kilit ve Biyometri Ayarları'
-            : 'App Lock and Biometric Settings'
+            ? 'Uygulama kilidi ve biyometri ayarları'
+            : 'App lock and biometric settings'
         }
         showBack={Boolean(typeof navigation?.canGoBack === 'function' && navigation.canGoBack())}
         onBack={() => {
@@ -127,13 +127,11 @@ export default function SecurityScreen() {
         style={[styles.container, { backgroundColor: colors.background }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* 1. Canlı Güvenlik Kalkanı & Sağlık Gizliliği Paneli */}
+        {/* 1. Koruma durumu */}
         <HeroSecurityShieldCard
           securityEnabled={settings.securityEnabled}
           hasPin={hasPin}
           biometricsEnabled={settings.biometricsEnabled}
-          colors={colors}
-          isDark={isDark}
           language={language}
         />
 
@@ -145,8 +143,6 @@ export default function SecurityScreen() {
           biometricsEnabled={settings.biometricsEnabled}
           biometricType={biometricType}
           onToggleBiometric={handleToggleBiometric}
-          colors={colors}
-          isDark={isDark}
           language={language}
         />
 
@@ -154,8 +150,6 @@ export default function SecurityScreen() {
         <PinManagementCard
           hasPin={hasPin}
           onPressPinAction={() => setPinMode(hasPin ? 'change' : 'create')}
-          colors={colors}
-          isDark={isDark}
           language={language}
         />
 
@@ -163,8 +157,6 @@ export default function SecurityScreen() {
         <AutoLockCard
           lockTimeout={settings.lockTimeout}
           onSelectTimeout={handleTimeoutChange}
-          colors={colors}
-          isDark={isDark}
           language={language}
         />
 
@@ -174,8 +166,6 @@ export default function SecurityScreen() {
           biometricAvailable={biometricAvailable}
           securityType={settings.securityType}
           biometricType={biometricType}
-          colors={colors}
-          isDark={isDark}
           language={language}
         />
 

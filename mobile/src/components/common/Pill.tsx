@@ -93,8 +93,7 @@ export function Pill({
     }
   })();
 
-  const sizeStyle =
-    size === 'xs' ? styles.xs : size === 'sm' ? styles.sm : styles.md;
+  const sizeStyle = size === 'xs' ? styles.xs : size === 'sm' ? styles.sm : styles.md;
   const labelSize = size === 'md' ? PILL_LABEL_FONT_SIZE_MD : PILL_LABEL_FONT_SIZE;
   const computedIconSize = iconSize ?? (size === 'xs' ? 10 : size === 'sm' ? 11 : 13);
 
@@ -112,12 +111,7 @@ export function Pill({
           style={styles.icon}
         />
       )}
-      <Text
-        style={[
-          styles.label,
-          { fontSize: labelSize, color: palette.fg, letterSpacing: 0.3 },
-        ]}
-      >
+      <Text style={[styles.label, { fontSize: labelSize, color: palette.fg, letterSpacing: 0.3 }]}>
         {label}
       </Text>
     </View>

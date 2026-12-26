@@ -10,10 +10,11 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ScreenHeader } from '../components/common/ScreenHeader';
+import { SegmentTabs } from '../components/common/SegmentTabs';
+import { OptionSheet, type OptionSheetOption } from '../components/common/OptionSheet';
 
 // Alt Bileşenler (Modular UI)
 import { Section } from './StatisticsScreen/components/Section';
@@ -29,8 +30,10 @@ import { RecordSymptomModal } from '../components/common/RecordSymptomModal';
 // Presenter Hook
 import { useStatisticsController } from './StatisticsScreen/hooks/useStatisticsController';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
-import { useLargeFontScale } from '../hooks/useLargeFontScale';
 import { MIN_FONT_SIZE } from '../theme/a11y';
+
+const REPORT_DAYS = [7, 30, 90] as const;
+type ReportDays = (typeof REPORT_DAYS)[number];
 
 export default function StatisticsScreen() {
   const {
@@ -38,7 +41,6 @@ export default function StatisticsScreen() {
     isDark,
     t,
     language,
-    dateLocale,
     selectedPeriod,
     setSelectedPeriod,
     activeStatsTab,
@@ -53,15 +55,19 @@ export default function StatisticsScreen() {
     reminderTimes,
     medicineLogs,
     doseSnoozeCounts,
-    showPDFOptions,
+    handleGeneratePDF,
     handleShareWhatsAppSummary,
   } = useStatisticsController();
 
   const { isTablet } = useResponsiveLayout();
-  // Büyük yazıda yan yana ikon+metin dar kalır: sekme içeriği ikon üstte, metin altta yığılır.
-  const largeFont = useLargeFontScale();
   const [showRecordVitalModal, setShowRecordVitalModal] = React.useState(false);
   const isTr = language === 'tr';
+  // Hekim raporu süresi: seçince PDF üretilir ve sayfa kapanır (onay adımı yok).
+  const [reportSheetVisible, setReportSheetVisible] = React.useState(false);
+  const reportOptions: OptionSheetOption<ReportDays>[] = REPORT_DAYS.map(days => ({
+    key: days,
+    label: isTr ? `Son ${days} gün` : `Last ${days} days`,
+  }));
 
   return (
     <SafeAreaView
@@ -74,94 +80,28 @@ export default function StatisticsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <ScreenHeader
-          title={isTr ? 'Sağlık & Tedavi Karnesi' : 'Health Scorecard'}
+          title={isTr ? 'Sağlık ve tedavi karnesi' : 'Health scorecard'}
           subtitle={
             isTr
-              ? `%${overallStats.adherenceRate} Uyum • ${selectedPeriod === 'weekly' ? 'Haftalık Rapor' : 'Aylık Rapor'}`
+              ? `%${overallStats.adherenceRate} uyum • ${selectedPeriod === 'weekly' ? 'Haftalık rapor' : 'Aylık rapor'}`
               : `${overallStats.adherenceRate}% Adherence • ${selectedPeriod === 'weekly' ? 'Weekly' : 'Monthly'}`
           }
         />
 
-        {/* 2-Sekmeli Görünüm Seçici (Karnem & Analiz / Uyum Takvimi) */}
+        {/* Görünüm seçici: Sağlık karnem / Uyum takvimi (büyük yazıda etiket satır sarar) */}
         <View style={styles.tabSwitcherWrapper}>
-          <View
-            accessibilityRole="tablist"
-            style={[
-              styles.tabSwitcher,
+          <SegmentTabs
+            items={[
               {
-                backgroundColor: isDark ? 'rgba(30, 41, 59, 0.7)' : '#F1F5F9',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#E2E8F0',
+                key: 'overview',
+                label: isTr ? 'Sağlık karnem' : 'Scorecard',
+                icon: 'stats-chart',
               },
+              { key: 'calendar', label: isTr ? 'Uyum takvimi' : 'Calendar', icon: 'calendar' },
             ]}
-          >
-            <TouchableOpacity
-              onPress={() => setActiveStatsTab('overview')}
-              style={[
-                styles.tabButton,
-                largeFont && styles.tabButtonStacked,
-                activeStatsTab === 'overview' && {
-                  backgroundColor: colors.primary,
-                  ...styles.activeTabShadow,
-                },
-              ]}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: activeStatsTab === 'overview' }}
-            >
-              <Ionicons
-                name="stats-chart"
-                size={16}
-                color={activeStatsTab === 'overview' ? colors.textOnPrimary : colors.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.tabButtonText,
-                  {
-                    fontWeight: activeStatsTab === 'overview' ? '700' : '600',
-                    color:
-                      activeStatsTab === 'overview' ? colors.textOnPrimary : colors.textSecondary,
-                  },
-                ]}
-                numberOfLines={2}
-                maxFontSizeMultiplier={1.6}
-              >
-                {isTr ? 'Sağlık Karnem' : 'Scorecard'}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => setActiveStatsTab('calendar')}
-              style={[
-                styles.tabButton,
-                largeFont && styles.tabButtonStacked,
-                activeStatsTab === 'calendar' && {
-                  backgroundColor: colors.primary,
-                  ...styles.activeTabShadow,
-                },
-              ]}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: activeStatsTab === 'calendar' }}
-            >
-              <Ionicons
-                name="calendar"
-                size={16}
-                color={activeStatsTab === 'calendar' ? colors.textOnPrimary : colors.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.tabButtonText,
-                  {
-                    fontWeight: activeStatsTab === 'calendar' ? '700' : '600',
-                    color:
-                      activeStatsTab === 'calendar' ? colors.textOnPrimary : colors.textSecondary,
-                  },
-                ]}
-                numberOfLines={2}
-                maxFontSizeMultiplier={1.6}
-              >
-                {isTr ? 'Uyum Takvimi' : 'Calendar'}
-              </Text>
-            </TouchableOpacity>
-          </View>
+            value={activeStatsTab}
+            onChange={setActiveStatsTab}
+          />
         </View>
 
         {activeStatsTab === 'overview' ? (
@@ -180,7 +120,6 @@ export default function StatisticsScreen() {
             <PeriodSelector
               selectedPeriod={selectedPeriod}
               onSelectPeriod={setSelectedPeriod}
-              colors={colors}
               t={t}
             />
 
@@ -213,8 +152,8 @@ export default function StatisticsScreen() {
             {/* 5. Akıllı Hatırlatıcı & Doz Önerileri (Eğer Varsa) */}
             {suggestions.length > 0 && (
               <Section
-                icon="💡"
-                title={isTr ? 'AKILLI ÖNERİLER' : 'SMART SUGGESTIONS'}
+                icon="bulb-outline"
+                title={isTr ? 'Akıllı öneriler' : 'Smart suggestions'}
                 colors={colors}
                 isDark={isDark}
               >
@@ -258,7 +197,7 @@ export default function StatisticsScreen() {
 
             {/* 6. Hekim & Eczacı Klinik Raporu Paylaşım Kartı */}
             <DoctorReportCard
-              onShowPDFOptions={showPDFOptions}
+              onShowPDFOptions={() => setReportSheetVisible(true)}
               onShareWhatsApp={handleShareWhatsAppSummary}
               isGeneratingPDF={isGeneratingPDF}
               colors={colors}
@@ -270,8 +209,8 @@ export default function StatisticsScreen() {
           <>
             {/* 7. Aylık İnteraktif Takvim Görünümü */}
             <Section
-              icon="🗓️"
-              title={isTr ? 'AYLIK UYUM TAKVİMİ' : 'MONTHLY ADHERENCE CALENDAR'}
+              icon="calendar-outline"
+              title={isTr ? 'Aylık uyum takvimi' : 'Monthly adherence calendar'}
               colors={colors}
               isDark={isDark}
             >
@@ -287,7 +226,7 @@ export default function StatisticsScreen() {
 
             {/* 8. Doktora PDF Raporu Gönderme Kartı */}
             <DoctorReportCard
-              onShowPDFOptions={showPDFOptions}
+              onShowPDFOptions={() => setReportSheetVisible(true)}
               onShareWhatsApp={handleShareWhatsAppSummary}
               isGeneratingPDF={isGeneratingPDF}
               colors={colors}
@@ -299,6 +238,21 @@ export default function StatisticsScreen() {
 
         <View style={{ height: 60 }} />
       </ScrollView>
+
+      <OptionSheet
+        visible={reportSheetVisible}
+        title={isTr ? 'Rapor oluştur' : 'Generate report'}
+        message={
+          isTr
+            ? 'Hangi dönem için rapor oluşturmak istiyorsunuz?'
+            : 'Which period do you want to report?'
+        }
+        options={reportOptions}
+        value={null}
+        onSelect={handleGeneratePDF}
+        onClose={() => setReportSheetVisible(false)}
+        closeLabel={isTr ? 'Kapat' : 'Close'}
+      />
 
       {/* v2.0.0 — Hızlı Semptom, Tansiyon & Şeker Kayıt Modalı */}
       <RecordSymptomModal
@@ -326,43 +280,6 @@ const styles = StyleSheet.create({
   tabSwitcherWrapper: {
     paddingHorizontal: 16,
     marginBottom: 10,
-  },
-  tabSwitcher: {
-    flexDirection: 'row',
-    borderRadius: 14,
-    padding: 4,
-    borderWidth: 1,
-  },
-  tabButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 48,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    borderRadius: 10,
-  },
-  // Büyük yazı: ikon üstte, metin altta; metin tüm sekme genişliğini kullanır.
-  tabButtonStacked: {
-    flexDirection: 'column',
-    gap: 2,
-    paddingHorizontal: 4,
-    paddingVertical: 8,
-  },
-  activeTabShadow: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
-    elevation: 2,
-  },
-  tabButtonText: {
-    fontSize: MIN_FONT_SIZE,
-    flexShrink: 1,
-    minWidth: 0,
-    textAlign: 'center',
   },
   suggestionRow: {
     flexDirection: 'row',

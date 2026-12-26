@@ -26,6 +26,10 @@ import {
   TextInput,
 } from 'react-native';
 import { ToggleRow } from './ToggleRow';
+import { ClinicalButton } from './ClinicalButton';
+import { Chip } from './Chip';
+import { HeaderIconButton } from './HeaderIconButton';
+import { SelectionEye } from './SelectionEye';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useThemeSafe, lightColors } from '../../contexts/ThemeContext';
 import { useLanguageSafe } from '../../contexts/LanguageContext';
@@ -50,11 +54,8 @@ import {
 } from '../../services/drugInteraction';
 import { calculateMedicineTimes } from '../../utils/timeCalculator';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
-import { pickOnColor } from '../../theme/contrast';
-import { primaryTintInk } from '../../theme/primaryTint';
-
-// Rozet (kısa, büyük/küçük harfli çip) için asgari yazı boyutu.
-const BADGE_FONT_SIZE = 12;
+import { getMenuColors, MENU } from '../../theme/menu';
+import { spacing } from '../../theme/tokens';
 
 const log = createScopedLogger('BatchMedicineImportModal');
 
@@ -90,23 +91,11 @@ const INSTRUCTION_OPTIONS: {
   labelTr: string;
   labelEn: string;
 }[] = [
-  { id: 'after_meal', labelTr: 'Tok Karnına', labelEn: 'After Meal' },
-  { id: 'before_meal', labelTr: 'Aç Karnına', labelEn: 'Before Meal' },
-  { id: 'with_meal', labelTr: 'Yemekle', labelEn: 'With Meal' },
-  { id: 'any_time', labelTr: 'Fark Etmez', labelEn: 'Any Time' },
+  { id: 'after_meal', labelTr: 'Tok karnına', labelEn: 'After meal' },
+  { id: 'before_meal', labelTr: 'Aç karnına', labelEn: 'Before meal' },
+  { id: 'with_meal', labelTr: 'Yemekle', labelEn: 'With meal' },
+  { id: 'any_time', labelTr: 'Fark etmez', labelEn: 'Any time' },
 ];
-
-const DEFAULT_MODAL_COLORS = {
-  primary: '#0D9488',
-  card: '#FFFFFF',
-  text: '#0F172A',
-  textSecondary: '#64748B',
-  border: '#E2E8F0',
-  background: '#F8FAFC',
-  danger: '#EF4444',
-  success: '#10B981',
-  warning: '#F59E0B',
-};
 
 export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> = ({
   visible,
@@ -120,13 +109,10 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
   const themeContext = useThemeSafe();
   const langContext = useLanguageSafe();
 
-  const colors = propColors || themeContext?.colors || lightColors || DEFAULT_MODAL_COLORS;
-  const isDark = themeContext?.isDark ?? false;
+  const colors = propColors || themeContext?.colors || lightColors;
+  const menu = getMenuColors(colors);
   const language = propLanguage || langContext?.language || 'tr';
   const isTr = language === 'tr';
-  // Birincil dolgu üstündeki yazı/ikon: tema `textOnPrimary` verir; dışarıdan gelen
-  // `colors` prop'unda yoksa dolgu renginden kontrast hesaplanır.
-  const onPrimary: string = colors.textOnPrimary ?? pickOnColor(colors.primary);
 
   const store = useMedicineStore();
   const settings = store?.settings || { wakeUpTime: '08:00', sleepTime: '23:00' };
@@ -450,163 +436,131 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
   }, [items, interactions, isTr, onSuccess, onClose]);
 
   return (
+    // Kabuk elle: ModalSheet arka plana dokununca kapanır; burada düzenlenen ilaç listesi ve
+    // kaydetme sırasında yanlışlıkla kapanmasın diye yalnız Kapat düğmesi ve geri tuşu kapatır.
+    // Görünüm ModalSheet ile aynı ölçüde: üst köşe 24, tutamaç, sabit alt eylem alanı.
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
-        <View
-          style={[
-            styles.modalContainer,
-            {
-              backgroundColor: colors.card,
-              borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)',
-            },
-          ]}
-        >
+        <View style={[styles.modalContainer, { backgroundColor: colors.card }]}>
+          <View style={[styles.handle, { backgroundColor: menu.outline }]} />
+
           {/* Header */}
-          <View style={styles.header}>
-            <View style={styles.headerTitleRow}>
-              <View style={[styles.headerIconBg, { backgroundColor: `${colors.primary}20` }]}>
-                <Ionicons name="scan-outline" size={22} color={primaryTintInk(colors)} />
-              </View>
-              <View style={{ flexShrink: 1 }}>
-                <Text style={[styles.headerTitle, { color: colors.text }]}>
-                  {isTr ? 'Toplu İlaç & Reçete AI Tarama' : 'Batch Medicine AI Import'}
-                </Text>
-                <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
-                  {isTr
-                    ? 'Kutuları veya reçeteyi tek fotoğrafla listeye aktarın'
-                    : 'Import multiple boxes or prescription in one tap'}
-                </Text>
-              </View>
+          <View style={[styles.header, { borderBottomColor: menu.hairline }]}>
+            <View style={styles.headerTitleCol}>
+              <Text style={[styles.headerTitle, { color: menu.label }]} accessibilityRole="header">
+                {isTr ? 'Toplu ilaç ve reçete AI tarama' : 'Batch medicine AI import'}
+              </Text>
+              <Text style={[styles.headerSubtitle, { color: menu.secondaryText }]}>
+                {isTr
+                  ? 'Kutuları veya reçeteyi tek fotoğrafla listeye aktarın'
+                  : 'Import multiple boxes or prescription in one tap'}
+              </Text>
             </View>
-            <TouchableOpacity
-              onPress={onClose}
-              style={styles.closeBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Kapat"
-            >
-              <Ionicons name="close" size={24} color={colors.textSecondary} />
-            </TouchableOpacity>
+            <HeaderIconButton icon="close" onPress={onClose} accessibilityLabel="Kapat" />
           </View>
 
           {/* Body */}
           {isLoading ? (
             <View style={styles.loadingContainer}>
               <ActivityIndicator size="large" color={colors.primary} />
-              <Text style={[styles.loadingText, { color: colors.text }]}>
+              <Text style={[styles.loadingText, { color: menu.label }]}>
                 {isTr
                   ? 'Yapay Zeka ilaç kutularını ve dozları okuyor...'
                   : 'AI is analyzing medicine boxes & dosages...'}
               </Text>
             </View>
           ) : items.length === 0 ? (
-            <View style={styles.emptyContainer}>
-              <View style={[styles.heroIconBg, { backgroundColor: `${colors.primary}15` }]}>
-                <Text style={{ fontSize: 44 }}>📦</Text>
-              </View>
-              <Text style={[styles.emptyTitle, { color: colors.text }]}>
-                {isTr ? 'Tüm İlaçlarınızı Tek Seferde Ekleyin' : 'Add All Medicines at Once'}
+            <ScrollView
+              style={styles.listScroll}
+              contentContainerStyle={styles.emptyContainer}
+              showsVerticalScrollIndicator={false}
+            >
+              <Text style={[styles.emptyTitle, { color: menu.label }]}>
+                {isTr ? 'Tüm ilaçlarınızı tek seferde ekleyin' : 'Add all medicines at once'}
               </Text>
-              <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
+              <Text style={[styles.emptyDesc, { color: menu.secondaryText }]}>
                 {isTr
                   ? 'Masanızdaki tüm ilaç kutularını yan yana koyup fotoğraflayın veya doktor reçetesini yükleyin. AI hepsini otomatik ayrıştırsın.'
                   : 'Place all medicine boxes together or upload prescription. AI will parse everything automatically.'}
               </Text>
 
               <View style={styles.actionButtonsCol}>
-                <TouchableOpacity
-                  style={[styles.primaryActionBtn, { backgroundColor: colors.primary }]}
+                <ClinicalButton
+                  title={isTr ? 'Kamera ile kutuları çek' : 'Take photo with camera'}
+                  icon="camera"
+                  variant="primary"
+                  fullWidth
                   onPress={() => handlePickImage('camera')}
-                >
-                  <Ionicons name="camera" size={20} color={onPrimary} />
-                  <Text style={[styles.primaryActionBtnText, { color: onPrimary }]}>
-                    {isTr ? 'Kamera ile Kutuları Çek' : 'Take Photo with Camera'}
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.secondaryActionBtn,
-                    {
-                      backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F1F5F9',
-                      borderColor: colors.border,
-                    },
-                  ]}
+                />
+                <ClinicalButton
+                  title={isTr ? 'Galeriden fotoğraf seç' : 'Choose from gallery'}
+                  icon="images-outline"
+                  variant="secondary"
+                  fullWidth
                   onPress={() => handlePickImage('library')}
-                >
-                  <Ionicons name="images-outline" size={20} color={colors.text} />
-                  <Text style={[styles.secondaryActionBtnText, { color: colors.text }]}>
-                    {isTr ? 'Galeriden Fotoğraf Seç' : 'Choose from Gallery'}
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.tertiaryActionBtn,
-                    {
-                      backgroundColor: isDark ? 'rgba(78, 205, 196, 0.1)' : '#E6FFFA',
-                      borderColor: colors.primary,
-                    },
-                  ]}
+                />
+                <ClinicalButton
+                  title={isTr ? 'Hızlı toplu giriş formunu aç' : 'Open rapid batch form'}
+                  icon="create-outline"
+                  variant="secondary"
+                  fullWidth
                   onPress={handleAddNewItem}
-                >
-                  <Ionicons name="create-outline" size={20} color={primaryTintInk(colors)} />
-                  <Text style={[styles.tertiaryActionBtnText, { color: primaryTintInk(colors) }]}>
-                    {isTr ? '⚡ Hızlı Toplu Giriş Formunu Aç' : '⚡ Open Rapid Batch Form'}
-                  </Text>
-                </TouchableOpacity>
+                />
               </View>
-            </View>
+            </ScrollView>
           ) : (
-            <ScrollView style={styles.listScroll} contentContainerStyle={styles.listContent}>
+            <ScrollView
+              style={styles.listScroll}
+              contentContainerStyle={styles.listContent}
+              keyboardShouldPersistTaps="handled"
+            >
               <View style={styles.detectedHeaderRow}>
-                <Text style={[styles.detectedCountText, { color: colors.text }]}>
+                <Text style={[styles.detectedCountText, { color: menu.label }]}>
                   {isTr
-                    ? `Tespit Edilen İlaçlar (${items.length})`
-                    : `Detected Medicines (${items.length})`}
+                    ? `Tespit edilen ilaçlar (${items.length})`
+                    : `Detected medicines (${items.length})`}
                 </Text>
-                <TouchableOpacity
-                  style={[styles.reScanBtn, { borderColor: colors.border }]}
+                <ClinicalButton
+                  title={isTr ? 'Yeniden çek' : 'Retake'}
+                  icon="refresh"
+                  variant="secondary"
+                  size="sm"
                   onPress={() => handlePickImage('camera')}
-                >
-                  <Ionicons name="refresh" size={14} color={colors.primary} />
-                  <Text style={[styles.reScanBtnText, { color: colors.primary }]}>
-                    {isTr ? 'Yeniden Çek' : 'Retake'}
-                  </Text>
-                </TouchableOpacity>
+                />
               </View>
 
-              {/* KLİNİK GÜVENLİK KALKANI: Etkileşim Uyarı Kartı */}
+              {/* KLİNİK GÜVENLİK KALKANI: Etkileşim Uyarı Kartı (metin ve akış aynen) */}
               {interactions.length > 0 && (
                 <View
                   style={[
                     styles.interactionShieldCard,
-                    {
-                      backgroundColor: isDark ? 'rgba(239, 68, 68, 0.12)' : '#FEF2F2',
-                      borderColor: '#EF4444',
-                    },
+                    { backgroundColor: menu.groupSurface, borderColor: menu.danger },
                   ]}
                 >
                   <View style={styles.interactionShieldHeader}>
-                    <Ionicons name="warning" size={20} color={colors.error} />
-                    <Text style={[styles.interactionShieldTitle, { color: colors.error }]}>
+                    <Ionicons name="warning" size={20} color={menu.danger} />
+                    <Text style={[styles.interactionShieldTitle, { color: menu.danger }]}>
                       {isTr
                         ? `🚨 ${interactions.length} İlaç Etkileşimi Tespit Edildi!`
                         : `🚨 ${interactions.length} Drug Interaction(s) Detected!`}
                     </Text>
                   </View>
-                  <Text style={[styles.interactionShieldDesc, { color: colors.text }]}>
+                  <Text style={[styles.interactionShieldDesc, { color: menu.label }]}>
                     {isTr
                       ? 'Seçili ilaçlar birlikte alındığında istenmeyen klinik yan etkiler veya doz çakışması oluşturabilir:'
                       : 'Taking these medicines together may cause adverse clinical side effects:'}
                   </Text>
                   {interactions.map((int, idx) => (
-                    <View key={int.id || idx} style={styles.interactionItemRow}>
+                    <View
+                      key={int.id || idx}
+                      style={[styles.interactionItemRow, { borderTopColor: menu.hairline }]}
+                    >
                       <View style={styles.interactionItemBullet}>
                         <Text style={{ fontSize: MIN_FONT_SIZE }}>
                           {getSeverityIcon(int.severity)}
                         </Text>
                       </View>
-                      <View style={{ flex: 1 }}>
+                      <View style={styles.interactionItemText}>
                         <Text
                           style={[
                             styles.interactionPairText,
@@ -623,7 +577,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                               : 'MODERATE'}
                           )
                         </Text>
-                        <Text style={[styles.interactionDescText, { color: colors.textSecondary }]}>
+                        <Text style={[styles.interactionDescText, { color: menu.secondaryText }]}>
                           {int.description}
                         </Text>
                       </View>
@@ -635,7 +589,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
               {isCheckingInteractions && (
                 <View style={styles.checkingInteractionsRow}>
                   <ActivityIndicator size="small" color={colors.primary} />
-                  <Text style={[styles.checkingInteractionsText, { color: colors.textSecondary }]}>
+                  <Text style={[styles.checkingInteractionsText, { color: menu.secondaryText }]}>
                     {isTr
                       ? 'TİTCK & RxNav etkileşimleri taranıyor...'
                       : 'Scanning drug interactions...'}
@@ -653,263 +607,201 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                     style={[
                       styles.itemCard,
                       {
-                        backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : '#F8FAFC',
-                        borderColor: item.selected ? colors.primary : colors.border,
-                        borderWidth: item.selected ? 1.5 : 1,
+                        backgroundColor: item.selected ? menu.selectedSurface : menu.groupSurface,
+                        borderColor: menu.hairline,
                       },
                     ]}
                   >
                     <View style={styles.itemHeaderRow}>
+                      {/* Kaydedilecek ilaç seçimi: çoklu seçim, dolu göz */}
                       <TouchableOpacity
                         style={styles.checkboxTouch}
                         onPress={() => handleToggleSelect(item.id)}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: item.selected }}
+                        accessibilityLabel={
+                          isTr ? `${index + 1}. ilacı kaydet` : `Save medicine ${index + 1}`
+                        }
                       >
-                        <Ionicons
-                          name={item.selected ? 'checkbox' : 'square-outline'}
-                          size={22}
-                          color={item.selected ? colors.primary : colors.textSecondary}
-                        />
-                        <Text style={[styles.itemNumberText, { color: colors.textSecondary }]}>
+                        <SelectionEye selected={item.selected} />
+                        <Text style={[styles.itemNumberText, { color: menu.secondaryText }]}>
                           #{index + 1}
                         </Text>
                       </TouchableOpacity>
 
                       <View style={styles.badgeGroup}>
                         {dup.inStore && (
-                          <View
-                            style={[
-                              styles.dupBadge,
-                              { backgroundColor: '#F59E0B20', borderColor: '#F59E0B' },
-                            ]}
-                          >
-                            <Text style={styles.dupBadgeText}>
+                          <View style={[styles.dupBadge, { borderColor: menu.outline }]}>
+                            <Text style={[styles.dupBadgeText, { color: menu.label }]}>
                               {isTr ? '⚠️ Zaten Kayıtlı' : '⚠️ Already Registered'}
                             </Text>
                           </View>
                         )}
                         {dup.inBatch && (
-                          <View
-                            style={[
-                              styles.dupBadge,
-                              { backgroundColor: '#EF444420', borderColor: '#EF4444' },
-                            ]}
-                          >
-                            <Text style={[styles.dupBadgeText, { color: colors.error }]}>
+                          <View style={[styles.dupBadge, { borderColor: menu.danger }]}>
+                            <Text style={[styles.dupBadgeText, { color: menu.danger }]}>
                               {isTr ? 'Mükerrer Giriş' : 'Duplicate in List'}
                             </Text>
                           </View>
                         )}
                       </View>
 
-                      <TouchableOpacity
+                      <HeaderIconButton
+                        icon="trash-outline"
+                        tone="danger"
                         onPress={() => handleRemoveItem(item.id)}
-                        style={styles.trashBtn}
-                        accessibilityRole="button"
                         accessibilityLabel="Listeden çıkar"
-                      >
-                        <Ionicons name="trash-outline" size={18} color={colors.error} />
-                      </TouchableOpacity>
+                      />
                     </View>
 
                     {/* İlaç Adı Girişi */}
                     <View style={styles.inputGroup}>
-                      <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-                        {isTr ? 'İlaç Adı' : 'Medicine Name'}
+                      <Text style={[styles.inputLabel, { color: menu.secondaryText }]}>
+                        {isTr ? 'İlaç adı' : 'Medicine name'}
                       </Text>
                       <TextInput
                         style={[
                           styles.textInput,
                           {
                             backgroundColor: colors.card,
-                            borderColor: colors.border,
-                            color: colors.text,
+                            borderColor: menu.outline,
+                            color: menu.label,
                           },
                         ]}
                         value={item.name}
                         onChangeText={val => handleUpdateItem(item.id, 'name', val)}
                         placeholder={isTr ? 'Örn: Parol' : 'e.g. Parol'}
-                        placeholderTextColor={colors.textSecondary}
+                        placeholderTextColor={menu.secondaryText}
                       />
                     </View>
 
-                    {/* Dozaj ve Günde Kaç Kez */}
-                    <View style={styles.rowInputs}>
-                      <View style={[styles.inputGroup, { flex: 1.2 }]}>
-                        <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-                          {isTr ? 'Dozaj' : 'Dosage'}
-                        </Text>
-                        <TextInput
-                          style={[
-                            styles.textInput,
-                            {
-                              backgroundColor: colors.card,
-                              borderColor: colors.border,
-                              color: colors.text,
-                            },
-                          ]}
-                          value={item.dosage}
-                          onChangeText={val => handleUpdateItem(item.id, 'dosage', val)}
-                          placeholder="500mg"
-                          placeholderTextColor={colors.textSecondary}
-                        />
-                      </View>
-
-                      <View style={[styles.inputGroup, { flex: 1 }]}>
-                        <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-                          {isTr ? 'Günde Kaç Doz?' : 'Daily Freq.'}
-                        </Text>
-                        <View style={styles.frequencyButtonsRow}>
-                          {[1, 2, 3].map(freq => (
-                            <TouchableOpacity
-                              key={freq}
-                              style={[
-                                styles.freqBtn,
-                                {
-                                  backgroundColor:
-                                    item.frequency === freq ? colors.primary : colors.card,
-                                  borderColor:
-                                    item.frequency === freq ? colors.primary : colors.border,
-                                },
-                              ]}
-                              onPress={() => handleUpdateItem(item.id, 'frequency', freq)}
-                            >
-                              <Text
-                                style={[
-                                  styles.freqBtnText,
-                                  {
-                                    color: item.frequency === freq ? onPrimary : colors.text,
-                                  },
-                                ]}
-                              >
-                                {freq}x
-                              </Text>
-                            </TouchableOpacity>
-                          ))}
-                        </View>
-                      </View>
+                    {/* Dozaj */}
+                    <View style={styles.inputGroup}>
+                      <Text style={[styles.inputLabel, { color: menu.secondaryText }]}>
+                        {isTr ? 'Dozaj' : 'Dosage'}
+                      </Text>
+                      <TextInput
+                        style={[
+                          styles.textInput,
+                          {
+                            backgroundColor: colors.card,
+                            borderColor: menu.outline,
+                            color: menu.label,
+                          },
+                        ]}
+                        value={item.dosage}
+                        onChangeText={val => handleUpdateItem(item.id, 'dosage', val)}
+                        placeholder="500mg"
+                        placeholderTextColor={menu.secondaryText}
+                      />
                     </View>
 
-                    {/* İlaç Formu Seçici Çipler */}
+                    {/* Günde kaç doz: kısa değer, tek seçim */}
                     <View style={styles.inputGroup}>
-                      <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-                        {isTr ? 'İlaç Formu' : 'Medicine Form'}
+                      <Text style={[styles.inputLabel, { color: menu.secondaryText }]}>
+                        {isTr ? 'Günde kaç doz?' : 'Daily frequency'}
                       </Text>
-                      <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={styles.chipsScroll}
+                      <View
+                        style={styles.chipsGrid}
+                        accessibilityRole="radiogroup"
+                        accessibilityLabel={isTr ? 'Günde kaç doz?' : 'Daily frequency'}
                       >
-                        {FORM_OPTIONS.map(formOpt => {
-                          const isSelected = (item.form || 'tablet') === formOpt.id;
-                          return (
-                            <TouchableOpacity
-                              key={formOpt.id}
-                              style={[
-                                styles.chipBtn,
-                                {
-                                  backgroundColor: isSelected ? `${colors.primary}20` : colors.card,
-                                  borderColor: isSelected ? colors.primary : colors.border,
-                                },
-                              ]}
-                              onPress={() => handleUpdateItem(item.id, 'form', formOpt.id)}
-                            >
-                              <Ionicons
-                                name={formOpt.icon as any}
-                                size={14}
-                                color={isSelected ? primaryTintInk(colors) : colors.textSecondary}
-                              />
-                              <Text
-                                style={[
-                                  styles.chipBtnText,
-                                  {
-                                    color: isSelected ? primaryTintInk(colors) : colors.text,
-                                    fontWeight: isSelected ? '700' : '500',
-                                  },
-                                ]}
-                              >
-                                {isTr ? formOpt.labelTr : formOpt.labelEn}
-                              </Text>
-                            </TouchableOpacity>
-                          );
-                        })}
-                      </ScrollView>
-                    </View>
-
-                    {/* Kullanım Talimatı (Aç/Tok) Çipler */}
-                    <View style={styles.inputGroup}>
-                      <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-                        {isTr ? 'Kullanım Zamanı' : 'Instruction'}
-                      </Text>
-                      <View style={styles.chipsGrid}>
-                        {INSTRUCTION_OPTIONS.map(insOpt => {
-                          const isSelected = (item.instructions || 'after_meal') === insOpt.id;
-                          return (
-                            <TouchableOpacity
-                              key={insOpt.id}
-                              style={[
-                                styles.chipBtn,
-                                {
-                                  backgroundColor: isSelected ? `${colors.primary}20` : colors.card,
-                                  borderColor: isSelected ? colors.primary : colors.border,
-                                },
-                              ]}
-                              onPress={() => handleUpdateItem(item.id, 'instructions', insOpt.id)}
-                            >
-                              <Text
-                                style={[
-                                  styles.chipBtnText,
-                                  {
-                                    color: isSelected ? primaryTintInk(colors) : colors.text,
-                                    fontWeight: isSelected ? '700' : '500',
-                                  },
-                                ]}
-                              >
-                                {isTr ? insOpt.labelTr : insOpt.labelEn}
-                              </Text>
-                            </TouchableOpacity>
-                          );
-                        })}
+                        {[1, 2, 3].map(freq => (
+                          <Chip
+                            key={freq}
+                            label={`${freq}x`}
+                            role="radio"
+                            selected={item.frequency === freq}
+                            onPress={() => handleUpdateItem(item.id, 'frequency', freq)}
+                            accessibilityLabel={
+                              isTr
+                                ? `Günde ${freq} doz`
+                                : `${freq} time${freq > 1 ? 's' : ''} daily`
+                            }
+                          />
+                        ))}
                       </View>
                     </View>
 
-                    {/* Hatırlatma Saatleri Önizleme Hapı */}
-                    <View
-                      style={[
-                        styles.alarmPreviewPill,
-                        {
-                          backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#EFF6FF',
-                          borderColor: `${colors.primary}40`,
-                        },
-                      ]}
-                    >
-                      <Ionicons name="alarm-outline" size={15} color={primaryTintInk(colors)} />
-                      <Text style={[styles.alarmPreviewLabel, { color: colors.textSecondary }]}>
-                        {isTr ? 'Planlanan Alarm Saatleri:' : 'Scheduled Alarms:'}
+                    {/* İlaç formu */}
+                    <View style={styles.inputGroup}>
+                      <Text style={[styles.inputLabel, { color: menu.secondaryText }]}>
+                        {isTr ? 'İlaç formu' : 'Medicine form'}
                       </Text>
-                      <Text style={[styles.alarmPreviewTimes, { color: primaryTintInk(colors) }]}>
+                      <View
+                        style={styles.chipsGrid}
+                        accessibilityRole="radiogroup"
+                        accessibilityLabel={isTr ? 'İlaç formu' : 'Medicine form'}
+                      >
+                        {FORM_OPTIONS.map(formOpt => (
+                          <Chip
+                            key={formOpt.id}
+                            label={isTr ? formOpt.labelTr : formOpt.labelEn}
+                            role="radio"
+                            selected={(item.form || 'tablet') === formOpt.id}
+                            onPress={() => handleUpdateItem(item.id, 'form', formOpt.id)}
+                            icon={
+                              <Ionicons
+                                name={formOpt.icon as never}
+                                size={MENU.icon.glyph}
+                                color={menu.icon}
+                              />
+                            }
+                          />
+                        ))}
+                      </View>
+                    </View>
+
+                    {/* Kullanım zamanı (aç/tok) */}
+                    <View style={styles.inputGroup}>
+                      <Text style={[styles.inputLabel, { color: menu.secondaryText }]}>
+                        {isTr ? 'Kullanım zamanı' : 'Instruction'}
+                      </Text>
+                      <View
+                        style={styles.chipsGrid}
+                        accessibilityRole="radiogroup"
+                        accessibilityLabel={isTr ? 'Kullanım zamanı' : 'Instruction'}
+                      >
+                        {INSTRUCTION_OPTIONS.map(insOpt => (
+                          <Chip
+                            key={insOpt.id}
+                            label={isTr ? insOpt.labelTr : insOpt.labelEn}
+                            role="radio"
+                            selected={(item.instructions || 'after_meal') === insOpt.id}
+                            onPress={() => handleUpdateItem(item.id, 'instructions', insOpt.id)}
+                          />
+                        ))}
+                      </View>
+                    </View>
+
+                    {/* Hatırlatma saatleri önizleme */}
+                    <View style={styles.alarmPreviewPill}>
+                      <Ionicons name="alarm-outline" size={MENU.icon.glyph} color={menu.icon} />
+                      <Text style={[styles.alarmPreviewLabel, { color: menu.secondaryText }]}>
+                        {isTr ? 'Planlanan alarm saatleri:' : 'Scheduled alarms:'}
+                      </Text>
+                      <Text style={[styles.alarmPreviewTimes, { color: menu.label }]}>
                         {previewTimeStr}
                       </Text>
                     </View>
 
-                    {/* Hayati İlaç Kalkanı */}
+                    {/* Hayati ilaç kalkanı */}
                     <ToggleRow
-                      style={styles.criticalRow}
+                      style={[styles.criticalRow, { borderTopColor: menu.hairline }]}
                       value={!!item.isCritical}
                       onValueChange={val => handleUpdateItem(item.id, 'isCritical', val)}
-                      label={isTr ? 'Hayati / Kritik İlaç Kalkanı' : 'Critical Medication'}
+                      label={isTr ? 'Hayati / kritik ilaç kalkanı' : 'Critical medication'}
                       hint={
                         isTr
                           ? 'Kaçırıldığında refakatçiye SOS bildirimi gider'
                           : 'Sends SOS alert to caregiver if missed'
                       }
-                      trackColor={{ false: colors.border, true: '#EF4444' }}
-                      thumbColor="#FFFFFF"
                     >
-                      <View style={{ flex: 1, paddingRight: 8 }}>
-                        <Text style={[styles.criticalLabel, { color: colors.text }]}>
-                          {isTr ? '🚨 Hayati / Kritik İlaç Kalkanı' : '🚨 Critical Medication'}
+                      <View style={styles.criticalTexts}>
+                        <Text style={[styles.criticalLabel, { color: menu.label }]}>
+                          {isTr ? 'Hayati / kritik ilaç kalkanı' : 'Critical medication'}
                         </Text>
-                        <Text style={[styles.criticalDesc, { color: colors.textSecondary }]}>
+                        <Text style={[styles.criticalDesc, { color: menu.secondaryText }]}>
                           {isTr
                             ? 'Kaçırıldığında refakatçiye SOS bildirimi gider'
                             : 'Sends SOS alert to caregiver if missed'}
@@ -920,39 +812,31 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                 );
               })}
 
-              <TouchableOpacity
-                style={[styles.addMoreBtn, { borderColor: colors.border }]}
+              <ClinicalButton
+                title={isTr ? 'Listeye başka ilaç ekle' : 'Add another medicine'}
+                icon="add-circle-outline"
+                variant="secondary"
+                fullWidth
                 onPress={handleAddNewItem}
-              >
-                <Ionicons name="add-circle-outline" size={20} color={colors.primary} />
-                <Text style={[styles.addMoreBtnText, { color: colors.primary }]}>
-                  {isTr ? 'Listeye Başka İlaç Ekle' : 'Add Another Medicine'}
-                </Text>
-              </TouchableOpacity>
+              />
             </ScrollView>
           )}
 
           {/* Footer Save Button */}
           {items.length > 0 && !isLoading && (
-            <View style={[styles.footer, { borderTopColor: colors.border }]}>
-              <TouchableOpacity
-                style={[styles.saveAllBtn, { backgroundColor: colors.primary }]}
+            <View style={[styles.footer, { borderTopColor: menu.hairline }]}>
+              <ClinicalButton
+                title={
+                  isTr
+                    ? `Seçili ilaçları kaydet ve alarmları kur (${items.filter(i => i.selected).length})`
+                    : `Save and set alarms (${items.filter(i => i.selected).length})`
+                }
+                icon="flash"
+                variant="primary"
+                fullWidth
+                loading={isSaving}
                 onPress={handleSaveAll}
-                disabled={isSaving}
-              >
-                {isSaving ? (
-                  <ActivityIndicator color={onPrimary} />
-                ) : (
-                  <>
-                    <Ionicons name="flash" size={18} color={onPrimary} />
-                    <Text style={[styles.saveAllBtnText, { color: onPrimary }]}>
-                      {isTr
-                        ? `Seçili İlaçları Kaydet & Alarmları Kur (${items.filter(i => i.selected).length})`
-                        : `Save & Set Alarms (${items.filter(i => i.selected).length})`}
-                    </Text>
-                  </>
-                )}
-              </TouchableOpacity>
+              />
             </View>
           )}
         </View>
@@ -964,50 +848,42 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'flex-end',
   },
   modalContainer: {
     height: '90%',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    borderWidth: 1,
-    display: 'flex',
+    borderTopLeftRadius: MENU.radius.sheet,
+    borderTopRightRadius: MENU.radius.sheet,
+    paddingTop: spacing.md,
+  },
+  handle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: spacing.sm,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.md,
     paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 14,
+    paddingBottom: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.05)',
   },
-  headerTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    flexShrink: 1,
+  headerTitleCol: {
     flex: 1,
   },
-  headerIconBg: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   headerTitle: {
-    fontSize: 16,
+    fontSize: 20,
+    lineHeight: 26,
     fontWeight: '700',
   },
   headerSubtitle: {
     fontSize: MIN_FONT_SIZE,
-    marginTop: 2,
-  },
-  closeBtn: {
-    padding: 4,
+    lineHeight: 20,
   },
   loadingContainer: {
     flex: 1,
@@ -1017,32 +893,26 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   loadingText: {
-    fontSize: 15,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: '600',
     textAlign: 'center',
   },
   emptyContainer: {
-    flex: 1,
-    alignItems: 'center',
+    flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: 24,
-  },
-  heroIconBg: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
+    paddingVertical: spacing.xl,
   },
   emptyTitle: {
     fontSize: 20,
+    lineHeight: 26,
     fontWeight: '800',
     textAlign: 'center',
     marginBottom: 10,
   },
   emptyDesc: {
-    fontSize: 14,
+    fontSize: MIN_FONT_SIZE,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 30,
@@ -1050,46 +920,6 @@ const styles = StyleSheet.create({
   actionButtonsCol: {
     width: '100%',
     gap: 12,
-  },
-  primaryActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 16,
-    gap: 8,
-    elevation: 3,
-  },
-  primaryActionBtnText: {
-    flexShrink: 1,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  secondaryActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    gap: 8,
-  },
-  secondaryActionBtnText: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  tertiaryActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    gap: 8,
-  },
-  tertiaryActionBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
   },
   listScroll: {
     flex: 1,
@@ -1100,29 +930,20 @@ const styles = StyleSheet.create({
   },
   detectedHeaderRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
     marginBottom: 14,
   },
   detectedCountText: {
-    fontSize: 15,
+    flexShrink: 1,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: '700',
   },
-  reScanBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 4,
-  },
-  reScanBtnText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '600',
-  },
   interactionShieldCard: {
-    borderRadius: 16,
+    borderRadius: MENU.radius.group,
     borderWidth: 1.5,
     padding: 14,
     marginBottom: 16,
@@ -1134,7 +955,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   interactionShieldTitle: {
-    fontSize: 14,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '800',
     flexShrink: 1,
   },
@@ -1150,10 +971,12 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingTop: 6,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(239, 68, 68, 0.15)',
   },
   interactionItemBullet: {
     marginTop: 2,
+  },
+  interactionItemText: {
+    flex: 1,
   },
   interactionPairText: {
     fontSize: MIN_FONT_SIZE,
@@ -1176,7 +999,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   itemCard: {
-    borderRadius: 16,
+    borderRadius: MENU.radius.group,
+    borderWidth: 1,
     padding: 14,
     marginBottom: 14,
   },
@@ -1190,6 +1014,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    minHeight: MIN_TOUCH_TARGET,
   },
   itemNumberText: {
     fontSize: MIN_FONT_SIZE,
@@ -1205,93 +1030,52 @@ const styles = StyleSheet.create({
   dupBadge: {
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 8,
+    borderRadius: MENU.radius.action,
     borderWidth: 1,
     flexShrink: 1,
   },
   dupBadgeText: {
-    fontSize: BADGE_FONT_SIZE,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
-    color: '#D97706',
     flexShrink: 1,
-  },
-  trashBtn: {
-    padding: 4,
   },
   inputGroup: {
     marginBottom: 10,
   },
   inputLabel: {
     fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '600',
     marginBottom: 4,
   },
   textInput: {
-    borderRadius: 10,
+    borderRadius: MENU.radius.action,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    fontSize: 14,
-  },
-  rowInputs: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  frequencyButtonsRow: {
-    flexDirection: 'row',
-    gap: 4,
-  },
-  freqBtn: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  freqBtnText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
-  },
-  chipsScroll: {
-    flexDirection: 'row',
-    gap: 6,
-    paddingVertical: 2,
+    minHeight: MIN_TOUCH_TARGET,
+    fontSize: 16,
   },
   chipsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
   },
-  chipBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  chipBtnText: {
-    fontSize: MIN_FONT_SIZE,
-  },
   alarmPreviewPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 10,
-    borderWidth: 1,
     marginVertical: 4,
     flexWrap: 'wrap',
   },
   alarmPreviewLabel: {
     fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '500',
   },
   alarmPreviewTimes: {
     fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '700',
   },
   criticalRow: {
@@ -1303,48 +1087,23 @@ const styles = StyleSheet.create({
     // Tüm satır dokunulabilir (ToggleRow): 48dp tabanı.
     minHeight: MIN_TOUCH_TARGET,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.05)',
+  },
+  criticalTexts: {
+    flex: 1,
+    paddingRight: 8,
   },
   criticalLabel: {
     fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '600',
   },
   criticalDesc: {
     fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     marginTop: 2,
-  },
-  addMoreBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    gap: 8,
-    marginTop: 4,
-  },
-  addMoreBtnText: {
-    fontSize: 14,
-    fontWeight: '600',
   },
   footer: {
     padding: 16,
     borderTopWidth: 1,
-  },
-  saveAllBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 16,
-    gap: 8,
-    elevation: 3,
-  },
-  saveAllBtnText: {
-    flexShrink: 1,
-    textAlign: 'center',
-    fontSize: 15,
-    fontWeight: '700',
   },
 });

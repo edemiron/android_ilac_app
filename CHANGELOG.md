@@ -7,6 +7,21 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Changed (2026-12-26 menülerin ortak dili "Dolu Göz", yayınlanmadı)
+- Alt gezinme, ayarlar, seçim ve eylem pencereleri, sekmeler, filtreler ve onaylar tek dille çiziliyor: seçili olan dolu göz, seçili olmayan boş halka. Şartname: `docs/design/DOLU_GOZ_MENU_DILI.md`, kaynak: `mobile/src/theme/menu.ts`.
+- Ayarlar görev adıyla gruplandı, en üste alarm durum kartı geldi ("Alarm izinleri tamam" / "Alarmda düzeltilecek şey var"; bildirim izni de denetlenir); satırlar şu anki değeri gösteriyor. Hiçbir ayar kaldırılmadı.
+- Ayar çekmeceleri ve ortadaki pencereler alttan açılan ortak pencereye (`ModalSheet`/`OptionSheet`) taşındı.
+- Menü metinleri cümle düzeninde; menülerdeki emoji ve renkli ikon kutuları kaldırıldı.
+
+### Fixed (2026-12-26, yayınlanmadı)
+- Alarm sesi listesinde geçerli varsayılan (%80) yoktu, hiçbir düzey seçili görünmüyordu.
+- Profil kartı giriş yapmamış kullanıcıya "bulut eşitlemesi açık" diyordu.
+- Profil fotoğrafındaki düzenleme rozeti işlevsizdi; artık hesap bilgilerini açıyor.
+- Kullanım talimatı olmayan ya da "Herhangi bir zaman" seçilmiş ilaç, Bugün ekranında ve bildirim merkezinde "Yemekten Sonra" diye gösteriliyordu; artık kayıtlı talimat yazıyor, talimat yoksa etiket çıkmıyor.
+- Bugün kartındaki "Ertele" düğmesi çok büyük yazıda kelime ortasından bölünüyordu; büyük yazıda (≥1.3) "Şimdi al" tam satır, diğer ikisi altında.
+- Doğum tarihi seçicideki yaş sabit bir güne (6 Eylül 2026) göre hesaplanıyordu; artık bugüne göre.
+- Alarm ayarlarındaki "Tam ekran alarm" anahtarı ekran okuyucuyla açılamıyordu; kendi penceresine de kondu. Sekme etiketleri artık sayıyı da okuyor ("Geçmiş, 34").
+
 ### Fixed (2026-12-21 istatistik dönemi, yayınlanmadı)
 - Sağlık Karnem başlığı ve ilaç bazlı analiz, bugün ileri saate planlı ama erken alınan dozları saymıyordu (%0 / 'kayıt yok'); dönem artık gün başı–gün sonuna hizalı, ilk günün sabah dozları da dahil.
 - Uyum Takvimi gün özeti büyük yazıda (≥1.3) yığılır; tarih artık dört satıra bölünmez.

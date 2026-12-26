@@ -9,6 +9,8 @@ import type { BillingPeriod } from '../hooks/usePremiumController';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';
 import { pickOnColor } from '../../../theme/contrast';
 import { useLargeFontScale } from '../../../hooks/useLargeFontScale';
+import { SelectionEye } from '../../../components/common/SelectionEye';
+import { getMenuColors, MENU } from '../../../theme/menu';
 
 /** "En popüler" rozeti zemini: Emerald 700; beyaz yazıyla 5,48:1 (eski #10B981: 2,54:1). */
 const LIFETIME_BADGE_BG = '#047857';
@@ -43,6 +45,7 @@ export function PricingOptionCard({
   const isYearly = period === 'yearly';
   const isLifetime = period === 'lifetime';
   const isTr = language === 'tr';
+  const menu = getMenuColors(colors);
   // Büyük yazıda rozet köşeye sabitlenemez (satır yüksekliği büyüyüp başlığa biner):
   // akışa alınır ve kartın üstünde ayrı satır olur. Normal yazıda görünüm aynı kalır.
   const largeFont = useLargeFontScale();
@@ -70,10 +73,10 @@ export function PricingOptionCard({
     <TouchableOpacity
       style={[
         styles.pricingOption,
+        // Seçili = primaryLight zemin + dolu göz; kenarlık kalınlaşmaz (düzen kaymaz).
         {
-          backgroundColor: colors.card,
-          borderColor: isSelected ? colors.primary : colors.inputBorder,
-          borderWidth: isSelected ? 2 : 1,
+          backgroundColor: isSelected ? menu.selectedSurface : colors.card,
+          borderColor: menu.hairline,
         },
       ]}
       onPress={onSelect}
@@ -113,6 +116,9 @@ export function PricingOptionCard({
       )}
 
       <View style={styles.pricingRow}>
+        <View importantForAccessibility="no-hide-descendants">
+          <SelectionEye selected={isSelected} />
+        </View>
         <View style={styles.pricingContent}>
           <Text style={[styles.pricingLabel, { color: colors.text }]}>{planLabel}</Text>
           <View style={styles.priceRow}>
@@ -132,15 +138,6 @@ export function PricingOptionCard({
             </Text>
           )}
         </View>
-
-        {isSelected && (
-          <View
-            style={[styles.selectedIndicator, { backgroundColor: colors.primary }]}
-            importantForAccessibility="no-hide-descendants"
-          >
-            <Text style={[styles.selectedIndicatorText, { color: colors.textOnPrimary }]}>✓</Text>
-          </View>
-        )}
       </View>
     </TouchableOpacity>
   );
@@ -148,7 +145,8 @@ export function PricingOptionCard({
 
 const styles = StyleSheet.create({
   pricingOption: {
-    borderRadius: 16,
+    borderRadius: MENU.radius.group,
+    borderWidth: 1,
     padding: 20,
     marginBottom: 16,
     // Rozet (akışta ya da köşede) kartın üstünde; içerik satırı altında.
@@ -158,7 +156,7 @@ const styles = StyleSheet.create({
   pricingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 16,
   },
   savingsBadge: {
     position: 'absolute',
@@ -206,16 +204,5 @@ const styles = StyleSheet.create({
   pricePerMonth: {
     fontSize: MIN_FONT_SIZE,
     marginTop: 4,
-  },
-  selectedIndicator: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  selectedIndicatorText: {
-    fontSize: 16,
-    fontWeight: 'bold',
   },
 });

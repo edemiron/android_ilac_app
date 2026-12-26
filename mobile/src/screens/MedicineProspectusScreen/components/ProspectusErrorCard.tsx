@@ -3,8 +3,9 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
 
 interface ProspectusErrorCardProps {
   error: string;
@@ -26,15 +27,11 @@ export function ProspectusErrorCard({
         {language === 'tr' ? 'Bilgi Alınamadı' : 'Info Not Available'}
       </Text>
       <Text style={[styles.errorMessage, { color: colors.textSecondary }]}>{error}</Text>
-      <TouchableOpacity
-        style={[styles.retryButton, { backgroundColor: colors.primary }]}
+      <ClinicalButton
+        title={language === 'tr' ? 'Tekrar dene' : 'Try again'}
+        icon="refresh"
         onPress={onRetry}
-        activeOpacity={0.8}
-      >
-        <Text style={[styles.retryButtonText, { color: colors.textOnPrimary }]}>
-          {language === 'tr' ? 'Tekrar Dene' : 'Try Again'}
-        </Text>
-      </TouchableOpacity>
+      />
     </View>
   );
 }
@@ -60,14 +57,5 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 24,
     lineHeight: 20,
-  },
-  retryButton: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 12,
-  },
-  retryButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
   },
 });

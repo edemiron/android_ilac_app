@@ -1,10 +1,11 @@
-import React, { cloneElement, isValidElement, useCallback } from 'react';
+import React, { isValidElement, useCallback } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   Switch,
   ActivityIndicator,
+  StyleSheet,
   type SwitchProps,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -12,12 +13,15 @@ import { SettingIcon } from './SettingIcon';
 import { SettingRowProps } from './types';
 import { useHaptics } from '../../hooks/useHaptics';
 import { useTheme } from '../../contexts/ThemeContext';
-import { createSettingsStyles } from './styles';
 import { useLargeFontScale } from '../../hooks/useLargeFontScale';
 import { InertControl, TogglePressable } from '../common/ToggleRow';
+import { MenuSwitch } from '../common/MenuSwitch';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { getMenuColors, MENU } from '../../theme/menu';
+import { spacing } from '../../theme/tokens';
 
 /** Büyük yazıda da satırda kalan (küçük) sağ öğe türleri. */
-const INLINE_RIGHT_TYPES: ReadonlySet<unknown> = new Set([Switch, Ionicons, ActivityIndicator]);
+const INLINE_RIGHT_TYPES: ReadonlySet<unknown> = new Set([MenuSwitch, Ionicons, ActivityIndicator]);
 
 export const SettingRow: React.FC<SettingRowProps> = ({
   icon,
@@ -28,11 +32,10 @@ export const SettingRow: React.FC<SettingRowProps> = ({
   rightElement,
   showChevron = false,
   chevronDirection = 'forward',
-  labelColor,
-  chevronColor,
+  destructive = false,
 }) => {
-  const { colors, isDark } = useTheme();
-  const styles = createSettingsStyles(colors, isDark);
+  const { colors } = useTheme();
+  const menu = getMenuColors(colors);
   const largeFont = useLargeFontScale();
 
   const getChevronName = (): string => {
@@ -46,25 +49,31 @@ export const SettingRow: React.FC<SettingRowProps> = ({
     }
   };
 
+  // Verilen <Switch> ortak anahtar görünümüyle (tek renk kümesi + "Açık/Kapalı") çizilir.
   // Etiketsiz Switch'e satirin etiketi/aciklamasi verilir; ekran okuyucu "anahtar" yerine
   // ayarin adini okur. Acik accessibilityLabel verilmisse ezilmez.
-  const resolvedRight =
-    isValidElement(rightElement) &&
-    rightElement.type === Switch &&
-    (rightElement.props as SwitchProps).accessibilityLabel == null
-      ? cloneElement(rightElement as React.ReactElement<SwitchProps>, {
-          accessibilityLabel: label,
-          accessibilityHint: description,
-        })
-      : rightElement;
-
-  // Satirda onPress yoksa ve sag oge calisan bir Switch ise TUM satir Switch'i cevirir
-  // (Switch yalniz 46x27dp; etikete dokunmak da toggle etmeli). onPress'li satirlar
-  // (ornegin cekmece acan satir) kendi eylemini korur; Switch'i ayri calisir.
   const switchProps =
     isValidElement(rightElement) && rightElement.type === Switch
       ? (rightElement.props as SwitchProps)
       : undefined;
+  const resolvedRight = switchProps ? (
+    <MenuSwitch
+      value={switchProps.value === true}
+      onValueChange={switchProps.onValueChange}
+      disabled={switchProps.disabled}
+      testID={switchProps.testID}
+      accessibilityLabel={switchProps.accessibilityLabel ?? label}
+      accessibilityHint={
+        switchProps.accessibilityLabel == null ? description : switchProps.accessibilityHint
+      }
+    />
+  ) : (
+    rightElement
+  );
+
+  // Satirda onPress yoksa ve sag oge calisan bir Switch ise TUM satir Switch'i cevirir
+  // (Switch yalniz 46x27dp; etikete dokunmak da toggle etmeli). onPress'li satirlar
+  // (ornegin sheet acan satir) kendi eylemini korur; Switch'i ayri calisir.
   const toggleRow =
     !onPress &&
     switchProps &&
@@ -82,32 +91,34 @@ export const SettingRow: React.FC<SettingRowProps> = ({
       : !!value);
 
   const content = (
-    <View style={[styles.settingRow, stacked && styles.settingRowStacked]}>
-      <View style={[styles.settingInfo, stacked && styles.settingInfoStacked]}>
-        <SettingIcon {...icon} />
-        <View style={styles.settingTextContainer}>
-          <Text style={[styles.settingLabel, labelColor ? { color: labelColor } : undefined]}>
+    <View style={[styles.row, { borderTopColor: menu.hairline }, stacked && styles.rowStacked]}>
+      <View style={[styles.info, stacked && styles.infoStacked]}>
+        <SettingIcon name={icon} destructive={destructive} />
+        <View style={styles.texts}>
+          <Text style={[styles.label, { color: destructive ? menu.danger : menu.label }]}>
             {label}
           </Text>
-          {description && <Text style={styles.settingDescription}>{description}</Text>}
+          {description ? (
+            <Text style={[styles.description, { color: menu.secondaryText }]}>{description}</Text>
+          ) : null}
         </View>
       </View>
       {resolvedRight ? (
         stacked ? (
-          <View style={styles.settingRightStacked}>{resolvedRight}</View>
+          <View style={styles.rightStacked}>{resolvedRight}</View>
         ) : toggleRow ? (
           <InertControl>{resolvedRight}</InertControl>
         ) : (
           resolvedRight
         )
       ) : value || showChevron ? (
-        <View style={[styles.settingValueContainer, stacked && styles.settingRightStacked]}>
-          {value && <Text style={styles.settingValue}>{value}</Text>}
+        <View style={[styles.valueContainer, stacked && styles.rightStacked]}>
+          {value ? <Text style={[styles.value, { color: menu.label }]}>{value}</Text> : null}
           {showChevron && (
             <Ionicons
               name={getChevronName()}
-              size={value ? 16 : 18}
-              color={chevronColor || colors.textMuted}
+              size={20}
+              color={destructive ? menu.danger : colors.textMuted}
             />
           )}
         </View>
@@ -134,6 +145,7 @@ export const SettingRow: React.FC<SettingRowProps> = ({
         onPress={onPress}
         label={label}
         description={description}
+        value={value}
         chevronDirection={chevronDirection}
       >
         {content}
@@ -141,8 +153,13 @@ export const SettingRow: React.FC<SettingRowProps> = ({
     );
   }
 
+  // Bilgi satırı: etiket, değer ve açıklama tek odakta okunur.
   return (
-    <View accessibilityLabel={label} accessibilityRole="text">
+    <View
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel={[label, value, description].filter(Boolean).join(', ')}
+    >
       {content}
     </View>
   );
@@ -155,12 +172,14 @@ function HapticSettingRow({
   onPress,
   label,
   description,
+  value,
   chevronDirection,
   children,
 }: {
   onPress: () => void;
   label: string;
   description?: string;
+  value?: string;
   chevronDirection?: 'up' | 'down' | 'forward';
   children: React.ReactNode;
 }) {
@@ -174,7 +193,8 @@ function HapticSettingRow({
       onPress={handlePress}
       activeOpacity={0.7}
       accessibilityLabel={label}
-      accessibilityHint={description || `${label} ayarını değiştirmek için dokunun`}
+      accessibilityHint={description}
+      accessibilityValue={value ? { text: value } : undefined}
       accessibilityRole="button"
       accessibilityState={
         chevronDirection === 'up' || chevronDirection === 'down'
@@ -186,3 +206,61 @@ function HapticSettingRow({
     </TouchableOpacity>
   );
 }
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    minHeight: MENU.row.list,
+    borderTopWidth: 1,
+  },
+  info: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    // Sagdaki deger/secici genisligi tuketse bile baslik hece hece kirilmaz.
+    minWidth: 120,
+  },
+  // Buyuk sistem yazisinda: etiket ustte, deger/secici altta (tam genislik).
+  rowStacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    justifyContent: 'flex-start',
+  },
+  infoStacked: {
+    flex: 0,
+    minWidth: 0,
+  },
+  rightStacked: {
+    marginLeft: MENU.icon.row + spacing.lg,
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+  },
+  texts: {
+    flex: 1,
+  },
+  label: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
+  },
+  description: {
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
+  },
+  valueContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    flexShrink: 1,
+  },
+  value: {
+    flexShrink: 1,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+});

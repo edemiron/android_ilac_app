@@ -3,8 +3,9 @@ import { View, Text, StyleSheet, TextInput, TouchableOpacity } from 'react-nativ
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { getMenuColors, MENU } from '../../theme/menu';
+import { Chip } from '../common/Chip';
 import { ToggleRow } from '../../components/common/ToggleRow';
-import { primaryTintInk } from '../../theme/primaryTint';
 
 interface StockSectionProps {
   enabled: boolean;
@@ -40,6 +41,9 @@ export function StockSection({
   language,
 }: StockSectionProps) {
   const styles = createStyles(colors);
+  const menu = getMenuColors(colors);
+  // Adım düğmeleri eylemdir: köşeli, tek ton (seçili görünümü yalnız gözde).
+  const stepBtnStyle = [styles.stepBtn, { backgroundColor: menu.headerAction }];
 
   return (
     <View style={styles.container}>
@@ -48,64 +52,50 @@ export function StockSection({
         value={enabled}
         onValueChange={onEnabledChange}
         label={label}
-        trackColor={{ false: colors.border, true: colors.primary + '80' }}
-        thumbColor={enabled ? colors.primary : colors.textMuted}
       >
         <Text style={styles.label}>{label}</Text>
       </ToggleRow>
 
       {enabled && (
         <View style={styles.content}>
-          {/* Satır 1: Birim Seçimi (Tablet / Kapsül) */}
-          <View style={styles.unitRow}>
+          {/* Satır 1: Birim Seçimi (Tablet / Kapsül / Damla) */}
+          <View style={styles.unitRow} accessibilityRole="radiogroup">
             {STOCK_UNITS.map(u => (
-              <TouchableOpacity
+              <Chip
                 key={u.value}
-                style={[
-                  styles.unitBtn,
-                  { backgroundColor: colors.background, borderColor: colors.border },
-                  unit === u.value && {
-                    backgroundColor: colors.primary,
-                    borderColor: colors.primary,
-                  },
-                ]}
+                label={language === 'tr' ? u.labelTr : u.labelEn}
+                selected={unit === u.value}
+                role="radio"
                 onPress={() => onUnitChange(u.value)}
-                activeOpacity={0.7}
-              >
-                <Text
-                  style={[
-                    styles.unitBtnText,
-                    { color: colors.text },
-                    unit === u.value && { color: colors.textOnPrimary },
-                  ]}
-                >
-                  {language === 'tr' ? u.labelTr : u.labelEn}
-                </Text>
-              </TouchableOpacity>
+              />
             ))}
           </View>
 
           {/* Satır 2: Stok Miktarı */}
           <View style={styles.stockRow}>
             <TouchableOpacity
-              style={[styles.stepBtn, { backgroundColor: colors.primary + '12' }]}
+              style={stepBtnStyle}
               onPress={() => onCountChange(Math.max(0, count - 10))}
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={
+                language === 'tr' ? 'Stok adedini 10 azalt' : 'Decrease stock by 10'
+              }
             >
-              <Text style={[styles.stepBtnText, { color: primaryTintInk(colors) }]}>-10</Text>
+              <Text style={[styles.stepBtnText, { color: menu.label }]}>-10</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.stepBtn, { backgroundColor: colors.primary + '12' }]}
+              style={stepBtnStyle}
               onPress={() => onCountChange(Math.max(0, count - 1))}
               activeOpacity={0.7}
               accessibilityRole="button"
               accessibilityLabel="Stok adedini azalt"
             >
-              <Ionicons name="remove" size={24} color={primaryTintInk(colors)} />
+              <Ionicons name="remove" size={MENU.icon.row} color={menu.label} />
             </TouchableOpacity>
 
-            <View style={[styles.countBox, { borderColor: colors.border }]}>
+            <View style={[styles.countBox, { borderColor: menu.outline }]}>
               <TextInput
                 style={[styles.countInput, { color: colors.text }]}
                 value={count.toString()}
@@ -121,21 +111,25 @@ export function StockSection({
             </View>
 
             <TouchableOpacity
-              style={[styles.stepBtn, { backgroundColor: colors.primary + '12' }]}
+              style={stepBtnStyle}
               onPress={() => onCountChange(count + 1)}
               activeOpacity={0.7}
               accessibilityRole="button"
               accessibilityLabel="Stok adedini artır"
             >
-              <Ionicons name="add" size={24} color={primaryTintInk(colors)} />
+              <Ionicons name="add" size={MENU.icon.row} color={menu.label} />
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.stepBtn, { backgroundColor: colors.primary + '12' }]}
+              style={stepBtnStyle}
               onPress={() => onCountChange(count + 10)}
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={
+                language === 'tr' ? 'Stok adedini 10 artır' : 'Increase stock by 10'
+              }
             >
-              <Text style={[styles.stepBtnText, { color: primaryTintInk(colors) }]}>+10</Text>
+              <Text style={[styles.stepBtnText, { color: menu.label }]}>+10</Text>
             </TouchableOpacity>
           </View>
 
@@ -143,30 +137,30 @@ export function StockSection({
           <View
             style={[
               styles.warningRow,
-              { backgroundColor: colors.background, borderColor: colors.border },
+              { backgroundColor: colors.background, borderColor: menu.hairline },
             ]}
           >
-            <Ionicons name="alert-circle-outline" size={22} color={colors.warning || '#F59E0B'} />
+            <Ionicons name="alert-circle-outline" size={MENU.icon.row} color={menu.icon} />
             <Text style={[styles.warningLabel, { color: colors.textSecondary }]}>
               {language === 'tr' ? 'Uyarı eşiği:' : 'Alert threshold:'}
             </Text>
             <View style={styles.thresholdControls}>
               <TouchableOpacity
-                style={[styles.thresholdBtn, { borderColor: colors.border }]}
+                style={[styles.thresholdBtn, { borderColor: menu.outline }]}
                 onPress={() => onThresholdChange(Math.max(1, threshold - 1))}
                 accessibilityRole="button"
                 accessibilityLabel="Uyarı eşiğini azalt"
               >
-                <Ionicons name="remove" size={18} color={colors.primary} />
+                <Ionicons name="remove" size={18} color={menu.label} />
               </TouchableOpacity>
               <Text style={[styles.thresholdValue, { color: colors.text }]}>{threshold}</Text>
               <TouchableOpacity
-                style={[styles.thresholdBtn, { borderColor: colors.border }]}
+                style={[styles.thresholdBtn, { borderColor: menu.outline }]}
                 onPress={() => onThresholdChange(threshold + 1)}
                 accessibilityRole="button"
                 accessibilityLabel="Uyarı eşiğini artır"
               >
-                <Ionicons name="add" size={18} color={colors.primary} />
+                <Ionicons name="add" size={18} color={menu.label} />
               </TouchableOpacity>
             </View>
           </View>
@@ -181,7 +175,7 @@ const createStyles = (colors: ThemeColors) =>
     container: {
       marginTop: 20,
       backgroundColor: colors.surface,
-      borderRadius: 16,
+      borderRadius: MENU.radius.group,
       padding: 16,
     },
     header: {
@@ -192,8 +186,10 @@ const createStyles = (colors: ThemeColors) =>
       minHeight: MIN_TOUCH_TARGET,
     },
     label: {
-      fontSize: 17,
-      fontWeight: '700',
+      fontSize: 16,
+      lineHeight: 22,
+      fontWeight: '600',
+      flexShrink: 1,
       color: colors.text,
     },
     content: {
@@ -203,23 +199,13 @@ const createStyles = (colors: ThemeColors) =>
     // Satır 1: Birim Seçimi
     unitRow: {
       flexDirection: 'row',
-      gap: 12,
-    },
-    unitBtn: {
-      flex: 1,
-      paddingVertical: 14,
-      borderRadius: 16,
-      borderWidth: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    unitBtnText: {
-      fontSize: 16,
-      fontWeight: '700',
+      flexWrap: 'wrap',
+      gap: 8,
     },
     // Satır 2: Stok Miktarı
     stockRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
       justifyContent: 'center',
       gap: 8,
@@ -227,7 +213,7 @@ const createStyles = (colors: ThemeColors) =>
     stepBtn: {
       width: 48,
       height: 48,
-      borderRadius: 14,
+      borderRadius: MENU.radius.action,
       justifyContent: 'center',
       alignItems: 'center',
     },
@@ -237,7 +223,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     countBox: {
       borderWidth: 1,
-      borderRadius: 14,
+      borderRadius: MENU.radius.action,
       paddingHorizontal: 16,
       paddingVertical: 8,
       minWidth: 90,
@@ -256,7 +242,7 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       paddingVertical: 6,
       paddingHorizontal: 14,
-      borderRadius: 16,
+      borderRadius: MENU.radius.tile,
       borderWidth: 1,
       gap: 10,
     },
@@ -274,7 +260,7 @@ const createStyles = (colors: ThemeColors) =>
     thresholdBtn: {
       width: MIN_TOUCH_TARGET,
       height: MIN_TOUCH_TARGET,
-      borderRadius: 8,
+      borderRadius: MENU.radius.action,
       borderWidth: 1,
       justifyContent: 'center',
       alignItems: 'center',

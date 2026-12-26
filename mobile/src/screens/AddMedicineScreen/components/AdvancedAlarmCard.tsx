@@ -29,7 +29,7 @@ export function AdvancedAlarmCard({
         formState={formState}
         onVibrationPatternChange={onVibrationPatternChange}
         onIsCriticalChange={onIsCriticalChange}
-        label={language === 'tr' ? 'Gelişmiş Alarm Ayarları' : 'Advanced Alarm Settings'}
+        label={language === 'tr' ? 'Gelişmiş alarm ayarları' : 'Advanced alarm settings'}
         colors={colors}
         language={language}
       />

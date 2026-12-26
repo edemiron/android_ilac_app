@@ -16,7 +16,6 @@ import {
   ActivityIndicator,
   Alert,
   Vibration,
-  Platform,
   ScrollView,
   AccessibilityInfo,
   findNodeHandle,
@@ -27,14 +26,67 @@ import { sendEmergencySosToCaregivers } from '../../services/caregiverService';
 import { playAlarmSound, stopAlarmSound } from '../../utils/alarmSoundManager';
 import { getTelUri } from '../../utils/phoneHelpers';
 import type { ThemeColors } from '../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 import { pickOnColor } from '../../theme/contrast';
+import { getMenuColors, MENU } from '../../theme/menu';
+import { layout, spacing } from '../../theme/tokens';
+import { ClinicalButton } from './ClinicalButton';
 
-// SOS kırmızı dolgusu ve 'gönderildi' yeşil dolgusu; üstlerindeki yazı/ikon
-// rengi dolgudan kontrastla türetilir (kırmızıda beyaz 4,83:1, yeşilde koyu mürekkep).
-const SOS_RED = '#DC2626';
-const ON_SOS_RED = pickOnColor(SOS_RED);
-const SOS_SENT_GREEN = '#10B981';
-const ON_SOS_SENT_GREEN = pickOnColor(SOS_SENT_GREEN);
+interface SosRowProps {
+  icon: string;
+  title: string;
+  subtitle?: string;
+  onPress: () => void;
+  accessibilityLabel: string;
+  accessibilityState?: { busy?: boolean; disabled?: boolean; selected?: boolean };
+  disabled?: boolean;
+  busy?: boolean;
+  /** Yalnız acil durum sürerken (siren çalıyor) kırmızı. */
+  urgent?: boolean;
+  colors: ThemeColors;
+}
+
+/** Menü satırı ölçülerinde eylem satırı: çıplak tek ton ikon, etiket, isteğe bağlı ikinci satır. */
+function SosRow({
+  icon,
+  title,
+  subtitle,
+  onPress,
+  accessibilityLabel,
+  accessibilityState,
+  disabled,
+  busy,
+  urgent,
+  colors,
+}: SosRowProps) {
+  const menu = getMenuColors(colors);
+  const ink = urgent ? menu.danger : menu.label;
+  return (
+    <TouchableOpacity
+      style={styles.row}
+      onPress={onPress}
+      disabled={disabled}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityState={accessibilityState}
+      accessibilityLabel={accessibilityLabel}
+    >
+      <View style={styles.rowIcon}>
+        {busy ? (
+          <ActivityIndicator size="small" color={menu.icon} />
+        ) : (
+          <Ionicons name={icon} size={MENU.icon.row} color={urgent ? menu.danger : menu.icon} />
+        )}
+      </View>
+      <View style={styles.rowTexts}>
+        <Text style={[styles.rowTitle, { color: ink }]}>{title}</Text>
+        {subtitle ? (
+          <Text style={[styles.rowSubtitle, { color: menu.secondaryText }]}>{subtitle}</Text>
+        ) : null}
+      </View>
+    </TouchableOpacity>
+  );
+}
 
 interface EmergencySosModalProps {
   visible: boolean;
@@ -222,49 +274,49 @@ export function EmergencySosModal({
     onClose();
   };
 
+  const menu = getMenuColors(colors);
+  const onDanger = pickOnColor(menu.danger);
+
+  // Kabuk bilerek ModalSheet değil: açılışta TalkBack odağını başlığa taşıyan onShow ve kalıcı
+  // kaydırma çubuğu ModalSheet'te yok. Görünüm (alttan sheet, tutamaç, yarıçap) aynı ölçülerde.
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
+      animationType="slide"
       onRequestClose={handleClose}
       onShow={focusTitle}
       statusBarTranslucent
     >
-      <View
-        style={[styles.overlay, { paddingTop: 20 + insets.top, paddingBottom: 20 + insets.bottom }]}
-      >
+      <View style={[styles.overlay, { paddingTop: 20 + insets.top }]}>
         <ScrollView
-          style={[styles.card, { backgroundColor: colors.card, borderColor: '#EF4444' }]}
-          contentContainerStyle={styles.cardContent}
+          style={[styles.sheet, { backgroundColor: colors.card }]}
+          contentContainerStyle={[
+            styles.sheetContent,
+            { paddingBottom: Math.max(insets.bottom, 12) + 12 },
+          ]}
           bounces={false}
           showsVerticalScrollIndicator
           persistentScrollbar
         >
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={styles.badge}>
-              <Ionicons name="warning" size={24} color={ON_SOS_RED} />
-            </View>
-            <View style={styles.headerTextContainer}>
-              <Text
-                ref={titleRef}
-                style={[styles.title, { color: colors.error }]}
-                accessibilityRole="header"
-              >
-                {isTr ? 'Acil Durum & SOS Merkezi' : 'Emergency SOS Center'}
-              </Text>
-              <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-                {isTr
-                  ? 'Gerektiğinde hemen yardım çağırın veya yakınlarınıza haber verin.'
-                  : 'Quickly call for emergency assistance or alert caregivers.'}
-              </Text>
-            </View>
-          </View>
+          <View style={[styles.handle, { backgroundColor: menu.outline }]} />
 
-          {/* 1. 112 Acil Yardım Çağır (Büyük Kırmızı Buton) */}
+          <Text
+            ref={titleRef}
+            style={[styles.title, { color: menu.label }]}
+            accessibilityRole="header"
+          >
+            {isTr ? 'Acil durum ve SOS merkezi' : 'Emergency SOS center'}
+          </Text>
+          <Text style={[styles.subtitle, { color: menu.secondaryText }]}>
+            {isTr
+              ? 'Gerektiğinde hemen yardım çağırın ya da yakınlarınıza haber verin.'
+              : 'Quickly call for emergency assistance or alert caregivers.'}
+          </Text>
+
+          {/* 1. 112: bu pencerenin tek dolgulu kırmızı düğmesi (acil eylem). */}
           <TouchableOpacity
-            style={styles.btn112}
+            style={[styles.btn112, { backgroundColor: menu.danger }]}
             onPress={handleCall112}
             activeOpacity={0.85}
             accessibilityRole="button"
@@ -272,35 +324,26 @@ export function EmergencySosModal({
               isTr ? '112 Acil Çağrı Merkezini ara' : 'Call emergency services, 112'
             }
           >
-            <View style={styles.btn112IconWrapper}>
-              <Ionicons name="call" size={28} color={ON_SOS_RED} />
-            </View>
-            <View style={styles.btn112Content}>
-              <Text style={styles.btn112Title}>
-                {isTr ? '112 Acil Çağrı Merkezi' : 'Call Emergency (112 / 911)'}
+            <Ionicons name="call" size={MENU.icon.row} color={onDanger} />
+            <View style={styles.rowTexts}>
+              <Text style={[styles.btn112Title, { color: onDanger }]}>
+                {isTr ? '112 Acil Çağrı Merkezi' : 'Call emergency (112 / 911)'}
               </Text>
-              <Text style={styles.btn112Subtitle}>
+              <Text style={[styles.rowSubtitle, { color: onDanger }]}>
                 {isTr
-                  ? 'Ambulans, İtfaiye, Polis (Ücretsiz & Anında)'
+                  ? 'Ambulans, itfaiye, polis (ücretsiz ve anında)'
                   : 'Direct emergency dispatch call'}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={24} color={ON_SOS_RED} />
           </TouchableOpacity>
 
           {/* 2. Bakıcılara Canlı SOS Bildirimi Gönder */}
-          <TouchableOpacity
-            style={[
-              styles.actionBtn,
-              {
-                backgroundColor: sosSent ? '#059669' : colors.background,
-                borderColor: sosSent ? '#10B981' : '#F87171',
-              },
-            ]}
-            onPress={handleSendSosToCaregivers}
+          <SosRow
+            colors={colors}
+            icon={sosSent ? 'checkmark-circle' : 'radio-outline'}
+            busy={sendingSos}
             disabled={sendingSos}
-            activeOpacity={0.8}
-            accessibilityRole="button"
+            onPress={handleSendSosToCaregivers}
             accessibilityState={{ busy: sendingSos, disabled: sendingSos }}
             accessibilityLabel={
               sendingSos
@@ -315,144 +358,84 @@ export function EmergencySosModal({
                     ? 'Yakınlarıma acil bildirim gönder'
                     : 'Broadcast SOS to caregivers'
             }
-          >
-            <View
-              style={[
-                styles.actionIconBadge,
-                { backgroundColor: sosSent ? SOS_SENT_GREEN : '#FEE2E2' },
-              ]}
-            >
-              {sendingSos ? (
-                <ActivityIndicator size="small" color="#DC2626" />
-              ) : (
-                <Ionicons
-                  name={sosSent ? 'checkmark-circle' : 'radio-outline'}
-                  size={24}
-                  color={sosSent ? ON_SOS_SENT_GREEN : SOS_RED}
-                />
-              )}
-            </View>
-            <View style={styles.actionContent}>
-              <Text style={[styles.actionTitle, { color: colors.text }]}>
-                {sosSent
-                  ? isTr
-                    ? '✅ Yakınlarınıza Acil Bildirim İletildi'
-                    : '✅ SOS Sent to Caregivers'
-                  : isTr
-                    ? 'Yakınlarıma Acil Bildirim Gönder'
-                    : 'Broadcast SOS to Caregivers'}
-              </Text>
-              <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>
-                {isTr
-                  ? 'Tüm bağlı yakınlarınızın telefonuna sesli acil uyarı gider'
-                  : 'Sends high-priority alarm notification to all active caregivers'}
-              </Text>
-            </View>
-          </TouchableOpacity>
+            title={
+              sosSent
+                ? isTr
+                  ? 'Yakınlarınıza acil bildirim iletildi'
+                  : 'SOS sent to caregivers'
+                : isTr
+                  ? 'Yakınlarıma acil bildirim gönder'
+                  : 'Broadcast SOS to caregivers'
+            }
+            subtitle={
+              isTr
+                ? 'Tüm bağlı yakınlarınızın telefonuna sesli acil uyarı gider'
+                : 'Sends high-priority alarm notification to all active caregivers'
+            }
+          />
 
           {/* 3. Kayıtlı Yakını / Bakıcıyı Ara */}
           {caregiverPhone && (
-            <TouchableOpacity
-              style={[
-                styles.actionBtn,
-                { backgroundColor: colors.background, borderColor: colors.border },
-              ]}
+            <SosRow
+              colors={colors}
+              icon="person-outline"
               onPress={handleCallCaregiver}
-              activeOpacity={0.8}
-              accessibilityRole="button"
               accessibilityLabel={
                 isTr ? 'Kayıtlı yakınını veya bakıcıyı ara' : 'Call caregiver directly'
               }
-            >
-              <View style={[styles.actionIconBadge, { backgroundColor: '#E0F2FE' }]}>
-                <Ionicons name="person" size={22} color="#0284C7" />
-              </View>
-              <View style={styles.actionContent}>
-                <Text style={[styles.actionTitle, { color: colors.text }]}>
-                  {isTr ? 'Kayıtlı Yakınını / Bakıcıyı Ara' : 'Call Caregiver Directly'}
-                </Text>
-                <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>
-                  {caregiverPhone}
-                </Text>
-              </View>
-            </TouchableOpacity>
+              title={isTr ? 'Kayıtlı yakınını ya da bakıcıyı ara' : 'Call caregiver directly'}
+              subtitle={caregiverPhone}
+            />
           )}
 
-          {/* 4. Alt Hızlı Butonlar: Nöbetçi Eczane & Panik Sireni */}
-          <View style={styles.quickActionsRow}>
-            {onNavigateToPharmacy && (
-              <TouchableOpacity
-                style={[
-                  styles.quickBtn,
-                  { backgroundColor: colors.background, borderColor: colors.border },
-                ]}
-                onPress={() => {
-                  handleClose();
-                  onNavigateToPharmacy();
-                }}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel={isTr ? 'Nöbetçi eczaneleri göster' : 'Show on-duty pharmacies'}
-              >
-                <Ionicons name="medical" size={20} color="#10B981" style={{ marginRight: 6 }} />
-                <Text style={[styles.quickBtnText, { color: colors.text }]}>
-                  {isTr ? 'Nöbetçi Eczane' : 'Pharmacy'}
-                </Text>
-              </TouchableOpacity>
-            )}
+          {/* 4. Nöbetçi Eczane ve Panik Sireni */}
+          {onNavigateToPharmacy && (
+            <SosRow
+              colors={colors}
+              icon="medical-outline"
+              onPress={() => {
+                handleClose();
+                onNavigateToPharmacy();
+              }}
+              accessibilityLabel={isTr ? 'Nöbetçi eczaneleri göster' : 'Show on-duty pharmacies'}
+              title={isTr ? 'Nöbetçi eczane' : 'On-duty pharmacy'}
+            />
+          )}
 
-            <TouchableOpacity
-              style={[
-                styles.quickBtn,
-                {
-                  backgroundColor: sirenActive ? '#FEF2F2' : colors.background,
-                  borderColor: sirenActive ? '#EF4444' : colors.border,
-                },
-              ]}
-              onPress={handleToggleSiren}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityState={{ selected: sirenActive }}
-              accessibilityLabel={
-                sirenActive
-                  ? isTr
-                    ? 'Sireni durdur'
-                    : 'Stop siren'
-                  : isTr
-                    ? 'Sesli siren çal'
-                    : 'Play audible siren'
-              }
-            >
-              <Ionicons
-                name={sirenActive ? 'volume-high' : 'volume-mute-outline'}
-                size={20}
-                color="#DC2626"
-                style={{ marginRight: 6 }}
-              />
-              <Text style={[styles.quickBtnText, { color: sirenActive ? '#DC2626' : colors.text }]}>
-                {sirenActive
-                  ? isTr
-                    ? 'Sireni Durdur'
-                    : 'Stop Siren'
-                  : isTr
-                    ? 'Sesli Siren Çal'
-                    : 'Audible Siren'}
-              </Text>
-            </TouchableOpacity>
-          </View>
+          <SosRow
+            colors={colors}
+            icon={sirenActive ? 'volume-high' : 'volume-mute-outline'}
+            urgent={sirenActive}
+            onPress={handleToggleSiren}
+            accessibilityState={{ selected: sirenActive }}
+            accessibilityLabel={
+              sirenActive
+                ? isTr
+                  ? 'Sireni durdur'
+                  : 'Stop siren'
+                : isTr
+                  ? 'Sesli siren çal'
+                  : 'Play audible siren'
+            }
+            title={
+              sirenActive
+                ? isTr
+                  ? 'Sireni durdur'
+                  : 'Stop siren'
+                : isTr
+                  ? 'Sesli siren çal'
+                  : 'Audible siren'
+            }
+          />
 
-          {/* Kapat / İptal Butonu */}
-          <TouchableOpacity
-            style={[styles.closeBtn, { borderColor: colors.border }]}
+          {/* Kapat / İptal */}
+          <ClinicalButton
+            title={isTr ? 'Kapat, yanlışlıkla bastım' : 'Close, false alarm'}
+            variant="secondary"
             onPress={handleClose}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={isTr ? 'Kapat, yanlışlıkla bastım' : 'Close, false alarm'}
-          >
-            <Text style={[styles.closeBtnText, { color: colors.textSecondary }]}>
-              {isTr ? 'Kapat / Yanlışlıkla Bastım' : 'Close / False Alarm'}
-            </Text>
-          </TouchableOpacity>
+            fullWidth
+            style={styles.closeBtn}
+          />
         </ScrollView>
       </View>
     </Modal>
@@ -462,155 +445,82 @@ export function EmergencySosModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.75)',
-    justifyContent: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
     alignItems: 'center',
-    paddingHorizontal: 20,
   },
-  card: {
+  sheet: {
     width: '100%',
-    maxWidth: 420,
-    borderRadius: 24,
-    borderWidth: 2,
-    // ScrollView varsayılan flexGrow:1 taşır; kart kısa içerikte ekranı doldurmasın.
+    maxWidth: layout.readableContentMaxWidth,
+    borderTopLeftRadius: MENU.radius.sheet,
+    borderTopRightRadius: MENU.radius.sheet,
+    // ScrollView varsayılan flexGrow:1 taşır; sheet kısa içerikte ekranı doldurmasın.
     flexGrow: 0,
     maxHeight: '92%',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#EF4444',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.35,
-        shadowRadius: 12,
-      },
-      android: {
-        elevation: 10,
-      },
-    }),
   },
-  cardContent: {
-    padding: 20,
+  sheetContent: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 18,
-  },
-  badge: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: SOS_RED,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 14,
-  },
-  headerTextContainer: {
-    flex: 1,
+  handle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: spacing.md,
   },
   title: {
-    fontSize: 18,
-    fontWeight: '800',
-    marginBottom: 2,
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: '700',
+    marginBottom: spacing.xs,
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: MIN_FONT_SIZE,
     lineHeight: 20,
+    marginBottom: spacing.lg,
   },
   btn112: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: SOS_RED,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 12,
-  },
-  btn112IconWrapper: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 14,
-  },
-  btn112Content: {
-    flex: 1,
+    gap: spacing.md,
+    minHeight: MENU.row.list,
+    borderRadius: MENU.radius.action,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    marginBottom: spacing.sm,
   },
   btn112Title: {
-    color: ON_SOS_RED,
     fontSize: 16,
-    fontWeight: '800',
-    marginBottom: 2,
+    lineHeight: 22,
+    fontWeight: '700',
   },
-  btn112Subtitle: {
-    color: ON_SOS_RED,
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  actionBtn: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 16,
-    borderWidth: 1.5,
-    padding: 14,
-    marginBottom: 10,
+    gap: spacing.md,
+    minHeight: MENU.row.sheet,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: MENU.radius.action,
   },
-  actionIconBadge: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: 'center',
+  rowIcon: {
+    width: MENU.icon.row,
     alignItems: 'center',
-    marginRight: 12,
   },
-  actionContent: {
+  rowTexts: {
     flex: 1,
   },
-  actionTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    marginBottom: 2,
+  rowTitle: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '500',
   },
-  actionSubtitle: {
-    fontSize: 14,
-    lineHeight: 18,
-  },
-  quickActionsRow: {
-    flexDirection: 'row',
-    // Büyük yazı ölçeğinde iki düğme alt alta insin (taşma/kesilme yok).
-    flexWrap: 'wrap',
-    gap: 10,
-    marginTop: 4,
-    marginBottom: 14,
-  },
-  quickBtn: {
-    flexGrow: 1,
-    flexBasis: '45%',
-    minHeight: 48,
-    paddingHorizontal: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  quickBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
-    flexShrink: 1,
-    textAlign: 'center',
+  rowSubtitle: {
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
   closeBtn: {
-    minHeight: 48,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  closeBtnText: {
-    fontSize: 14,
-    fontWeight: '600',
+    marginTop: spacing.md,
   },
 });

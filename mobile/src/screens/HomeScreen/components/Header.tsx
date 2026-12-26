@@ -15,6 +15,7 @@ import { useLanguage } from '../../../contexts/LanguageContext';
 import { motiTransitions } from '../../../theme/moti-config';
 import { MIN_TOUCH_TARGET } from '../../../theme/a11y';
 import { CircularProgress } from '../../../components/common/CircularProgress';
+import { HeaderIconButton } from '../../../components/common/HeaderIconButton';
 import { UserAvatar } from './UserAvatar';
 
 export interface HeaderProps {
@@ -128,63 +129,31 @@ export function Header({
 
         <View style={[styles.topRightActions, stackActions && styles.topRightActionsStacked]}>
           {onSosPress && (
-            <TouchableOpacity
-              style={styles.actionTouch}
+            <HeaderIconButton
+              icon="alert-circle"
+              tone="danger"
               onPress={onSosPress}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel={language === 'tr' ? 'Acil Durum SOS' : 'Emergency SOS'}
-            >
-              <View
-                style={[
-                  styles.actionButton,
-                  { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2' },
-                ]}
-              >
-                <Ionicons name="alert-circle" size={21} color={colors.error} />
-              </View>
-            </TouchableOpacity>
+              accessibilityLabel={language === 'tr' ? 'Acil durum SOS' : 'Emergency SOS'}
+            />
           )}
 
-          <TouchableOpacity
-            style={styles.actionTouch}
-            onPress={onCaregiverPress}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={language === 'tr' ? 'Bakıcı Takibi' : 'Caregiver'}
-          >
-            <View style={styles.actionButton}>
-              <Ionicons name="people-outline" size={21} color={colors.primary} />
-            </View>
-          </TouchableOpacity>
+          <HeaderIconButton
+            icon="people-outline"
+            onPress={() => onCaregiverPress?.()}
+            accessibilityLabel={language === 'tr' ? 'Bakıcı takibi' : 'Caregiver'}
+          />
 
-          <TouchableOpacity
-            style={styles.actionTouch}
-            onPress={onNotificationPress}
-            activeOpacity={0.7}
-            accessibilityRole="button"
+          <HeaderIconButton
+            icon="notifications-outline"
+            onPress={() => onNotificationPress?.()}
             accessibilityLabel={language === 'tr' ? 'Bildirimler' : 'Notifications'}
-          >
-            <View style={styles.actionButton}>
-              <Ionicons
-                name="notifications-outline"
-                size={22}
-                color={isDark ? '#F8FAFC' : '#1E293B'}
-              />
-            </View>
-          </TouchableOpacity>
+          />
 
-          <TouchableOpacity
-            style={styles.actionTouch}
-            onPress={onSettingsPress || onAvatarPress}
-            activeOpacity={0.7}
-            accessibilityRole="button"
+          <HeaderIconButton
+            icon="settings-outline"
+            onPress={() => (onSettingsPress || onAvatarPress)?.()}
             accessibilityLabel={language === 'tr' ? 'Ayarlar' : 'Settings'}
-          >
-            <View style={styles.actionButton}>
-              <Ionicons name="settings-outline" size={22} color={isDark ? '#F8FAFC' : '#1E293B'} />
-            </View>
-          </TouchableOpacity>
+          />
         </View>
       </View>
 
@@ -193,7 +162,7 @@ export function Header({
         <View style={styles.progressCardLeft}>
           <View style={styles.progressTitleRow}>
             <Text style={styles.progressTitle}>
-              {language === 'tr' ? 'Günlük İlerleme' : 'Daily Progress'}
+              {language === 'tr' ? 'Günlük ilerleme' : 'Daily progress'}
             </Text>
             {currentStreak > 0 && (
               <View style={styles.streakBadge}>
@@ -205,7 +174,7 @@ export function Header({
             )}
           </View>
           <Text style={styles.progressSubtitle}>
-            {completedCount} / {totalDoses} {language === 'tr' ? 'Doz Alındı' : 'Doses Taken'}
+            {completedCount} / {totalDoses} {language === 'tr' ? 'doz alındı' : 'doses taken'}
           </Text>
         </View>
 
@@ -267,27 +236,13 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     topRightActions: {
       flexDirection: 'row',
       alignItems: 'center',
-      // Her dugme 48dp dokunma kabi tasir (36dp gorsel + 6dp pay); gorsel aralik 12dp
+      // Her düğme 48dp dokunma kabı taşır (40dp görsel + 4dp pay); görsel aralık 8dp.
       gap: 0,
       zIndex: 10,
       elevation: 5,
     },
     topRightActionsStacked: {
       marginLeft: 'auto',
-    },
-    actionTouch: {
-      width: 48,
-      height: 48,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    actionButton: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: isDark ? '#1E293B' : '#F1F5F9',
     },
     progressCard: {
       flexDirection: 'row',

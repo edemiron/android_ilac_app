@@ -7,12 +7,14 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { ActionSheetMenu, type ActionSheetMenuAction } from '../components/common/ActionSheetMenu';
 import { ScreenHeader } from '../components/common/ScreenHeader';
+import { HeaderIconButton } from '../components/common/HeaderIconButton';
+import { ClinicalButton } from '../components/common/ClinicalButton';
 import { ClinicalSearchBar } from '../components/common/ClinicalSearchBar';
 
 // Alt Bileşenler (Modular UI)
@@ -24,10 +26,8 @@ import { SelectionActionBar } from './MedicinesScreen/components/SelectionAction
 
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 import { useSeniorMode } from '../hooks/useSeniorMode';
-import { MIN_FONT_SIZE, MIN_TOUCH_TARGET, SENIOR_TOUCH_TARGET } from '../theme/a11y';
-
-/** Büyük harfli kısa bölüm başlığı: 12sp altına inmez. */
-const SECTION_TITLE_FONT_SIZE = 12;
+import { MIN_FONT_SIZE, SENIOR_TOUCH_TARGET } from '../theme/a11y';
+import { getMenuColors, MENU } from '../theme/menu';
 
 // Presenter Hook
 import { useMedicinesController } from './MedicinesScreen/hooks/useMedicinesController';
@@ -76,6 +76,8 @@ export default function MedicinesScreen() {
     filterCounts,
     nextUpcomingTime,
   } = useMedicinesController();
+  const menu = getMenuColors(colors);
+  const isTr = language === 'tr';
 
   return (
     <SafeAreaView
@@ -84,52 +86,38 @@ export default function MedicinesScreen() {
     >
       {/* 1. Başlık: Çoklu Seçim Modu veya Standart Başlık */}
       {isSelectionMode ? (
-        <View
-          style={[
-            styles.selectionHeader,
-            { backgroundColor: colors.card, borderBottomColor: colors.divider },
-          ]}
-        >
-          <TouchableOpacity
-            onPress={exitSelectionMode}
-            style={styles.selectionHeaderButton}
-            accessibilityRole="button"
-            accessibilityLabel="Seçim modundan çık"
-          >
-            <Ionicons name="close" size={24} color={colors.text} />
-          </TouchableOpacity>
-          <Text style={[styles.selectionHeaderText, { color: colors.text }]}>
-            {selectedIds.size} {language === 'tr' ? 'seçildi' : 'selected'}
-          </Text>
-          <View style={styles.selectionHeaderActions}>
-            <TouchableOpacity onPress={selectAll} style={styles.selectionHeaderButton}>
-              <Text style={[styles.selectAllText, { color: colors.primary }]}>
-                {language === 'tr' ? 'Tümü' : 'All'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+        <ScreenHeader
+          title={`${selectedIds.size} ${isTr ? 'seçildi' : 'selected'}`}
+          rightAction={
+            <View style={styles.selectionActions}>
+              <ClinicalButton
+                title={isTr ? 'Tümü' : 'All'}
+                onPress={selectAll}
+                variant="secondary"
+                size="sm"
+              />
+              <ClinicalButton
+                title={isTr ? 'Vazgeç' : 'Cancel'}
+                onPress={exitSelectionMode}
+                variant="secondary"
+                size="sm"
+              />
+            </View>
+          }
+        />
       ) : (
         <ScreenHeader
-          title={language === 'tr' ? 'İlaçlarım' : 'My Medicines'}
+          title={isTr ? 'İlaçlarım' : 'My Medicines'}
           subtitle={
-            language === 'tr'
-              ? `${medicines.length} kayıtlı ilaç`
-              : `${medicines.length} registered medicines`
+            isTr ? `${medicines.length} kayıtlı ilaç` : `${medicines.length} registered medicines`
           }
           rightAction={
-            // Seffaf dokunma kabi >= 48dp (Kolay Mod 56); gorsel 36dp daire ic View'de.
-            <TouchableOpacity
+            <HeaderIconButton
+              icon="add"
               onPress={handleAddMedicine}
-              style={[styles.headerAddTouch, senior && styles.headerAddTouchSenior]}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="İlaç ekle"
-            >
-              <View style={[styles.headerAddBtn, { backgroundColor: colors.primary }]}>
-                <Ionicons name="add" size={22} color={colors.textOnPrimary} />
-              </View>
-            </TouchableOpacity>
+              accessibilityLabel={isTr ? 'İlaç ekle' : 'Add medicine'}
+              style={senior ? styles.headerAddSenior : undefined}
+            />
           }
         />
       )}
@@ -148,9 +136,7 @@ export default function MedicinesScreen() {
       <FilterChipRow
         filterMode={filterMode}
         onSelectFilter={setFilterMode}
-        colors={colors}
         language={language}
-        isDark={isDark}
         counts={filterCounts}
       />
 
@@ -185,25 +171,12 @@ export default function MedicinesScreen() {
           <>
             {activeMedicines.length > 0 && (
               <View style={styles.sectionContainer}>
-                <View style={styles.sectionHeaderStandalone}>
-                  <View
-                    style={[
-                      styles.sectionPillBadge,
-                      {
-                        backgroundColor: isDark
-                          ? 'rgba(16, 185, 129, 0.15)'
-                          : 'rgba(16, 185, 129, 0.10)',
-                        borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : 'rgba(16, 185, 129, 0.2)',
-                      },
-                    ]}
-                  >
-                    <Ionicons name="checkmark-circle" size={13} color={colors.successText} />
-                    <Text style={[styles.sectionTitle, { color: colors.successText }]}>
-                      {language === 'tr' ? 'AKTİF TEDAVİLER' : 'ACTIVE TREATMENTS'} (
-                      {activeMedicines.length})
-                    </Text>
-                  </View>
-                </View>
+                <Text
+                  style={[styles.sectionTitle, { color: menu.secondaryText }]}
+                  accessibilityRole="header"
+                >
+                  {isTr ? 'Aktif tedaviler' : 'Active treatments'} ({activeMedicines.length})
+                </Text>
                 <View style={isTablet ? styles.tabletGridContainer : undefined}>
                   {activeMedicines.map(medicine => {
                     const times = getReminderTimesForMedicine(medicine.id).map(rt => rt.time);
@@ -239,27 +212,12 @@ export default function MedicinesScreen() {
 
             {inactiveMedicines.length > 0 && (
               <View style={styles.sectionContainer}>
-                <View style={styles.sectionHeaderStandalone}>
-                  <View
-                    style={[
-                      styles.sectionPillBadge,
-                      {
-                        backgroundColor: isDark
-                          ? 'rgba(148, 163, 184, 0.15)'
-                          : 'rgba(148, 163, 184, 0.12)',
-                        borderColor: isDark
-                          ? 'rgba(148, 163, 184, 0.3)'
-                          : 'rgba(148, 163, 184, 0.2)',
-                      },
-                    ]}
-                  >
-                    <Ionicons name="pause-circle" size={13} color={colors.textMuted} />
-                    <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
-                      {language === 'tr' ? 'DURAKLATILAN İLAÇLAR' : 'PAUSED MEDICINES'} (
-                      {inactiveMedicines.length})
-                    </Text>
-                  </View>
-                </View>
+                <Text
+                  style={[styles.sectionTitle, { color: menu.secondaryText }]}
+                  accessibilityRole="header"
+                >
+                  {isTr ? 'Duraklatılan ilaçlar' : 'Paused medicines'} ({inactiveMedicines.length})
+                </Text>
                 <View style={isTablet ? styles.tabletGridContainer : undefined}>
                   {inactiveMedicines.map(medicine => {
                     const times = getReminderTimesForMedicine(medicine.id).map(rt => rt.time);
@@ -311,14 +269,14 @@ export default function MedicinesScreen() {
       {/* 6. Toplu Silme Onay Modalı */}
       <ConfirmDialog
         visible={deleteModalVisible}
-        title={language === 'tr' ? 'Toplu Silme' : 'Bulk Delete'}
+        title={isTr ? 'Toplu silme' : 'Delete selected'}
         message={
           language === 'tr'
             ? `${selectedIds.size} ilacı silmek istediğinize emin misiniz?`
             : `Are you sure you want to delete ${selectedIds.size} medicine(s)?`
         }
         confirmLabel={language === 'tr' ? 'Sil' : 'Delete'}
-        cancelLabel={t('cancel')}
+        cancelLabel={isTr ? 'Vazgeç' : 'Cancel'}
         destructive
         onConfirm={confirmDeleteSelected}
         onClose={cancelDelete}
@@ -368,60 +326,60 @@ export default function MedicinesScreen() {
           [
             {
               key: 'edit',
-              label: language === 'tr' ? 'Düzenle' : 'Edit',
+              label: isTr ? 'Düzenle' : 'Edit',
               icon: 'create-outline',
               onPress: handleActionMenuEdit,
             },
             {
               key: 'toggle',
               label: actionMenuMedicine?.isActive
-                ? language === 'tr'
-                  ? 'Tedaviyi Duraklat'
-                  : 'Pause Treatment'
-                : language === 'tr'
-                  ? 'Tedaviye Devam Et'
-                  : 'Resume Treatment',
+                ? isTr
+                  ? 'Tedaviyi duraklat'
+                  : 'Pause treatment'
+                : isTr
+                  ? 'Tedaviye devam et'
+                  : 'Resume treatment',
+              description: actionMenuMedicine?.isActive
+                ? isTr
+                  ? 'Alarmlar durur, kayıtlar kalır'
+                  : 'Alarms stop, records stay'
+                : isTr
+                  ? 'Alarmlar yeniden çalar'
+                  : 'Alarms ring again',
               icon: actionMenuMedicine?.isActive ? 'pause-circle-outline' : 'play-circle-outline',
               onPress: handleActionMenuToggle,
             },
             {
               key: 'delete',
-              label: language === 'tr' ? 'İlacı Sil' : 'Delete Medicine',
+              label: isTr ? 'İlacı sil' : 'Delete medicine',
+              description: isTr ? 'Önce onay istenir' : 'You are asked to confirm first',
               icon: 'trash-outline',
               destructive: true,
               onPress: handleActionMenuDelete,
             },
           ] satisfies ActionSheetMenuAction[]
         }
-        cancelLabel={t('cancel')}
+        cancelLabel={isTr ? 'Vazgeç' : 'Cancel'}
         onClose={closeActionMenu}
       />
 
       {/* 8. Tekil İlaç Klinik Silme Onayı Pop-up'ı */}
       <ConfirmDialog
         visible={singleDeleteVisible}
-        title={language === 'tr' ? 'İlacı Silmek İstiyor musunuz?' : 'Delete Medicine?'}
+        title={isTr ? 'İlacı silmek istiyor musunuz?' : 'Delete medicine?'}
         message={
           language === 'tr'
             ? `"${medicineToDelete?.name || ''}" ilacını silmek istediğinize emin misiniz?`
             : `Are you sure you want to delete "${medicineToDelete?.name || ''}"?`
         }
-        confirmLabel={language === 'tr' ? 'Evet, İlacı Sil' : 'Delete Medicine'}
-        cancelLabel={t('cancel')}
+        confirmLabel={isTr ? 'Evet, ilacı sil' : 'Delete medicine'}
+        cancelLabel={isTr ? 'Vazgeç' : 'Cancel'}
         destructive
         onConfirm={confirmSingleDelete}
         onClose={cancelSingleDelete}
       >
         {medicineToDelete && (
-          <View
-            style={[
-              styles.singleDeleteCard,
-              {
-                backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
-                borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
-              },
-            ]}
-          >
+          <View style={[styles.singleDeleteCard, { backgroundColor: menu.tray }]}>
             <View
               style={[
                 styles.modalMedicineIcon,
@@ -443,18 +401,10 @@ export default function MedicinesScreen() {
             </View>
           </View>
         )}
-        <View
-          style={[
-            styles.deleteWarningBox,
-            {
-              backgroundColor: isDark ? 'rgba(239, 68, 68, 0.12)' : 'rgba(239, 68, 68, 0.08)',
-              borderColor: isDark ? 'rgba(239, 68, 68, 0.25)' : 'rgba(239, 68, 68, 0.18)',
-            },
-          ]}
-        >
-          <Ionicons name="warning" size={16} color={colors.error || '#EF4444'} />
-          <Text style={[styles.deleteWarningText, { color: colors.error || '#EF4444' }]}>
-            {language === 'tr'
+        <View style={[styles.deleteWarningBox, { borderColor: menu.danger }]}>
+          <Ionicons name="warning" size={16} color={menu.danger} />
+          <Text style={[styles.deleteWarningText, { color: menu.danger }]}>
+            {isTr
               ? 'Bu ilaca ait tüm alarmlar, hatırlatıcılar ve geçmiş kullanım kayıtları kalıcı olarak silinecektir.'
               : 'All alarms, reminders, and historical logs for this medicine will be permanently deleted.'}
           </Text>
@@ -468,27 +418,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  headerAddTouch: {
-    minWidth: MIN_TOUCH_TARGET,
-    minHeight: MIN_TOUCH_TARGET,
-    alignItems: 'center',
-    justifyContent: 'center',
+  headerAddSenior: {
+    width: SENIOR_TOUCH_TARGET,
+    height: SENIOR_TOUCH_TARGET,
   },
-  headerAddTouchSenior: {
-    minWidth: SENIOR_TOUCH_TARGET,
-    minHeight: SENIOR_TOUCH_TARGET,
-  },
-  headerAddBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  selectionActions: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 3,
+    gap: 8,
   },
   searchWrapper: {
     paddingHorizontal: 16,
@@ -525,55 +462,15 @@ const styles = StyleSheet.create({
     marginVertical: 6,
     flex: 1,
   },
-  selectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  selectionHeaderButton: {
-    padding: 8,
-  },
-  selectionHeaderText: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: '600',
-    marginLeft: 8,
-  },
-  selectionHeaderActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  selectAllText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
   sectionContainer: {
     marginTop: 10,
     marginBottom: 4,
   },
-  sectionHeaderStandalone: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  sectionTitle: {
     paddingHorizontal: 16,
     paddingBottom: 8,
-  },
-  sectionPillBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 4.5,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 6,
-  },
-  sectionTitle: {
-    flexShrink: 1,
-    fontSize: SECTION_TITLE_FONT_SIZE,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
   },
   modalMedicineList: {
     width: '100%',
@@ -608,8 +505,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: MENU.radius.action,
     marginBottom: 12,
     width: '100%',
   },

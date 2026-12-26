@@ -3,9 +3,9 @@
  */
 
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { View, Text, StyleSheet } from 'react-native';
 import type { ThemeColors } from '../../contexts/ThemeContext';
+import { ClinicalButton } from '../common/ClinicalButton';
 
 interface SocialAuthButtonsProps {
   onGoogleAuth: () => void;
@@ -34,34 +34,25 @@ export function SocialAuthButtons({
         <View style={[styles.dividerLine, { backgroundColor: colors.divider }]} />
       </View>
 
-      <TouchableOpacity
-        style={[styles.googleButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+      <ClinicalButton
+        title={googleButtonText}
+        icon="logo-google"
+        variant="secondary"
+        fullWidth
         onPress={onGoogleAuth}
         disabled={isLoading}
-        activeOpacity={0.8}
-      >
-        <Ionicons name="logo-google" size={20} color="#EA4335" style={{ marginRight: 10 }} />
-        <Text style={[styles.googleButtonText, { color: colors.text }]}>{googleButtonText}</Text>
-      </TouchableOpacity>
+        style={styles.socialButton}
+      />
 
       {onGuestLogin && guestButtonText && (
-        <TouchableOpacity
+        <ClinicalButton
           testID="guest-login-button"
-          style={[
-            styles.guestButton,
-            {
-              backgroundColor: colors.surfaceContainerLow || colors.card,
-              borderColor: colors.border,
-            },
-          ]}
+          title={guestButtonText}
+          variant="secondary"
+          fullWidth
           onPress={onGuestLogin}
           disabled={isLoading}
-          activeOpacity={0.8}
-        >
-          <Text style={[styles.guestButtonText, { color: colors.textSecondary }]}>
-            {guestButtonText}
-          </Text>
-        </TouchableOpacity>
+        />
       )}
     </>
   );
@@ -81,29 +72,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     fontSize: 14,
   },
-  googleButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 12,
-    paddingVertical: 14,
-    borderWidth: 1,
+  socialButton: {
     marginBottom: 12,
-  },
-  googleButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  guestButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 12,
-    paddingVertical: 12,
-    borderWidth: 1,
-  },
-  guestButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
   },
 });

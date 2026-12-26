@@ -32,6 +32,14 @@ jest.mock('react-native', () => ({
   useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }),
 }));
 
+// Menü satırları (SettingRow) ve ortak bileşenler tema bağlamını okur.
+jest.mock('../../contexts/ThemeContext', () => ({
+  useTheme: () => ({
+    colors: new Proxy({}, { get: () => '#000000' }),
+    isDark: false,
+  }),
+}));
+
 jest.mock('../../stores/medicineStore', () => ({
   useMedicineStore: jest.fn((selector?: (state: { medicines: unknown[] }) => unknown) =>
     selector ? selector({ medicines: [] }) : { medicines: [] }

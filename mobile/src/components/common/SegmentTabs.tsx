@@ -1,14 +1,9 @@
 /**
- * SegmentTabs — Sprint 107.3 (Radikal UI Mimarisi).
+ * SegmentTabs — aynı ekranda 2-4 görünüm arasında geçiş ("Dolu Göz" menü dili).
  *
- * iOS segmented control / Material underline tab abstraction. HomeScreen filterTabs
- * + LayoutSwitcher (LayoutB) bu primitive'i kullanır.
- *
- * Variants:
- *   - segmented: pill container, aktif item primary container bg (iOS)
- *   - underline:  MD3 underline tab, aktif item primary border-bottom
- *
- * Davranış: sıfır (kod hareketi).
+ * Yuvarlak yatak içinde dilimler; seçili dilim `primaryLight` zemin + dolu göz + kalın
+ * etiket alır. Öğenin ikonu varsa göz o ikonu taşır, yoksa tik. Dönem/filtre gibi küçük
+ * seçimler için `Chip` kullanılır; aynı ekranda iki segment üst üste konmaz.
  */
 
 import React from 'react';
@@ -21,24 +16,25 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
-import { radius, spacing } from '../../theme/tokens';
+import { spacing } from '../../theme/tokens';
 import { TARGET_TOUCH_TARGET } from '../../theme/a11y';
-import { withAlpha, ALPHA } from '../../utils/colors';
+import { getMenuColors } from '../../theme/menu';
+import { SelectionEye } from './SelectionEye';
 
 export interface SegmentTabItem<T extends string = string> {
   key: T;
   label: string;
   icon?: string;
   count?: number;
+  /** Görünen etiket kısaysa ekran okuyucuya tam ad. */
+  accessibilityLabel?: string;
 }
 
 export interface SegmentTabsProps<T extends string = string> {
   items: SegmentTabItem<T>[];
   value: T;
   onChange: (key: T) => void;
-  variant?: 'segmented' | 'underline';
   scrollable?: boolean;
   testID?: string;
   style?: StyleProp<ViewStyle>;
@@ -48,75 +44,47 @@ export function SegmentTabs<T extends string = string>({
   items,
   value,
   onChange,
-  variant = 'segmented',
   scrollable = false,
   testID,
   style,
 }: SegmentTabsProps<T>) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
+  const menu = getMenuColors(colors);
 
   const inner = (
     <View
-      style={[
-        variant === 'segmented' ? styles.segmentedContainer : styles.underlineContainer,
-        variant === 'segmented' && {
-          backgroundColor: isDark ? colors.surfaceContainerHigh : withAlpha('#9CA3AF', ALPHA.veil),
-        },
-        !scrollable && variant === 'segmented' && styles.segmentedRow,
-        style,
-      ]}
+      style={[styles.tray, { backgroundColor: menu.tray }, style]}
       testID={testID}
+      accessibilityRole="tablist"
     >
       {items.map(item => {
         const isActive = item.key === value;
-        const labelColor =
-          variant === 'segmented'
-            ? isActive
-              ? colors.textOnPrimary
-              : colors.textSecondary
-            : isActive
-              ? colors.primaryText
-              : colors.textSecondary;
-
-        const iconColor =
-          variant === 'segmented'
-            ? isActive
-              ? colors.textOnPrimary
-              : colors.textSecondary
-            : isActive
-              ? colors.primary
-              : colors.textMuted;
-
-        const tab = (
+        return (
           <TouchableOpacity
             key={item.key}
             onPress={() => onChange(item.key)}
+            activeOpacity={0.7}
             accessibilityRole="tab"
             accessibilityState={{ selected: isActive }}
-            accessibilityLabel={item.label}
+            // Etiket alt metnin yerine okunur; sayı eklenmezse ekran okuyucu onu hiç söylemez.
+            accessibilityLabel={
+              item.accessibilityLabel ??
+              (item.count !== undefined ? `${item.label}, ${item.count}` : item.label)
+            }
             style={[
-              variant === 'segmented' ? styles.segmentedTab : styles.underlineTab,
-              variant === 'segmented' &&
-                isActive && {
-                  backgroundColor: colors.primary,
-                  shadowColor: '#000',
-                  shadowOffset: { width: 0, height: 1 },
-                  shadowOpacity: 0.1,
-                  shadowRadius: 2,
-                  elevation: 1,
-                },
-              variant === 'underline' &&
-                isActive && {
-                  borderBottomColor: colors.primary,
-                  borderBottomWidth: 2,
-                },
+              styles.slice,
+              !scrollable && styles.sliceFill,
+              isActive && { backgroundColor: menu.selectedSurface },
             ]}
           >
-            {item.icon && <Ionicons name={item.icon as never} size={16} color={iconColor} />}
+            {isActive || item.icon ? (
+              <SelectionEye selected={isActive} icon={item.icon} hideRing />
+            ) : null}
             <Text
               style={[
-                variant === 'segmented' ? styles.segmentedLabel : styles.underlineLabel,
-                { color: labelColor },
+                styles.label,
+                { color: isActive ? menu.label : menu.secondaryText },
+                isActive && styles.labelActive,
               ]}
               numberOfLines={scrollable ? 1 : 2}
             >
@@ -125,8 +93,6 @@ export function SegmentTabs<T extends string = string>({
             </Text>
           </TouchableOpacity>
         );
-
-        return tab;
       })}
     </View>
   );
@@ -146,54 +112,37 @@ export function SegmentTabs<T extends string = string>({
   return inner;
 }
 
+const TRAY_PADDING = 4;
+
 const styles = StyleSheet.create({
-  segmentedContainer: {
-    borderRadius: radius.md,
-    padding: 3,
+  tray: {
     flexDirection: 'row',
+    padding: TRAY_PADDING,
+    // Tek satırda tam yuvarlak, iki satırlık etikette yumuşak köşe.
+    borderRadius: TARGET_TOUCH_TARGET / 2 + TRAY_PADDING,
   },
-  segmentedRow: {
-    // full width segmented
-  },
-  underlineContainer: {
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: 'transparent',
-  },
-  segmentedTab: {
-    flex: 1,
+  slice: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.md,
-    minHeight: TARGET_TOUCH_TARGET,
-  },
-  underlineTab: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.sm,
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
     paddingHorizontal: spacing.md,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
+    borderRadius: TARGET_TOUCH_TARGET / 2,
     minHeight: TARGET_TOUCH_TARGET,
   },
-  segmentedLabel: {
-    fontSize: 14,
-    fontWeight: '600',
+  sliceFill: {
+    flex: 1,
+  },
+  label: {
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: '500',
     flexShrink: 1,
     textAlign: 'center',
   },
-  underlineLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    flexShrink: 1,
-    textAlign: 'center',
+  labelActive: {
+    fontWeight: '700',
   },
   scrollableContent: {
     paddingHorizontal: spacing.lg,

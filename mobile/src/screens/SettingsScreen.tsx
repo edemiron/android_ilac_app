@@ -8,31 +8,29 @@
  */
 
 import React, { useCallback, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-// Ortak & Ayar Bileşenleri
+// Ortak ve ayar bileşenleri
 import { ScreenHeader } from '../components/common/ScreenHeader';
 import {
   ProfileHeaderCard,
   AppearanceSection,
   DailyScheduleSection,
-  QuietHoursSection,
   DevTestSection,
-  createSettingsStyles,
 } from '../components/settings';
-import { AccentColorSection } from '../components/settings/AccentColorSection';
 
-// Modüler Alt Bileşenler
-import { ProfileSection } from './SettingsScreen/components/ProfileSection';
-import { AccountDetailsModal } from './SettingsScreen/components/AccountDetailsModal';
-import { BatteryOptimizationModal } from './SettingsScreen/components/BatteryOptimizationModal';
+// Bölümler (ekrandaki sırayla) ve pencereler
 import { AlarmDiagnosticCard } from './SettingsScreen/components/AlarmDiagnosticCard';
 import { NotificationsSection } from './SettingsScreen/components/NotificationsSection';
-import { AccessibilitySection } from './SettingsScreen/components/AccessibilitySection';
-import { DataSecuritySection } from './SettingsScreen/components/DataSecuritySection';
+import { CareSection } from './SettingsScreen/components/CareSection';
+import { HealthToolsSection } from './SettingsScreen/components/HealthToolsSection';
+import { BackupSection } from './SettingsScreen/components/BackupSection';
+import { ProfileSection } from './SettingsScreen/components/ProfileSection';
 import { HelpSupportSection } from './SettingsScreen/components/HelpSupportSection';
-import { LogoutButton } from './SettingsScreen/components/LogoutButton';
+import { SessionSection } from './SettingsScreen/components/SessionSection';
+import { AccountDetailsModal } from './SettingsScreen/components/AccountDetailsModal';
+import { BatteryOptimizationModal } from './SettingsScreen/components/BatteryOptimizationModal';
 
 // Presenter Hook
 import { useSettingsController } from './SettingsScreen/hooks/useSettingsController';
@@ -64,7 +62,6 @@ export default function SettingsScreen() {
     navigation,
     colors,
     isDark,
-    theme,
     setTheme,
     language,
     setLanguage,
@@ -74,7 +71,6 @@ export default function SettingsScreen() {
     lastSyncAt,
     user,
     isPremium,
-    remainingDays,
     pickerState,
     togglePicker,
     closePicker,
@@ -87,7 +83,6 @@ export default function SettingsScreen() {
     handleSync,
     handleLogout,
     updateDisplayName,
-    getThemeLabel,
     getLanguageLabel,
     isDevMode,
     showAccountModal,
@@ -101,7 +96,6 @@ export default function SettingsScreen() {
     handleExportBackup,
     handleImportBackup,
     handleTimeChange,
-    parseTimeToDate,
     formatTimeDisplay,
     logout,
   } = useSettingsController();
@@ -135,61 +129,35 @@ export default function SettingsScreen() {
 
   const [showMedicalIdModal, setShowMedicalIdModal] = useState(false);
 
-  const styles = createSettingsStyles(colors, isDark);
+  // v1.8.4: Misafir oturumda silme satırı GÖSTERİLMEZ — silinecek bir sunucu hesabı yok.
+  const canDeleteAccount = Boolean(user && !(user as { isGuest?: boolean }).isGuest);
 
   return (
     <SafeAreaView
       style={[styles.container, { backgroundColor: colors.background }]}
       edges={['top', 'bottom']}
     >
-      <ScreenHeader
-        title={language === 'tr' ? 'Ayarlar' : 'Settings'}
-        subtitle={
-          language === 'tr' ? 'Uygulama Tercihleri & Güvenlik' : 'App Preferences & Security'
-        }
-        showBack={Boolean(typeof navigation?.canGoBack === 'function' && navigation.canGoBack())}
-        onBack={() => {
-          if (typeof navigation?.canGoBack === 'function' && navigation.canGoBack()) {
-            navigation.goBack();
-          } else if (typeof navigation?.navigate === 'function') {
-            navigation.navigate('Home' as never);
-          }
-        }}
-      />
+      {/* Kök sekme: geri düğmesi yok. */}
+      <ScreenHeader title={language === 'tr' ? 'Ayarlar' : 'Settings'} />
 
       <ScrollView
         ref={scrollViewRef}
         style={styles.scrollView}
-        contentContainerStyle={
-          isTablet
-            ? { maxWidth: 960, width: '100%', alignSelf: 'center', paddingHorizontal: 16 }
-            : undefined
-        }
+        contentContainerStyle={[styles.content, isTablet && styles.contentTablet]}
         showsVerticalScrollIndicator={false}
       >
-        {/* 1. Üst Profil & Premium Kartı */}
+        {/* 1. Profil */}
         <ProfileHeaderCard
           displayName={user?.displayName}
           email={user?.email}
           photoURL={user?.photoURL}
           isPremium={isPremium}
-          remainingDays={remainingDays}
+          isSynced={Boolean(user && user.uid !== 'guest_local_user')}
           onPremiumPress={() => navigation.navigate('Premium' as never)}
+          onEditPress={user?.email ? handleAccountPress : undefined}
         />
 
-        {/* 2. Profil & Hesap Bölümü */}
-        <ProfileSection
-          user={user}
-          isSyncing={isSyncing}
-          onAccountPress={handleAccountPress}
-          onMedicalIdPress={() => setShowMedicalIdModal(true)}
-          navigation={navigation}
-          language={language}
-        />
-
-        {/* 3. Canlı Sistem & Alarm Teşhis Paneli */}
-        {/* Bildirimler bölümündeki "Teşhis panelinde test edin" satırı buraya
-            kaydırır; y konumunu onLayout ile ölçüyoruz. */}
+        {/* 2. Alarm durumu. "Alarmı test et" buraya kaydırır; y konumu onLayout ile ölçülür. */}
         <View
           onLayout={event => {
             diagnosticsOffsetRef.current = event.nativeEvent.layout.y;
@@ -197,107 +165,91 @@ export default function SettingsScreen() {
         >
           <AlarmDiagnosticCard
             language={language}
-            isDark={isDark}
             colors={colors}
             onBatteryPress={handleBatteryPress}
           />
         </View>
 
-        {/* 4. Günlük Düzen (Uyanma & Uyku Saatleri) */}
-        <DailyScheduleSection
-          wakeUpTime={settings.wakeUpTime || '08:00'}
-          sleepTime={settings.sleepTime || '23:00'}
-          showWakeUpPicker={pickerState.showWakeUpPicker || false}
-          showSleepPicker={pickerState.showSleepPicker || false}
-          onWakeUpPress={() => togglePicker('showWakeUpPicker')}
-          onSleepPress={() => togglePicker('showSleepPicker')}
-          onWakeUpChange={handleTimeChange('wakeUpTime')}
-          onSleepChange={handleTimeChange('sleepTime')}
-          parseTimeToDate={parseTimeToDate}
-          formatTimeDisplay={formatTimeDisplay}
-        />
-
-        {/* 5. Bildirim Ayarları Bölümü */}
+        {/* 3. Alarm ve ses */}
         <NotificationsSection
           settings={settings}
           updateSettings={updateSettings}
           pickerState={pickerState}
           togglePicker={togglePicker}
           closePicker={closePicker}
-          isDark={isDark}
           navigation={navigation}
           language={language}
           onBatteryPress={handleBatteryPress}
           onGoToDiagnostics={scrollToDiagnostics}
         />
 
-        {/* 6. Gece Modu (Sessiz Saatler) */}
-        <QuietHoursSection
+        {/* 4. Günlük düzen (uyanma, uyku, Gece Modu) */}
+        <DailyScheduleSection
           settings={settings}
+          showWakeUpPicker={pickerState.showWakeUpPicker || false}
+          showSleepPicker={pickerState.showSleepPicker || false}
           showQuietStartPicker={pickerState.showQuietStartPicker || false}
           showQuietEndPicker={pickerState.showQuietEndPicker || false}
           onSettingChange={updateSettings}
+          onWakeUpPress={() => togglePicker('showWakeUpPicker')}
+          onSleepPress={() => togglePicker('showSleepPicker')}
           onQuietStartPress={() => togglePicker('showQuietStartPicker')}
           onQuietEndPress={() => togglePicker('showQuietEndPicker')}
+          onWakeUpChange={handleTimeChange('wakeUpTime')}
+          onSleepChange={handleTimeChange('sleepTime')}
           onQuietStartChange={handleTimeChange('quietHoursStart')}
           onQuietEndChange={handleTimeChange('quietHoursEnd')}
-          parseTimeToDate={parseTimeToDate}
           formatTimeDisplay={formatTimeDisplay}
         />
 
-        {/* 7. Görünüm & Dil Tercihleri */}
+        {/* 5. Yakınlarım ve acil durum */}
+        <CareSection
+          navigation={navigation}
+          language={language}
+          onMedicalIdPress={() => setShowMedicalIdModal(true)}
+        />
+
+        {/* 6. Görünüm ve erişilebilirlik */}
         <AppearanceSection
+          seniorModeEnabled={settings.seniorModeEnabled === true}
+          onSeniorModeChange={enabled => updateSettings({ seniorModeEnabled: enabled })}
           showThemePicker={pickerState.showThemePicker}
           showLanguagePicker={pickerState.showLanguagePicker}
           onThemePress={() => togglePicker('showThemePicker')}
           onLanguagePress={() => togglePicker('showLanguagePicker')}
-          onThemeSelect={themeValue => {
-            setTheme(themeValue);
-            closePicker('showThemePicker');
-          }}
-          onLanguageSelect={lang => {
-            setLanguage(lang);
-            closePicker('showLanguagePicker');
-          }}
-          getThemeLabel={getThemeLabel}
+          onThemeSelect={setTheme}
+          onLanguageSelect={setLanguage}
+          onThemeClose={() => closePicker('showThemePicker')}
+          onLanguageClose={() => closePicker('showLanguagePicker')}
           getLanguageLabel={getLanguageLabel}
         />
 
-        {/* 8. Vurgu Rengi Seçimi */}
-        <AccentColorSection />
+        {/* 7. Sağlık araçları */}
+        <HealthToolsSection navigation={navigation} language={language} />
 
-        {/* 9. Kolay Mod (Senior Mode) */}
-        <AccessibilitySection
-          settings={settings}
-          updateSettings={updateSettings}
-          isDark={isDark}
-          language={language}
-        />
-
-        {/* 10. Güvenlik & Veri Yönetimi */}
-        <DataSecuritySection
+        {/* 8. Yedek ve veri */}
+        <BackupSection
           onExportBackup={handleExportBackup}
           onImportBackup={handleImportBackup}
-          navigation={navigation}
           language={language}
-          /*
-            v1.8.4: Misafir oturumda satir GOSTERILMEZ — silinecek bir sunucu
-            hesabi yok ve "hesabimi sil" demek yanlis olurdu. `isGuest`
-            bayragi AuthUser'da tasiniyor.
-          */
-          onDeleteAccountPress={
-            user && !(user as { isGuest?: boolean }).isGuest ? openDeleteAccount : undefined
-          }
         />
 
-        {/* 8. Yardım & Destek */}
+        {/* 9. Hesap ve güvenlik */}
+        <ProfileSection
+          user={user}
+          isSyncing={isSyncing}
+          onAccountPress={handleAccountPress}
+          navigation={navigation}
+          language={language}
+        />
+
+        {/* 10. Yardım; geliştirici modu açıksa test bölümü ardından */}
         <HelpSupportSection
           onFAQPress={handleFAQPress}
           onVersionPress={handleVersionPress}
           language={language}
         />
 
-        {/* 9. Geliştirici Modu Test Bölümü (Sadece aktifse) */}
         {isDevMode && (
           <DevTestSection
             onScheduleAlarm={handleScheduleTestAlarm}
@@ -309,13 +261,16 @@ export default function SettingsScreen() {
           />
         )}
 
-        {/* 10. Oturum Kapatma / Giriş Yap Butonu */}
-        <LogoutButton user={user} onLogout={handleLogout} language={language} isDark={isDark} />
-
-        <View style={{ height: 40 }} />
+        {/* 11. Oturum ve hesap silme: yıkıcı eylemler en sonda, ayrı blokta */}
+        <SessionSection
+          user={user}
+          onLogout={handleLogout}
+          language={language}
+          onDeleteAccountPress={canDeleteAccount ? openDeleteAccount : undefined}
+        />
       </ScrollView>
 
-      {/* Hesap Bilgileri Modalı */}
+      {/* Hesap bilgileri */}
       <AccountDetailsModal
         visible={showAccountModal}
         onClose={handleCloseAccountModal}
@@ -325,7 +280,6 @@ export default function SettingsScreen() {
         onSync={handleSync}
         onUpdateDisplayName={updateDisplayName}
         colors={colors}
-        isDark={isDark}
         language={language}
         onLogout={() => {
           handleCloseAccountModal();
@@ -333,15 +287,14 @@ export default function SettingsScreen() {
         }}
       />
 
-      {/* Pil ve Güç Optimizasyonu Modalı */}
+      {/* Pil ve güç ayarı rehberi */}
       <BatteryOptimizationModal
         visible={showBatteryModal}
         onClose={handleCloseBatteryModal}
-        isDark={isDark}
         language={language}
       />
 
-      {/* v1.8.4 — Hesap ve Veri Silme Onayı */}
+      {/* v1.8.4 — Hesap ve veri silme onayı */}
       <AccountDeletionModal
         visible={showDeleteAccount}
         phase={accountDeletion.phase}
@@ -353,7 +306,7 @@ export default function SettingsScreen() {
         onCancel={closeDeleteAccount}
       />
 
-      {/* v2.0.0 — Acil Durum Tıbbi Kimlik Kartı Modalı (ICE) */}
+      {/* v2.0.0 — Acil durum tıbbi kimlik kartı (ICE) */}
       <MedicalIdModal
         visible={showMedicalIdModal}
         onClose={() => setShowMedicalIdModal(false)}
@@ -364,3 +317,21 @@ export default function SettingsScreen() {
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  content: {
+    paddingBottom: 40,
+  },
+  contentTablet: {
+    maxWidth: 960,
+    width: '100%',
+    alignSelf: 'center',
+    paddingHorizontal: 16,
+  },
+});

@@ -15,8 +15,10 @@ import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE } from '../../../theme/a11y';
 import { CaregiverPatientDetailModal } from './CaregiverPatientDetailModal';
 import { primaryTintInk } from '../../../theme/primaryTint';
+import { getMenuColors, MENU } from '../../../theme/menu';
+import { HeaderIconButton } from '../../../components/common/HeaderIconButton';
 
-// Sayaç / "CANLI TAKİP" / izin çipi gibi kısa rozet etiketleri için en küçük yazı boyutu.
+// Sayaç rozeti (kısa sayı) için en küçük yazı boyutu.
 const BADGE_FONT_SIZE = 12;
 
 interface CaregiverPatientsListProps {
@@ -24,7 +26,6 @@ interface CaregiverPatientsListProps {
   isLoading: boolean;
   onRemovePatient: (relationshipId: string, name: string) => void;
   colors: ThemeColors;
-  isDark?: boolean;
   language: string;
 }
 
@@ -33,62 +34,41 @@ export function CaregiverPatientsList({
   isLoading,
   onRemovePatient,
   colors,
-  isDark = false,
   language,
 }: CaregiverPatientsListProps) {
+  const menu = getMenuColors(colors);
   const isTr = language === 'tr';
   const [selectedPatient, setSelectedPatient] = useState<PatientInfo | null>(null);
 
+  // İzin etiketleri salt bilgidir: tek ton, yalnız ikon ve ad (renk kodlaması yok).
   const renderPermissions = (patient: PatientInfo) => {
     const perms = [];
     if (patient.canReceiveAlerts) {
       perms.push({
-        label: isTr ? 'Doz Uyarıları' : 'Dose Alerts',
-        icon: 'notifications',
-        bg: '#FEE2E2',
-        color: '#DC2626',
+        label: isTr ? 'Doz uyarıları' : 'Dose alerts',
+        icon: 'notifications-outline',
       });
     }
     if (patient.canViewSchedule) {
-      perms.push({
-        label: isTr ? 'Takvim' : 'Schedule',
-        icon: 'calendar',
-        bg: '#E0F2FE',
-        color: '#0284C7',
-      });
+      perms.push({ label: isTr ? 'Takvim' : 'Schedule', icon: 'calendar-outline' });
     }
     if (patient.canViewHistory) {
-      perms.push({
-        label: isTr ? 'Geçmiş' : 'History',
-        icon: 'analytics',
-        bg: '#DCFCE7',
-        color: '#16A34A',
-      });
+      perms.push({ label: isTr ? 'Geçmiş' : 'History', icon: 'analytics-outline' });
     }
 
     if (perms.length === 0) {
       perms.push({
-        label: isTr ? 'Tam Yetki' : 'Full Access',
-        icon: 'checkmark-circle',
-        bg: '#E0E7FF',
-        color: '#4F46E5',
+        label: isTr ? 'Tam yetki' : 'Full access',
+        icon: 'checkmark-circle-outline',
       });
     }
 
     return (
       <View style={styles.permissionBadgeContainer}>
         {perms.map(p => (
-          <View
-            key={p.label}
-            style={[
-              styles.permissionTag,
-              { backgroundColor: isDark ? colors.inputBackground : p.bg },
-            ]}
-          >
-            <Ionicons name={p.icon as any} size={11} color={p.color} style={{ marginRight: 3 }} />
-            <Text style={[styles.permissionText, { color: isDark ? colors.text : p.color }]}>
-              {p.label}
-            </Text>
+          <View key={p.label} style={[styles.permissionTag, { backgroundColor: menu.tray }]}>
+            <Ionicons name={p.icon as never} size={14} color={menu.icon} />
+            <Text style={[styles.permissionText, { color: menu.label }]}>{p.label}</Text>
           </View>
         ))}
       </View>
@@ -108,8 +88,8 @@ export function CaregiverPatientsList({
     <View style={styles.section}>
       <View style={styles.sectionHeaderRow}>
         <View style={styles.titleWithBadge}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            {isTr ? 'Takip Ettiğim Kişiler' : 'Patients I Care For'}
+          <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">
+            {isTr ? 'Takip ettiğim kişiler' : 'People I care for'}
           </Text>
           {patients.length > 0 && (
             <View style={[styles.countBadge, { backgroundColor: colors.primary }]}>
@@ -135,8 +115,8 @@ export function CaregiverPatientsList({
           style={[
             styles.emptyCard,
             {
-              backgroundColor: colors.card,
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+              backgroundColor: menu.groupSurface,
+              borderColor: menu.hairline,
             },
           ]}
         >
@@ -144,7 +124,7 @@ export function CaregiverPatientsList({
             <Ionicons name="people-outline" size={32} color={colors.primary} />
           </View>
           <Text style={[styles.emptyTitle, { color: colors.text }]}>
-            {isTr ? 'Henüz Takip Ettiğiniz Bir Yakınınız Yok' : 'No Patients Connected Yet'}
+            {isTr ? 'Henüz takip ettiğiniz bir yakınınız yok' : 'No people connected yet'}
           </Text>
           <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
             {isTr
@@ -156,7 +136,7 @@ export function CaregiverPatientsList({
         /* Hasta Listesi */
         <View style={styles.list}>
           {patients.map(patient => {
-            const patientName = patient.name || (isTr ? 'Kayıtlı Hasta' : 'Patient');
+            const patientName = patient.name || (isTr ? 'Kayıtlı hasta' : 'Patient');
             const initials = getInitials(patientName);
 
             return (
@@ -165,9 +145,8 @@ export function CaregiverPatientsList({
                 style={[
                   styles.patientCard,
                   {
-                    backgroundColor: colors.card,
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                    shadowColor: colors.shadow,
+                    backgroundColor: menu.groupSurface,
+                    borderColor: menu.hairline,
                   },
                 ]}
                 onPress={() => setSelectedPatient(patient)}
@@ -176,7 +155,7 @@ export function CaregiverPatientsList({
                 accessibilityLabel={`${patientName} ilaç takibi detayları`}
               >
                 {/* Sol Yeşil Sağlık Çubuğu */}
-                <View style={styles.statusAccentBar} />
+                <View style={[styles.statusAccentBar, { backgroundColor: colors.success }]} />
 
                 <View style={styles.cardContent}>
                   {/* Üst Kısım: Avatar + İsim + Ayrıl Butonu */}
@@ -198,9 +177,11 @@ export function CaregiverPatientsList({
                         >
                           {patientName}
                         </Text>
-                        <View style={styles.liveBadge}>
-                          <View style={styles.liveDot} />
-                          <Text style={styles.liveBadgeText}>{isTr ? 'CANLI TAKİP' : 'LIVE'}</Text>
+                        <View style={[styles.liveBadge, { backgroundColor: menu.tray }]}>
+                          <View style={[styles.liveDot, { backgroundColor: colors.success }]} />
+                          <Text style={[styles.liveBadgeText, { color: menu.label }]}>
+                            {isTr ? 'Canlı takip' : 'Live'}
+                          </Text>
                         </View>
                       </View>
                       {patient.email && (
@@ -213,42 +194,22 @@ export function CaregiverPatientsList({
                       )}
                     </View>
 
-                    {/* Takipten Ayrıl Butonu */}
-                    <TouchableOpacity
-                      style={[
-                        styles.removeButton,
-                        {
-                          backgroundColor: isDark ? colors.inputBackground : '#FEE2E2',
-                        },
-                      ]}
-                      onPress={e => {
-                        e.stopPropagation();
-                        onRemovePatient(patient.relationshipId, patientName);
-                      }}
-                      activeOpacity={0.7}
-                      accessibilityRole="button"
-                      accessibilityLabel={isTr ? 'Takipten Ayrıl' : 'Stop Tracking'}
-                    >
-                      <Ionicons name="log-out-outline" size={17} color={colors.error} />
-                    </TouchableOpacity>
+                    {/* Takipten ayrıl: onay iletişimi controller'daki showAlert'te */}
+                    <HeaderIconButton
+                      icon="log-out-outline"
+                      tone="danger"
+                      onPress={() => onRemovePatient(patient.relationshipId, patientName)}
+                      accessibilityLabel={isTr ? 'Takipten ayrıl' : 'Stop tracking'}
+                    />
                   </View>
 
                   {/* İzinler Satırı */}
                   {renderPermissions(patient)}
 
                   {/* Güvence Açıklaması & İlaç Programı Köprüsü */}
-                  <View
-                    style={[
-                      styles.patientFooter,
-                      {
-                        borderTopColor: isDark
-                          ? 'rgba(255, 255, 255, 0.06)'
-                          : 'rgba(0, 0, 0, 0.04)',
-                      },
-                    ]}
-                  >
+                  <View style={[styles.patientFooter, { borderTopColor: menu.hairline }]}>
                     <View style={styles.footerLeft}>
-                      <Ionicons name="notifications-circle" size={16} color="#16A34A" />
+                      <Ionicons name="notifications-outline" size={16} color={menu.icon} />
                       <Text style={[styles.footerText, { color: colors.textSecondary }]}>
                         {isTr
                           ? 'Kritik saatler ve canlı uyarılar bu cihaza iletilir.'
@@ -256,9 +217,10 @@ export function CaregiverPatientsList({
                       </Text>
                     </View>
                     <View style={styles.viewDetailBadge}>
-                      <Text style={[styles.viewDetailText, { color: colors.primary }]}>
-                        {isTr ? 'İlaçları Gör ›' : 'View Meds ›'}
+                      <Text style={[styles.viewDetailText, { color: colors.primaryText }]}>
+                        {isTr ? 'İlaçları gör' : 'View medicines'}
                       </Text>
+                      <Ionicons name="chevron-forward" size={16} color={colors.primaryText} />
                     </View>
                   </View>
                 </View>
@@ -274,7 +236,6 @@ export function CaregiverPatientsList({
         patient={selectedPatient}
         onClose={() => setSelectedPatient(null)}
         colors={colors}
-        isDark={isDark}
         language={language}
       />
     </View>
@@ -324,7 +285,7 @@ const styles = StyleSheet.create({
     fontSize: MIN_FONT_SIZE,
   },
   emptyCard: {
-    borderRadius: 20,
+    borderRadius: MENU.radius.group,
     padding: 24,
     alignItems: 'center',
     justifyContent: 'center',
@@ -353,14 +314,10 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   patientCard: {
-    borderRadius: 18,
+    borderRadius: MENU.radius.group,
     borderWidth: 1,
     overflow: 'hidden',
     position: 'relative',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 2,
   },
   statusAccentBar: {
     position: 'absolute',
@@ -368,7 +325,6 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     width: 4.5,
-    backgroundColor: '#16A34A',
   },
   cardContent: {
     padding: 14,
@@ -407,34 +363,23 @@ const styles = StyleSheet.create({
   liveBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 6,
+    paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 8,
+    borderRadius: MENU.radius.round,
     gap: 4,
   },
   liveDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: '#16A34A',
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   liveBadgeText: {
-    fontSize: BADGE_FONT_SIZE,
-    fontWeight: '800',
-    color: '#15803D',
-    letterSpacing: 0.3,
+    fontSize: MIN_FONT_SIZE,
+    fontWeight: '700',
   },
   patientEmail: {
     fontSize: MIN_FONT_SIZE,
     marginTop: 2,
-  },
-  removeButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   permissionBadgeContainer: {
     flexDirection: 'row',
@@ -445,13 +390,14 @@ const styles = StyleSheet.create({
   permissionTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 7,
+    gap: 4,
+    paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 8,
+    borderRadius: MENU.radius.round,
   },
   permissionText: {
     flexShrink: 1,
-    fontSize: BADGE_FONT_SIZE,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   patientFooter: {
@@ -477,10 +423,9 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   viewDetailBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
-    backgroundColor: 'rgba(13, 148, 136, 0.1)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
   },
   viewDetailText: {
     fontSize: MIN_FONT_SIZE,

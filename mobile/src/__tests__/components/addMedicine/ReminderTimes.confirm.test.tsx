@@ -43,7 +43,6 @@ function renderTimes(handlers: { onTimeChange: jest.Mock; onConfirmTime: jest.Mo
       previewTimes={[]}
       customTimes={['08:00']}
       useCustomTimes
-      selectedColor="#0D9488"
       wakeUpTime="07:00"
       sleepTime="23:00"
       timePickerState={{ showTimePicker: true, editingTimeIndex: 0, tempTime: new Date() }}

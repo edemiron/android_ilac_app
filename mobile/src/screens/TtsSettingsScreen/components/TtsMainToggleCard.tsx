@@ -1,127 +1,78 @@
 /**
- * TtsMainToggleCard — Ana Sesli Bildirim Aç/Kapa Kartı
+ * TtsMainToggleCard — Ana sesli bildirim anahtarı ("Dolu Göz" menü dili)
+ *
+ * Tek ToggleRow; tüm satır dokunulabilir. İkinci satır şimdiki durumu söyler (emoji ve ●/○ yok).
  */
 
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
 import { ToggleRow } from '../../../components/common/ToggleRow';
+import { SettingIcon } from '../../../components/settings/SettingIcon';
+import { SettingsSection } from '../../../components/settings/SettingsSection';
+import { useTheme } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { getMenuColors, MENU } from '../../../theme/menu';
+import { spacing } from '../../../theme/tokens';
 
 interface TtsMainToggleCardProps {
   ttsEnabled: boolean;
   onToggleTts: (enabled: boolean) => void;
-  colors: ThemeColors;
   language: string;
 }
 
-export function TtsMainToggleCard({
-  ttsEnabled,
-  onToggleTts,
-  colors,
-  language,
-}: TtsMainToggleCardProps) {
+export function TtsMainToggleCard({ ttsEnabled, onToggleTts, language }: TtsMainToggleCardProps) {
+  const { colors } = useTheme();
+  const menu = getMenuColors(colors);
   const isTr = language === 'tr';
 
+  const label = isTr ? 'Sesli hatırlatıcı (TTS)' : 'Voice reminder (TTS)';
+  const status = ttsEnabled
+    ? isTr
+      ? 'Açık, alarmlarda sesli duyuru yapılır'
+      : 'On, voice announcements enabled'
+    : isTr
+      ? 'Kapalı, yalnız standart alarm çalar'
+      : 'Off, standard alarms only';
+
   return (
-    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <SettingsSection>
       <ToggleRow
-        style={styles.cardHeader}
+        style={[styles.cardHeader, { borderTopColor: menu.hairline }]}
         value={ttsEnabled}
         onValueChange={onToggleTts}
-        label={isTr ? 'Sesli Hatırlatıcı (TTS)' : 'Voice Reminder (TTS)'}
-        hint={
-          ttsEnabled
-            ? isTr
-              ? 'Alarmlarda sesli duyuru yapılacak'
-              : 'Voice announcements enabled'
-            : isTr
-              ? 'Sadece standart alarm çalacak'
-              : 'Standard alarms only'
-        }
-        trackColor={{ false: colors.border, true: colors.primary }}
-        // Açıkken iz rengi colors.primary: düğme onun üstünde okunur kalsın (koyu temada koyu mürekkep).
-        thumbColor={ttsEnabled ? colors.textOnPrimary : '#FFFFFF'}
+        label={label}
+        hint={status}
       >
-        <View
-          style={[
-            styles.iconBg,
-            {
-              backgroundColor: ttsEnabled
-                ? 'rgba(13, 148, 136, 0.12)'
-                : 'rgba(148, 163, 184, 0.12)',
-            },
-          ]}
-        >
-          <Text style={styles.iconText}>{ttsEnabled ? '🔊' : '🔇'}</Text>
-        </View>
-
+        <SettingIcon name={ttsEnabled ? 'volume-high' : 'volume-mute'} />
         <View style={styles.cardHeaderText}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>
-            {isTr ? 'Sesli Hatırlatıcı (TTS)' : 'Voice Reminder (TTS)'}
-          </Text>
-          <Text
-            style={[
-              styles.cardSubtitle,
-              { color: ttsEnabled ? colors.successText : colors.textSecondary },
-            ]}
-          >
-            {ttsEnabled
-              ? isTr
-                ? '● Aktif — Alarmlarda sesli duyuru yapılacak'
-                : '● Active — Voice announcements enabled'
-              : isTr
-                ? '○ Kapalı — Sadece standart alarm çalacak'
-                : '○ Disabled — Standard alarms only'}
-          </Text>
+          <Text style={[styles.cardTitle, { color: menu.label }]}>{label}</Text>
+          <Text style={[styles.cardSubtitle, { color: menu.secondaryText }]}>{status}</Text>
         </View>
       </ToggleRow>
-    </View>
+    </SettingsSection>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    marginHorizontal: 16,
-    marginBottom: 16,
-    borderRadius: 20,
-    padding: 18,
-    borderWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
-  },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    // Tüm satır dokunulabilir (ToggleRow); satır 48dp altında kalmasın.
-    minHeight: MIN_TOUCH_TARGET,
-  },
-  iconBg: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 14,
-  },
-  iconText: {
-    fontSize: 22,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    minHeight: MENU.row.list,
+    borderTopWidth: 1,
   },
   cardHeaderText: {
     flex: 1,
-    marginRight: 8,
+    marginRight: spacing.md,
   },
   cardTitle: {
     fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: -0.2,
+    lineHeight: 22,
+    fontWeight: '600',
   },
   cardSubtitle: {
     fontSize: MIN_FONT_SIZE,
-    marginTop: 2,
-    fontWeight: '500',
+    lineHeight: 20,
   },
 });

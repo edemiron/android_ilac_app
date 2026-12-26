@@ -6,11 +6,13 @@
  */
 
 import React, { useState } from 'react';
-import { View, Text, Image, TouchableOpacity, Modal, StyleSheet, Alert } from 'react-native';
+import { View, Text, Image, TouchableOpacity, Modal, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import type { ThemeColors } from '../../contexts/ThemeContext';
-import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { getMenuColors, MENU } from '../../theme/menu';
+import { ConfirmDialog } from '../common/ConfirmDialog';
 
 interface Props {
   imageUri?: string;
@@ -22,28 +24,14 @@ interface Props {
 export function MedicinePhotoChip({ imageUri, onRemovePhoto, colors, language }: Props) {
   const isTr = language === 'tr';
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const menu = getMenuColors(colors);
 
   if (!imageUri) return null;
 
   const handleConfirmRemove = () => {
     ReactNativeHapticFeedback.trigger('impactLight');
-    Alert.alert(
-      isTr ? 'Fotoğrafı Kaldır' : 'Remove Photo',
-      isTr
-        ? 'Eklenen ilaç kutusu fotoğrafını kaldırmak istiyor musunuz?'
-        : 'Do you want to remove the attached photo?',
-      [
-        { text: isTr ? 'Vazgeç' : 'Cancel', style: 'cancel' },
-        {
-          text: isTr ? 'Kaldır' : 'Remove',
-          style: 'destructive',
-          onPress: () => {
-            ReactNativeHapticFeedback.trigger('notificationWarning');
-            onRemovePhoto();
-          },
-        },
-      ]
-    );
+    setIsConfirmOpen(true);
   };
 
   return (
@@ -51,28 +39,33 @@ export function MedicinePhotoChip({ imageUri, onRemovePhoto, colors, language }:
       <View
         style={[
           styles.chipContainer,
-          { backgroundColor: colors.background, borderColor: colors.border },
+          { backgroundColor: colors.background, borderColor: menu.hairline },
         ]}
       >
         <TouchableOpacity
           style={styles.thumbnailButton}
           onPress={() => setIsPreviewOpen(true)}
           activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel={isTr ? 'Kutu fotoğrafını büyüt' : 'Enlarge photo'}
         >
-          <Image source={{ uri: imageUri }} style={styles.thumbnail} />
+          <Image
+            source={{ uri: imageUri }}
+            style={[styles.thumbnail, { backgroundColor: menu.headerAction }]}
+          />
           <View style={styles.infoWrapper}>
             <View style={styles.labelRow}>
               <Ionicons
                 name="image-outline"
-                size={15}
-                color={colors.primary}
+                size={MENU.icon.glyph}
+                color={menu.icon}
                 style={{ marginRight: 4 }}
               />
-              <Text style={[styles.photoLabel, { color: colors.text }]}>
-                {isTr ? 'Kutu Fotoğrafı Eklendi' : 'Photo Attached'}
+              <Text style={[styles.photoLabel, { color: menu.label }]}>
+                {isTr ? 'Kutu fotoğrafı eklendi' : 'Photo attached'}
               </Text>
             </View>
-            <Text style={[styles.tapHint, { color: colors.textSecondary }]}>
+            <Text style={[styles.tapHint, { color: menu.secondaryText }]}>
               {isTr ? 'Büyütmek için dokunun' : 'Tap to enlarge'}
             </Text>
           </View>
@@ -83,11 +76,29 @@ export function MedicinePhotoChip({ imageUri, onRemovePhoto, colors, language }:
           onPress={handleConfirmRemove}
           activeOpacity={0.7}
           accessibilityRole="button"
-          accessibilityLabel="Fotoğrafı sil"
+          accessibilityLabel={isTr ? 'Fotoğrafı sil' : 'Delete photo'}
         >
-          <Ionicons name="trash-outline" size={18} color={colors.error} />
+          <Ionicons name="trash-outline" size={MENU.icon.row} color={colors.error} />
         </TouchableOpacity>
       </View>
+
+      <ConfirmDialog
+        visible={isConfirmOpen}
+        title={isTr ? 'Fotoğrafı kaldır' : 'Remove photo'}
+        message={
+          isTr
+            ? 'Eklenen ilaç kutusu fotoğrafını kaldırmak istiyor musunuz?'
+            : 'Do you want to remove the attached photo?'
+        }
+        confirmLabel={isTr ? 'Kaldır' : 'Remove'}
+        cancelLabel={isTr ? 'Vazgeç' : 'Cancel'}
+        destructive
+        onConfirm={() => {
+          ReactNativeHapticFeedback.trigger('notificationWarning');
+          onRemovePhoto();
+        }}
+        onClose={() => setIsConfirmOpen(false)}
+      />
 
       {/* Tam Ekran Önizleme Modalı */}
       <Modal
@@ -102,7 +113,7 @@ export function MedicinePhotoChip({ imageUri, onRemovePhoto, colors, language }:
             onPress={() => setIsPreviewOpen(false)}
             activeOpacity={0.8}
             accessibilityRole="button"
-            accessibilityLabel="Önizlemeyi kapat"
+            accessibilityLabel={isTr ? 'Önizlemeyi kapat' : 'Close preview'}
           >
             <Ionicons name="close-circle" size={36} color="#FFFFFF" />
           </TouchableOpacity>
@@ -119,7 +130,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 8,
-    borderRadius: 14,
+    borderRadius: MENU.radius.tile,
     borderWidth: 1,
     marginTop: 12,
     marginBottom: 4,
@@ -133,7 +144,6 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 10,
-    backgroundColor: '#E5E7EB',
   },
   infoWrapper: {
     marginLeft: 10,
@@ -151,9 +161,13 @@ const styles = StyleSheet.create({
     fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
+  // Gerçek dokunma kabı 48x48dp (eskiden ~34dp).
   removeBtn: {
-    padding: 8,
-    borderRadius: 10,
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: MENU.radius.action,
     marginLeft: 8,
   },
   modalOverlay: {
@@ -168,6 +182,10 @@ const styles = StyleSheet.create({
     top: 50,
     right: 20,
     zIndex: 10,
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   fullImage: {
     width: '100%',

@@ -9,14 +9,7 @@
  */
 
 import React from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  FlatList,
-  StyleSheet,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, FlatList, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 
@@ -27,8 +20,13 @@ import { CitySelectorBar } from './DutyPharmacyScreen/components/CitySelectorBar
 import { PharmacySearchBar } from './DutyPharmacyScreen/components/PharmacySearchBar';
 import { PrescriptionCard } from './DutyPharmacyScreen/components/PrescriptionCard';
 import { AddPrescriptionModal } from './DutyPharmacyScreen/components/AddPrescriptionModal';
+import { ClinicalButton } from '../components/common/ClinicalButton';
+import { HeaderIconButton } from '../components/common/HeaderIconButton';
+import { ScreenHeader } from '../components/common/ScreenHeader';
+import { SegmentTabs } from '../components/common/SegmentTabs';
 
-import { touchTargetHitSlop, TARGET_TOUCH_TARGET, MIN_FONT_SIZE } from '../theme/a11y';
+import { MIN_FONT_SIZE } from '../theme/a11y';
+import { getMenuColors, MENU } from '../theme/menu';
 
 // Presenter Hook
 import { useDutyPharmacyController } from './DutyPharmacyScreen/hooks/useDutyPharmacyController';
@@ -67,141 +65,63 @@ export default function DutyPharmacyScreen() {
     handleDeletePrescription,
     handlePrescriptionFindPharmacy,
   } = useDutyPharmacyController();
+  const menu = getMenuColors(colors);
 
   return (
     <SafeAreaView
       style={[styles.container, { backgroundColor: colors.background }]}
       edges={['top', 'bottom']}
     >
-      {/* 1. Üst Başlık & GPS / Ekle Butonu */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backBtn}
-          hitSlop={touchTargetHitSlop(40, TARGET_TOUCH_TARGET)}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel="Geri"
-        >
-          <Ionicons name="arrow-back" size={24} color={isDark ? '#F1F5F9' : '#0F766E'} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: isDark ? '#2DD4BF' : '#0F766E' }]}>
-          {activeTab === 'pharmacies'
+      {/* 1. Başlık: geri + sekmeye göre konum yenile / yeni reçete */}
+      <ScreenHeader
+        title={
+          activeTab === 'pharmacies'
             ? isTr
-              ? 'Nöbetçi Eczaneler'
-              : 'Duty Pharmacies'
+              ? 'Nöbetçi eczaneler'
+              : 'Duty pharmacies'
             : isTr
-              ? 'Reçetelerim & Yenileme'
-              : 'My Prescriptions'}
-        </Text>
+              ? 'Reçetelerim ve yenileme'
+              : 'My prescriptions'
+        }
+        showBack
+        onBack={() => navigation.goBack()}
+        backLabel={isTr ? 'Geri' : 'Back'}
+        rightAction={
+          activeTab === 'pharmacies' ? (
+            <HeaderIconButton
+              icon={userLocation ? 'locate' : 'location-outline'}
+              onPress={handleLocationRefresh}
+              loading={locating}
+              accessibilityLabel={isTr ? 'Konumu yenile' : 'Refresh location'}
+            />
+          ) : (
+            <HeaderIconButton
+              icon="add"
+              onPress={handleOpenNewPrescription}
+              accessibilityLabel={isTr ? 'Yeni reçete ekle' : 'Add prescription'}
+            />
+          )
+        }
+      />
 
-        {activeTab === 'pharmacies' ? (
-          <TouchableOpacity
-            onPress={handleLocationRefresh}
-            style={styles.headerActionBtn}
-            activeOpacity={0.7}
-            disabled={locating}
-            accessibilityRole="button"
-            accessibilityLabel="Konumu yenile"
-          >
-            {locating ? (
-              <ActivityIndicator size="small" color="#0F766E" />
-            ) : (
-              <Ionicons
-                name={userLocation ? 'locate' : 'location-outline'}
-                size={22}
-                color={userLocation ? '#10B981' : isDark ? '#94A3B8' : '#64748B'}
-              />
-            )}
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity
-            onPress={handleOpenNewPrescription}
-            style={[
-              styles.headerActionBtn,
-              { backgroundColor: isDark ? 'rgba(45, 212, 191, 0.2)' : '#CCFBF1' },
-            ]}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel="Yeni reçete ekle"
-          >
-            <Ionicons name="add" size={22} color={colors.primary} />
-          </TouchableOpacity>
-        )}
-      </View>
-
-      {/* 2. 2-Sekmeli Görünüm Seçici (Eczaneler / Reçetelerim) */}
+      {/* 2. Görünüm seçici: Eczaneler / Reçetelerim */}
       <View style={styles.tabSwitcherWrapper}>
-        <View
-          style={[
-            styles.tabSwitcher,
+        <SegmentTabs<'pharmacies' | 'prescriptions'>
+          items={[
             {
-              backgroundColor: isDark ? 'rgba(30, 41, 59, 0.7)' : '#F1F5F9',
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#E2E8F0',
+              key: 'pharmacies',
+              label: isTr ? 'Nöbetçi eczaneler' : 'Duty pharmacies',
+              icon: 'location',
+            },
+            {
+              key: 'prescriptions',
+              label: isTr ? 'Reçetelerim' : 'Prescriptions',
+              icon: 'receipt',
             },
           ]}
-        >
-          <TouchableOpacity
-            onPress={() => setActiveTab('pharmacies')}
-            style={[
-              styles.tabButton,
-              activeTab === 'pharmacies' && {
-                backgroundColor: colors.primary,
-                ...styles.activeTabShadow,
-              },
-            ]}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: activeTab === 'pharmacies' }}
-          >
-            <Ionicons
-              name="location"
-              size={16}
-              color={activeTab === 'pharmacies' ? colors.textOnPrimary : colors.textSecondary}
-            />
-            <Text
-              style={[
-                styles.tabButtonText,
-                {
-                  fontWeight: activeTab === 'pharmacies' ? '700' : '600',
-                  color: activeTab === 'pharmacies' ? colors.textOnPrimary : colors.textSecondary,
-                },
-              ]}
-            >
-              {isTr ? 'Nöbetçi Eczaneler' : 'Duty Pharmacies'}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={() => setActiveTab('prescriptions')}
-            style={[
-              styles.tabButton,
-              activeTab === 'prescriptions' && {
-                backgroundColor: colors.primary,
-                ...styles.activeTabShadow,
-              },
-            ]}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: activeTab === 'prescriptions' }}
-          >
-            <Ionicons
-              name="receipt"
-              size={16}
-              color={activeTab === 'prescriptions' ? colors.textOnPrimary : colors.textSecondary}
-            />
-            <Text
-              style={[
-                styles.tabButtonText,
-                {
-                  fontWeight: activeTab === 'prescriptions' ? '700' : '600',
-                  color:
-                    activeTab === 'prescriptions' ? colors.textOnPrimary : colors.textSecondary,
-                },
-              ]}
-            >
-              {isTr ? 'Reçetelerim' : 'Prescriptions'}
-            </Text>
-          </TouchableOpacity>
-        </View>
+          value={activeTab}
+          onChange={setActiveTab}
+        />
       </View>
 
       {/* TAB 1: NÖBETÇİ ECZANELER */}
@@ -212,7 +132,6 @@ export default function DutyPharmacyScreen() {
             userLocation={userLocation}
             detectedLocationName={detectedLocationName}
             onRefreshLocation={handleLocationRefresh}
-            isDark={isDark}
             isTr={isTr}
           />
 
@@ -230,14 +149,12 @@ export default function DutyPharmacyScreen() {
             selectedCity={selectedCity}
             onSelectCity={setSelectedCity}
             cities={popularCities}
-            colors={colors}
-            isDark={isDark}
           />
 
           {/* Eczane Listesi & Boş Durum */}
           {loading ? (
             <View style={styles.centerContainer}>
-              <ActivityIndicator color="#0F766E" size="large" />
+              <ActivityIndicator color={colors.primary} size="large" />
             </View>
           ) : (
             <FlatList
@@ -257,7 +174,12 @@ export default function DutyPharmacyScreen() {
               showsVerticalScrollIndicator={false}
               ListEmptyComponent={
                 <View style={styles.centerContainer}>
-                  <Text style={styles.emptyIcon}>🏥</Text>
+                  <Ionicons
+                    name="medkit-outline"
+                    size={40}
+                    color={colors.textSecondary}
+                    style={styles.emptyIcon}
+                  />
                   <Text style={[styles.emptyTitle, { color: colors.text }]}>
                     {isTr
                       ? 'Güncel nöbetçi eczane listesi uygulamada yok'
@@ -268,18 +190,10 @@ export default function DutyPharmacyScreen() {
                       ? 'Nöbet listesi her gün değişir. Yanlış bir eczaneye yönlendirmemek için doğrulanmış bir kaynak bağlanana kadar burada liste göstermiyoruz. Güncel nöbetçi eczaneleri haritada arayabilirsiniz.'
                       : 'Duty rosters change daily. To avoid sending you to the wrong pharmacy we do not show a list until a verified source is connected. You can search for pharmacies on duty in your maps app.'}
                   </Text>
-                  <TouchableOpacity
-                    style={[styles.dutySearchButton, { backgroundColor: colors.primary }]}
+                  <ClinicalButton
+                    title={isTr ? 'Haritada nöbetçi eczane ara' : 'Search duty pharmacies in maps'}
                     onPress={handleOpenDutySearch}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      isTr ? 'Haritada nöbetçi eczane ara' : 'Search duty pharmacies in maps'
-                    }
-                  >
-                    <Text style={[styles.dutySearchButtonText, { color: colors.textOnPrimary }]}>
-                      {isTr ? 'Haritada nöbetçi eczane ara' : 'Search duty pharmacies in maps'}
-                    </Text>
-                  </TouchableOpacity>
+                  />
                 </View>
               }
             />
@@ -299,23 +213,14 @@ export default function DutyPharmacyScreen() {
                 onEdit={handleOpenEditPrescription}
                 onDelete={handleDeletePrescription}
                 colors={colors}
-                isDark={isDark}
                 isTr={isTr}
               />
             )}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
             ListHeaderComponent={
-              <View
-                style={[
-                  styles.prescriptionIntroBanner,
-                  {
-                    backgroundColor: isDark ? 'rgba(15, 118, 110, 0.15)' : '#F0FDFA',
-                    borderColor: isDark ? 'rgba(45, 212, 191, 0.2)' : '#CCFBF1',
-                  },
-                ]}
-              >
-                <Ionicons name="information-circle" size={20} color={colors.primary} />
+              <View style={[styles.prescriptionIntroBanner, { backgroundColor: menu.tray }]}>
+                <Ionicons name="information-circle" size={MENU.icon.row} color={menu.icon} />
                 <Text style={[styles.prescriptionIntroText, { color: colors.text }]}>
                   {isTr
                     ? 'Reçetelerinizi kaydedin, bitiş tarihinden önce bildirim alın ve tek tıkla en yakın nöbetçi eczaneden temin edin.'
@@ -325,30 +230,25 @@ export default function DutyPharmacyScreen() {
             }
             ListEmptyComponent={
               <View style={styles.centerContainer}>
-                <Text style={styles.emptyIcon}>📋</Text>
+                <Ionicons
+                  name="document-text-outline"
+                  size={40}
+                  color={colors.textSecondary}
+                  style={styles.emptyIcon}
+                />
                 <Text style={[styles.emptyTitle, { color: colors.text }]}>
-                  {isTr ? 'Henüz Kayıtlı Reçete Yok' : 'No Prescriptions Yet'}
+                  {isTr ? 'Henüz kayıtlı reçete yok' : 'No prescriptions yet'}
                 </Text>
                 <Text style={[styles.emptyText, { color: colors.textMuted }]}>
                   {isTr
                     ? 'E-Reçete kodunuzu veya doktor raporunuzu ekleyerek bitiş tarihini takip edebilirsiniz.'
                     : 'Add your prescription code or medical report to track refill dates.'}
                 </Text>
-                <TouchableOpacity
-                  style={[styles.addFirstBtn, { backgroundColor: colors.primary }]}
+                <ClinicalButton
+                  title={isTr ? 'İlk reçetenizi ekleyin' : 'Add first prescription'}
                   onPress={handleOpenNewPrescription}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name="add-circle"
-                    size={18}
-                    color={colors.textOnPrimary}
-                    style={{ marginRight: 6 }}
-                  />
-                  <Text style={[styles.addFirstBtnText, { color: colors.textOnPrimary }]}>
-                    {isTr ? 'İlk Reçeteni Ekle' : 'Add First Prescription'}
-                  </Text>
-                </TouchableOpacity>
+                  icon="add-circle"
+                />
               </View>
             }
           />
@@ -363,7 +263,6 @@ export default function DutyPharmacyScreen() {
         editingPrescription={editingPrescription}
         allMedicines={allMedicines}
         colors={colors}
-        isDark={isDark}
         isTr={isTr}
       />
     </SafeAreaView>
@@ -374,64 +273,10 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerActionBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 18.5,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-  },
+  // Konum yenilenirken düğmenin yerini aynı ölçüde bir ilerleme göstergesi tutar.
   tabSwitcherWrapper: {
     paddingHorizontal: 16,
     marginBottom: 10,
-  },
-  tabSwitcher: {
-    flexDirection: 'row',
-    borderRadius: 14,
-    padding: 4,
-    borderWidth: 1,
-  },
-  tabButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 9,
-    paddingHorizontal: 8,
-    minHeight: TARGET_TOUCH_TARGET,
-    borderRadius: 10,
-  },
-  activeTabShadow: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
-    elevation: 2,
-  },
-  tabButtonText: {
-    fontSize: MIN_FONT_SIZE,
-    flexShrink: 1,
-    textAlign: 'center',
   },
   listContent: {
     paddingHorizontal: 16,
@@ -445,7 +290,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   emptyIcon: {
-    fontSize: 48,
     marginBottom: 12,
   },
   emptyTitle: {
@@ -459,24 +303,11 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     marginBottom: 16,
   },
-  dutySearchButton: {
-    minHeight: 48,
-    paddingHorizontal: 20,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dutySearchButtonText: {
-    textAlign: 'center',
-    fontSize: 15,
-    fontWeight: '700',
-  },
   prescriptionIntroBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: MENU.radius.action,
     gap: 10,
     marginBottom: 14,
   },
@@ -484,17 +315,5 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: MIN_FONT_SIZE,
     lineHeight: 20,
-  },
-  addFirstBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: 14,
-  },
-  addFirstBtnText: {
-    flexShrink: 1,
-    fontSize: 14,
-    fontWeight: '700',
   },
 });

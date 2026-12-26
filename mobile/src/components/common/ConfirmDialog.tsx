@@ -1,20 +1,15 @@
 /**
- * ConfirmDialog — Sprint 107.2 (Radikal UI Mimarisi).
+ * ConfirmDialog — onay sheet'i ("Dolu Göz" menü dili).
  *
- * ModalSheet (Sprint 106.4) onay varyantı. Title + message + cancel/confirm
- * butonları. destructive=true → confirm button error rengi.
- *
- * Migration targets (Sprint 107.2):
- *   - MedicinesScreen singleDeleteVisible
- *   - HomeScreen expiryModal (expiry warning confirm)
+ * Düğmeler köşeli: "Vazgeç" çerçeveli, onay dolgulu. Yıkıcı onay dolgulu kırmızıdır; bu,
+ * kullanıcının son adımıdır (menüdeki yıkıcı satır dolgu almaz).
  */
 
 import React from 'react';
-import { TouchableOpacity, Text, View, StyleSheet } from 'react-native';
+import { Text, View, StyleSheet } from 'react-native';
 import { useTheme } from '../../contexts/ThemeContext';
-import { withAlpha, ALPHA } from '../../utils/colors';
-import { spacing, radius } from '../../theme/tokens';
-import { MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { spacing } from '../../theme/tokens';
+import { ClinicalButton } from './ClinicalButton';
 import { ModalSheet } from './ModalSheet';
 
 export interface ConfirmDialogProps {
@@ -38,7 +33,7 @@ export function ConfirmDialog({
   message,
   children,
   confirmLabel = 'Onayla',
-  cancelLabel = 'İptal',
+  cancelLabel = 'Vazgeç',
   destructive = false,
   hideCancel = false,
   onConfirm,
@@ -56,40 +51,23 @@ export function ConfirmDialog({
       visible={visible}
       title={title}
       onClose={onClose}
+      scrollable
       actions={
         <View style={styles.actions}>
           {!hideCancel && (
-            <TouchableOpacity
+            <ClinicalButton
+              title={cancelLabel}
               onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel={cancelLabel}
-              style={[styles.button, styles.cancelButton, { borderColor: colors.border }]}
-            >
-              <Text style={[styles.buttonLabel, { color: colors.text }]}>{cancelLabel}</Text>
-            </TouchableOpacity>
+              variant="secondary"
+              style={styles.button}
+            />
           )}
-          <TouchableOpacity
+          <ClinicalButton
+            title={confirmLabel}
             onPress={handleConfirm}
-            accessibilityRole="button"
-            accessibilityLabel={confirmLabel}
-            style={[
-              styles.button,
-              styles.confirmButton,
-              hideCancel && styles.buttonFull,
-              {
-                backgroundColor: destructive ? withAlpha(colors.error, ALPHA.over) : colors.primary,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.buttonLabel,
-                { color: destructive ? colors.error : colors.textOnPrimary, fontWeight: '700' },
-              ]}
-            >
-              {confirmLabel}
-            </Text>
-          </TouchableOpacity>
+            variant={destructive ? 'danger' : 'primary'}
+            style={styles.button}
+          />
         </View>
       }
     >
@@ -103,8 +81,8 @@ export function ConfirmDialog({
 
 const styles = StyleSheet.create({
   message: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 15,
+    lineHeight: 22,
     marginBottom: spacing.sm,
   },
   actions: {
@@ -113,21 +91,5 @@ const styles = StyleSheet.create({
   },
   button: {
     flex: 1,
-    paddingVertical: spacing.md,
-    minHeight: MIN_TOUCH_TARGET,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cancelButton: {
-    borderWidth: 1,
-    backgroundColor: 'transparent',
-  },
-  confirmButton: {},
-  buttonFull: {
-    flex: 1,
-  },
-  buttonLabel: {
-    fontSize: 15,
   },
 });

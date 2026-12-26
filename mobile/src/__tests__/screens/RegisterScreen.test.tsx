@@ -98,8 +98,8 @@ describe('RegisterScreen', () => {
 
   it('renders register button (and Google register)', () => {
     const { getAllByText } = render(<RegisterScreen />);
-    // Hem "Kayıt Ol" hem "Google ile Kayıt Ol" butonu var
-    const registerButtons = getAllByText(/Kayıt Ol/);
+    // Hem "Kayıt ol" hem "Google ile kayıt ol" butonu var
+    const registerButtons = getAllByText(/Kayıt ol/);
     expect(registerButtons.length).toBeGreaterThanOrEqual(1);
   });
 

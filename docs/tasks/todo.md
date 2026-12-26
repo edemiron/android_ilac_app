@@ -1,6 +1,29 @@
 # Proje TODO ve Sprint Durumu
 
-**Son güncelleme:** 2026-12-20
+**Son güncelleme:** 2026-12-26
+
+## ✅ 2026-12-26 Menülerin ortak dille yeniden tasarımı ("Dolu Göz")
+
+Dil şartnamesi: [docs/design/DOLU_GOZ_MENU_DILI.md](../design/DOLU_GOZ_MENU_DILI.md)
+
+- [x] Menü envanteri (135 yüzey) ve emülatörde "önce" görüntüleri
+- [x] Üç öneri: Fable "Blister", Astra "Doz Pusulası", Opus "Haftalık Kutu"; çapraz değerlendirme
+- [x] Ortak dil kararı: Blister temeli + Pusula'nın görev adlı grupları + Kutu'nun alarm durum kartı
+- [x] Ortak katman: `theme/menu.ts`, `SelectionEye`, `OptionRow`, `OptionSheet`, `HeaderIconButton`, `MenuSwitch`, `BottomTabBar`; `SegmentTabs`/`Chip`/`ActionSheetMenu`/`ConfirmDialog`/`ModalSheet`/`CustomAlert`/`SettingRow` uyarlandı
+- [x] Ekranların taşınması (7 paket)
+- [x] Tam test, tip, lint; çapraz kod incelemesi
+- [x] Emülatörde "sonra" görüntüleri (açık/koyu, 1.3/2.0 yazı, Kolay Mod, farklı vurgu)
+- [x] Görselli rapor, CHANGELOG, arşiv kaydı
+
+### İnceleme (2026-12-26)
+
+- **Sonuç:** "seçili" sekiz ayrı çizimden tek çizime indi; bütün menüler ortak katmanı kullanıyor. Hiçbir ayar kaldırılmadı.
+- **Eskiden kalma hatalar düzeltildi:** uydurma "Yemekten Sonra" etiketi, listede olmayan geçerli ses düzeyi, misafire "eşitleme açık", sabit güne göre yaş, büyük yazıda bölünen "Ertele".
+- **Yeni tasarımda çıkıp incelemede yakalananlar düzeltildi:** bildirim izni kapalıyken olumlu yazan alarm kartı, bazı formlarda çift klavye payı.
+- **Doğrulandı:** 337 test paketi / 4627 test geçti (69 atlandı, 0 başarısız); `tsc` temiz; lint 0 hata. Emülatörde açık/koyu tema, %130/%200 yazı, Kolay Mod ve iki farklı vurgu rengi gözle incelendi.
+- **Doğrulanmadı:** fiziksel cihaz, TalkBack, girişli bakıcı/hasta ayrıntısı, İngilizce görünüm.
+- **Açık:** güvenlik ekranındaki şifreleme ifadeleri (ürün/hukuk kararı); içe aktarmada bilinmeyen talimatın `after_meal` kaydedilmesi (ayrı iş); `CaregiverScreen.test.tsx` tek işçide bitince Jest süreci kapanmıyor (bu değişiklikten önce de öyleydi, `npm run test:caregiver` bekler).
+- Kayıt: [v2.5.1_2026-12-26_06-20_menu-dili-dolu-goz.md](../archive/v2.5.1_2026-12-26_06-20_menu-dili-dolu-goz.md), rapor: [rapor.html](../design/menu-yeniden-tasarim/rapor.html)
 
 ## ✅ 2026-12-20 Açık işlerin kapatılması (ürün kararları + uygulama)
 

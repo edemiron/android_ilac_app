@@ -73,7 +73,7 @@ describe('MedicineSummaryCard', () => {
 
   it('metrik etiketleri en az 12sp', () => {
     const r = setup();
-    for (const label of ['Aktif İlaç', 'Stok Durumu', 'Sıradaki Doz']) {
+    for (const label of ['Aktif ilaç', 'Stok durumu', 'Sıradaki doz']) {
       const node = byText(r, label);
       expect(flat(node.props.style).fontSize).toBeGreaterThanOrEqual(12);
     }
@@ -81,7 +81,7 @@ describe('MedicineSummaryCard', () => {
 
   it("'Ekle' dugmesi en az 48dp", () => {
     const r = setup();
-    const btn = r.getByLabelText('İlaç Ekle');
+    const btn = r.getByLabelText('İlaç ekle');
     const style = flat(btn.props.style);
     expect(style.minHeight).toBeGreaterThanOrEqual(48);
     expect(style.minWidth).toBeGreaterThanOrEqual(48);
@@ -90,8 +90,8 @@ describe('MedicineSummaryCard', () => {
   it("Kolay Mod'da dugme 56dp, etiket 16sp", () => {
     mockUseSeniorMode.mockReturnValue(true);
     const r = setup();
-    const style = flat(r.getByLabelText('İlaç Ekle').props.style);
+    const style = flat(r.getByLabelText('İlaç ekle').props.style);
     expect(style.minHeight).toBe(SENIOR_TOUCH_TARGET);
-    expect(flat(byText(r, 'Stok Durumu').props.style).fontSize).toBeGreaterThanOrEqual(16);
+    expect(flat(byText(r, 'Stok durumu').props.style).fontSize).toBeGreaterThanOrEqual(16);
   });
 });
