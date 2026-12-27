@@ -162,7 +162,7 @@
 ## 19. Sözcük Listesine Dayanan Kuralı Gerçek Adlarla Sına (2026-12-27)
 **Sorun:** E-reçete ayrıştırıcısında elle yazılan 380 test geçerken yeni bir kural yüzlerce gerçek adı sessizce birleştiriyor, bir başkası `ALDACTONE`'u fiil sanıp siliyordu.
 
-**Pratik kural:** İlaç adı tanıyan ya da eleyen her kuralı `titck_medicines.json` ile eski ve yeni kodda karşılaştır; "sessiz hata" sayısı artıyorsa kural yanlıştır. Metinden bir şey silen kuralda ön ek (`al\w*`) değil tam sözcük kullan.
+**Pratik kural:** İlaç adı tanıyan ya da eleyen her kuralı `titck_medicines.json` ile eski ve yeni kodda karşılaştır; "sessiz hata" sayısı artıyorsa kural yanlıştır. Metinden bir şey silen kuralda ön ek (`al\w*`) değil tam sözcük kullan. Kişi adı ile ilaç adı ayırt edilemiyorsa silme, kullanıcıya sor (`Hasta: PAROL`).
 
 ---
 

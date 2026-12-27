@@ -38,6 +38,9 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - İğne ucunun kalınlığı (`31G`) doz olarak yazılmıyor.
 
 ### Fixed (2026-12-27, yayınlanmadı)
+- Tıbbi kimlik kartındaki "Kilit ekranında göster" anahtarı kaldırıldı: uygulama kartı kilit ekranında hiç göstermiyordu. Yerine kartın telefon kilitliyken görünmediği yazıyor.
+- Güvenlik ekranı ve PIN penceresi artık olmayan bir şifrelemeyi ("256-bit", "uçtan uca şifreli") vaat etmiyor; uygulama kilidinin gerçekte ne yaptığını yazıyor.
+- E-reçetede dozu yazmayan ilaç listesi ("PAROL, MAJEZIK. Geçmiş olsun") artık boş dönmüyor; ilaçlar ayrı ayrı listelenip kullanıcıya soruluyor.
 - E-reçetede dozu yazmayan ilaç yanındaki ilaçla uyarısız birleşmiyor: ayrılabiliyorsa ayrılıyor, ayrılamıyorsa kullanıcıya soruluyor.
 - E-reçetede tireli ilaç adı ("DE-NOL") kesilmiyor; "ilaçlarınızı … kullanınız" cümlesi ve virgülden sonraki kısa not ("INR kontrolü") ilaç sanılmıyor.
 

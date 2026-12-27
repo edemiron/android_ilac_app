@@ -35,7 +35,7 @@ export function hasMedicineName(text: string): boolean {
 
 /** Kullanım cümlesine ait sözcükler; adın içinde de geçmezler ("ağrı OLURSA 1x1", "bol SU ile"). */
 const SENTENCE_WORD_RE =
-  /\b(?:sonra(?:si|ki|sinda)?|once(?:si|ki|sinde)?|karnina|karina|birlikte|beraber|bol|su|suyla|bardak|icin|kadar|ilk|olursa|olunca|olarak|oldugunda|oldukca|varsa|gerekirse|gerektiginde|halinde|ihtiyac\w*|luzum\w*|devam|duzenli|surekli|seferinde|seferde|defada|dozda|dozunda|aliniz|alin|alinir|alinacak|alinmali|iciniz|icilir|icilecek|kullan\w*|uygula\w*|yapil\w*|aciklama\w*|yemek\w*|yemeg\w*|kahvalti\w*|ogun\w*|kontrol(?:u|e|ler\w*)|taki[bp]\w*|olcumu\w*|rapor\w*|notu|ilaci|kesici|dusurucu|giderici|gevsetici|sulandirici|altina|icine|uzerine)\b/;
+  /\b(?:sonra(?:si|ki|sinda)?|once(?:si|ki|sinde)?|karnina|karina|birlikte|beraber|bol|su|suyla|bardak|icin|kadar|ilk|olursa|olunca|olarak|oldugunda|oldukca|varsa|gerekirse|gerektiginde|halinde|ihtiyac\w*|luzum\w*|devam|duzenli|surekli|seferinde|seferde|defada|dozda|dozunda|aliniz|alin|alinir|alinacak|alinmali|iciniz|icilir|icilecek|kullan\w*|uygula\w*|yapil\w*|aciklama\w*|yemek\w*|yemeg\w*|kahvalti\w*|ogun\w*|acil|kontrol(?:u|e|ler\w*)|taki[bp]\w*|olcumu\w*|rapor\w*|notu|ilaci|kesici|dusurucu|giderici|gevsetici|sulandirici|altina|icine|uzerine)\b/;
 
 /** Doz cümlesinin bağlaç, sayı, gün, "aç" ve uygulama yeri sözcükleri: ad bunlarla BAŞLAMAZ. */
 const NOT_A_NAME_START_RE =
@@ -45,10 +45,11 @@ const NOT_A_NAME_START_RE =
 const FORM_WORDS =
   '(?:film|kapli|enterik|efervesan|sert|yumusak|cigneme|tablet\\w*|tb|ftb|tab|kapsul\\w*|kap|draje|pastil|' +
   'ampul|amp|flakon|kalem|kartus|enjektor\\w*|enjeksiyon\\w*|infuzyon\\w*|sase|poset|tup|krem|pomad|merhem|jel|losyon|sampuan|' +
-  'surup|surubu|suspansiyon\\w*|solusyon\\w*|cozelti\\w*|emulsiyon\\w*|damla\\w*|sprey\\w*|inhaler|fitil|ovul|' +
-  'toz|tozu|cozucu|oral|goz|kulak|burun)';
+  'surup|surubu|suspansiyon\\w*|solusyon\\w*|cozelti\\w*|emulsiyon\\w*|damla\\w*|sprey\\w*|spray|inhaler|aerosol|gargara\\w*|flaster|fitil|ovul|' +
+  'toz|tozu|granul(?:u|ler)?|cozucu\\w*|oral|goz|kulak|burun)';
 const FORM_RE = new RegExp(`\\b${FORM_WORDS}\\b`);
 const ALL_FORMS_RE = new RegExp(`\\b${FORM_WORDS}\\b`, 'g');
+const STARTS_WITH_FORM_RE = new RegExp(`^\\s*(?:liyofilize\\s+)?${FORM_WORDS}\\b`);
 
 /** Form, birim ve kullanım sözcükleri çıkınca geriye ticari ada benzeyen bir sözcük kalıyor mu? */
 function hasBrandWord(folded: string): boolean {
@@ -154,6 +155,11 @@ function classifyStart(
 
 const CLOSED_PARENS_RE = /\([^()]*\)/g;
 
+/** Parantez içini konumları bozmadan boşaltır. */
+function blankParens(text: string): string {
+  return text.replace(CLOSED_PARENS_RE, m => ' '.repeat(m.length));
+}
+
 interface Range {
   start: number;
   end: number;
@@ -184,6 +190,79 @@ function startsNameWithStrength(text: string): boolean {
   return strengthAt !== -1 && hasBrandWord(text.slice(0, strengthAt));
 }
 
+/** Ayırıcıdan sonraki parça, not ("INR kontrolu") ya da form değil, ilaç adı mı? */
+function isMedicineName(part: string): boolean {
+  return (
+    startsNameWithStrength(part) ||
+    (hasBrandWord(part) && (!SENTENCE_WORD_RE.test(part) || FORM_RE.test(part)))
+  );
+}
+
+/** Hasta, hekim, kurum ve bildirim metni; hiçbiri ticari ilaç adında geçmez. */
+const OTHER_TEXT_RE =
+  /^\s*(?:sn|dr|doc|prof|uzm|op)\b|\b(?:sayin|bay|bayan|adi|soyadi|kimlik|protokol|degerli|(?:hasta|hekim|doktor|eczane|eczaci|klinik|poliklinik|merkez|bakanli|universite|randevu|sube|servis|teslim|tesekkur|tercih|dile|bilgi|telefon|tarih|recete|numara)\w*|saglik|tani|tanisi|teshis|tetkik\w*|sonuc\w*|hazirdir|ameliyat\w*|laborat\w*|dahiliye|(?!fizyo)\w+loji(?:si)?|fatura\w*|kargo|bankasi|iletisim|adres\w*|iptal|sgk|medula|sms|tel|\w+m[iu]s(?:tir|tur))\b/;
+
+/** Doz ve güç yazmayan metin, sorulmak üzere listelenecek kadar ilaç adına benziyor mu? */
+function isPlausibleName(folded: string): boolean {
+  if (!isMedicineName(folded) || OTHER_TEXT_RE.test(folded)) return false;
+  const isShort = (folded.match(/[a-z0-9]\S*/g) ?? []).length <= MAX_BARE_NAME_WORDS;
+  return isShort || FORM_RE.test(folded) || STRENGTH_RE.test(folded);
+}
+
+/** Doz yazmayan metinde adları ayıran işaretler: virgül, "ve", iki yanı boşluklu eğik çizgi, cümle sonu. */
+const NAME_SEPARATOR_RE = /,(?![\d%])|\bve\b|\s\/\s|[.;](?=\s)/g;
+/** Kısaltmanın noktası ("ENJ. SUSP.", "Dr. Ali") cümle sonu değildir. */
+const ENDS_WITH_ABBREVIATION_RE = /(?:^|[^a-z])(?:[a-z]{0,3}|susp|kont|kons|kull|liyo|prof)$/;
+
+function nameSeparatorsOf(names: string): Range[] {
+  return rangesOf(names, NAME_SEPARATOR_RE).filter(
+    ({ start }) =>
+      names[start] !== '.' || !ENDS_WITH_ABBREVIATION_RE.test(names.slice(0, start).trimEnd())
+  );
+}
+
+/** Ayırıcılarla bölünen metnin parçalarından en az biri ilaç adına benziyor mu? */
+export function mayListMedicines(text: string): boolean {
+  const names = blankParens(foldTurkish(text));
+  const separators = nameSeparatorsOf(names);
+  return [{ start: 0, end: 0 }, ...separators].some(({ end }, i) =>
+    isPlausibleName(names.slice(end, separators[i]?.start))
+  );
+}
+
+/** `next`, gücü ya da kullanım yolunu anlatarak `current` ürününü mü sürdürüyor? */
+function continuesProduct(current: string, next: string): boolean {
+  // "TOZ VE COZUCU …", "90 MG VE 180 MG …", "20 MG / 2.5 ML …"
+  if (STARTS_WITH_FORM_RE.test(next) || /^\s*(?:\d+(?![.)]\s|\d)|m[lg]\b)/.test(next)) return true;
+  // "150 MG IM/IV ENJ. VE INHALASYON ICIN …": gücü yazılan üründen sonra gücü olmayan açıklama.
+  return (
+    STRENGTH_RE.test(current) &&
+    !startsNameWithStrength(next) &&
+    /\b(?:icin|iceren|kullanim\w*)\b/.test(next)
+  );
+}
+
+/**
+ * Hiç doz yazmayan satırı ("PAROL, MAJEZIK ve AUGMENTIN") adlara böler. Etken madde listesi de
+ * böyle görünebilir, ama dozu okunamayan her parça zaten kullanıcıya sorulur.
+ */
+function splitUndosedNames(line: string, folded: string): MedicineText[] {
+  const names = blankParens(folded);
+  const separators = nameSeparatorsOf(names);
+  const texts: string[] = [];
+  let from = 0;
+  separators.forEach((separator, i) => {
+    const next = names.slice(separator.end, separators[i + 1]?.start);
+    const current = names.slice(from, separator.start);
+    const isNewName = startsNameWithStrength(next) || isPlausibleName(next);
+    if (!isNewName || !hasBrandWord(current) || continuesProduct(current, next)) return;
+    texts.push(line.slice(from, separator.start));
+    from = separator.end;
+  });
+  texts.push(line.slice(from));
+  return texts.map(text => ({ text: text.trim(), isDoubtful: texts.length > 1 }));
+}
+
 /**
  * İlaç adı olarak ayrılan metinde birden çok ilaç yazıyor olabilir mi ("PAROL 500 MG, MAJEZIK
  * 100 MG")? Etken madde listesi de aynı görünür; bu yüzden bölünmez, kullanıcıya sorulur.
@@ -194,10 +273,7 @@ export function mayNameSeveralMedicines(name: string): boolean {
   if (folded.split(ACTIVE_STRENGTH_RE).slice(1, -1).some(hasBrandWord)) return true;
   // "MAJEZIK, NEXIUM 40 MG"; virgülden sonra form yazmayan cümle ("INR kontrolu") nottur.
   const [first, ...others] = folded.split(/,(?!\d)/);
-  const isAnotherName = (part: string) =>
-    startsNameWithStrength(part) ||
-    (hasBrandWord(part) && (!SENTENCE_WORD_RE.test(part) || FORM_RE.test(part)));
-  if (hasBrandWord(first) && others.some(isAnotherName)) return true;
+  if (hasBrandWord(first) && others.some(isMedicineName)) return true;
   const [left, ...rights] = folded.split(/\s\+\s|\bve\b/);
   return hasBrandWord(left) && rights.some(startsNameWithStrength);
 }
@@ -206,10 +282,12 @@ export function mayNameSeveralMedicines(name: string): boolean {
 export function splitMedicines(line: string): MedicineText[] {
   const folded = foldTurkish(line);
   const usages = rangesOf(folded, ALL_USAGE_STARTS_RE);
+  if (usages.length === 0) return splitUndosedNames(line, folded);
+
   // Doz ifadesinin ("3 x 1", "2 sabah") ve parantezin içindeki sözcük yeni bir ad değildir.
   const nameless = [...usages, ...rangesOf(folded, CLOSED_PARENS_RE)];
   // Parantezdeki eşdeğer ad ("DORADO 50 MG (DIKLOTEVA 50 MG)") yeni ilaç değildir.
-  const withoutParens = folded.replace(CLOSED_PARENS_RE, m => ' '.repeat(m.length));
+  const withoutParens = blankParens(folded);
   const pieces: MedicineText[] = [];
   let from = 0;
   let isDoubtful = false;

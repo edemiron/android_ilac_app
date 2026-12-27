@@ -15,6 +15,11 @@
 - ⏳ **Açık:** gerçek fotoğrafla ve telefonda deneme yapılmadı.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-27_23-32_fotograf-doz-sayisi-sorulur.md`](../archive/v2.5.1_2026-12-27_23-32_fotograf-doz-sayisi-sorulur.md)
 
+## ✅ 2026-12-27 Tıbbi kimlikte tutulmayan kilit ekranı sözü
+- ✅ Hiçbir şey yapmayan "Kilit ekranında göster" anahtarı kaldırıldı; form kartın telefon kilitliyken görünmediğini yazıyor (TR/EN, testli).
+- **Doğrulanmadı:** formun telefonda görünümü.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_23-21_tibbi-kimlik-kilit-ekrani-vaadi.md`](../archive/v2.5.1_2026-12-27_23-21_tibbi-kimlik-kilit-ekrani-vaadi.md)
+
 ## ✅ 2026-12-27 Fotoğraftan okunan ilaç formunu doğrulama
 
 - [x] Formun kayda ulaştığı yolları çıkar, hatayı gösteren testleri yaz
@@ -41,6 +46,12 @@
 - ⏳ **Açık:** telefonda görülmedi.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-27_11-35_form-secici-sase-fitil-flaster.md`](../archive/v2.5.1_2026-12-27_11-35_form-secici-sase-fitil-flaster.md)
 
+## ✅ 2026-12-27 Güvenlik ekranındaki yanlış şifreleme vaadi
+- ✅ "256-bit", "AES" ve "Uçtan uca şifreli" kaldırıldı; yerine kilidin gerçek davranışı yazıldı. Geri gelmesini `encryptionClaims.test.ts` engelliyor.
+- ⏳ **Açık (hukuk kararı):** gizlilik politikası ve mağaza metni koda göre yeniden yazıldı (taslak). Hukukçu onayı, rıza ekranı ve politika bağlantısı bekliyor: [`GIZLILIK_METNI_KOD_KANITI.md`](../legal/GIZLILIK_METNI_KOD_KANITI.md)
+- ⏳ **Açık:** `securityEnabled` buluttan geldiği için ikinci cihazda ekrandaki kilit durumu yanlış olabilir.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md`](../archive/v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md)
+
 ## ✅ 2026-12-27 İlaç tanıma veri tabanı güncellemesi
 
 - [x] 22.12.2026 TİTCK listesini indir, denetle
@@ -59,7 +70,8 @@
 - ✅ Dozu yazmayan ilaç yanındakiyle sessizce birleşmiyor; "DE-NOL" kesilmiyor; "ilaçlarınızı" cümlesi ve kısa notlar ilaç sanılmıyor.
 - ✅ 16.657 gerçek ilaç adıyla eski/yeni karşılaştırma yapıldı; küçük sürümü kalıcı test (`ereceteParser.gercekAdlar.test.ts`).
 - ✅ Bağımsız inceleme bir yeni kayıp buldu (`ALDACTONE` fiil sanılıyordu), giderildi.
-- ⏳ **Açık:** dozu ve gücü yazmayan liste "geçmiş olsun" ile aynı satırdaysa boş liste dönüyor (eski hata).
+- ✅ Dozu ve gücü yazmayan liste "geçmiş olsun" ile aynı satırdaysa kaybolmuyor: [arşiv kaydı](../archive/v2.5.1_2026-12-27_10-57_erecete-dozsuz-liste.md).
+- ⏳ **Açık:** noktalama olmadan kişi adına yapışan tek dozsuz ilaç (`Dr. ALI VELI PAROL. Gecmis olsun`) hâlâ boş dönüyor.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-27_10-12_erecete-sessiz-hatalar.md`](../archive/v2.5.1_2026-12-27_10-12_erecete-sessiz-hatalar.md)
 
 ## ✅ 2026-12-26 E-reçetede günlük doz sayısı sessizce 1'e düşmüyor
@@ -99,7 +111,8 @@ Dil şartnamesi: [docs/design/DOLU_GOZ_MENU_DILI.md](../design/DOLU_GOZ_MENU_DIL
 - **Yeni tasarımda çıkıp incelemede yakalananlar düzeltildi:** bildirim izni kapalıyken olumlu yazan alarm kartı, bazı formlarda çift klavye payı.
 - **Doğrulandı:** 337 test paketi / 4627 test geçti (69 atlandı, 0 başarısız); `tsc` temiz; lint 0 hata. Emülatörde açık/koyu tema, %130/%200 yazı, Kolay Mod ve iki farklı vurgu rengi gözle incelendi.
 - **Doğrulanmadı:** fiziksel cihaz, TalkBack, girişli bakıcı/hasta ayrıntısı, İngilizce görünüm.
-- **Açık:** güvenlik ekranındaki şifreleme ifadeleri (ürün/hukuk kararı); `CaregiverScreen.test.tsx` tek işçide bitince Jest süreci kapanmıyor (bu değişiklikten önce de öyleydi, `npm run test:caregiver` bekler).
+- ✅ Güvenlik ekranındaki şifreleme ifadeleri düzeltildi (2026-12-27, en üstteki bölüm).
+- **Açık:** `CaregiverScreen.test.tsx` tek işçide bitince Jest süreci kapanmıyor (bu değişiklikten önce de öyleydi, `npm run test:caregiver` bekler).
 - Kayıt: [v2.5.1_2026-12-26_06-20_menu-dili-dolu-goz.md](../archive/v2.5.1_2026-12-26_06-20_menu-dili-dolu-goz.md), rapor: [rapor.html](../design/menu-yeniden-tasarim/rapor.html)
 
 ## ✅ 2026-12-26 İçe aktarmada kullanım talimatı tahmini kaldırıldı

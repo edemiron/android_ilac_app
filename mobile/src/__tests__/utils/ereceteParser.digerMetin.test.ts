@@ -138,3 +138,116 @@ describe('"ilaçlarınızı … kullanınız" cümlesi ilaç sanılmaz', () => {
     expect(medsOf('İLAÇ ADI: PAROL 500 MG 3x1')[0].name).toContain('PAROL 500 MG');
   });
 });
+
+describe('dozu ve gücü yazmayan ilaç, aynı satırdaki başka metinle birlikte kaybolmaz', () => {
+  it.each([
+    [
+      'E-recete numaraniz: 2QJQRFP. Ilaclariniz: PAROL, MAJEZIK, AUGMENTIN. Gecmis olsun.',
+      ['PAROL', 'MAJEZIK', 'AUGMENTIN'],
+    ],
+    ['İLAÇLARINIZ: PAROL GEÇMİŞ OLSUN', ['PAROL']],
+    ['PAROL, MAJEZIK. Geçmiş olsun', ['PAROL', 'MAJEZIK']],
+    ['PAROL, MAJEZIK ve AUGMENTIN. Acil şifalar dileriz', ['PAROL', 'MAJEZIK', 'AUGMENTIN']],
+    ['9AB87C nolu e-receteniz: PAROL, MAJEZIK', ['PAROL', 'MAJEZIK']],
+    ['E-RECETE NUMARANIZ: 2QJQRFP PAROL', ['PAROL']],
+    ['KIRMIZI RECETE: CONCERTA', ['CONCERTA']],
+    [
+      'PAROL (agri kesici), MAJEZIK (ates dusurucu). Gecmis olsun',
+      ['PAROL (agri kesici)', 'MAJEZIK (ates dusurucu)'],
+    ],
+    ['NITRODERM TTS 5 30 FLASTER. GECMIS OLSUN', ['NITRODERM TTS 5 30 FLASTER']],
+    ['Merhaba. PAROL. Geçmiş olsun', ['PAROL']],
+    ['İyi günler, PAROL. MAJEZIK. Geçmiş olsun', ['PAROL', 'MAJEZIK']],
+    ['Doktor: ALI VELI. PAROL. Gecmis olsun', ['Doktor: ALI VELI', 'PAROL']],
+    ['PAROL. Sağlık dileriz', ['PAROL']],
+    ['PAROL, MAJEZIK. Sağlıklı günler dileriz', ['PAROL', 'MAJEZIK']],
+    ['Ilaclariniz: PAROL / MAJEZIK / AUGMENTIN. Gecmis olsun', ['PAROL', 'MAJEZIK', 'AUGMENTIN']],
+    ['E-recete: 2QJQRFP. PAROL, MAJEZIK. Gecmis olsun', ['PAROL', 'MAJEZIK']],
+    ['PENTASA UZATILMIS SALIMLI GRANUL. Gecmis olsun', ['PENTASA UZATILMIS SALIMLI GRANUL']],
+    ['DOLVEN COLD & FLU. Gecmis olsun', ['DOLVEN COLD & FLU']],
+    ['Sn. AYSE KAYA, PAROL. Gecmis olsun', ['PAROL']],
+    [
+      'Ilaclariniz: PAROL FILM KAPLI TABLET, DE-NOL. Gecmis olsun',
+      ['PAROL FILM KAPLI TABLET', 'DE-NOL'],
+    ],
+  ])('%s', (text, names) => {
+    const meds = medsOf(text);
+    expect(meds.map(m => m.name)).toEqual(names);
+    expect(meds.every(m => m.needsDoseReview)).toBe(true);
+  });
+
+  it.each([
+    ['Sn. AYSE KAYA, 2QJQRFP nolu e-receteniz hazirlanmistir. Gecmis olsun'],
+    ['Sayın hastamız, geçmiş olsun'],
+    ['Merhaba, iyi günler, geçmiş olsun'],
+    ['Merhaba, sağlıklı günler dileriz'],
+    ['Sayın Mehmet Kaya, tetkik sonuçlarınız hazırdır. Geçmiş olsun'],
+    ['Randevunuz iptal edildi. Geçmiş olsun, Dahiliye'],
+    ['Ankara Şehir Hastanesi, Kardiyoloji. Geçmiş olsun'],
+    ['Kırmızı Reçete: Dr. Ahmet Can, Dahiliye'],
+    ['Değerli hastamız geçmiş olsun dileriz'],
+    ['ACIBADEM HASTANESI GECMIS OLSUN DILERIZ'],
+    ['Eczanemizi tercih ettiginiz icin tesekkurler, gecmis olsun'],
+    ['E-receteniz olusturulmustur. Recete No: 2QJQRFP'],
+    ['RECETE NO: 2QJQRFP TARIH: 07.09.2026'],
+    ['RECETE TURU: NORMAL HASTA: AYSE KAYA'],
+    ['Dr. ALI VELI RECETE NO: 2QJQRFP'],
+  ])('ilaç yazmayan satır ilaç üretmez: %s', text => {
+    expect(medsOf(text)).toEqual([]);
+  });
+});
+
+describe('dozu hiç yazmayan virgüllü liste ayrı ilaçlardır', () => {
+  it('her ad ayrı listelenir ve sorulur', () => {
+    const meds = medsOf('PAROL 500 MG 20 TB, MAJEZIK 100 MG 30 TB');
+    expect(meds.map(m => m.name)).toEqual(['PAROL 500 MG 20 TB', 'MAJEZIK 100 MG 30 TB']);
+    expect(meds.every(m => m.needsDoseReview)).toBe(true);
+  });
+
+  it.each([
+    ['NAZOSTER %0.05 BURUN SPREYI, SUSPANSIYON (18 G)'],
+    ['PAROL 500 MG, FILM KAPLI TABLET'],
+    ['LEVOLON %0,5 GOZ DAMLASI, COZELTI'],
+    ['GENOTROPIN TOZ VE COZUCU 5 MG'],
+  ])('form bilgisi ayrı ilaç değildir: %s', text => {
+    expect(medsOf(text)).toHaveLength(1);
+  });
+});
+
+it('"Ayaktan hasta:" başlığı dozu okunan ilacın adına bulaşmaz', () => {
+  const [med, ...rest] = medsOf('Reçete türü: Ayaktan hasta: PAROL 500 MG 3x1');
+  expect(rest).toEqual([]);
+  expect(med).toMatchObject({ name: 'PAROL 500 MG', frequency: 3 });
+  expect(med.needsDoseReview).toBeFalsy();
+});
+
+it.each([
+  [
+    'COLIMYCIN 150 MG IM/IV ENJ. VE INHALASYON ICIN LIYOFILIZE TOZ ICEREN FLAKON',
+    ['COLIMYCIN 150 MG IM/IV ENJ. VE INHALASYON ICIN LIYOFILIZE TOZ ICEREN FLAKON'],
+  ],
+  ['CANTHACUR PS %1,%5,%30 TOPIKAL SOLUSYON', ['CANTHACUR PS %1,%5,%30 TOPIKAL SOLUSYON']],
+  // İki güç aynı ürünün paketindedir; "180 MG" yeni bir ad değildir.
+  ['ALUNBRIG 90 MG VE 180 MG FILM KAPLI TABLET', ['ALUNBRIG 90 MG VE 180 MG FILM KAPLI TABLET']],
+  ['PAROL 500 MG, acil', ['PAROL 500 MG, acil']],
+])('dozsuz satırda ilaç olmayan parça ayrı ilaç sayılmaz: %s', (text, names) => {
+  const meds = medsOf(text);
+  expect(meds.map(m => m.name)).toEqual(names);
+  expect(meds.every(m => m.needsDoseReview)).toBe(true);
+});
+
+it.each([
+  // Kişi adı ile ilaç adı ayırt edilemez; silmek yerine sorulur.
+  ['Hasta: PAROL', 'PAROL'],
+  ['Hasta: PAROL, MAJEZIK', 'PAROL'],
+  ['Dr. Ali: PAROL', 'PAROL'],
+  // Selamlama, ada benzemeyen uzun ürün adını düşürmez.
+  ['Merhaba, MIRENA RAHIM ICI SISTEM', 'MIRENA RAHIM ICI SISTEM'],
+  ['MIRENA RAHIM ICI SISTEM. İyi günler', 'MIRENA RAHIM ICI SISTEM'],
+  // Bir markanın adı form sözcüğüyle, bir ürünün adı not sözcüğüyle çakışabilir.
+  ['PAROL 500 MG TABLET, GRANULOFER 40 MG 1x1', 'GRANULOFER 40 MG'],
+  ['PAROL 500 MG 3x1, CONTOUR PLUS KONTROL SOLUSYONU (NORMAL)', 'CONTOUR PLUS'],
+])('ilaç uyarısız kaybolmaz: %s', (text, name) => {
+  const med = medsOf(text).find(m => m.name.includes(name));
+  expect(med?.needsDoseReview).toBe(true);
+});
