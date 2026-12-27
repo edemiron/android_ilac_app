@@ -3,6 +3,7 @@
  * adımında "Belirtilmemiş" görünür.
  */
 import React from 'react';
+import { Alert } from 'react-native';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 
 jest.mock('react-native', () => ({
@@ -84,6 +85,113 @@ const openWithPhoto = async (instructions?: string) => {
   await waitFor(() => expect(utils.getByDisplayValue('Betmiga')).toBeTruthy());
   return utils;
 };
+
+describe('BatchMedicineImportModal — ilaç formu', () => {
+  beforeEach(() => mockAddMedicine.mockClear());
+
+  it.each([
+    ['cream', 'Krem'],
+    ['inhaler', 'İnhaler'],
+    ['powder', 'Saşe / Toz'],
+    ['patch', 'Flaster'],
+    ['suppository', 'Fitil'],
+    ['other', 'Diğer'],
+  ])('fotoğraftan okunan %s formu seçili görünür ve öyle kaydedilir', async (form, label) => {
+    mockRecognize.mockResolvedValue({
+      success: true,
+      medicines: [{ name: 'Betmiga', dosage: '50 mg', frequency: 1, form }],
+    });
+    const utils = render(<BatchMedicineImportModal visible={true} onClose={jest.fn()} />);
+    fireEvent.press(utils.getByText('Galeriden fotoğraf seç'));
+    await waitFor(() => expect(utils.getByDisplayValue('Betmiga')).toBeTruthy());
+
+    expect(utils.getByLabelText(label).props.accessibilityState.checked).toBe(true);
+    fireEvent.press(utils.getByText(/Seçili ilaçları kaydet/));
+    await waitFor(() => expect(mockAddMedicine).toHaveBeenCalledTimes(1));
+    expect(mockAddMedicine.mock.calls[0][0].form).toBe(form);
+  });
+});
+
+describe('BatchMedicineImportModal — günlük doz sayısı', () => {
+  const mockAlert = Alert.alert as jest.Mock;
+  const UNREAD = 'Fotoğraftan okunamadı. Günde kaç doz alındığını seçin.';
+
+  beforeEach(() => {
+    mockAddMedicine.mockClear();
+    mockAlert.mockClear();
+  });
+
+  const openWith = async (...medicines: { name: string; frequency?: number }[]) => {
+    mockRecognize.mockResolvedValue({
+      success: true,
+      medicines: medicines.map(m => ({ dosage: '50 mg', form: 'tablet', ...m })),
+    });
+    const utils = render(<BatchMedicineImportModal visible={true} onClose={jest.fn()} />);
+    fireEvent.press(utils.getByText('Galeriden fotoğraf seç'));
+    await waitFor(() => expect(utils.getByDisplayValue(medicines[0].name)).toBeTruthy());
+    return utils;
+  };
+  const save = (utils: ReturnType<typeof render>) =>
+    fireEvent.press(utils.getByText(/Seçili ilaçları kaydet/));
+  const checkedDoses = (utils: ReturnType<typeof render>) =>
+    utils
+      .getAllByLabelText(/^Günde \d+ doz$/)
+      .filter(chip => chip.props.accessibilityState.checked)
+      .map(chip => chip.props.accessibilityLabel);
+
+  it('okunamadıysa hiçbir seçenek işaretli gelmez, saat uydurulmaz ve kullanıcıya sorulur', async () => {
+    const utils = await openWith({ name: 'Betmiga' });
+
+    expect(checkedDoses(utils)).toEqual([]);
+    expect(utils.getByText(UNREAD)).toBeTruthy();
+    expect(utils.getByText('Doz sayısını seçince görünür')).toBeTruthy();
+  });
+
+  it('seçilmeden kaydedilmez; hangi ilacın eksik olduğu söylenir', async () => {
+    const utils = await openWith({ name: 'Betmiga' }, { name: 'Parol', frequency: 2 });
+    save(utils);
+
+    await waitFor(() => expect(mockAlert).toHaveBeenCalledTimes(1));
+    const message = mockAlert.mock.calls[0][1] as string;
+    expect(message).toContain('Betmiga');
+    expect(message).not.toContain('Parol');
+    expect(mockAddMedicine).not.toHaveBeenCalled();
+  });
+
+  it('kullanıcı günde 4 dozu seçebilir ve o kaydedilir', async () => {
+    const utils = await openWith({ name: 'Betmiga' });
+    fireEvent.press(utils.getByText('4x'));
+
+    expect(checkedDoses(utils)).toEqual(['Günde 4 doz']);
+    expect(utils.queryByText(UNREAD)).toBeNull();
+    save(utils);
+    await waitFor(() => expect(mockAddMedicine).toHaveBeenCalledTimes(1));
+    expect(mockAddMedicine.mock.calls[0][0].frequency).toBe(4);
+  });
+
+  it('işareti kaldırılan ilaç için sorulmaz', async () => {
+    const utils = await openWith({ name: 'Betmiga' }, { name: 'Parol', frequency: 2 });
+    fireEvent.press(utils.getByLabelText('1. ilacı kaydet'));
+    save(utils);
+
+    await waitFor(() => expect(mockAddMedicine).toHaveBeenCalledTimes(1));
+    expect(mockAddMedicine.mock.calls[0][0]).toMatchObject({ name: 'Parol', frequency: 2 });
+  });
+
+  it('okunan 8 doz, düğmeler arasında seçili görünür ve öyle kaydedilir', async () => {
+    const utils = await openWith({ name: 'Betmiga', frequency: 8 });
+
+    expect(checkedDoses(utils)).toEqual(['Günde 8 doz']);
+    expect(utils.queryByText(UNREAD)).toBeNull();
+    // Yanlışlıkla başka sayıya basan kullanıcı okunan değere dönebilmeli.
+    fireEvent.press(utils.getByText('3x'));
+    expect(checkedDoses(utils)).toEqual(['Günde 3 doz']);
+    fireEvent.press(utils.getByText('8x'));
+    save(utils);
+    await waitFor(() => expect(mockAddMedicine).toHaveBeenCalledTimes(1));
+    expect(mockAddMedicine.mock.calls[0][0].frequency).toBe(8);
+  });
+});
 
 describe('BatchMedicineImportModal — kullanım talimatı', () => {
   beforeEach(() => mockAddMedicine.mockClear());

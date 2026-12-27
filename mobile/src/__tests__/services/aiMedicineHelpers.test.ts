@@ -17,6 +17,7 @@ import {
   parseProspectusResponse,
   parseAIResponse,
 } from '../../services/aiMedicineHelpers';
+import { MEDICINE_FORMS } from '../../utils/medicineForms';
 
 describe('createBarcodeSearchPrompt', () => {
   it('includes the barcode in the prompt', () => {
@@ -131,6 +132,31 @@ describe('parseNameSearchResponse', () => {
   it('returns failure for invalid JSON', () => {
     const result = parseNameSearchResponse('not json', 'gemini');
     expect(result.success).toBe(false);
+  });
+});
+
+describe('AI aramasında ilaç formu', () => {
+  const parse = (form: unknown) => {
+    const response = JSON.stringify({ found: true, medicine: { name: 'Xyz', form } });
+    return [
+      parseBarcodeSearchResponse(response, '123', 'gemini').medicine?.form,
+      parseNameSearchResponse(response, 'gemini').medicine?.form,
+    ];
+  };
+
+  it.each([
+    ['suppository', 'suppository'],
+    ['Film Tablet', 'tablet'],
+    ['şampuan', 'other'],
+    [null, 'other'],
+  ])('%p → %s', (form, expected) => {
+    expect(parse(form)).toEqual([expected, expected]);
+  });
+
+  it('istemler listedeki bütün formları verir', () => {
+    const list = MEDICINE_FORMS.join('/');
+    expect(createBarcodeSearchPrompt('123')).toContain(list);
+    expect(createNameSearchPrompt('Xyz')).toContain(list);
   });
 });
 

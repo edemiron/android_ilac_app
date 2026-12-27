@@ -23,8 +23,11 @@ jest.mock('react-native', () => ({
   Platform: { OS: 'android', select: (objs: Record<string, unknown>) => objs.android },
 }));
 
+let mockRouteParams: { medicineId?: string } = {};
+const mockGetMedicineById = jest.fn();
+
 jest.mock('@react-navigation/native', () => ({
-  useRoute: () => ({ params: {} }),
+  useRoute: () => ({ params: mockRouteParams }),
 }));
 
 jest.mock('../../contexts/ThemeContext', () => ({
@@ -51,7 +54,7 @@ jest.mock('../../contexts/LanguageContext', () => ({
 
 jest.mock('../../stores/medicineStore', () => ({
   useMedicineStore: () => ({
-    getMedicineById: jest.fn(),
+    getMedicineById: mockGetMedicineById,
     settings: { language: 'tr', wakeUpTime: '08:00', sleepTime: '23:00' },
     getNextAvailableColor: () => '#4CAF50',
     medicines: [],
@@ -109,6 +112,7 @@ describe('useAddMedicine — AI Fotoğraf Tarama Davranışı', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     captureRef.current = null;
+    mockRouteParams = {};
   });
 
   it('1. cancelled: kullanıcı fotoğraftan vazgeçtiğinde spinner kilitlenmez ve sessizce çıkılır', async () => {
@@ -244,6 +248,40 @@ describe('useAddMedicine — AI Fotoğraf Tarama Davranışı', () => {
         title: 'Bilgi Çıkarılamadı',
       })
     );
+  });
+
+  it('form okunamadıysa kullanıcının seçtiği form korunur', async () => {
+    mockedCapture.mockResolvedValue({
+      ok: true,
+      uri: 'file:///p.jpg',
+      base64: 'b',
+      base64Length: 1,
+    });
+    mockedRecognize.mockResolvedValue({ success: true, name: 'Xyz', form: undefined });
+
+    render(<HookProbe />);
+    act(() => captureRef.current?.handleMedicineFormChange('syrup'));
+    await act(async () => {
+      await captureRef.current?.handleScanPhotoBox();
+    });
+
+    expect(captureRef.current?.formState.name).toBe('Xyz');
+    expect(captureRef.current?.formState.medicineForm).toBe('syrup');
+  });
+
+  it('formu serbest metin kaydedilmiş eski ilaç düzenlenirken doğru form seçili gelir', () => {
+    mockRouteParams = { medicineId: 'm1' };
+    mockGetMedicineById.mockReturnValue({
+      id: 'm1',
+      name: 'Xyz',
+      dosage: '500 mg',
+      form: 'oral süspansiyon',
+      frequency: 1,
+    });
+
+    render(<HookProbe />);
+
+    expect(captureRef.current?.formState.medicineForm).toBe('syrup');
   });
 
   it('7. OCR servisi exception fırlatırsa: catch bloğu spinnerı kapatır (kilitlenme önlenir)', async () => {

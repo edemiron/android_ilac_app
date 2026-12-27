@@ -9,11 +9,69 @@
 - [ ] **İki cihaz:** birinde kilidi aç → diğerinde ekran "kapalı" kalıyor ve PIN sorulmuyor.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-27_12-18_uygulama-kilidi-tek-kaynak.md`](../archive/v2.5.1_2026-12-27_12-18_uygulama-kilidi-tek-kaynak.md)
 
+## ✅ 2026-12-27 Fotoğraftan okunamayan günlük doz sayısını sorma
+
+- [x] Doz sayısının kayda gidişini ve e-reçete örneğini incele, testleri yaz
+- [x] Geçersiz ya da yazmayan doz sayısını kullanıcıya sordur
+- [x] Ad ve doz metnini doğrula, eski kayıtların yedeği reddettirmesini önle
+- [x] Bağımsız inceleme, dar ekran görünümü, tam test
+- [x] CHANGELOG ve arşiv kaydı
+
+**İnceleme:** üç açıdan bağımsız inceleme ciddi kusur bulmadı; küçük bulgular düzeltildi (okunan 8x düğmesinin kaybolması, "false" metninin ilacı hayati işaretlemesi). Tam test, yedekte eksi doz sayısının da kabul edildiğini yakaladı; eski sözleşme korundu.
+
+- ⏳ **Açık:** gerçek fotoğrafla ve telefonda deneme yapılmadı.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_23-32_fotograf-doz-sayisi-sorulur.md`](../archive/v2.5.1_2026-12-27_23-32_fotograf-doz-sayisi-sorulur.md)
+
+## ✅ 2026-12-27 Tıbbi kimlikte tutulmayan kilit ekranı sözü
+- ✅ Hiçbir şey yapmayan "Kilit ekranında göster" anahtarı kaldırıldı; form kartın telefon kilitliyken görünmediğini yazıyor (TR/EN, testli).
+- **Doğrulanmadı:** formun telefonda görünümü.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_23-21_tibbi-kimlik-kilit-ekrani-vaadi.md`](../archive/v2.5.1_2026-12-27_23-21_tibbi-kimlik-kilit-ekrani-vaadi.md)
+
+## ✅ 2026-12-27 Fotoğraftan okunan ilaç formunu doğrulama
+
+- [x] Formun kayda ulaştığı yolları çıkar, hatayı gösteren testleri yaz
+- [x] Formu listedeki koda çevir (`normalizeMedicineForm`), istemlere kod listesini ekle
+- [x] Eski fotoğraf kayıtlarının yedeği reddettirmesini önle (form ve talimat)
+- [x] Bağımsız inceleme, bulguların düzeltilmesi, tam test
+- [x] CHANGELOG ve arşiv kaydı
+
+**İnceleme:** üç açıdan bağımsız inceleme altı eşleştirme kusuru buldu ("topikal çözelti" şurup, "içilebilir ampul" iğne sayılıyordu), düzeltildi. Aynı yanıtın başka alanlarında üç eski kusur çıktı, açık bırakıldı.
+
+- ⏳ **Açık:** gerçek fotoğrafla deneme yapılmadı.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_12-25_fotograf-form-dogrulama.md`](../archive/v2.5.1_2026-12-27_12-25_fotograf-form-dogrulama.md)
+
+## ✅ 2026-12-27 Form seçiciye saşe, fitil ve flaster
+
+- [x] Formu kullanan yerleri tara, eksikleri gösteren testleri yaz
+- [x] Form listesini tek kaynağa indir (`mobile/src/utils/medicineForms.ts`), eksik formları ekle
+- [x] İnhalerli yedeğin geri yüklenmesini düzelt
+- [x] Bağımsız inceleme, dar ekran görünümü, tam test
+- [x] CHANGELOG ve arşiv kaydı
+
+**İnceleme:** iki açıdan bağımsız inceleme (arayüz, veri akışı) kod düzeltmesi gerektiren kusur bulmadı. İnhalerli yedeğin reddedildiği, form listesinin kopyaları taranırken ortaya çıktı.
+
+- ⏳ **Açık:** telefonda görülmedi.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_11-35_form-secici-sase-fitil-flaster.md`](../archive/v2.5.1_2026-12-27_11-35_form-secici-sase-fitil-flaster.md)
+
 ## ✅ 2026-12-27 Güvenlik ekranındaki yanlış şifreleme vaadi
 - ✅ "256-bit", "AES" ve "Uçtan uca şifreli" kaldırıldı; yerine kilidin gerçek davranışı yazıldı. Geri gelmesini `encryptionClaims.test.ts` engelliyor.
-- ⏳ **Açık (hukuk kararı):** gizlilik politikası ve mağaza metni de verinin "şifreli" ve "yalnızca cihazda" olduğunu söylüyor.
+- ⏳ **Açık (hukuk kararı):** gizlilik politikası ve mağaza metni koda göre yeniden yazıldı (taslak). Hukukçu onayı, rıza ekranı ve politika bağlantısı bekliyor: [`GIZLILIK_METNI_KOD_KANITI.md`](../legal/GIZLILIK_METNI_KOD_KANITI.md)
 - ✅ `securityEnabled` buluttan geldiği için ikinci cihazda ekrandaki kilit durumu yanlış olabiliyordu; düzeltildi (yukarıdaki bölüm).
 - Kayıt: [`docs/archive/v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md`](../archive/v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md)
+
+## ✅ 2026-12-27 İlaç tanıma veri tabanı güncellemesi
+
+- [x] 22.12.2026 TİTCK listesini indir, denetle
+- [x] İki betiği tek dönüştürücüde birleştir, eksik listeye karşı koru
+- [x] Doz ve form okumasını düzelt (önce test)
+- [x] Eski/yeni liste ve ekran sonucu karşılaştırması
+- [x] Bağımsız inceleme, bulguların düzeltilmesi, tam test
+- [x] CHANGELOG ve arşiv kaydı
+
+**İnceleme:** 203 yeni ilaç tanınıyor; 7.804 ortak aktif ilacın 3.129'unda doz, 1.530'unda form değişti. İnceleme, ilk düzeltmenin Firebase'den gelen tahmini formu da kesin saydığını yakaladı; kayıt artık kaynağını taşıyor.
+
+- ⏳ **Açık:** cihazda gerçek kutuyla deneme.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_10-39_titck-ilac-veritabani-guncellemesi.md`](../archive/v2.5.1_2026-12-27_10-39_titck-ilac-veritabani-guncellemesi.md)
 
 ## ✅ 2026-12-27 E-reçetede uyarısız kalan ad hataları
 - ✅ Dozu yazmayan ilaç yanındakiyle sessizce birleşmiyor; "DE-NOL" kesilmiyor; "ilaçlarınızı" cümlesi ve kısa notlar ilaç sanılmıyor.

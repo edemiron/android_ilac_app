@@ -33,7 +33,7 @@ import {
   buildDosageString,
   applyParsedVoiceMedicine,
 } from './useAddMedicineHelpers';
-import { deduceMedicineDetails } from '../utils/clinicalMedicineDeduction';
+import { deduceMedicineDetails, normalizeMedicineForm } from '../utils/clinicalMedicineDeduction';
 
 const log = createScopedLogger('AddMedicine');
 
@@ -120,7 +120,7 @@ export function useAddMedicine() {
         existingMedicine?.dosage || routeParams.prefillDosage || routeParams.scannedDosage || '1'
       ),
     medicineForm:
-      existingMedicine?.form ||
+      normalizeMedicineForm(existingMedicine?.form) ||
       routeParams.prefillForm ||
       parseMedicineForm(
         existingMedicine?.dosage || routeParams.prefillDosage || routeParams.scannedDosage || ''
@@ -352,6 +352,7 @@ export function useAddMedicine() {
       name: item.name,
       rawDosage: item.dosage,
       titckForm: item.form,
+      fromCatalogue: item.fromCatalogue,
       genericName: item.genericName,
       atcCode: item.atcCode,
       manufacturer: item.manufacturer,
@@ -556,7 +557,7 @@ export function useAddMedicine() {
           name: ocrResult.name || prev.name,
           dosage: ocrResult.dosage || prev.dosage,
           dosageAmount: ocrResult.dosage ? parseDosageAmount(ocrResult.dosage) : prev.dosageAmount,
-          medicineForm: ocrResult.form ? (ocrResult.form as any) : prev.medicineForm,
+          medicineForm: ocrResult.form ?? prev.medicineForm,
           instruction: ocrResult.instructions ? (ocrResult.instructions as any) : prev.instruction,
           imageUri: capture.uri || prev.imageUri,
         }));

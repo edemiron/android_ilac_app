@@ -7,8 +7,39 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Added (2026-12-27 form seçici, yayınlanmadı)
+- İlaç ekleme formunda saşe/toz, flaster ve fitil seçilebiliyor. Toplu fotoğraf ekranı da aynı 12 formu gösteriyor; eskiden krem, inhaler, saşe, flaster, fitil ve "Diğer" orada yoktu.
+
+### Changed (2026-12-27 fotoğraftan okunan günlük doz sayısı, yayınlanmadı)
+- Toplu fotoğraf ekranında günlük doz sayısı fotoğrafta yazmıyorsa ya da geçersizse artık kullanıcıya soruluyor; seçilmeden kaydedilmiyor. Eskiden sessizce günde 1 yazılıyor ya da 0,5 / 30 gibi bir sayı olduğu gibi kaydediliyordu.
+- Aynı ekranda günde 1–6 doz seçilebiliyor (eskiden 1–3); fotoğraftan okunan 7–24 doz ayrı düğme olarak görünüyor.
+
+### Fixed (2026-12-27 fotoğraftan okunan ad ve doz, yayınlanmadı)
+- Fotoğraftan sayı olarak gelen doz ekranı düşürebiliyordu; çok uzun ad ya da doz metni yedeği reddettiriyordu.
+- Yanıttaki boş bir kayıt diğer ilaçların okunmasını engellemiyor; "false" metni ilacı hayati işaretlemiyor.
+- Eski fotoğraf kayıtlarındaki kesirli ya da 24'ten büyük doz sayısı yedeğin tamamını reddettirmiyor.
+
+### Fixed (2026-12-27 fotoğraftan okunan form, yayınlanmadı)
+- Fotoğraftan okunan ilaç formu listeyle doğrulanıyor: "film tablet", "ampul" gibi metinler doğru forma çevriliyor, tanınmayan "Diğer" oluyor. Eskiden metin olduğu gibi kaydediliyor, seçicide hiçbir form işaretli görünmüyordu.
+- Fotoğraftan listede olmayan bir form ya da talimatla kaydedilmiş eski ilaç, yedeğin tamamının reddedilmesine yol açmıyor.
+- Ortak veri tabanından "iğne" olarak gelen ve adında formu yazmayan ilaç "Tablet" sayılmıyor.
+
+### Fixed (2026-12-27 yedek, yayınlanmadı)
+- İnhaler kayıtlı kullanıcının yedeği geri yüklenmiyordu: doğrulama listesinde inhaler olmadığı için yedeğin tamamı reddediliyordu.
+- Elle seçilen flasterin doz metni "1 bant" yerine "1 flaster" yazılıyor.
+
+### Changed (2026-12-27 ilaç tanıma veri tabanı, yayınlanmadı)
+- Gömülü ilaç listesi 25.08.2026'dan 22.12.2026 TİTCK listesine güncellendi: 203 yeni ilaç, 181 pasife geçen, 41 yeniden aktif olan; toplam 18.291 ürün. Eski kutular tanınmaya devam eder.
+- Liste tek komutla yenilenir: `node scripts/importTITCK.js --download`. Eksik ya da biçimi değişmiş liste mevcut veri tabanının üzerine yazılmaz.
+
+### Fixed (2026-12-27 barkod ve aramadan gelen doz ve form, yayınlanmadı)
+- Barkoddan ya da aramadan eklenen ilacın dozu birçok üründe eksik ya da yanlıştı: `%1` "1 G", `1.200.000 IU` "200.000 IU", `500 MG/5 ML` "500 MG" görünüyordu. Doz artık kutudaki gibi, bütün etkenleriyle yazılır.
+- Çiğneme tableti "İğne", Dropia "Damla", Keppra şurup "İğne", cilde sürülen çözelti "Şurup" sayılmıyor.
+- İğne ucunun kalınlığı (`31G`) doz olarak yazılmıyor.
+
 ### Fixed (2026-12-27, yayınlanmadı)
 - Güvenlik ekranı artık uygulama kilidinin gerçek durumunu gösteriyor. Kilidin açık/kapalı bilgisi cihaza özel: buluttan ve yedekten gelmiyor. Kilit süresini değiştirmek açık kilidi kapatmıyor.
+- Tıbbi kimlik kartındaki "Kilit ekranında göster" anahtarı kaldırıldı: uygulama kartı kilit ekranında hiç göstermiyordu. Yerine kartın telefon kilitliyken görünmediği yazıyor.
 - Güvenlik ekranı ve PIN penceresi artık olmayan bir şifrelemeyi ("256-bit", "uçtan uca şifreli") vaat etmiyor; uygulama kilidinin gerçekte ne yaptığını yazıyor.
 - E-reçetede dozu yazmayan ilaç listesi ("PAROL, MAJEZIK. Geçmiş olsun") artık boş dönmüyor; ilaçlar ayrı ayrı listelenip kullanıcıya soruluyor.
 - E-reçetede dozu yazmayan ilaç yanındaki ilaçla uyarısız birleşmiyor: ayrılabiliyorsa ayrılıyor, ayrılamıyorsa kullanıcıya soruluyor.

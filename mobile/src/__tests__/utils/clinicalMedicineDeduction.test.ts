@@ -11,7 +11,9 @@ import {
   deduceFrequencyAndInstruction,
   deduceMedicineDetails,
   normalizeDeductionText,
+  normalizeMedicineForm,
 } from '../../utils/clinicalMedicineDeduction';
+import { MEDICINE_FORMS } from '../../utils/medicineForms';
 
 describe('clinicalMedicineDeduction', () => {
   describe('normalizeDeductionText', () => {
@@ -83,13 +85,90 @@ describe('clinicalMedicineDeduction', () => {
       expect(deduceMedicineForm('NICOTINELL TTS 10 FLASTER')).toBe('patch');
     });
 
+    it.each([
+      ['BATTICON %10 TOPIKAL COZELTI (100 ML)', 'cream'],
+      ['% 0,9 SODYUM KLORUR SOLUSYONU 1000 ML(SETLI)', 'injection'],
+      ['VEGAFERON 100 MG/5 ML ORAL COZELTI ( 20 FLAKON)', 'syrup'],
+      ['FLUREND PLUS % 0,25 + % 0,12 GARGARA (200 ML/SISE)', 'other'],
+    ])('trusts the catalogue form over words in the name: %s → %s', (name, form) => {
+      expect(deduceMedicineDetails({ name, titckForm: form, fromCatalogue: true }).form).toBe(form);
+    });
+
+    it.each([
+      ['PAROL 500 MG TABLET', 'other', 'tablet'],
+      ['SEF 500 MG/5 ML ORAL SUSPANSIYON', 'injection', 'syrup'],
+    ])('treats the form of any other source as a hint only: %s (%s)', (name, hint, form) => {
+      expect(deduceMedicineDetails({ name, titckForm: hint }).form).toBe(form);
+    });
+
+    it('does not read "çiğneme" as a needle or a brand starting with "Drop" as drops', () => {
+      expect(deduceMedicineForm('SINMONT 4 MG 28 CIGNEME TABLETI')).toBe('tablet');
+      expect(deduceMedicineForm('DROPIA 15 MG 30 TABLET')).toBe('tablet');
+      expect(deduceMedicineForm('MULTI-TABS VITAMIN ACD DROPS')).toBe('drops');
+      expect(deduceMedicineForm('XYZ HAZIR IGNE')).toBe('injection');
+    });
+
     it('uses titckForm metadata if name does not contain the form explicitly', () => {
       expect(deduceMedicineForm('CALPOL 120 MG', 'ŞURUP')).toBe('syrup');
       expect(deduceMedicineForm('EUTHYROX 50 MCG', 'TABLET')).toBe('tablet');
     });
 
+    it('keeps an "injection" hint only when no other word names the form', () => {
+      expect(deduceMedicineForm('LANTUS 100 U/ML', 'injection')).toBe('injection');
+      expect(deduceMedicineForm('SEF ORAL SUSPANSIYON', 'injection')).toBe('syrup');
+    });
+
     it('defaults to tablet when unknown', () => {
       expect(deduceMedicineForm('BILINMEYEN ILAC XYZ')).toBe('tablet');
+    });
+  });
+
+  describe('normalizeMedicineForm', () => {
+    it.each(MEDICINE_FORMS.map(form => [form]))('keeps the known code %s', form => {
+      expect(normalizeMedicineForm(form)).toBe(form);
+      expect(normalizeMedicineForm(` ${form.toUpperCase()} `)).toBe(form);
+    });
+
+    it('does not guess: unrecognised text is "other", a missing value is undefined', () => {
+      expect(normalizeMedicineForm('ovül')).toBe('other');
+      [undefined, null, '', '  ', 3, {}].forEach(value =>
+        expect(normalizeMedicineForm(value)).toBeUndefined()
+      );
+    });
+
+    it.each([['null'], ['unknown'], ['N/A'], ['-'], ['Bilinmiyor'], ['belirtilmemiş']])(
+      'treats the placeholder "%s" as a missing value',
+      text => {
+        expect(normalizeMedicineForm(text)).toBeUndefined();
+      }
+    );
+
+    it.each([
+      ['topikal çözelti', 'other'],
+      ['cilt solüsyonu', 'other'],
+      ['kulak solüsyonu', 'other'],
+      ['oral süspansiyon için dağılabilir tablet', 'other'],
+      ['içilebilir ampul', 'other'],
+      ['oral süspansiyon (ölçü enjektörlü)', 'other'],
+      ['oftalmik merhem', 'other'],
+      ['nazal merhem', 'other'],
+    ])('is "other" when the route contradicts the matched word: %s', (text, form) => {
+      expect(normalizeMedicineForm(text)).toBe(form);
+    });
+
+    it.each([
+      ['oral çözelti', 'syrup'],
+      ['oral süspansiyon hazırlamak için kuru toz', 'syrup'],
+      ['göz damlası, çözelti', 'drops'],
+      ['göz merhemi', 'cream'],
+      ['burun spreyi, çözelti', 'spray'],
+      ['enjeksiyonluk çözelti için toz', 'injection'],
+      ['powder for solution for injection', 'injection'],
+      ['inhalation powder', 'inhaler'],
+      ['inhalasyon kapsülü', 'inhaler'],
+      ['ağızda dağılan tablet', 'tablet'],
+    ])('keeps an unambiguous text: %s → %s', (text, form) => {
+      expect(normalizeMedicineForm(text)).toBe(form);
     });
   });
 
@@ -122,6 +201,38 @@ describe('clinicalMedicineDeduction', () => {
       const result = deduceDosage('EUTHYROX 50 MCG TABLET', undefined, 'tablet');
       expect(result.dosage).toBe('50 MCG');
       expect(result.dosageAmount).toBe('1');
+    });
+
+    it.each([
+      ['CARDOFIX PLUS 10/160/25 MG 28 FILM KAPLI TABLET', '10/160/25 MG'],
+      ['DEPOSILIN 1.200.000 IU ENJEKSIYONLUK COZELTI', '1.200.000 IU'],
+      ['KLAVUNAT ES 600/42,9 MG ORAL SUSPANSIYON', '600/42,9 MG'],
+      ['BREZIVA 137 MCG + 50 MCG BURUN SPREYI', '137 MCG + 50 MCG'],
+      ['A-FERIN PLUS PEDIYATRIK SURUP', '1 MG + 15 MG + 160 MG/5 ML'],
+    ])('uses the catalogue dosage as written instead of trimming it: %s', (name, rawDosage) => {
+      expect(deduceMedicineDetails({ name, rawDosage, fromCatalogue: true }).dosage).toBe(
+        rawDosage
+      );
+    });
+
+    it('does not read a needle gauge as a dosage when the catalogue has none', () => {
+      const result = deduceMedicineDetails({
+        name: 'NOVOFINE 31G 6MM IGNE UCU',
+        rawDosage: '',
+        titckForm: 'other',
+        fromCatalogue: true,
+      });
+      expect(result.form).toBe('other');
+      expect(result.dosage).toBe('1 doz');
+    });
+
+    it('does not take the package count of another source as the dosage', () => {
+      expect(deduceDosage('PAROL 500 MG TABLET', '30 tablet', 'tablet').dosage).toBe('500 MG');
+    });
+
+    it('reads the dosage from the name when the source has none', () => {
+      expect(deduceDosage('PAROL 500 MG TABLET', '', 'tablet').dosage).toBe('500 MG');
+      expect(deduceDosage('PAROL 500 MG TABLET', '  ', 'tablet').dosage).toBe('500 MG');
     });
 
     it('defaults dosage amount intelligently by form if not in name', () => {

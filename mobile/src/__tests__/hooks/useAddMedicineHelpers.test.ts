@@ -104,6 +104,12 @@ describe('buildDosageString', () => {
     expect(result).toContain('tablet');
   });
 
+  it('seçicideki yeni formların doz metni, düğmedeki adla aynı kelimeyi kullanır', () => {
+    expect(buildDosageString('1', 'powder')).toBe('1 saşe');
+    expect(buildDosageString('1', 'patch')).toBe('1 flaster');
+    expect(buildDosageString('1', 'suppository')).toBe('1 fitil');
+  });
+
   it('FORM_LABELS_TR contains all clinical forms including saşe', () => {
     expect(FORM_LABELS_TR.tablet).toBe('tablet');
     expect(FORM_LABELS_TR.capsule).toBe('kapsül');

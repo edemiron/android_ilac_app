@@ -79,7 +79,7 @@ export const FORM_LABELS_TR: Record<MedicineForm, string> = {
   cream: 'krem',
   spray: 'sprey',
   inhaler: 'püskürtme', // v1.7.1: MedicineForm'a 'inhaler' eklendi
-  patch: 'bant',
+  patch: 'flaster',
   suppository: 'fitil',
   powder: 'saşe',
   other: 'birim',

@@ -159,8 +159,9 @@ export async function searchTITCKCache(
         name: fixTurkishCharacters(item.name),
         genericName: item.genericName,
         manufacturer: item.manufacturer || 'Bilinmiyor',
-        dosage: item.dosage || fixTurkishCharacters(extractDosageFromName(item.name)),
-        form: item.form || detectMedicineForm(item.name),
+        dosage: item.dosage || '',
+        form: item.form,
+        fromCatalogue: true,
         country: 'TR',
       };
     }
@@ -307,8 +308,9 @@ export async function searchTITCKAutocomplete(
           id: barcode,
           barcode,
           name: fixTurkishCharacters(med.name),
-          dosage: med.dosage || fixTurkishCharacters(extractDosageFromName(med.name)),
-          form: med.form || detectMedicineForm(med.name),
+          dosage: med.dosage || '',
+          form: med.form,
+          fromCatalogue: true,
           manufacturer: fixTurkishCharacters(med.manufacturer || 'Bilinmiyor'),
           genericName: med.genericName ? fixTurkishCharacters(med.genericName) : undefined,
           atcCode: med.atcCode,

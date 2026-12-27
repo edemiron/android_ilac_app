@@ -28,7 +28,6 @@ export interface MedicalIdData {
   emergencyContacts: EmergencyContact[];
   organDonor: boolean;
   notes: string;
-  showOnLockScreen: boolean; // KVKK Açık Rıza
 }
 
 interface MedicalIdState {
@@ -48,7 +47,6 @@ const DEFAULT_MEDICAL_ID: MedicalIdData = {
   emergencyContacts: [],
   organDonor: false,
   notes: '',
-  showOnLockScreen: false,
 };
 
 export const useMedicalIdStore = create<MedicalIdState>()(

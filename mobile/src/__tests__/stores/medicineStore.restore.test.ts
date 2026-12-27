@@ -70,7 +70,7 @@ import { STORAGE_KEYS } from '../../constants';
 import { uploadAllDataToCloud } from '../../services/firestoreSync';
 import { COALESCE_WINDOW_MS } from '../../utils/notifications/rescheduleCoalescer';
 import { __resetRescheduleCoalescerForTests } from '../../utils/notifications/rescheduleCoalescer';
-import type { Medicine, MedicineLog, ReminderTime, UserSettings } from '../../types';
+import type { Medicine, MedicineForm, MedicineLog, ReminderTime, UserSettings } from '../../types';
 import type { SyncData } from '../../services/firestoreSync';
 
 const gunOnce = (n: number) => new Date(Date.now() - n * 86400000).toISOString();
@@ -163,6 +163,96 @@ describe('yedekten geri yukleme', () => {
     expect(state.medicines[0].isCritical).toBe(true);
     expect(state.medicines[0].dosageAmount).toBe('500');
     expect(state.medicineLogs[0].medicineName).toBe('Ilac');
+  });
+
+  // Semada olmayan tek bir form, yedegin TAMAMINI reddettiriyordu ('inhaler' eksikti).
+  it('her ilac formunu tasiyan yedek geri yuklenir', () => {
+    const formlar: Record<MedicineForm, true> = {
+      tablet: true,
+      capsule: true,
+      syrup: true,
+      drops: true,
+      injection: true,
+      cream: true,
+      spray: true,
+      inhaler: true,
+      powder: true,
+      patch: true,
+      suppository: true,
+      other: true,
+    };
+    const medicines = (Object.keys(formlar) as MedicineForm[]).map(form => ({
+      ...gercekIlac(`yedek-${form}`),
+      form,
+    }));
+
+    const ok = useMedicineStore.getState().importData(yedek({ medicines }));
+
+    expect(ok).toBe(true);
+    expect(useMedicineStore.getState().medicines.map(m => m.form)).toEqual(Object.keys(formlar));
+  });
+
+  it('ASIL REGRESYON: listede olmayan form (eski AI kaydi) butun yedegi reddettirmez', () => {
+    const { form: _form, ...formsuz } = gercekIlac('formsuz');
+    const ilacla = (id: string, form: unknown) => ({ ...gercekIlac(id), form }) as Medicine;
+
+    const ok = useMedicineStore.getState().importData(
+      yedek({
+        medicines: [
+          ilacla('saglam', 'syrup'),
+          ilacla('serbest', 'film tablet'),
+          ilacla('taninmayan', 'sampuan'),
+          ilacla('bos', null),
+          formsuz as Medicine,
+        ],
+      })
+    );
+
+    expect(ok).toBe(true);
+    const sonuc = useMedicineStore.getState().medicines;
+    expect(sonuc.map(m => m.form)).toEqual(['syrup', 'tablet', 'other', 'other', undefined]);
+    // Yedekte form yoksa uydurulmaz.
+    expect('form' in sonuc[4]).toBe(false);
+  });
+
+  it('ASIL REGRESYON: listede olmayan talimat (eski AI kaydi) yedegi reddettirmez, bilinmiyor sayilir', () => {
+    const ilacla = (id: string, instructions: unknown) =>
+      ({ ...gercekIlac(id), instructions }) as Medicine;
+
+    const ok = useMedicineStore
+      .getState()
+      .importData(
+        yedek({ medicines: [ilacla('saglam', 'before_meal'), ilacla('serbest', 'tok karnına')] })
+      );
+
+    expect(ok).toBe(true);
+    expect(useMedicineStore.getState().medicines.map(m => m.instructions)).toEqual([
+      'before_meal',
+      undefined,
+    ]);
+  });
+
+  it('ASIL REGRESYON: eski AI kaydinin doz sayisi ve uzun metinleri yedegi reddettirmez', () => {
+    const ilacla = (id: string, alanlar: Partial<Medicine>) => ({ ...gercekIlac(id), ...alanlar });
+
+    const ok = useMedicineStore.getState().importData(
+      yedek({
+        medicines: [
+          ilacla('saglam', { frequency: 4, name: 'Parol', dosage: '500 mg' }),
+          ilacla('yarim', { frequency: 0.5 }),
+          ilacla('kesirli', { frequency: 2.5 }),
+          ilacla('fazla', { frequency: 30 }),
+          ilacla('uzun', { name: 'A'.repeat(250), dosage: 'B'.repeat(150) }),
+        ],
+      })
+    );
+
+    expect(ok).toBe(true);
+    const sonuc = useMedicineStore.getState().medicines;
+    // Yukari yuvarlanir: uygulama bu kayitlar icin zaten 1 ve 3 saat kurmustu.
+    expect(sonuc.slice(0, 4).map(m => m.frequency)).toEqual([4, 1, 3, 24]);
+    expect(sonuc[0]).toMatchObject({ name: 'Parol', dosage: '500 mg' });
+    expect([sonuc[4].name.length, sonuc[4].dosage.length]).toEqual([200, 100]);
   });
 
   // Yedek baska bir cihazdan gelebilir; o cihazin kilit ayarlari burada gecersizdir.

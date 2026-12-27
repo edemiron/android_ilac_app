@@ -18,6 +18,11 @@ export interface DeduceMedicineInput {
   atcCode?: string;
   genericName?: string;
   manufacturer?: string;
+  /**
+   * Kayıt gömülü TİTCK kataloğundan geldi: form ve doz listeden, ATC koduyla birlikte
+   * çıkarılmıştır ve kesindir. Diğer kaynakların form ve dozu yalnız ipucudur.
+   */
+  fromCatalogue?: boolean;
 }
 
 export interface DeduceMedicineResult {
@@ -55,19 +60,14 @@ export function normalizeDeductionText(str?: string): string {
     .trim();
 }
 
-/**
- * İlaç adından veya TİTCK form bilgisinden MedicineForm tespit eder
- */
-export function deduceMedicineForm(name?: string, titckForm?: string): MedicineForm {
-  const normTitck = normalizeDeductionText(titckForm);
-  const normName = normalizeDeductionText(name);
-
-  const textToScan = `${normTitck} ${normName}`;
+/** Metindeki form sözcüğünü bulur; hiçbiri geçmiyorsa tanımsız. */
+function matchMedicineForm(text: string): MedicineForm | undefined {
+  const textToScan = normalizeDeductionText(text);
 
   // Önem sırası: Damla ve Sprey, Şurup ve Süspansiyondan önce kontrol edilir
   if (
     textToScan.includes('damla') ||
-    textToScan.includes('drop') ||
+    /\bdrops?\b/.test(textToScan) ||
     textToScan.includes('oftalmik') ||
     textToScan.includes('goz damlasi') ||
     textToScan.includes('kulak damlasi')
@@ -78,6 +78,7 @@ export function deduceMedicineForm(name?: string, titckForm?: string): MedicineF
   if (
     textToScan.includes('inhaler') ||
     textToScan.includes('inhalasyon') ||
+    textToScan.includes('inhalation') ||
     textToScan.includes('nebul') ||
     textToScan.includes('nebules') ||
     textToScan.includes('diskus') ||
@@ -101,7 +102,7 @@ export function deduceMedicineForm(name?: string, titckForm?: string): MedicineF
     textToScan.includes('enjeksiyon') ||
     textToScan.includes('ampul') ||
     textToScan.includes('flakon') ||
-    textToScan.includes('igne') ||
+    /\bigne/.test(textToScan) ||
     textToScan.includes('enjektor') ||
     textToScan.includes('infuzyon') ||
     textToScan.includes('iv/im') ||
@@ -185,8 +186,45 @@ export function deduceMedicineForm(name?: string, titckForm?: string): MedicineF
     return 'tablet';
   }
 
+  // En sonda: ortak veri tabanındaki eski kayıtlarda süspansiyonlar yanlışlıkla 'injection'
+  // yazılmış; adda başka bir form sözcüğü varsa o kazanır.
+  if (textToScan.includes('injection')) {
+    return 'injection';
+  }
+
+  return undefined;
+}
+
+/**
+ * İlaç adından veya TİTCK form bilgisinden MedicineForm tespit eder
+ */
+export function deduceMedicineForm(name?: string, titckForm?: string): MedicineForm {
   // Varsayılan en yaygın form tablet
-  return 'tablet';
+  return matchMedicineForm(`${titckForm ?? ''} ${name ?? ''}`) ?? 'tablet';
+}
+
+const MISSING_FORM = /^(null|undefined|none|unknown|n\/?a|-+|bilinmiyor|belirtilmemis)$/;
+
+/** Bulunan formla çelişen sözcükler: "topikal çözelti" şurup, "içilebilir ampul" iğne değildir. */
+const CONTRADICTING_WORDS: Partial<Record<MedicineForm, RegExp>> = {
+  syrup: /topikal|cilt|cild|deri|haricen|goz|kulak|burun|rektal|vajinal|tablet/,
+  injection: /\boral|agizdan|icilebilir|surup/,
+  drops: /merhem|krem|jel/,
+  spray: /merhem|krem|jel/,
+};
+
+/**
+ * Dışarıdan gelen form metnini (yapay zekâ yanıtı, eski kayıt) listedeki bir koda çevirir.
+ * Değer yoksa form bilinmiyordur (tanımsız); tanınmayan ya da çelişkili metin tahmin edilmez,
+ * "Diğer" olur.
+ */
+export function normalizeMedicineForm(value: unknown): MedicineForm | undefined {
+  const text = typeof value === 'string' ? normalizeDeductionText(value) : '';
+  if (!text || MISSING_FORM.test(text)) return undefined;
+  if (text.includes('injection')) return 'injection';
+
+  const form = matchMedicineForm(text);
+  return form && !CONTRADICTING_WORDS[form]?.test(text) ? form : 'other';
 }
 
 /**
@@ -195,7 +233,8 @@ export function deduceMedicineForm(name?: string, titckForm?: string): MedicineF
 export function deduceDosage(
   name?: string,
   rawDosage?: string,
-  form: MedicineForm = 'tablet'
+  form: MedicineForm = 'tablet',
+  fromCatalogue = false
 ): { dosage: string; dosageAmount: string } {
   const combined = `${rawDosage || ''} ${name || ''}`;
 
@@ -203,7 +242,8 @@ export function deduceDosage(
   // "5 gün" 5 gram değildir.
   const dosagePattern =
     /(?:%[0-9.,]+(?:\s*\+\s*%?[0-9.,]+)?|[0-9.,]+%(?:\s*\+\s*[0-9.,]+%)?|\d+(?:[.,]\d+)?\s*(?:mg\/5\s*ml|mg\/ml|mcg|µg|mg|g(?![uü]n)|ml|iu|u\/ml)(?:\s*\+\s*\d+(?:[.,]\d+)?\s*(?:mg|mcg|ml))?)/i;
-  const match = combined.match(dosagePattern);
+  // Katalogdaki dozu yeniden taramak onu kırpar ("10/160/25 MG"); boşsa adda da doz yoktur.
+  const match = fromCatalogue ? null : combined.match(dosagePattern);
 
   let detectedDosage = '';
   if (match) {
@@ -498,8 +538,16 @@ export function deduceFrequencyAndInstruction(
  * Barkod veya ilaç adı girdisinden form, dozaj, sıklık ve saatleri tek seferde çıkaran ana fonksiyon
  */
 export function deduceMedicineDetails(input: DeduceMedicineInput): DeduceMedicineResult {
-  const form = deduceMedicineForm(input.name, input.titckForm);
-  const { dosage, dosageAmount } = deduceDosage(input.name, input.rawDosage, form);
+  const form =
+    input.fromCatalogue && input.titckForm
+      ? (input.titckForm as MedicineForm)
+      : deduceMedicineForm(input.name, input.titckForm);
+  const { dosage, dosageAmount } = deduceDosage(
+    input.name,
+    input.rawDosage,
+    form,
+    input.fromCatalogue
+  );
   const { frequency, instruction, reason } = deduceFrequencyAndInstruction(
     input.name,
     input.atcCode,

@@ -451,6 +451,7 @@ export interface GlobalMedicine {
   prescriptionType?: string; // Reçete Türü (Normal, Kırmızı vb.)
   dosage: string; // Doz bilgisi (500mg, 10ml, vb.)
   form: MedicineForm; // Tablet, şurup, vb.
+  fromCatalogue?: boolean; // Gömülü TİTCK kataloğundan: doz ve form kesin
   manufacturer: string; // Üretici firma
   country: string; // Ülke kodu (TR, US, DE, vb.)
 
@@ -618,6 +619,7 @@ export interface MedicineAutocompleteResult {
   matchScore: number;
   barcode?: string;
   form?: MedicineForm;
+  fromCatalogue?: boolean; // Gömülü TİTCK kataloğundan: doz ve form kesin
   genericName?: string;
   atcCode?: string;
   prescriptionType?: string;

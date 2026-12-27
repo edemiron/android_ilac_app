@@ -1,5 +1,3 @@
-# Bu klasör TİTCK Excel dosyaları için ayrılmıştır
-# Excel dosyalarını buraya koyun
-
-# TİTCK İlaç Listesi indirme:
-# https://titck.gov.tr/dinamikmodul/82
+# TİTCK ilaç listesinin (Excel) klasörü
+# Güncellemek için: cd mobile && node scripts/importTITCK.js --download
+# Kaynak: https://www.titck.gov.tr/dinamikmodul/43

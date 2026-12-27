@@ -120,7 +120,6 @@ const TOGGLE_ROW_USERS = [
   'components/addMedicine/AdvancedSettingsSection.tsx',
   'components/addMedicine/StockSection.tsx',
   'components/common/BatchMedicineImportModal.tsx',
-  'components/medicalId/MedicalIdModal.tsx',
   'screens/CaregiverScreen/components/CaregiverPermissionsModal.tsx',
   'screens/SecurityScreen/components/SecurityToggleCard.tsx',
   'screens/TtsSettingsScreen/components/TtsMainToggleCard.tsx',
