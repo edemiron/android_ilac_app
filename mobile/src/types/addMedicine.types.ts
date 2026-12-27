@@ -97,3 +97,7 @@ export type FrequencyOption = (typeof FREQUENCY_OPTIONS)[number];
  */
 export const MAX_FREQUENCY = 24;
 export const MIN_FREQUENCY = 1;
+
+/** Kayıtlı ad ve doz metninin en fazla uzunluğu (yedek şemasıyla ortak). */
+export const MAX_NAME_LENGTH = 200;
+export const MAX_DOSAGE_LENGTH = 100;

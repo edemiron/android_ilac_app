@@ -2,6 +2,19 @@
 
 **Son güncelleme:** 2026-12-27
 
+## ✅ 2026-12-27 Fotoğraftan okunamayan günlük doz sayısını sorma
+
+- [x] Doz sayısının kayda gidişini ve e-reçete örneğini incele, testleri yaz
+- [x] Geçersiz ya da yazmayan doz sayısını kullanıcıya sordur
+- [x] Ad ve doz metnini doğrula, eski kayıtların yedeği reddettirmesini önle
+- [x] Bağımsız inceleme, dar ekran görünümü, tam test
+- [x] CHANGELOG ve arşiv kaydı
+
+**İnceleme:** üç açıdan bağımsız inceleme ciddi kusur bulmadı; küçük bulgular düzeltildi (okunan 8x düğmesinin kaybolması, "false" metninin ilacı hayati işaretlemesi). Tam test, yedekte eksi doz sayısının da kabul edildiğini yakaladı; eski sözleşme korundu.
+
+- ⏳ **Açık:** gerçek fotoğrafla ve telefonda deneme yapılmadı.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_23-32_fotograf-doz-sayisi-sorulur.md`](../archive/v2.5.1_2026-12-27_23-32_fotograf-doz-sayisi-sorulur.md)
+
 ## ✅ 2026-12-27 Fotoğraftan okunan ilaç formunu doğrulama
 
 - [x] Formun kayda ulaştığı yolları çıkar, hatayı gösteren testleri yaz
@@ -12,7 +25,7 @@
 
 **İnceleme:** üç açıdan bağımsız inceleme altı eşleştirme kusuru buldu ("topikal çözelti" şurup, "içilebilir ampul" iğne sayılıyordu), düzeltildi. Aynı yanıtın başka alanlarında üç eski kusur çıktı, açık bırakıldı.
 
-- ⏳ **Açık:** fotoğraftan okunan günlük doz sayısı, ad ve doz metni doğrulanmıyor; gerçek fotoğrafla deneme yapılmadı.
+- ⏳ **Açık:** gerçek fotoğrafla deneme yapılmadı.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-27_12-25_fotograf-form-dogrulama.md`](../archive/v2.5.1_2026-12-27_12-25_fotograf-form-dogrulama.md)
 
 ## ✅ 2026-12-27 Form seçiciye saşe, fitil ve flaster

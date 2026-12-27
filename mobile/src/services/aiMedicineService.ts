@@ -22,6 +22,12 @@ import { normalizeMedicineForm } from '../utils/clinicalMedicineDeduction';
 import { MEDICINE_FORM_OPTIONS } from '../utils/medicineForms';
 import { MedicineInstructionSchema } from '../utils/syncDataValidator';
 import type { MedicineForm, MedicineInstruction } from '../types';
+import {
+  MAX_DOSAGE_LENGTH,
+  MAX_FREQUENCY,
+  MAX_NAME_LENGTH,
+  MIN_FREQUENCY,
+} from '../types/addMedicine.types';
 
 const log = createScopedLogger('AIMedicineService');
 
@@ -235,11 +241,31 @@ function parseAiInstruction(value: unknown): MedicineInstruction | undefined {
   return result.success ? result.data : undefined;
 }
 
+/** Günde 1-24 arası tam sayı değilse doz sayısı bilinmiyor sayılır: yuvarlamak dozu değiştirir. */
+function parseAiFrequency(value: unknown): number | undefined {
+  const count = typeof value === 'string' ? Number(value) : value;
+  const isValid =
+    typeof count === 'number' &&
+    Number.isInteger(count) &&
+    count >= MIN_FREQUENCY &&
+    count <= MAX_FREQUENCY;
+  return isValid ? count : undefined;
+}
+
+const isRecord = (value: unknown) => typeof value === 'object' && value !== null;
+
+function parseAiText(value: unknown, maxLength: number): string | undefined {
+  if (typeof value !== 'string' && typeof value !== 'number') return undefined;
+  return String(value).trim().slice(0, maxLength).trim() || undefined;
+}
+
 const INSTRUCTION_PROMPT_RULE = `"instructions" yalnız fotoğrafta AÇIKÇA yazıyorsa şu kodlardan biri olsun: "before_meal", "after_meal", "with_meal", "empty_stomach", "before_sleep", "any_time". Yazmıyorsa null dön; ilacın türüne bakarak TAHMİN ETME.`;
 
 const FORM_PROMPT_RULE = `"form" yalnız şu kodlardan biri olsun: ${MEDICINE_FORM_OPTIONS.map(
   form => `"${form.value}" (${form.labelTr})`
 ).join(', ')}. Hiçbirine uymuyorsa "other", ilacın formu anlaşılmıyorsa null dön.`;
+
+const FREQUENCY_PROMPT_RULE = `"frequency" yalnız fotoğrafta AÇIKÇA yazıyorsa günlük doz sayısı olsun (${MIN_FREQUENCY}-${MAX_FREQUENCY} arası tam sayı). Yazmıyorsa, okunamıyorsa ya da ilaç her gün alınmıyorsa null dön; ilacın türüne bakarak TAHMİN ETME.`;
 
 export interface MedicineBoxOcrResult {
   success: boolean;
@@ -293,8 +319,8 @@ ${INSTRUCTION_PROMPT_RULE}`;
 
     return {
       success: true,
-      name: parsed.name,
-      dosage: parsed.dosage,
+      name: parseAiText(parsed.name, MAX_NAME_LENGTH),
+      dosage: parseAiText(parsed.dosage, MAX_DOSAGE_LENGTH),
       form: normalizeMedicineForm(parsed.form),
       instructions: parseAiInstruction(parsed.instructions),
       confidence: 90,
@@ -312,6 +338,7 @@ export interface BatchRecognizedMedicine {
   name: string;
   dosage: string;
   form?: MedicineForm;
+  /** Okunamadıysa tanımsız: kullanıcıya sorulur, varsayılan sayı uydurulmaz. */
   frequency?: number;
   instructions?: MedicineInstruction;
   isCritical?: boolean;
@@ -326,7 +353,7 @@ export async function recognizeMultipleMedicineBoxesPhotoAI(
   try {
     const prompt = `Sen uzman bir eczacılık ve reçete ayrıştırma yapay zekasısın.
 Bu fotoğrafta yer alan tüm ilaç kutularını, blisterleri veya reçetedeki ilaçları tek tek tanı.
-Her bir ilaç için adı, dozajını, formunu ve günde kaç kez alınması gerektiğini çıkar.
+Her bir ilaç için adını, dozajını ve formunu çıkar; günlük doz sayısını yalnız fotoğrafta yazıyorsa oku.
 Sadece geçerli bir JSON formatında liste döndür:
 {
   "medicines": [
@@ -334,13 +361,14 @@ Sadece geçerli bir JSON formatında liste döndür:
       "name": "İlaç Adı (Örn: Parol)",
       "dosage": "500mg",
       "form": "form kodu",
-      "frequency": 2,
+      "frequency": null,
       "instructions": null,
       "isCritical": false
     }
   ]
 }
 ${FORM_PROMPT_RULE}
+${FREQUENCY_PROMPT_RULE}
 ${INSTRUCTION_PROMPT_RULE}`;
 
     const textResponse = await callGeminiGenerate({
@@ -365,13 +393,13 @@ ${INSTRUCTION_PROMPT_RULE}`;
     const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleanJson);
 
     const list: BatchRecognizedMedicine[] = Array.isArray(parsed?.medicines)
-      ? parsed.medicines.map((m: any) => ({
-          name: String(m.name || 'İlaç').trim(),
-          dosage: String(m.dosage || '1 doz').trim(),
+      ? parsed.medicines.filter(isRecord).map((m: any) => ({
+          name: parseAiText(m.name, MAX_NAME_LENGTH) ?? 'İlaç',
+          dosage: parseAiText(m.dosage, MAX_DOSAGE_LENGTH) ?? '1 doz',
           form: normalizeMedicineForm(m.form) ?? 'other',
-          frequency: Number(m.frequency) || 1,
+          frequency: parseAiFrequency(m.frequency),
           instructions: parseAiInstruction(m.instructions),
-          isCritical: !!m.isCritical,
+          isCritical: m.isCritical === true,
         }))
       : [];
 

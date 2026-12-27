@@ -54,6 +54,11 @@ import {
 } from '../../services/drugInteraction';
 import { calculateMedicineTimes, getInstructionText } from '../../utils/timeCalculator';
 import { MEDICINE_FORM_OPTIONS } from '../../utils/medicineForms';
+import {
+  FREQUENCY_OPTIONS,
+  MAX_DOSAGE_LENGTH,
+  MAX_NAME_LENGTH,
+} from '../../types/addMedicine.types';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { getMenuColors, MENU } from '../../theme/menu';
 import { spacing } from '../../theme/tokens';
@@ -71,6 +76,8 @@ interface BatchMedicineImportModalProps {
 export interface EditableBatchItem extends BatchRecognizedMedicine {
   id: string;
   selected: boolean;
+  /** Fotoğraftan okunan doz sayısı: listede yoksa ek düğme olarak kalır. */
+  readFrequency?: number;
 }
 
 const INSTRUCTION_OPTIONS: {
@@ -149,7 +156,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
             id: `batch-${Date.now()}-${index}`,
             selected: true,
             form: m.form || 'tablet',
-            frequency: m.frequency || 1,
+            readFrequency: m.frequency,
           }));
           setItems(mapped);
         } else {
@@ -305,6 +312,19 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
         isTr
           ? 'Lütfen kaydedilecek en az bir geçerli ilaç seçiniz.'
           : 'Please select at least one valid medicine to save.'
+      );
+      return;
+    }
+
+    // Okunamayan doz sayısı için varsayılan alarm kurmak tehlikelidir: seçilmeden kaydedilmez.
+    const withoutFrequency = selectedItems.filter(i => !i.frequency);
+    if (withoutFrequency.length > 0) {
+      const names = withoutFrequency.map(i => `• ${i.name.trim()}`).join('\n');
+      Alert.alert(
+        isTr ? 'Günde kaç doz?' : 'How many daily doses?',
+        isTr
+          ? `Bu ilaçların günde kaç doz alındığını seçin:\n\n${names}\n\nHer gün alınmayan ilacın işaretini kaldırın ve onu "Yeni ilaç ekle" ekranından ekleyin.`
+          : `Choose the daily doses for these medicines:\n\n${names}\n\nIf a medicine is not taken every day, untick it and add it from the "Add new medicine" screen.`
       );
       return;
     }
@@ -584,7 +604,13 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
 
               {items.map((item, index) => {
                 const dup = checkIsDuplicate(item);
-                const previewTimeStr = getPreviewTimes(item.frequency || 1, item.instructions);
+                const previewTimeStr = item.frequency
+                  ? getPreviewTimes(item.frequency, item.instructions)
+                  : isTr
+                    ? 'Doz sayısını seçince görünür'
+                    : 'Shown after you choose the daily doses';
+                const frequencyOptions = new Set<number>(FREQUENCY_OPTIONS);
+                if (item.readFrequency) frequencyOptions.add(item.readFrequency);
 
                 return (
                   <View
@@ -654,6 +680,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                           },
                         ]}
                         value={item.name}
+                        maxLength={MAX_NAME_LENGTH}
                         onChangeText={val => handleUpdateItem(item.id, 'name', val)}
                         placeholder={isTr ? 'Örn: Parol' : 'e.g. Parol'}
                         placeholderTextColor={menu.secondaryText}
@@ -675,6 +702,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                           },
                         ]}
                         value={item.dosage}
+                        maxLength={MAX_DOSAGE_LENGTH}
                         onChangeText={val => handleUpdateItem(item.id, 'dosage', val)}
                         placeholder="500mg"
                         placeholderTextColor={menu.secondaryText}
@@ -686,12 +714,26 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                       <Text style={[styles.inputLabel, { color: menu.secondaryText }]}>
                         {isTr ? 'Günde kaç doz?' : 'Daily frequency'}
                       </Text>
+                      {!item.frequency && (
+                        <View style={styles.unreadRow}>
+                          <Ionicons
+                            name="warning-outline"
+                            size={MENU.icon.glyph}
+                            color={colors.warningText}
+                          />
+                          <Text style={[styles.unreadText, { color: menu.label }]}>
+                            {isTr
+                              ? 'Fotoğraftan okunamadı. Günde kaç doz alındığını seçin.'
+                              : 'Could not be read from the photo. Choose the daily doses.'}
+                          </Text>
+                        </View>
+                      )}
                       <View
                         style={styles.chipsGrid}
                         accessibilityRole="radiogroup"
                         accessibilityLabel={isTr ? 'Günde kaç doz?' : 'Daily frequency'}
                       >
-                        {[1, 2, 3].map(freq => (
+                        {Array.from(frequencyOptions, freq => (
                           <Chip
                             key={freq}
                             label={`${freq}x`}
@@ -1045,6 +1087,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
+  },
+  unreadRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+    marginBottom: 6,
+  },
+  unreadText: {
+    flex: 1,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
+    fontWeight: '600',
   },
   alarmPreviewPill: {
     flexDirection: 'row',

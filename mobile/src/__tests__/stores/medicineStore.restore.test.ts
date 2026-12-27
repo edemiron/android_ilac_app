@@ -232,6 +232,29 @@ describe('yedekten geri yukleme', () => {
     ]);
   });
 
+  it('ASIL REGRESYON: eski AI kaydinin doz sayisi ve uzun metinleri yedegi reddettirmez', () => {
+    const ilacla = (id: string, alanlar: Partial<Medicine>) => ({ ...gercekIlac(id), ...alanlar });
+
+    const ok = useMedicineStore.getState().importData(
+      yedek({
+        medicines: [
+          ilacla('saglam', { frequency: 4, name: 'Parol', dosage: '500 mg' }),
+          ilacla('yarim', { frequency: 0.5 }),
+          ilacla('kesirli', { frequency: 2.5 }),
+          ilacla('fazla', { frequency: 30 }),
+          ilacla('uzun', { name: 'A'.repeat(250), dosage: 'B'.repeat(150) }),
+        ],
+      })
+    );
+
+    expect(ok).toBe(true);
+    const sonuc = useMedicineStore.getState().medicines;
+    // Yukari yuvarlanir: uygulama bu kayitlar icin zaten 1 ve 3 saat kurmustu.
+    expect(sonuc.slice(0, 4).map(m => m.frequency)).toEqual([4, 1, 3, 24]);
+    expect(sonuc[0]).toMatchObject({ name: 'Parol', dosage: '500 mg' });
+    expect([sonuc[4].name.length, sonuc[4].dosage.length]).toEqual([200, 100]);
+  });
+
   it('gecersiz yedek durumu DEGISTIRMEZ ve false doner', async () => {
     eskiVeriyiYukle();
     const bozuk = yedek({ medicines: [{ id: 'x' } as unknown as Medicine] });

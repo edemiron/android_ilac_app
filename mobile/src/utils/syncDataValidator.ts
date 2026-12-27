@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import type { Medicine, MedicineLog, ReminderTime } from '../types';
+import { MAX_DOSAGE_LENGTH, MAX_FREQUENCY, MAX_NAME_LENGTH } from '../types/addMedicine.types';
 // Zaman damgasi -> ISO donusumunun tek kaynagi (bulut normalizasyonuyla paylasilir).
 import { toIsoString } from '../domain/timestamps';
 import { normalizeMedicineForm } from './clinicalMedicineDeduction';
@@ -33,12 +34,25 @@ export const MedicineInstructionSchema = z.enum([
   'any_time',
 ]);
 
-// Eski sürümler fotoğraftan okunan formu ve talimatı serbest metin olarak kaydedebiliyordu. Tek
-// ilaçtaki böyle bir değer yedeğin tamamını reddettirmez: form listedeki bir koda çevrilir,
-// talimat bilinmiyor sayılır.
+// Eski sürümler fotoğraftan okunan değerleri doğrulamadan kaydedebiliyordu. Tek ilaçtaki böyle bir
+// değer yedeğin tamamını reddettirmez: form listedeki bir koda çevrilir, talimat bilinmiyor
+// sayılır, doz sayısı aralığa çekilir, uzun metin kısaltılır.
 const MedicineFormSchema = z
   .enum(MEDICINE_FORMS)
   .catch(ctx => normalizeMedicineForm(ctx.input) ?? 'other');
+
+// Yukarı yuvarlanır: 2,5 kaydı için uygulama 3 hatırlatma saati kurmuştu (calculateMedicineTimes).
+// Sıfır ve eksi sayı için saat hiç kurulmamıştı; o kayıt bozuktur, reddedilir.
+const MedicineFrequencySchema = z
+  .number()
+  .positive()
+  .transform(count => Math.min(MAX_FREQUENCY, Math.ceil(count)));
+
+const truncatedText = (maxLength: number) =>
+  z
+    .string()
+    .min(1)
+    .transform(text => text.slice(0, maxLength));
 
 const MedicineCategorySchema = z.enum([
   'painkiller',
@@ -59,9 +73,9 @@ const MedicineCategorySchema = z.enum([
 const MedicineSchema = z
   .object({
     id: z.string().min(1),
-    name: z.string().min(1).max(200),
-    dosage: z.string().min(1).max(100),
-    frequency: z.number().int().min(1).max(24),
+    name: truncatedText(MAX_NAME_LENGTH),
+    dosage: truncatedText(MAX_DOSAGE_LENGTH),
+    frequency: MedicineFrequencySchema,
     instructions: MedicineInstructionSchema.optional().catch(undefined),
     color: z.string().regex(COLOR_REGEX, 'Invalid color format'),
     icon: z.string().optional(),
