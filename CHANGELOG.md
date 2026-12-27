@@ -7,6 +7,10 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Fixed (2026-12-27, yayınlanmadı)
+- E-reçetede dozu yazmayan ilaç yanındaki ilaçla uyarısız birleşmiyor: ayrılabiliyorsa ayrılıyor, ayrılamıyorsa kullanıcıya soruluyor.
+- E-reçetede tireli ilaç adı ("DE-NOL") kesilmiyor; "ilaçlarınızı … kullanınız" cümlesi ve virgülden sonraki kısa not ("INR kontrolü") ilaç sanılmıyor.
+
 ### Changed (2026-12-26 menülerin ortak dili "Dolu Göz", yayınlanmadı)
 - Alt gezinme, ayarlar, seçim ve eylem pencereleri, sekmeler, filtreler ve onaylar tek dille çiziliyor: seçili olan dolu göz, seçili olmayan boş halka. Şartname: `docs/design/DOLU_GOZ_MENU_DILI.md`, kaynak: `mobile/src/theme/menu.ts`.
 - Ayarlar görev adıyla gruplandı, en üste alarm durum kartı geldi ("Alarm izinleri tamam" / "Alarmda düzeltilecek şey var"; bildirim izni de denetlenir); satırlar şu anki değeri gösteriyor. Hiçbir ayar kaldırılmadı.

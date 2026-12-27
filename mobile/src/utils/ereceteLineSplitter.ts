@@ -5,6 +5,9 @@
  * bilgisinden sonra gelen yeni ad, gücüyle ya da liste numarasıyla yazılmışsa kesin olarak ayrı
  * ilaçtır. Yalnız ad gibi duran bir sözcük varsa ("…3x1, MAJEZIK 3x1") yine ayrılır ama iki
  * parça da `isDoubtful` taşır: ilaç kaybolmaz, tahmin de sessizce kaydedilmez.
+ *
+ * Dozdan ÖNCE yazan iki ad ("A 500 MG, B 65 MG 3x1") tek ilacın etken maddeleri olabilir; satırda
+ * daha önce bir ilaç ayrılmadıysa bölünmez, `mayNameSeveralMedicines` ile kullanıcıya sorulur.
  */
 import { DOSE_START, foldTurkish, readDailyDose } from './ereceteDoseReader';
 
@@ -24,7 +27,7 @@ const ALL_USAGE_STARTS_RE = new RegExp(USAGE_START, 'g');
 
 /** Tek başına ilaç adı sayılmayanlar: birim, form, süre, kullanım yolu, rakam ve noktalama. */
 const NOT_A_NAME_RE =
-  /\b(?:kullanim\w*|sekli|doz(?:u|aj|aji)?|talimat\w*|not|agiz(?:dan)?|oral|yolu(?:yla)?|ile|olarak|her|ve|toplam|tablet|film|tb|tab|kapsul|kap|draje|tane|adet|kutu|sise|paket|flakon|ampul|sase|tup|olcek|damla|ml|mg|mcg|g|gr|iu|gun(?:de|luk)?|hafta(?:da|lik)?|ay|sure(?:yle|since)?|boyunca|luzumu?|halinde|gerektiginde|gerekirse)\b|[\d\s!-/:-@[-`{-~•×–—]+/g;
+  /\b(?:ilac(?:i|lar\w*|in\w*)?|kullanim\w*|sekli|doz(?:u|aj|aji)?|talimat\w*|not|agiz(?:dan)?|oral|yolu(?:yla)?|ile|olarak|her|ve|toplam|tablet|film|tb|tab|kapsul|kap|draje|tane|adet|kutu|sise|paket|flakon|ampul|sase|tup|olcek|damla|ml|mg|mcg|g|gr|iu|gun(?:de|luk)?|hafta(?:da|lik)?|ay|sure(?:yle|since)?|boyunca|luzumu?|halinde|gerektiginde|gerekirse)\b|[\d\s!-/:-@[-`{-~•×–—]+/g;
 
 export function hasMedicineName(text: string): boolean {
   return foldTurkish(text).replace(NOT_A_NAME_RE, '').length > 0;
@@ -32,11 +35,25 @@ export function hasMedicineName(text: string): boolean {
 
 /** Kullanım cümlesine ait sözcükler; adın içinde de geçmezler ("ağrı OLURSA 1x1", "bol SU ile"). */
 const SENTENCE_WORD_RE =
-  /\b(?:sonra(?:si|ki|sinda)?|once(?:si|ki|sinde)?|karnina|karina|birlikte|beraber|bol|su|suyla|bardak|icin|kadar|ilk|olursa|olunca|olarak|oldugunda|oldukca|varsa|gerekirse|gerektiginde|halinde|ihtiyac\w*|luzum\w*|devam|duzenli|surekli|seferinde|seferde|defada|dozda|dozunda|aliniz|alin|alinir|alinacak|alinmali|iciniz|icilir|icilecek|kullan\w*|uygula\w*|yapil\w*|aciklama\w*|yemek\w*|yemeg\w*|kahvalti\w*|ogun\w*)\b/;
+  /\b(?:sonra(?:si|ki|sinda)?|once(?:si|ki|sinde)?|karnina|karina|birlikte|beraber|bol|su|suyla|bardak|icin|kadar|ilk|olursa|olunca|olarak|oldugunda|oldukca|varsa|gerekirse|gerektiginde|halinde|ihtiyac\w*|luzum\w*|devam|duzenli|surekli|seferinde|seferde|defada|dozda|dozunda|aliniz|alin|alinir|alinacak|alinmali|iciniz|icilir|icilecek|kullan\w*|uygula\w*|yapil\w*|aciklama\w*|yemek\w*|yemeg\w*|kahvalti\w*|ogun\w*|kontrol(?:u|e|ler\w*)|taki[bp]\w*|olcumu\w*|rapor\w*|notu|ilaci|kesici|dusurucu|giderici|gevsetici|sulandirici|altina|icine|uzerine)\b/;
 
 /** Doz cümlesinin bağlaç, sayı, gün, "aç" ve uygulama yeri sözcükleri: ad bunlarla BAŞLAMAZ. */
 const NOT_A_NAME_START_RE =
-  /^(?:ac|veya|ya|da|de|ila|en|fazla|cok|az|ise|gibi|kez|defa|kere|sefer|saat\w*|dk|dakika|kg|cc|bir|tek|iki|uc|dort|bes|alti|birer|ikiser|ucer|yarim|ceyrek|maksimum|maks|max|azami|ara|arayla|asiri|puf|nefes|fis|pazartesi|sali|carsamba|persembe|cuma|cumartesi|pazar|sag|sol|goze|gozlere|kulaga|burna|cilde|gece|recete\w*|numara\w*)$/;
+  /^(?:ac|veya|ya|da|de|ila|en|fazla|cok|az|ise|gibi|kez|defa|kere|sefer|saat\w*|dk|dakika|kg|cc|bir|tek|iki|uc|dort|bes|alti|birer|ikiser|ucer|yarim|ceyrek|maksimum|maks|max|azami|ara|arayla|asiri|puf|nefes|fis|pazartesi|sali|carsamba|persembe|cuma|cumartesi|pazar|sag|sol|goze|gozlere|kulaga|burna|cilde|gece|(?:e-)?recete\w*|numara\w*)$/;
+
+/** İlacın formu ve ambalajı. Uzun bir metnin ilaç adı olduğunu gösterir, tek başına ad değildir. */
+const FORM_WORDS =
+  '(?:film|kapli|enterik|efervesan|sert|yumusak|cigneme|tablet\\w*|tb|ftb|tab|kapsul\\w*|kap|draje|pastil|' +
+  'ampul|amp|flakon|kalem|kartus|enjektor\\w*|enjeksiyon\\w*|infuzyon\\w*|sase|poset|tup|krem|pomad|merhem|jel|losyon|sampuan|' +
+  'surup|surubu|suspansiyon\\w*|solusyon\\w*|cozelti\\w*|emulsiyon\\w*|damla\\w*|sprey\\w*|inhaler|fitil|ovul|' +
+  'toz|tozu|cozucu|oral|goz|kulak|burun)';
+const FORM_RE = new RegExp(`\\b${FORM_WORDS}\\b`);
+const ALL_FORMS_RE = new RegExp(`\\b${FORM_WORDS}\\b`, 'g');
+
+/** Form, birim ve kullanım sözcükleri çıkınca geriye ticari ada benzeyen bir sözcük kalıyor mu? */
+function hasBrandWord(folded: string): boolean {
+  return /[a-z]{3}/.test(folded.replace(ALL_FORMS_RE, ' ').replace(NOT_A_NAME_RE, ' '));
+}
 
 // ─── Bölme ───────────────────────────────────────────────────────────────────
 
@@ -70,8 +87,10 @@ export function splitOutsideDose(text: string, separator: RegExp): string[] {
 }
 
 const WORD_START_RE = /(^|[\s,;+&()/*•.:–-])(?=[a-z])/g;
-export const STRENGTH_RE = /\d\s*(?:mg|mcg|µg|g|gr|iu|ml)\b|%\s*\d/;
-/** Güç ve doz yazmayan parça en çok bu kadar sözcükse ad sayılır; uzunu açıklama cümlesidir. */
+export const STRENGTH_RE = /\d\s*(?:mg|mcg|µg|g|gr|ml|meq|(?:m?i)?u)\b|%\s*\d/;
+/** Yalnız etken madde miktarı; "40 G" ve "100 ML" ambalaj da olabilir. */
+const ACTIVE_STRENGTH_RE = /\d\s*(?:mg|mcg|µg|meq|(?:m?i)?u)\b/;
+/** Güç, form ve doz yazmayan parça en çok bu kadar sözcükse ad sayılır; uzunu açıklamadır. */
 const MAX_BARE_NAME_WORDS = 3;
 /** Ad, güç ve ambalaj bilgisi en çok bu kadar yer tutar; daha uzağa bakmak uzun metni yavaşlatır. */
 const MAX_NAME_REACH = 160;
@@ -108,7 +127,8 @@ function classifyStart(
   const reach = folded.slice(at, Math.min(nextUsage, at + MAX_NAME_REACH));
   const comma = reach.search(/,(?!\d)/);
   const head = comma === -1 ? reach : reach.slice(0, comma);
-  const firstWord = head.match(/^[a-z][a-z0-9]*/)?.[0];
+  // Tireli ad bütündür: "DE-NOL"ün "DE"si bağlaç değildir.
+  const firstWord = head.match(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*/)?.[0];
   if (
     !firstWord ||
     !hasMedicineName(firstWord) ||
@@ -127,14 +147,19 @@ function classifyStart(
 
   if (strengthAt !== -1 && (hasOwnDose || marker !== 'none')) return 'certain';
   if (marker === 'numbered' && hasOwnDose) return 'certain';
-  const isShortName = name.trim().split(/\s+/).length <= MAX_BARE_NAME_WORDS;
-  const looksLikeName = isShortName && (marker !== 'none' || strengthAt !== -1);
+  const isNameLike = name.trim().split(/\s+/).length <= MAX_BARE_NAME_WORDS || FORM_RE.test(head);
+  const looksLikeName = isNameLike && (marker !== 'none' || strengthAt !== -1);
   return hasOwnDose || looksLikeName ? 'doubtful' : undefined;
 }
 
 const CLOSED_PARENS_RE = /\([^()]*\)/g;
 
-function rangesOf(text: string, pattern: RegExp): { start: number; end: number }[] {
+interface Range {
+  start: number;
+  end: number;
+}
+
+function rangesOf(text: string, pattern: RegExp): Range[] {
   return [...text.matchAll(pattern)].map(m => ({ start: m.index, end: m.index + m[0].length }));
 }
 
@@ -144,34 +169,84 @@ export interface MedicineText {
   isDoubtful: boolean;
 }
 
+/** Sözcük tireli bir adın devamı mı ("DE-NOL"deki NOL)? "3x1-MAJEZIK"te tire ayırıcıdır. */
+function continuesHyphenatedName(folded: string, at: number, nameless: Range[]): boolean {
+  if (folded[at - 1] !== '-' || nameless.some(r => r.start < at - 1 && at - 1 <= r.end))
+    return false;
+  return /(?:^|[^a-z0-9])[a-z][a-z0-9]*$/.test(
+    folded.slice(Math.max(0, at - MAX_NAME_REACH), at - 1)
+  );
+}
+
+/** Dozu yazmayan ilacın ardından gelen metin, gücüyle yazılmış yeni bir ilaç adıyla mı başlıyor? */
+function startsNameWithStrength(text: string): boolean {
+  const strengthAt = text.search(ACTIVE_STRENGTH_RE);
+  return strengthAt !== -1 && hasBrandWord(text.slice(0, strengthAt));
+}
+
+/**
+ * İlaç adı olarak ayrılan metinde birden çok ilaç yazıyor olabilir mi ("PAROL 500 MG, MAJEZIK
+ * 100 MG")? Etken madde listesi de aynı görünür; bu yüzden bölünmez, kullanıcıya sorulur.
+ */
+export function mayNameSeveralMedicines(name: string): boolean {
+  const folded = foldTurkish(name).replace(CLOSED_PARENS_RE, ' ');
+  // "A 500 MG B 65 MG": iki etken madde miktarının arasında ad var.
+  if (folded.split(ACTIVE_STRENGTH_RE).slice(1, -1).some(hasBrandWord)) return true;
+  // "MAJEZIK, NEXIUM 40 MG"; virgülden sonra form yazmayan cümle ("INR kontrolu") nottur.
+  const [first, ...others] = folded.split(/,(?!\d)/);
+  const isAnotherName = (part: string) =>
+    startsNameWithStrength(part) ||
+    (hasBrandWord(part) && (!SENTENCE_WORD_RE.test(part) || FORM_RE.test(part)));
+  if (hasBrandWord(first) && others.some(isAnotherName)) return true;
+  const [left, ...rights] = folded.split(/\s\+\s|\bve\b/);
+  return hasBrandWord(left) && rights.some(startsNameWithStrength);
+}
+
 /** Satırı, her biri tek ilaca ait parçalara böler. `line` `normalizeInput`'tan geçmiş olmalıdır. */
 export function splitMedicines(line: string): MedicineText[] {
   const folded = foldTurkish(line);
   const usages = rangesOf(folded, ALL_USAGE_STARTS_RE);
   // Doz ifadesinin ("3 x 1", "2 sabah") ve parantezin içindeki sözcük yeni bir ad değildir.
   const nameless = [...usages, ...rangesOf(folded, CLOSED_PARENS_RE)];
+  // Parantezdeki eşdeğer ad ("DORADO 50 MG (DIKLOTEVA 50 MG)") yeni ilaç değildir.
+  const withoutParens = folded.replace(CLOSED_PARENS_RE, m => ' '.repeat(m.length));
   const pieces: MedicineText[] = [];
   let from = 0;
   let isDoubtful = false;
 
   for (const m of folded.matchAll(WORD_START_RE)) {
     const at = m.index + m[1].length;
-    // Yeni ilaç ancak öncekinin kullanım bilgisi başladıktan sonra gelebilir.
+    // Yeni ilaç, öncekinin kullanım bilgisi başladıktan sonra gelebilir. Satırın ilaç listesi
+    // olduğu anlaşıldıysa dozu yazmayan ilaçtan sonra da gelebilir; o zaman gücü yazmalıdır.
     const usage = usages.find(u => u.start >= from);
-    if (usage === undefined) break;
-    if (usage.start >= at || nameless.some(r => r.start < at && at < r.end)) continue;
+    const isDosed = usage !== undefined && usage.start < at;
+    if (!isDosed && pieces.length === 0) {
+      if (usage === undefined) break;
+      continue;
+    }
+    if (nameless.some(r => r.start < at && at < r.end)) continue;
+    if (continuesHyphenatedName(folded, at, nameless)) continue;
+
+    const nextUsage = usages.find(u => u.start >= at)?.start ?? folded.length;
+    if (!isDosed) {
+      const reach = withoutParens
+        .slice(at, Math.min(nextUsage, at + MAX_NAME_REACH))
+        .split(/,(?!\d)/)[0];
+      if (!startsNameWithStrength(reach) || !ACTIVE_STRENGTH_RE.test(folded.slice(from, at)))
+        continue;
+    }
 
     const marker = readMarker(folded.slice(from, at));
-    const nextUsage = usages.find(u => u.start >= at)?.start ?? folded.length;
-    const start = classifyStart(folded, at, nextUsage, marker.kind);
-    if (start === undefined) continue;
+    const found = classifyStart(folded, at, nextUsage, marker.kind);
+    if (found === undefined) continue;
+    const start = isDosed || found === 'unclear' ? found : 'doubtful';
     if (start === 'unclear') {
       isDoubtful = true;
       continue;
     }
     const cut = at - marker.length;
     pieces.push({
-      text: line.slice(from, cut).replace(/[\s,+&]+$/, ''),
+      text: line.slice(from, cut).replace(/(?:[\s,+&]|\bve\b)+$/i, ''),
       isDoubtful: isDoubtful || start === 'doubtful',
     });
     from = cut;
