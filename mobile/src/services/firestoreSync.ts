@@ -5,6 +5,7 @@ import {
   getDocs,
   deleteDoc,
   deleteField,
+  getCountFromServer,
   writeBatch,
   Timestamp,
   QueryDocumentSnapshot,
@@ -811,10 +812,40 @@ export async function downloadAllDataFromCloud(userId: string): Promise<CloudSyn
 }
 
 /**
+ * Bulutta ilaç ya da doz kaydı var mı? Yalnız SAYAR, kayıtları indirmez; bu yüzden rızaya
+ * bağlı değildir (izin vermeyene "eski kopya da silinsin mi?" diye sorabilmek için gerekir).
+ *
+ * `getDocs` değil `getCountFromServer`: çevrimdışıyken `getDocs` boş önbelleği döndürür ve
+ * "kopya yok" gibi görünürdü. Bağlantı yoksa hata fırlatır.
+ */
+export async function hasCloudCopy(userId: string): Promise<boolean> {
+  const counts = await withTimeout(
+    Promise.all([
+      getCountFromServer(buildMedicinesCollectionRef(firestoreDb, userId)),
+      getCountFromServer(buildMedicineLogsCollectionRef(firestoreDb, userId)),
+    ]),
+    8000,
+    'Buluttaki kopya denetlenemedi. İnternet bağlantınızı kontrol edin.'
+  );
+  return counts.some(snapshot => snapshot.data().count > 0);
+}
+
+/**
  * Kullanıcı verilerini tamamen sil
  * 500'lük batch limitine dikkat ederek
+ *
+ * Süre sınırı: çevrimdışıyken Firestore silmesi hata vermez, sonsuza dek bekler; çağıran
+ * eşitleme kuyruğundaysa kuyruğu da kilitlerdi.
  */
 export async function deleteAllUserData(userId: string): Promise<void> {
+  await withTimeout(
+    deleteUserDocuments(userId),
+    60000,
+    'Veriler buluttan silinemedi. İnternet bağlantınızı kontrol edin.'
+  );
+}
+
+async function deleteUserDocuments(userId: string): Promise<void> {
   // İlaçları sil
   const medicines = await getDocs(buildMedicinesCollectionRef(firestoreDb, userId));
   await deleteDocumentsInBatches(medicines.docs);

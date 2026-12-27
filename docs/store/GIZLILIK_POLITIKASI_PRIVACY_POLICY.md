@@ -127,6 +127,7 @@ Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK), Avrupa Birl
 * **Hesabınız varsa:** Ayarlar'daki **"Hesabımı ve verilerimi sil"** ile sunucudaki kayıtlarınız, giriş hesabınız ve telefondaki sağlık kayıtlarınız silinir. Bu işlem geri alınamaz.
 * **Uygulamayı kaldırmak veya oturumu kapatmak yalnız telefondaki kayıtları siler.** Sunucudaki kayıtlarınız hesabınızı silene kadar durur.
 * **Bulut eşitlemesi kapalıysa** ilaç ve doz kayıtlarınızın güncel hâli yalnız telefonunuzdadır; oturumu kapatmak onları kalıcı olarak siler. Uygulama çıkıştan önce bunu söyler.
+* **Yalnız buluttaki kopya:** Bulut eşitlemesi kapalıyken Ayarlar → Gizlilik → **"Buluttaki kopyayı sil"** ile ilaç, saat, doz ve ayar kayıtlarınızı buluttan silebilirsiniz. Hesabınız ve telefondaki kayıtlarınız kalır; hesap bilgisi, bakıcı bağlantısı ve SOS çağrıları silinmez.
 * **Misafir kullanıyorsanız:** Oturumu kapattığınızda veya uygulamayı kaldırdığınızda ilaç, doz, reçete, tıbbi kimlik ve sağlık günlüğü kayıtlarınız silinir.
 * Dil ve tema gibi tercihler, PIN özeti ve telefon numaranızın cihazdaki kopyası uygulamayı kaldırana kadar telefonda kalabilir.
 * Çökme ve kullanım istatistikleri hesap silme düğmesiyle silinmez; Google'ın saklama süresi dolunca silinir. `⚖️ H7`
@@ -142,7 +143,7 @@ Bakıcı hesabını silerse, hastaya gönderdiği uzaktan hatırlatmalar da sili
   * **Bulut eşitlemesi:** Hesapla giriş yaptığınızda sorulur. İlaç, saat, doz kaydı ve ayarlarınızın Google Firebase'e kopyalanmasını ve bakıcınıza doz bildirimi gitmesini kapsar.
   * **Yapay zekâ özellikleri:** İlk kez kullanmak istediğinizde sorulur. Fotoğrafın, ilaç listenizin veya ilaç adının Google Gemini'ye gitmesini kapsar.
 * Yanıtlamadığınız ya da reddettiğiniz konuda veri gönderilmez. Alarmlar ve doz takibi iki yanıttan da etkilenmez.
-* İzninizi **Ayarlar → Gizlilik** bölümünden istediğiniz an geri alabilirsiniz. Geri alma ileriye dönüktür: daha önce buluta kopyalanan kayıtlar silinmez. Onları silmek için Ayarlar'daki "Hesabımı ve verilerimi sil" düğmesini kullanın.
+* İzninizi **Ayarlar → Gizlilik** bölümünden istediğiniz an geri alabilirsiniz. Eşitlemeye izin vermezseniz ya da izninizi geri alırsanız buluttaki eski ilaç ve doz kayıtlarınızın silinip silinmeyeceği size sorulur. Aynı bölümdeki **"Buluttaki kopyayı sil"** ile sonradan da silebilirsiniz. Telefonunuzdaki kayıtlar ve hesabınız kalır. Bakıcınızın daha önce aldığı bildirimler silinmez; başka bir telefonunuzda eşitleme açıksa o telefon kopyayı yeniden oluşturur.
 * Kararınız telefonunuzda saklanır ve o telefon için geçerlidir. Birden fazla telefonunuz varsa her birinde ayrıca sorulur ve ayrıca geri alınır.
 * Etkileşim kontrolünde ilaç adlarının RxNav'a gitmesi (3. bölüm) bu izinlere bağlı değildir. `⚖️ H5`
 * Uygulama 18 yaşından küçükler için tasarlanmamıştır. `⚖️ H8`
@@ -153,7 +154,7 @@ Bakıcı hesabını silerse, hastaya gönderdiği uzaktan hatırlatmalar da sili
 
 * Without an account, your medicine list and dose history stay on your phone. If you sign in and allow cloud sync, they are also copied to our servers on Google Firebase so that your other devices can show them.
 * The app does not add its own encryption to these records, and they are not end-to-end encrypted. The app connects over HTTPS.
-* The app asks for two separate consents: cloud sync (when you sign in) and AI features (when you first use them). Nothing is sent for a consent you have not given, alarms and dose tracking work either way, and you can withdraw either one in Settings → Privacy. Withdrawing does not delete what was already copied to the cloud; use "Delete my account and data" for that.
+* The app asks for two separate consents: cloud sync (when you sign in) and AI features (when you first use them). Nothing is sent for a consent you have not given, alarms and dose tracking work either way, and you can withdraw either one in Settings → Privacy. When you refuse or withdraw cloud sync, the app asks whether to delete the old cloud copy of your medicine and dose records; you can also delete it later in the same section. An SOS call does not depend on these consents.
 * If you allow AI features, a photo you take to identify a medicine is sent through our server to Google Gemini. If you open the AI interaction analysis, the names, doses, instructions and daily frequency of your medicines are sent too. Our server does not store the photo or the text.
 * Medicine names are sent to RxNav (U.S. National Library of Medicine) when interactions are checked, and to TİTCK, the Turkish medicines agency, when you open an official leaflet.
 * Caregivers you add can see your name, phone number and the records you allow. An SOS call sends your name, phone number, a note and the time. It does not send your location in this version.

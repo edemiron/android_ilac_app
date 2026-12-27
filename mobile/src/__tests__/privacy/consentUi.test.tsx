@@ -49,18 +49,35 @@ jest.mock('../../contexts/LanguageContext', () => ({
   useLanguage: () => ({ language: mockLanguage.language, t: (key: string) => key }),
 }));
 const mockSyncFromCloud = jest.fn();
-jest.mock('../../stores/medicineStore', () => ({
-  useMedicineStore: {
-    getState: () => ({
-      syncFromCloud: mockSyncFromCloud,
-      syncToCloud: jest.fn().mockResolvedValue(undefined),
+const mockMedicines = { list: [{ id: 'm1' }] as unknown[] };
+jest.mock('../../stores/medicineStore', () => {
+  const state = () => ({
+    medicines: mockMedicines.list,
+    syncFromCloud: mockSyncFromCloud,
+    syncToCloud: jest.fn().mockResolvedValue(undefined),
+  });
+  return {
+    useMedicineStore: Object.assign((select: (s: unknown) => unknown) => select(state()), {
+      getState: state,
+      setState: jest.fn(),
     }),
-  },
+  };
+});
+const mockHasCloudCopy = jest.fn();
+const mockDeleteAllUserData = jest.fn();
+jest.mock('../../services/firestoreSync', () => ({
+  hasCloudCopy: (...a: unknown[]) => mockHasCloudCopy(...a),
+  deleteAllUserData: (...a: unknown[]) => mockDeleteAllUserData(...a),
 }));
 const mockShowConfirm = jest.fn();
 const mockShowError = jest.fn();
+const mockShowInfo = jest.fn();
 jest.mock('../../contexts/AlertContext', () => ({
-  useAlert: () => ({ showConfirm: mockShowConfirm, showError: mockShowError }),
+  useAlert: () => ({
+    showConfirm: mockShowConfirm,
+    showError: mockShowError,
+    showInfo: mockShowInfo,
+  }),
 }));
 jest.mock('../../contexts/ThemeContext', () => {
   const { mockUseTheme } = require('../helpers/themeMock');
@@ -97,11 +114,17 @@ const gate = () => (
     <Text>Ana ekran</Text>
   </CloudConsentGate>
 );
+/** Sayıyla denetlenir: `toBeNull` ve `toHaveLength` düşerken bütün React ağacını yazdırır ve süreyi doldurur. */
+const gateCloses = () =>
+  waitFor(() => expect(screen.queryAllByTestId('cloud-consent-gate').length).toBe(0));
 
 beforeEach(async () => {
   jest.clearAllMocks();
   jest.restoreAllMocks();
   mockSyncFromCloud.mockResolvedValue(undefined);
+  mockMedicines.list = [{ id: 'm1' }];
+  mockHasCloudCopy.mockResolvedValue(false);
+  mockDeleteAllUserData.mockResolvedValue(undefined);
   mockLegal.url = '';
   mockLegal.approved = false;
   mockLanguage.language = 'tr';
@@ -117,7 +140,7 @@ describe('CloudConsentGate — girişte sorulan eşitleme rızası', () => {
     render(gate());
     expect(screen.getByText('Verileriniz hesabınıza kopyalansın mı?')).toBeTruthy();
     fireEvent.press(screen.getByText('İzin vermiyorum'));
-    await waitFor(() => expect(screen.queryByTestId('cloud-consent-gate')).toBeNull());
+    await gateCloses();
     expect(getConsentStatus('cloudSync', USER)).toBe('denied');
     expect(mockSyncFromCloud).not.toHaveBeenCalled();
     expect(screen.getByText('Ana ekran')).toBeTruthy();
@@ -128,6 +151,64 @@ describe('CloudConsentGate — girişte sorulan eşitleme rızası', () => {
     fireEvent.press(screen.getByText('İzin veriyorum'));
     await waitFor(() => expect(mockSyncFromCloud).toHaveBeenCalledTimes(1));
     expect(getConsentStatus('cloudSync', USER)).toBe('granted');
+  });
+
+  describe('bulutta eski kopya varken izin verilmezse', () => {
+    const question = 'Buluttaki eski kopya da silinsin mi?';
+    const deny = async () => {
+      render(gate());
+      fireEvent.press(screen.getByText('İzin vermiyorum'));
+      return screen.findByText(question);
+    };
+    beforeEach(() => mockHasCloudCopy.mockResolvedValue(true));
+
+    it('silinsin mi diye sorar; "Kalsın" hiçbir şey silmez', async () => {
+      await deny();
+      expect(getConsentStatus('cloudSync', USER)).toBe('denied');
+      fireEvent.press(screen.getByText('Kalsın'));
+      await gateCloses();
+      expect(mockDeleteAllUserData).not.toHaveBeenCalled();
+    });
+
+    it('"Kopyayı sil" buluttakini siler ve ana ekrana döner', async () => {
+      await deny();
+      mockHasCloudCopy.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+      fireEvent.press(screen.getByText('Kopyayı sil'));
+      await gateCloses();
+      expect(mockDeleteAllUserData).toHaveBeenCalledWith(USER);
+    });
+
+    it('silinemezse söyler, soru açık kalır', async () => {
+      await deny();
+      mockHasCloudCopy.mockRejectedValue(new Error('unavailable'));
+      fireEvent.press(screen.getByText('Kopyayı sil'));
+      expect(await screen.findByText(/Kopya silinemedi/)).toBeTruthy();
+      expect(screen.getByText(question)).toBeTruthy();
+    });
+
+    it('telefonda ilaç yoksa kaydın tamamen kaybolacağını söyler', async () => {
+      mockMedicines.list = [];
+      await deny();
+      expect(screen.getByText(/tamamen kaybolur ve geri getirilemez/)).toBeTruthy();
+    });
+
+    it('bu arada hesap değişirse yeni hesaba eski soru sorulmaz', async () => {
+      await deny();
+      act(() => setActiveConsentUser('guest_local_user'));
+      expect(screen.queryByText(question)).toBeNull();
+    });
+  });
+
+  it('bulut denetlenemezse kişi soruda takılı kalmaz', async () => {
+    mockHasCloudCopy.mockRejectedValue(new Error('unavailable'));
+    render(gate());
+    fireEvent.press(screen.getByText('İzin vermiyorum'));
+    await gateCloses();
+  });
+
+  it('SOS çağrısının izinden bağımsız gittiğini söyler', () => {
+    render(gate());
+    expect(screen.getByText(/SOS.*çağrınız yine bakıcınıza gider/)).toBeTruthy();
   });
 
   it('kararı verilmiş kişiye yeniden sorulmaz', () => {
@@ -210,9 +291,32 @@ describe('Ayarlar → Gizlilik', () => {
     const [, message, onConfirm] = mockShowConfirm.mock.calls[0];
     expect(message).toContain('bakıcınız bunları göremez');
     expect(message).toContain('Alarmlarınız çalışmaya devam eder');
-    expect(message).toContain('mevcut kopya silinmez');
     act(() => onConfirm());
-    await waitFor(() => expect(getConsentStatus('cloudSync', USER)).toBe('denied'));
+    await waitFor(() => expect(mockShowConfirm).toHaveBeenCalledTimes(2));
+    expect(getConsentStatus('cloudSync', USER)).toBe('denied');
+    expect(mockShowConfirm.mock.calls[1][0]).toBe('Buluttaki eski kopya da silinsin mi?');
+    expect(mockDeleteAllUserData).not.toHaveBeenCalled();
+  });
+
+  it('buluttaki kopya sonradan da silinebilir; sonucu söylenir', async () => {
+    revokeConsent('cloudSync');
+    render(<PrivacySection language="tr" />);
+    fireEvent.press(screen.getByText('Buluttaki kopyayı sil'));
+    const [, , onConfirm] = mockShowConfirm.mock.calls[0];
+    act(() => onConfirm());
+    await waitFor(() => expect(mockShowInfo).toHaveBeenCalled());
+    expect(mockDeleteAllUserData).toHaveBeenCalledWith(USER);
+
+    mockHasCloudCopy.mockRejectedValue(new Error('unavailable'));
+    act(() => onConfirm());
+    await waitFor(() => expect(mockShowError).toHaveBeenCalled());
+    expect(mockShowInfo).toHaveBeenCalledTimes(1);
+  });
+
+  it('eşitleme açıkken kopyayı silme satırı görünmez', () => {
+    grantConsent('cloudSync');
+    render(<PrivacySection language="tr" />);
+    expect(screen.queryByText('Buluttaki kopyayı sil')).toBeNull();
   });
 
   it('açmak metni göstermeden rıza VERMEZ', async () => {

@@ -26,6 +26,7 @@ const {
   sanitizeAlertNote,
   buildMapsUrl,
   buildDoseActionData,
+  isStaleDoseLog,
   isActiveAlertRecipient,
   sendToTokens,
 } = require('./notify');
@@ -339,6 +340,11 @@ exports.onMedicineLogCreated = onDocumentCreated('users/{userId}/medicineLogs/{l
 
   if (status !== 'taken' && status !== 'skipped' && status !== 'missed') {
     console.log(`[onMedicineLogCreated] Status '${status}' bildirim gerektirmiyor.`);
+    return;
+  }
+
+  if (isStaleDoseLog(logData)) {
+    console.log('[onMedicineLogCreated] Eski doz kaydı (toplu eşitleme), bildirim gönderilmedi.');
     return;
   }
 

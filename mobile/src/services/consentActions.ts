@@ -1,10 +1,12 @@
 /**
- * consentActions — kullanıcının rıza kararını uygulama.
+ * consentActions — kullanıcının rıza kararını ve buluttaki kopyayı silme isteğini uygulama.
  */
 import type { ConsentKind } from '../domain/consent';
-import { setConsent } from '../stores/consentStore';
+import { isCloudSyncAllowed, setConsent } from '../stores/consentStore';
 import { useMedicineStore } from '../stores/medicineStore';
 import { createScopedLogger } from '../utils/logger';
+import { getSyncQueue } from '../utils/syncQueue';
+import { deleteAllUserData, hasCloudCopy } from './firestoreSync';
 
 const log = createScopedLogger('ConsentActions');
 
@@ -34,4 +36,23 @@ export async function decideConsent(
       log.warn('Rıza sonrası ilk eşitleme başarısız', error)
     );
   }
+}
+
+/**
+ * Buluttaki ilaç, saat, doz ve ayar kopyasını siler. Telefondaki kayıtlar, alarmlar ve hesap
+ * kalır. Silinemezse hata fırlatır.
+ *
+ *  - Eşitleme kuyruğunda çalışır: süren bir yükleme silinenleri geri yazamaz.
+ *  - İzin bu arada yeniden verildiyse silmez.
+ *  - Önce ve sonra SUNUCUDAN sayar: çevrimdışıyken silme hiç bitmez ya da boş önbelleği görüp
+ *    "silinecek kayıt yok" sanardı; kullanıcıya silinmemiş kopya için "silindi" denmemeli.
+ */
+export async function deleteCloudCopy(userId: string): Promise<void> {
+  await getSyncQueue().enqueue(async () => {
+    if (await isCloudSyncAllowed(userId)) throw new Error('Bulut eşitlemesi açık, kopya silinmedi');
+    await hasCloudCopy(userId);
+    await deleteAllUserData(userId);
+    if (await hasCloudCopy(userId)) throw new Error('Buluttaki kopya tümüyle silinemedi');
+  });
+  useMedicineStore.setState({ lastSyncAt: null });
 }

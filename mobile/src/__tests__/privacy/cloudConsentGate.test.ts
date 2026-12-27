@@ -14,6 +14,8 @@ const mockFirestore = {
   getDocs: jest.fn().mockResolvedValue({ docs: [], empty: true, forEach: () => undefined }),
   batchSet: jest.fn(),
   batchCommit: jest.fn().mockResolvedValue(undefined),
+  batchDelete: jest.fn(),
+  getCount: jest.fn(),
 };
 jest.mock('firebase/firestore', () => ({
   collection: (...parts: unknown[]) => ({ path: parts.slice(1).join('/') }),
@@ -25,11 +27,12 @@ jest.mock('firebase/firestore', () => ({
   deleteDoc: (...a: unknown[]) => mockFirestore.deleteDoc(...a),
   getDoc: (...a: unknown[]) => mockFirestore.getDoc(...a),
   getDocs: (...a: unknown[]) => mockFirestore.getDocs(...a),
+  getCountFromServer: (...a: unknown[]) => mockFirestore.getCount(...a),
   deleteField: () => 'DELETE',
   serverTimestamp: () => 'NOW',
   writeBatch: () => ({
     set: mockFirestore.batchSet,
-    delete: jest.fn(),
+    delete: mockFirestore.batchDelete,
     commit: mockFirestore.batchCommit,
   }),
   Timestamp: { now: () => ({ seconds: 0, nanoseconds: 0 }) },
@@ -73,7 +76,7 @@ jest.mock('../../utils/notifications', () => ({
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as sync from '../../services/firestoreSync';
 import { notifyCaregiversAboutMedicineStatus } from '../../services/caregiverNotificationService';
-import { decideConsent } from '../../services/consentActions';
+import { decideConsent, deleteCloudCopy } from '../../services/consentActions';
 import {
   CONSENT_STORAGE_KEY,
   __reloadConsentsForTests,
@@ -81,6 +84,7 @@ import {
   setConsent,
 } from '../../stores/consentStore';
 import { useMedicineStore } from '../../stores/medicineStore';
+import { getSyncQueue } from '../../utils/syncQueue';
 import { clearOutbox, enqueueOutbox, getOutboxSize } from '../../utils/outboxStore';
 import { startOutboxFlusher, stopOutboxFlusher } from '../../utils/outboxFlusher';
 import type { Medicine, MedicineLog, ReminderTime, UserSettings } from '../../types';
@@ -137,6 +141,7 @@ const GATED: Record<string, () => Promise<unknown>> = {
 /** Rızadan bağımsız olanlar ve nedeni. */
 const UNGATED = [
   'deleteAllUserData', // rızasını geri alan kişi verisini silebilmeli
+  'hasCloudCopy', // yalnız sayar; silme sorusunu sorabilmek için gerekir
   'normalizeCloudMedicineLog', // saf dönüşüm
   // Yalnız `downloadAllDataFromCloud` çağırır:
   'getMedicinesFromCloud',
@@ -305,6 +310,78 @@ describe('ilaç ve doz akışı', () => {
     await useMedicineStore.getState().clearAllData();
     expect(getConsentStatus('cloudSync', USER)).toBe('undecided');
     expect(await AsyncStorage.getItem(CONSENT_STORAGE_KEY)).toBeNull();
+  });
+});
+
+describe('buluttaki kopyayı silme', () => {
+  const count = (value: number) => ({ data: () => ({ count: value }) });
+  /** Bulutta her koleksiyonda bir belge vardır; silinince sayım sıfırlanır. */
+  const cloudHasRecords = () => {
+    const ref = (path: string) => ({ docs: [{ ref: { path: `${path}/1` } }] });
+    mockFirestore.getDocs.mockImplementation(async (r: { path: string }) => ref(r.path));
+    mockFirestore.getCount.mockImplementation(async () =>
+      count(mockFirestore.batchDelete.mock.calls.length > 0 ? 0 : 1)
+    );
+  };
+  const deleted = () => [
+    ...mockFirestore.batchDelete.mock.calls.map(([r]) => (r as { path: string }).path),
+    ...mockFirestore.deleteDoc.mock.calls.map(([r]) => (r as { path: string }).path),
+  ];
+
+  beforeEach(async () => {
+    await setConsent('cloudSync', USER, false);
+    cloudHasRecords();
+  });
+
+  it('buluttaki kayıtlar silinir; telefondaki ilaç, doz ve alarm kalır', async () => {
+    useMedicineStore.setState({
+      medicines: [medicine],
+      medicineLogs: [doseLog],
+      lastSyncAt: '2026-12-01T00:00:00.000Z',
+    });
+    await deleteCloudCopy(USER);
+    expect(deleted().map(path => path.split('/')[2])).toEqual([
+      'medicines',
+      'reminderTimes',
+      'medicineLogs',
+      'settings',
+    ]);
+    const state = useMedicineStore.getState();
+    expect(state.medicines).toEqual([medicine]);
+    expect(state.medicineLogs).toEqual([doseLog]);
+    expect(state.lastSyncAt).toBeNull();
+    expect(state.userId).toBe(USER);
+    expect(mockCancel).not.toHaveBeenCalled();
+  });
+
+  it('eşitleme açıksa silmez', async () => {
+    await setConsent('cloudSync', USER, true);
+    await expect(deleteCloudCopy(USER)).rejects.toThrow('Bulut eşitlemesi açık');
+    expect(deleted()).toHaveLength(0);
+  });
+
+  it('bağlantı yokken "silindi" demez', async () => {
+    mockFirestore.getCount.mockRejectedValue(new Error('unavailable'));
+    await expect(deleteCloudCopy(USER)).rejects.toThrow('unavailable');
+    expect(deleted()).toHaveLength(0);
+  });
+
+  it('sunucuda kayıt kaldıysa hata verir', async () => {
+    mockFirestore.getCount.mockResolvedValue(count(1));
+    await expect(deleteCloudCopy(USER)).rejects.toThrow('tümüyle silinemedi');
+  });
+
+  it('süren yükleme bitmeden silmez: silinenler geri yazılamaz', async () => {
+    let finishUpload = () => undefined as void;
+    const upload = getSyncQueue().enqueue(
+      () => new Promise<void>(resolve => (finishUpload = resolve))
+    );
+    const deletion = deleteCloudCopy(USER);
+    await settle();
+    expect(deleted()).toHaveLength(0);
+    finishUpload();
+    await Promise.all([upload, deletion]);
+    expect(deleted().length).toBeGreaterThan(0);
   });
 });
 

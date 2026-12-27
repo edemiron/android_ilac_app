@@ -64,7 +64,7 @@ Bakıcı hesabı silme cümlesi (Türkçe ve İngilizce) değişmedi. İngilizce
 | H5 | Yurt dışına aktarımın dayanağı (KVKK m.9): Google, RxNav (ABD), Expo. Firestore'un bölgesi de teyit edilmeli |
 | H6 | "Şifrelemez" ve "teknik olarak erişebiliriz" cümleleri. KVKK Kurulu'nun özel nitelikli veriler için kriptografik saklama beklentisi (2018/10 sayılı karar) ayrıca değerlendirilmeli |
 | H7 | Doz kayıtlarının saklama süresi; çökme ve kullanım verisinin hesapla birlikte silinmemesi |
-| H8 | 18 yaş sınırı ve açık rıza: (a) uygulamadaki rıza metninin onayı (`components/privacy/consentCopy.ts`), (b) geri almada buluttaki kopya kendiliğinden silinmeli mi, (c) kararın yalnız telefonda ve telefon başına saklanması ispat için yeterli mi, (d) RxNav'a giden ilaç adları rızaya bağlanmalı mı |
+| H8 | 18 yaş sınırı ve açık rıza: (a) uygulamadaki rıza metninin onayı (`components/privacy/consentCopy.ts`), (b) geri almada buluttaki kopya kullanıcıya soruluyor (`services/consentActions.ts` → `deleteCloudCopy`); bu yeterli mi, kendiliğinden silinmeli mi, (c) kararın yalnız telefonda ve telefon başına saklanması ispat için yeterli mi, (d) RxNav'a giden ilaç adları rızaya bağlanmalı mı, (e) SOS çağrısı izinden bağımsız gidiyor; dayanağı ne |
 
 ## 4. Yayından önce giderilmesi gerekenler
 

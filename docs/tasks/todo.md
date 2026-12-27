@@ -17,10 +17,17 @@
 
 **İnceleme:** bağımsız inceleme rızasız kaçak yol bulmadı. Bulduğu iki kusur düzeltildi: sonradan verilen rızada telefondaki yeni ilaçların yüklenmemesi ve diske yazılamayan geri almanın yeniden açılışta geri gelmesi.
 
-- ⏳ **Açık (hukuk):** rıza metinlerinin onayı; rıza kaydının sunucuda da tutulup tutulmayacağı.
+**Ek kararlar (kullanıcı, 2026-12-28):** SOS izinden bağımsız gider ve izin ekranında yazar; buluttaki eski kopya kendiliğinden silinmez, kişiye sorulur.
+
+- [x] İzin ekranına SOS cümlesi
+- [x] Eşitleme reddedilince ya da kapatılınca "buluttaki kopya da silinsin mi?" sorusu; Ayarlar → Gizlilik'te silme satırı
+- [x] 24 saatten eski doz kaydı bakıcıya bildirilmez (sunucu ve bakıcı uygulaması)
+- [ ] **Yayın:** `firebase deploy --only functions`, uygulamadan önce
+
+- ⏳ **Açık (hukuk):** rıza metinlerinin onayı; buluttaki kopyayı sormanın yeterli olup olmadığı; SOS'un dayanağı; rıza kaydının sunucuda da tutulup tutulmayacağı.
 - ⏳ **Açık:** politika adresi (`PRIVACY_POLICY_URL` boş, bağlantı görünmüyor).
 - [ ] **Cihaz:** hesapla gir → izin verme → ilaç ekle, alarm çalıyor ve doz kaydediliyor → Ayarlar → Gizlilik'ten aç → ilaç bakıcıda görünüyor.
-- Kayıt: [`docs/archive/v2.5.1_2026-12-28_00-26_acik-riza-akisi.md`](../archive/v2.5.1_2026-12-28_00-26_acik-riza-akisi.md)
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_00-26_acik-riza-akisi.md`](../archive/v2.5.1_2026-12-28_00-26_acik-riza-akisi.md), [`docs/archive/v2.5.1_2026-12-28_02-08_bulut-kopyasi-silme.md`](../archive/v2.5.1_2026-12-28_02-08_bulut-kopyasi-silme.md)
 
 ## ✅ 2026-12-27 Uygulama kilidinin durumu tek kaynaktan
 - ✅ `securityEnabled` cihaza özel; bulut ve yedekteki değer yok sayılıyor. Güvenlik ekranı durumu kapının okuduğu kayıttan alıyor.

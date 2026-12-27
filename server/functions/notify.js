@@ -381,8 +381,28 @@ function buildDoseActionData(logData) {
   };
 }
 
+/** Bu süreden eski doz kaydı bakıcıya "az önce aldı" diye bildirilmez. */
+const DOSE_ALERT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Hasta bulut eşitlemesi iznini sonradan verince telefonda biriken 30 günlük kayıt topluca
+ * yazılır ve her biri `onMedicineLogCreated`'i tetikler; bakıcının telefonu eski dozlar için
+ * onlarca kez çalardı. İstemcideki karşılığı: `mobile/src/domain/doseLogFreshness.ts`.
+ *
+ * Zamanı okunamayan kayıt ESKİ SAYILMAZ: gerçek bir doz uyarısını susturmak daha kötüdür.
+ */
+function isStaleDoseLog(logData, nowMs = Date.now()) {
+  const log = logData && typeof logData === 'object' ? logData : {};
+  const value = log.takenAt ?? log.createdAt ?? log.scheduledTime;
+  const recordedAt =
+    value && typeof value.toMillis === 'function' ? value.toMillis() : Date.parse(value);
+  return nowMs - recordedAt > DOSE_ALERT_MAX_AGE_MS;
+}
+
 module.exports = {
   MULTICAST_BATCH,
+  DOSE_ALERT_MAX_AGE_MS,
+  isStaleDoseLog,
   DOSE_FIELD_MAX_LENGTH,
   buildDoseActionData,
   DEAD_TOKEN_ERRORS,

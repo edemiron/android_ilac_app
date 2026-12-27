@@ -81,7 +81,7 @@ const COPY: Record<ConsentKind, Record<Lang, ConsentCopy>> = {
         },
         {
           heading: 'İzin vermezseniz',
-          body: 'Alarmlar ve doz takibi aynen çalışır. Ancak bakıcınız dozlarınızı göremez ve bildirim almaz. Telefonunuz kaybolursa ya da hesaptan çıkarsanız ilaçlarınız geri gelmez.',
+          body: 'Alarmlar ve doz takibi aynen çalışır. Ancak bakıcınız dozlarınızı göremez ve bildirim almaz. Telefonunuz kaybolursa ya da hesaptan çıkarsanız ilaçlarınız geri gelmez. Acil yardım (SOS) düğmesine basarsanız çağrınız yine bakıcınıza gider: adınız, telefon numaranız, yardım notu ve saat.',
         },
         {
           heading: 'Fikrinizi değiştirirseniz',
@@ -104,7 +104,7 @@ const COPY: Record<ConsentKind, Record<Lang, ConsentCopy>> = {
         },
         {
           heading: 'If you do not allow it',
-          body: 'Alarms and dose tracking work the same. But your caregiver cannot see your doses and gets no notifications. If you lose your phone or sign out, your medicines do not come back.',
+          body: 'Alarms and dose tracking work the same. But your caregiver cannot see your doses and gets no notifications. If you lose your phone or sign out, your medicines do not come back. If you press the emergency (SOS) button, your call still reaches your caregiver: your name, phone number, a note and the time.',
         },
         {
           heading: 'If you change your mind',
@@ -117,4 +117,42 @@ const COPY: Record<ConsentKind, Record<Lang, ConsentCopy>> = {
 
 export function getConsentCopy(kind: ConsentKind, language: string): ConsentCopy {
   return COPY[kind][language === 'tr' ? 'tr' : 'en'];
+}
+
+export interface CloudCopyQuestion {
+  title: string;
+  message: string;
+  accept: string;
+  reject: string;
+  failed: string;
+}
+
+/**
+ * Eşitleme kapanınca sorulan "buluttaki eski kopya da silinsin mi?" metni.
+ * Telefonda ilaç yoksa (yeni telefon) bulut TEK kopyadır; o zaman kaybın tamamı söylenir.
+ */
+export function getCloudCopyQuestion(
+  language: string,
+  hasLocalMedicines: boolean
+): CloudCopyQuestion {
+  if (language === 'tr') {
+    return {
+      title: 'Buluttaki eski kopya da silinsin mi?',
+      message: hasLocalMedicines
+        ? 'Silerseniz bakıcınız ilaç ve doz listenizi artık göremez; daha önce aldığı bildirimler onda kalır. Bu telefondaki kayıtlarınız, alarmlarınız ve hesabınız etkilenmez.\n\nSilinen kopya geri getirilemez.'
+        : 'Bu telefonda ilaç kaydınız yok. Silerseniz buluttaki ilaç ve doz kayıtlarınız tamamen kaybolur ve geri getirilemez. Hesabınız kalır.',
+      accept: 'Kopyayı sil',
+      reject: 'Kalsın',
+      failed: 'Kopya silinemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.',
+    };
+  }
+  return {
+    title: 'Delete the old cloud copy too?',
+    message: hasLocalMedicines
+      ? 'If you delete it, your caregiver can no longer see your medicine and dose list; notifications they already received stay with them. The records on this phone, your alarms and your account are not affected.\n\nThe deleted copy cannot be restored.'
+      : 'There are no medicines on this phone. If you delete the cloud copy, your medicine and dose records are lost completely and cannot be restored. Your account stays.',
+    accept: 'Delete the copy',
+    reject: 'Keep it',
+    failed: 'The copy could not be deleted. Check your internet connection and try again.',
+  };
 }

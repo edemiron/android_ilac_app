@@ -474,6 +474,9 @@ duruyor:
       `PRIVACY_POLICY_URL`. **Adres henüz belli değil**; boşken bağlantı
       görünmez, https adresi yazılınca Ayarlar → Gizlilik'te ve rıza
       ekranında çıkar
+- [ ] `firebase deploy --only functions` — **uygulamadan önce**. Bulut eşitlemesi
+      izni sonradan verilince 30 günlük doz kaydı topluca yüklenir; yeni sunucu
+      kodu olmadan bakıcıya her eski doz için bildirim gider (`isStaleDoseLog`)
 - [ ] Rıza metninin hukukçu onayı (`components/privacy/consentCopy.ts`).
       Onaydan sonra `CONSENT_TEXT_APPROVED = true`; anlam değiştiyse
       `CONSENT_TEXT_VERSION` artırılır ve herkese yeniden sorulur

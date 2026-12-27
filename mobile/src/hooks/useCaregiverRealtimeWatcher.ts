@@ -11,6 +11,7 @@ import { AppState, AppStateStatus } from 'react-native';
 import { collection, onSnapshot, getDocs } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import type { PatientInfo } from '../types';
+import { isStaleDoseLog } from '../domain/doseLogFreshness';
 import { triggerCaregiverLiveAlert } from '../services/caregiverLiveAlertService';
 import { createScopedLogger } from '../utils/logger';
 
@@ -94,6 +95,7 @@ export function useCaregiverRealtimeWatcher(patients: PatientInfo[], enabled = t
                 if (status !== 'taken' && status !== 'skipped') {
                   return;
                 }
+                if (isStaleDoseLog(logData)) return;
 
                 // Aynı logId ve status kombinasyonu için daha önce uyarı verildiyse tekrar tetikleme
                 const eventKey = `${logId}_${status}`;

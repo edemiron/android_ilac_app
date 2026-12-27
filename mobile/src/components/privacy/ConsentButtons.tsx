@@ -1,5 +1,6 @@
 /**
  * ConsentButtons — kabul / ret. İkisi aynı boyuttadır; önceden seçili bir yanıt yoktur.
+ * `labels` verilirse aynı düğmeler "buluttaki kopya da silinsin mi?" sorusunda kullanılır.
  */
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -10,11 +11,12 @@ import { ClinicalButton } from '../common/ClinicalButton';
 
 interface ConsentButtonsProps {
   language: string;
+  labels?: { accept: string; reject: string; failed: string };
   /** Kararı kaydeder; hata fırlatırsa düğmeler açık kalır ve kullanıcıya söylenir. */
   onDecide: (granted: boolean) => Promise<void>;
 }
 
-export function ConsentButtons({ language, onDecide }: ConsentButtonsProps) {
+export function ConsentButtons({ language, labels, onDecide }: ConsentButtonsProps) {
   const { colors } = useTheme();
   const menu = getMenuColors(colors);
   const isTr = language === 'tr';
@@ -38,19 +40,21 @@ export function ConsentButtons({ language, onDecide }: ConsentButtonsProps) {
     <View style={styles.container}>
       {failed ? (
         <Text style={[styles.error, { color: menu.danger }]} accessibilityLiveRegion="polite">
-          {isTr
-            ? 'Kararınız kaydedilemedi. Lütfen yeniden deneyin.'
-            : 'Your choice could not be saved. Please try again.'}
+          {labels?.failed ??
+            (isTr
+              ? 'Kararınız kaydedilemedi. Lütfen yeniden deneyin.'
+              : 'Your choice could not be saved. Please try again.')}
         </Text>
       ) : null}
       <ClinicalButton
-        title={isTr ? 'İzin veriyorum' : 'I allow it'}
+        title={labels?.accept ?? (isTr ? 'İzin veriyorum' : 'I allow it')}
+        variant={labels ? 'danger' : 'primary'}
         onPress={() => void decide(true)}
         disabled={saving}
         fullWidth
       />
       <ClinicalButton
-        title={isTr ? 'İzin vermiyorum' : 'I do not allow it'}
+        title={labels?.reject ?? (isTr ? 'İzin vermiyorum' : 'I do not allow it')}
         variant="secondary"
         onPress={() => void decide(false)}
         disabled={saving}
