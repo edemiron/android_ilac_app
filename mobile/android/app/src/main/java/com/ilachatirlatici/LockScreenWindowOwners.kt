@@ -15,10 +15,6 @@ class LockScreenWindowOwners {
     @get:Synchronized
     val isOpen: Boolean get() = sos || doses.isNotEmpty()
 
-    /** Pencereyi yalnız SOS mu tutuyor? Doz alarmı varken false: SOS kapanınca pencere düşmez. */
-    @get:Synchronized
-    val isSosOnly: Boolean get() = sos && doses.isEmpty()
-
     @Synchronized
     fun openForDose(medicineId: String, reminderTimeId: String) {
         doses.add(medicineId to reminderTimeId)
@@ -42,9 +38,14 @@ class LockScreenWindowOwners {
     fun rejectDose(medicineId: String, reminderTimeId: String): Boolean =
         doses.remove(medicineId to reminderTimeId) && !isOpen
 
+    /**
+     * Alarm ekranı kapandı: bütün dozlar bırakır. SOS penceresi görünüyorsa ([sosVisible]) ya da
+     * açılmak üzereyse pencere SOS'a kalır. true = pencereyi tutan kalmadı, bırakılmalı.
+     */
     @Synchronized
-    fun clear() {
+    fun closeDoses(sosVisible: Boolean): Boolean {
         doses.clear()
-        sos = false
+        if (sosVisible) sos = true
+        return !isOpen
     }
 }

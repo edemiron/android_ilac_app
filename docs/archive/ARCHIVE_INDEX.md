@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-27 10:25** | v2.5.1 — SOS ile doz alarmı aynı anda açıkken kilit ekranı penceresi doğru bırakılıyor | [`v2.5.1_2026-12-27_10-25_sos-ve-doz-ayni-anda-kilit-ekrani.md`](./v2.5.1_2026-12-27_10-25_sos-ve-doz-ayni-anda-kilit-ekrani.md) | Kilit ekranı / SOS |
 | `v2.5.1` | **2026-12-27 11:10** | v2.5.1 — Kilit ekranı ve gece yarısı alarm düzeltmeleri alındı | [`v2.5.1_2026-12-27_11-10_kilit-ekrani-dali-birlesimi.md`](./v2.5.1_2026-12-27_11-10_kilit-ekrani-dali-birlesimi.md) | Birleştirme |
 | `v2.5.1` | **2026-12-27 10:15** | v2.5.1 — Temizlik ve panel dalı güncel master ile birleştirildi | [`v2.5.1_2026-12-27_10-15_master-birlesimi.md`](./v2.5.1_2026-12-27_10-15_master-birlesimi.md) | Birleştirme |
 | `v2.5.1` | **2026-12-27 09:56** | v2.5.1 — Gece yarısından sonra geç yanıtlanan doz ve kaybolan kalıcı bildirim | [`v2.5.1_2026-12-27_09-56_gece-yarisi-gec-dokunus.md`](./v2.5.1_2026-12-27_09-56_gece-yarisi-gec-dokunus.md) | Alarm / Bildirim |

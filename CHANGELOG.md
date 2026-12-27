@@ -8,6 +8,7 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 
 ## [Unreleased]
 ### Fixed (2026-12-27, yayınlanmadı)
+- SOS ekranı ile doz alarmı aynı anda açıkken biri kapanınca SOS kilit ekranının arkasına düşebiliyor ya da uygulama kilitli telefonda görünür kalabiliyordu.
 - Gece Modu'nda yinelenen geç bir dozun (ör. 23:59) bildirimine gece yarısından sonra, dozdan bir saatten uzun süre geçince dokunmak alarm ekranını açmıyordu. Artık 6 saate kadar açıyor ve dozu doğru güne yazıyor.
 - Alınmamış geç dozun kalıcı bildirimi gece yarısı kaybolmuyor; doz saatinden sonraki 2 saat boyunca gösteriliyor. İlacın o gün alınmayacağı günlerde kalıcı bildirim artık çıkmıyor.
 

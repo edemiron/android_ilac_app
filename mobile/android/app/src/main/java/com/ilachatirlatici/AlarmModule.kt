@@ -993,16 +993,17 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
     }
 
     /**
-     * Kilit ekranı üzerindeki Aktivite bayraklarını sıfırla (Pencereyi normale döndür)
+     * Alarm ekranı kapandı: kilit ekranı bayraklarını sıfırla (pencereyi normale döndür).
+     * SOS penceresi açıksa bayraklar kalır; onları SOS kapanınca [setSosModalVisible] bırakır.
      */
     @ReactMethod
     fun clearLockScreenFlags(promise: Promise) {
         val activity = reactApplicationContext.currentActivity
         if (activity != null) {
             activity.runOnUiThread {
-                MainActivity.windowOwners.clear()
-                promise.resolve(MainActivity.clearAlarmWindowFlags(activity))
-                Log.d(TAG, "clearLockScreenFlags: Lockscreen flags cleared")
+                val released = MainActivity.windowOwners.closeDoses(MainActivity.sosModalVisible)
+                promise.resolve(!released || MainActivity.clearAlarmWindowFlags(activity))
+                Log.d(TAG, "clearLockScreenFlags: pencere birakildi=$released")
             }
         } else {
             promise.resolve(false)
@@ -1016,10 +1017,15 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
     @ReactMethod
     fun setSosModalVisible(visible: Boolean, promise: Promise) {
         MainActivity.sosModalVisible = visible
-        if (!visible && MainActivity.windowOwners.isSosOnly) {
-            clearLockScreenFlags(promise)
-        } else {
+        if (visible) {
             promise.resolve(true)
+            return
+        }
+        Handler(Looper.getMainLooper()).post {
+            // SOS sahipliği doz alarmı sürerken de silinir; yoksa doz geri çevrilince pencere açık kalır.
+            val released = MainActivity.windowOwners.endSos()
+            val activity = reactApplicationContext.currentActivity
+            promise.resolve(!released || activity == null || MainActivity.clearAlarmWindowFlags(activity))
         }
     }
 
