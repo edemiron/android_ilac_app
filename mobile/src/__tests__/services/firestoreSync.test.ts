@@ -19,6 +19,7 @@ import { Medicine, ReminderTime, MedicineLog, UserSettings } from '../../types';
 import { DEVICE_LOCAL_SETTING_KEYS } from '../../domain/settingsScope';
 import { validateSyncData } from '../../utils/syncDataValidator';
 import { decideCloudWrite } from '../../services/cloudWriteDecision';
+import { grantConsent } from '../helpers/consent';
 
 // Mock Firebase
 const mockBatch = {
@@ -66,6 +67,8 @@ jest.mock('../../utils/logger', () => ({
     error: jest.fn(),
   }),
 }));
+
+beforeEach(() => grantConsent('cloudSync', 'test-user-123'));
 
 describe('Firestore Sync Service', () => {
   const userId = 'test-user-123';

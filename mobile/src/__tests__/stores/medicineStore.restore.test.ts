@@ -72,6 +72,7 @@ import { COALESCE_WINDOW_MS } from '../../utils/notifications/rescheduleCoalesce
 import { __resetRescheduleCoalescerForTests } from '../../utils/notifications/rescheduleCoalescer';
 import type { Medicine, MedicineForm, MedicineLog, ReminderTime, UserSettings } from '../../types';
 import type { SyncData } from '../../services/firestoreSync';
+import { grantConsent } from '../helpers/consent';
 
 const gunOnce = (n: number) => new Date(Date.now() - n * 86400000).toISOString();
 
@@ -137,6 +138,7 @@ describe('yedekten geri yukleme', () => {
     __resetRescheduleCoalescerForTests();
     await useMedicineStore.getState().clearAllData();
     jest.clearAllMocks();
+    grantConsent('cloudSync', 'kullanici-1');
     mockCancelMedicineNotifications.mockResolvedValue(undefined);
     mockCancelNotification.mockResolvedValue(undefined);
     mockRescheduleFromState.mockResolvedValue(undefined);

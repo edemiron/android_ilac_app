@@ -17,6 +17,7 @@ import {
 } from '../../stores/helpers/sync';
 import { validateSyncData } from '../../utils/syncDataValidator';
 import type { Medicine, MedicineLog, ReminderTime } from '../../types';
+import { grantConsent } from '../helpers/consent';
 
 // Mock Firebase
 const mockBatch = {
@@ -57,6 +58,8 @@ jest.mock('../../utils/logger', () => ({
     error: jest.fn(),
   }),
 }));
+
+beforeEach(() => grantConsent('cloudSync', 'offline-user-777'));
 
 describe('Offline Resilience & Network Recovery', () => {
   const userId = 'offline-user-777';

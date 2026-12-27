@@ -79,6 +79,9 @@ import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
 import { UserProfileProvider } from './src/hooks/useUserProfile';
 import { AccentProvider } from './src/contexts/AccentContext';
 import { OnboardingProvider, useOnboarding } from './src/hooks/useOnboarding';
+import { CloudConsentGate } from './src/components/privacy/CloudConsentGate';
+import { ConsentPromptHost } from './src/components/privacy/ConsentPromptHost';
+import { closeConsentPrompt } from './src/services/consentPrompt';
 import { LowStockDismissProvider } from './src/hooks/useLowStockDismiss';
 import { LanguageProvider, useLanguage } from './src/contexts/LanguageContext';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
@@ -151,6 +154,15 @@ function AuthNavigator() {
         }}
       />
     </AuthStack.Navigator>
+  );
+}
+
+/** Ana sekmeler + hesapla girişte sorulan eşitleme rızası (alarm ekranı bunun üstüne açılır). */
+function MainScreen() {
+  return (
+    <CloudConsentGate>
+      <MainTabs />
+    </CloudConsentGate>
   );
 }
 
@@ -415,6 +427,8 @@ function AppContent() {
       return false;
     },
     navigateToAlarmScreen: (data: AlarmScreenNavigationParams) => {
+      // Açık rıza penceresi alarmın üstünde kalmasın; karar verilmemiş sayılır.
+      closeConsentPrompt(false);
       navigationRef.current?.navigate('Alarm', {
         medicineId: data.medicineId,
         reminderTimeId: data.reminderTimeId,
@@ -1227,7 +1241,7 @@ function AppContent() {
           header: props => <StackHeader {...props} />,
         }}
       >
-        <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
+        <Stack.Screen name="Main" component={MainScreen} options={{ headerShown: false }} />
         <Stack.Screen
           name="AddMedicine"
           component={AddMedicineScreen}
@@ -1419,6 +1433,7 @@ function AppRoot() {
                 {/* Sprint 72: CaregiverEventBridge — caregiver "Hasta Aldı" / "Ara" action'larını Firestore'a bağlar */}
                 <CaregiverEventBridge />
                 <AppContent />
+                <ConsentPromptHost />
               </AlertProvider>
             </SubscriptionProvider>
           </AuthProvider>

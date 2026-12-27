@@ -255,3 +255,19 @@ export function normalizeTimeString(time: string): string {
   if (Number.isNaN(h) || Number.isNaN(m)) return time;
   return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
 }
+
+/**
+ * Çıkış onayının metni. Çıkış telefondaki veriyi siler; eşitleme kapalıysa (rıza yok ya da
+ * misafir) bulutta kopya yoktur ve bu, verinin TEK kopyasıdır. Kullanıcı bunu bilmeden
+ * çıkmamalı.
+ */
+export function logoutMessage(hasCloudCopy: boolean, isTr: boolean): string {
+  if (hasCloudCopy) {
+    return isTr
+      ? 'Hesabınızdan çıkış yapmak istediğinize emin misiniz?'
+      : 'Are you sure you want to logout?';
+  }
+  return isTr
+    ? 'Bulut eşitlemesi kapalı olduğu için ilaçlarınızın ve doz geçmişinizin güncel hâli yalnız bu telefonda. Çıkış yaparsanız KALICI olarak silinir ve alarmlarınız çalmaz.\n\nSaklamak için önce Ayarlar → Yedekle ve aktar ile dosyaya kaydedin.'
+    : 'Cloud sync is off, so the current state of your medicines and dose history exists only on this phone. If you log out it is PERMANENTLY deleted and your alarms will not ring.\n\nTo keep it, first save a file with Settings → Back up and export.';
+}

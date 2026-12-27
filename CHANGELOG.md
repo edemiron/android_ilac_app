@@ -7,6 +7,12 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Added (2026-12-28 açık rıza, yayınlanmadı)
+- Yapay zekâ özellikleri ilk kullanımda açık rıza istiyor. İzin verilmezse fotoğraf ve ilaç listesi hiçbir yere gönderilmiyor; elle giriş, barkod, alarmlar ve doz takibi aynen çalışıyor.
+- Hesapla girişte bulut eşitlemesi için ayrı açık rıza isteniyor. İzin verilmezse ilaç ve doz bilgileri telefonda kalıyor, bakıcıya doz bildirimi gitmiyor; SOS etkilenmiyor. Mevcut kullanıcılara da güncellemeden sonra bir kez soruluyor.
+- Ayarlar'a "Gizlilik" bölümü eklendi: iki izin buradan verilip geri alınabiliyor. Gizlilik politikası bağlantısı, adresi belli olunca burada görünecek.
+- Eşitleme kapalıyken çıkış yapan kullanıcıya verilerinin kalıcı olarak silineceği söyleniyor.
+
 ### Added (2026-12-27 form seçici, yayınlanmadı)
 - İlaç ekleme formunda saşe/toz, flaster ve fitil seçilebiliyor. Toplu fotoğraf ekranı da aynı 12 formu gösteriyor; eskiden krem, inhaler, saşe, flaster, fitil ve "Diğer" orada yoktu.
 

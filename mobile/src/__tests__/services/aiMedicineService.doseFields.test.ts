@@ -24,6 +24,7 @@ import {
   recognizeMedicineBoxPhotoAI,
   recognizeMultipleMedicineBoxesPhotoAI,
 } from '../../services/aiMedicineService';
+import { grantConsent } from '../helpers/consent';
 
 const respondWith = (payload: unknown) =>
   mockCallable.mockResolvedValue({
@@ -39,6 +40,8 @@ const singleOf = async (medicine: Record<string, unknown>) => {
   respondWith({ name: 'Xyz', dosage: '500mg', ...medicine });
   return recognizeMedicineBoxPhotoAI('b64');
 };
+
+beforeEach(() => grantConsent('ai'));
 
 describe('AI fotoğraf tanıma — günlük doz sayısı', () => {
   beforeEach(() => mockCallable.mockReset());

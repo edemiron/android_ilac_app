@@ -35,6 +35,9 @@ import {
   searchMedicineByNameAIService,
   getMedicineInfoAIService,
 } from '../../services/aiMedicineService';
+import { grantConsent } from '../helpers/consent';
+
+beforeEach(() => grantConsent('ai'));
 
 describe('aiMedicineService ServiceResult wrappers', () => {
   it('exports searchMedicineByBarcodeAIService', () => {
@@ -49,5 +52,3 @@ describe('aiMedicineService ServiceResult wrappers', () => {
     expect(typeof getMedicineInfoAIService).toBe('function');
   });
 });
-
-

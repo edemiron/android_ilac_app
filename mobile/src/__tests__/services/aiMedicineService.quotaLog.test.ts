@@ -17,8 +17,11 @@ jest.mock('../../utils/logger', () => {
 });
 
 import { searchMedicineByNameAI } from '../../services/aiMedicineService';
+import { grantConsent } from '../helpers/consent';
 
 const mockLog = (require('../../utils/logger') as { __log: Record<string, jest.Mock> }).__log;
+
+beforeEach(() => grantConsent('ai'));
 
 describe('aiMedicineService — günlük kota hatası', () => {
   beforeEach(() => {

@@ -23,6 +23,8 @@ import {
   analyzeClinicalAndFoodInteractionsWithAI,
   type ClinicalInteractionAIReport,
 } from '../../../services/aiMedicineService';
+import { requestConsent } from '../../../services/consentPrompt';
+import { getActiveConsentStatus } from '../../../stores/consentStore';
 
 export type InteractionTabType = 'drugs' | 'food' | 'ai';
 
@@ -67,6 +69,8 @@ export function useInteractionsController() {
   // Canlı AI Klinik Analizi Çalıştır
   const runAIAnalysis = useCallback(async () => {
     if (activeMedicines.length === 0) return;
+    // İlaç listesi Gemini'ye gider: açık rıza yoksa analiz başlamaz.
+    if (!(await requestConsent('ai'))) return;
     setIsAILoading(true);
     try {
       const report = await analyzeClinicalAndFoodInteractionsWithAI(
@@ -81,11 +85,18 @@ export function useInteractionsController() {
     }
   }, [activeMedicines, language]);
 
-  // AI sekmesine geçildiğinde daha önce analiz yapılmadıysa otomatik tetikle
+  // AI sekmesine geçildiğinde daha önce analiz yapılmadıysa otomatik tetikle. Rızayı daha
+  // önce reddedene sekmeye her girişte yeniden sorulmaz; "Analiz Et" düğmesi yine sorar.
   const handleTabChange = useCallback(
     (tab: InteractionTabType) => {
       setActiveTab(tab);
-      if (tab === 'ai' && !aiReport && !isAILoading && activeMedicines.length > 0) {
+      if (
+        tab === 'ai' &&
+        !aiReport &&
+        !isAILoading &&
+        activeMedicines.length > 0 &&
+        getActiveConsentStatus('ai') !== 'denied'
+      ) {
         void runAIAnalysis();
       }
     },

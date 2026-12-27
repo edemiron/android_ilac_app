@@ -61,6 +61,7 @@ import { generateId } from '../utils/idGenerator';
 import { getSyncQueue } from '../utils/syncQueue';
 // Hesap sinirinda bellekten de temizlenen, kullaniciya ozel saglik verisi kaynaklari.
 import { clearOutbox } from '../utils/outboxStore';
+import { isCloudSyncAllowed, resetConsents, setActiveConsentUser } from './consentStore';
 import { useMedicalIdStore } from './medicalIdStore';
 import { useSymptomStore } from './symptomStore';
 import { markMissedReminders as calculateMissedReminders } from '../utils/missedReminders';
@@ -437,6 +438,7 @@ export const useMedicineStore = create<MedicineState>()(
       // Kullanıcı ID'sini ayarla
       setUserId: userId => {
         set({ userId });
+        setActiveConsentUser(userId);
       },
 
       // Buluta senkronize et (SyncQueue ile race condition koruması)
@@ -445,6 +447,11 @@ export const useMedicineStore = create<MedicineState>()(
 
         if (!userId || userId === 'guest_local_user') {
           log.debug('Kullanici girisi yapilmamis veya misafir, sync atlaniyor');
+          return;
+        }
+        // Rıza yokken "eşitlendi" bilgisi (`lastSyncAt`) de yazılmamalı.
+        if (!(await isCloudSyncAllowed(userId))) {
+          log.debug('Bulut eşitlemesi rızası yok, sync atlaniyor');
           return;
         }
 
@@ -488,6 +495,10 @@ export const useMedicineStore = create<MedicineState>()(
 
         if (!userId || userId === 'guest_local_user') {
           log.debug('Kullanici girisi yapilmamis veya misafir, sync atlaniyor');
+          return;
+        }
+        if (!(await isCloudSyncAllowed(userId))) {
+          log.debug('Bulut eşitlemesi rızası yok, sync atlaniyor');
           return;
         }
 
@@ -2235,6 +2246,8 @@ export const useMedicineStore = create<MedicineState>()(
           useMedicalIdStore.getState().clearMedicalId();
           useSymptomStore.getState().clearAllLogs();
           await clearOutbox();
+          // Rıza kişiye aittir: hesap değişince ya da her şey silinince yeniden sorulur.
+          await resetConsents();
 
           // 4. AsyncStorage'ı temizle (persist middleware için kritik)
           // Sprint 24.2: pure helper'a delege edildi

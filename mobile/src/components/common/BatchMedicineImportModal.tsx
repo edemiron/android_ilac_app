@@ -39,6 +39,7 @@ import {
   recognizeMultipleMedicineBoxesPhotoAI,
   BatchRecognizedMedicine,
 } from '../../services/aiMedicineService';
+import { requestConsent } from '../../services/consentPrompt';
 import { scheduleMedicineNotification } from '../../utils/notifications';
 import { createScopedLogger } from '../../utils/logger';
 import {
@@ -135,6 +136,9 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
   // Fotoğraf çekme ve AI ile tanıma
   const handlePickImage = useCallback(
     async (source: CaptureSource) => {
+      // Fotoğraf Gemini'ye gider: açık rıza yoksa kamera/galeri AÇILMAZ. Elle giriş açık kalır.
+      if (!(await requestConsent('ai'))) return;
+
       const capture = await captureImageForAI(source);
 
       if (!capture.ok) {

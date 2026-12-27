@@ -15,6 +15,7 @@ import { useMedicinePersistence } from './useMedicinePersistence';
 import { useAlert } from '../contexts/AlertContext';
 import { checkInteractions } from '../services/drugInteraction';
 import { recognizeMedicineBoxPhotoAI } from '../services/aiMedicineService';
+import { requestConsent } from '../services/consentPrompt';
 import { captureImageForAI, captureFailureMessage } from '../utils/imageCapture';
 import {
   AddMedicineFormState,
@@ -521,6 +522,9 @@ export function useAddMedicine() {
   const [isAnalyzingPhoto, setIsAnalyzingPhoto] = useState(false);
 
   const handleScanPhotoBox = useCallback(async () => {
+    // Fotoğraf Gemini'ye gider: açık rıza yoksa kamera bile AÇILMAZ.
+    if (!(await requestConsent('ai'))) return;
+
     // v1.9.1: fotograf yakalama artik `utils/imageCapture` yardimcisinda.
     // Picker'a `base64: true` GECILMEZ (bellek zirvesi kamera donusunde olusuyordu)
     // ve gonderim oncesi boyut denetleniyor. Gerekce: utils/imageCapture.ts basligi.

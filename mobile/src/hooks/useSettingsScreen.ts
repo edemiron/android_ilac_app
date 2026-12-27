@@ -38,7 +38,11 @@ import {
   getLocalizedLanguageLabel,
   type SettingsPickerKey,
   type TimeSettingKey,
+  logoutMessage,
 } from './useSettingsHelpers';
+import { requestConsent } from '../services/consentPrompt';
+import { getActiveConsentStatus } from '../stores/consentStore';
+import { GUEST_USER_ID } from '../domain/sessionBoundary';
 
 const log = createScopedLogger('SettingsScreen');
 
@@ -233,6 +237,18 @@ export function useSettingsScreen() {
 
   const handleSync = useCallback(async () => {
     try {
+      // Rıza yokken `syncToCloud` sessizce hiçbir şey yapmaz; "yedeklendi" demek yanlış olur.
+      if (!(await requestConsent('cloudSync'))) {
+        if (user?.uid === GUEST_USER_ID) {
+          showInfo(
+            language === 'tr' ? 'Eşitleme kapalı' : 'Sync is off',
+            language === 'tr'
+              ? 'Bulut eşitlemesi için hesabınızla giriş yapın.'
+              : 'Sign in with your account to use cloud sync.'
+          );
+        }
+        return;
+      }
       await syncToCloud();
       showSuccess(
         t('success'),
@@ -249,7 +265,7 @@ export function useSettingsScreen() {
             : 'Sync failed.';
       showError(t('error'), errorMessage);
     }
-  }, [language, syncToCloud, t, showSuccess, showError]);
+  }, [language, syncToCloud, t, showSuccess, showError, showInfo, user?.uid]);
 
   // Test ilacı ekle (1 dakika sonraya alarm)
   const handleAddTestMedicine = useCallback(async () => {
@@ -702,9 +718,7 @@ export function useSettingsScreen() {
   const handleLogout = useCallback(() => {
     showConfirm(
       language === 'tr' ? 'Çıkış Yap' : 'Logout',
-      language === 'tr'
-        ? 'Hesabınızdan çıkış yapmak istediğinize emin misiniz?'
-        : 'Are you sure you want to logout?',
+      logoutMessage(getActiveConsentStatus('cloudSync') === 'granted', language === 'tr'),
       async () => {
         try {
           await syncToCloud();

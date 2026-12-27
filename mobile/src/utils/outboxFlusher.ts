@@ -30,6 +30,7 @@ import { doc, setDoc } from 'firebase/firestore';
 
 import { db } from '../config/firebase';
 import { saveMedicineLogToCloud } from '../services/firestoreSync';
+import { getConsentStatus, isCloudSyncAllowed } from '../stores/consentStore';
 import type { MedicineLog } from '../types';
 import { createScopedLogger } from './logger';
 import {
@@ -46,6 +47,17 @@ const log = createScopedLogger('OutboxFlusher');
 const RETRY_INTERVAL_MS = 60_000;
 
 /**
+ * Kuyruğa rıza varken alınmış bir giriş, rıza geri alındıktan sonra teslim EDİLMEZ.
+ *  - Reddedildi / geri alındı → `false`: giriş düşürülür. Doz kaydı telefonda zaten durur.
+ *  - Karar henüz yok → hata: giriş kuyrukta bekler (ör. metin değişti, yeniden sorulacak).
+ */
+async function canDeliverFor(patientId: string | undefined): Promise<boolean> {
+  if (await isCloudSyncAllowed(patientId)) return true;
+  if (getConsentStatus('cloudSync', patientId) === 'denied') return false;
+  throw new Error('Bulut eşitlemesi rızası bekleniyor');
+}
+
+/**
  * Bir girişin teslimi. Başarısızlık için THROW etmeli — flusher ancak o zaman
  * girişi kuyrukta tutar ve backoff uygular.
  */
@@ -58,7 +70,7 @@ async function deliver(entry: OutboxEntry): Promise<void> {
       // `outboxStore` bunu backoff ile yavaşlatır, tavan aşımında düşürür.
       throw new Error('medicineLog outbox girişi eksik veya bozuk');
     }
-    await saveMedicineLogToCloud(userId, medicineLog);
+    if (await canDeliverFor(userId)) await saveMedicineLogToCloud(userId, medicineLog);
     return;
   }
 
@@ -69,7 +81,9 @@ async function deliver(entry: OutboxEntry): Promise<void> {
     if (!caregiverId || !alertId || !alertData) {
       throw new Error('caregiverAlert outbox girişi eksik veya bozuk');
     }
-    await setDoc(doc(db, 'users', caregiverId, 'caregiverAlerts', alertId), alertData);
+    if (await canDeliverFor(alertData.patientId as string | undefined)) {
+      await setDoc(doc(db, 'users', caregiverId, 'caregiverAlerts', alertId), alertData);
+    }
     return;
   }
 

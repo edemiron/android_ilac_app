@@ -26,6 +26,7 @@ import { sanitizeString, sanitizeForFirestore } from '../stores/helpers/sanitize
 // "Bu kayit buluta yazilmali mi?" kararinin tek kaynagi (bkz. dosya basi yorumu).
 import { decideCloudWrite } from './cloudWriteDecision';
 import { isCaregiverActionLog } from '../domain/caregiverLog';
+import { isCloudSyncAllowed } from '../stores/consentStore';
 // Sprint 8.2: Batch + collection helpers ./firestoreSyncHelpers.ts'te.
 // Pure helper'lar (chunkArray, countBatchOperations, calculateBatchCount)
 // I/O olmadan test edilebilir.
@@ -50,6 +51,22 @@ import { db as firestoreDb } from '../config/firebase';
 import { toIsoString } from '../domain/timestamps';
 
 const log = createScopedLogger('FirestoreSync');
+
+/**
+ * AÇIK RIZA KAPISI — sağlık verisini buluta yazan her fonksiyon ve indirmenin giriş noktası
+ * (`downloadAllDataFromCloud`) önce buna sorar. Kapı çağıranlarda değil burada: store, arka plan bildirim işleyicisi ve
+ * bekleyen yazma kuyruğu aynı fonksiyonlardan geçer, yeni bir çağıran da atlayamaz.
+ *
+ * Rıza yokken yazım hata DEĞİLDİR: veri telefonda durur, rıza verilince tam eşitleme taşır.
+ * Hata fırlatılsaydı doz kaydı "bağlantı yok" sanılıp kuyruğa alınırdı.
+ *
+ * `deleteAllUserData` bilerek kapısızdır: rızasını geri alan kişi verisini silebilmeli.
+ */
+async function isBlockedByConsent(userId: string, operation: string): Promise<boolean> {
+  if (await isCloudSyncAllowed(userId)) return false;
+  log.debug('Bulut eşitlemesi rızası yok, işlem yapılmadı', { operation });
+  return true;
+}
 
 function sanitizeMedicine(medicine: Medicine): Medicine {
   const normalizedUpdatedAt =
@@ -105,6 +122,7 @@ export async function syncMedicinesToCloud(
   medicines: Medicine[],
   deletedIds?: DeletionRegistry
 ): Promise<void> {
+  if (await isBlockedByConsent(userId, 'syncMedicinesToCloud')) return;
   const medicinesRef = buildMedicinesCollectionRef(firestoreDb, userId);
 
   // Mevcut verileri çek
@@ -194,12 +212,17 @@ export async function saveMedicineToCloud(
   userId: string,
   medicine: Medicine
 ): Promise<SavedMedicineCloudData> {
-  const docRef = doc(buildMedicinesCollectionRef(firestoreDb, userId), medicine.id);
-  const updatedAt = new Date().toISOString();
-  await setDoc(docRef, {
-    ...sanitizeForFirestore(medicine as unknown as Record<string, unknown>),
-    updatedAt: Timestamp.now(),
-  });
+  let updatedAt = medicine.updatedAt;
+  // Rıza yoksa yazılmaz ama görsel bilgisi yine geri verilir: çağıran bu yanıtı yerel ilaca
+  // uygular, boş yanıt telefondaki fotoğraf bilgisini silerdi.
+  if (!(await isBlockedByConsent(userId, 'saveMedicineToCloud'))) {
+    updatedAt = new Date().toISOString();
+    const docRef = doc(buildMedicinesCollectionRef(firestoreDb, userId), medicine.id);
+    await setDoc(docRef, {
+      ...sanitizeForFirestore(medicine as unknown as Record<string, unknown>),
+      updatedAt: Timestamp.now(),
+    });
+  }
 
   // Cloud response: image metadata'sini doner. Local image
   // upload islemi (medicineStore tarafindan tetiklenir) burada
@@ -217,6 +240,7 @@ export async function saveMedicineToCloud(
 
 // İlaç sil
 export async function deleteMedicineFromCloud(userId: string, medicineId: string): Promise<void> {
+  if (await isBlockedByConsent(userId, 'deleteMedicineFromCloud')) return;
   const docRef = doc(buildMedicinesCollectionRef(firestoreDb, userId), medicineId);
   await deleteDoc(docRef);
 }
@@ -250,6 +274,7 @@ export async function syncReminderTimesToCloud(
   reminderTimes: ReminderTime[],
   deletedIds?: DeletionRegistry
 ): Promise<void> {
+  if (await isBlockedByConsent(userId, 'syncReminderTimesToCloud')) return;
   const timesRef = buildReminderTimesCollectionRef(firestoreDb, userId);
 
   // Mevcut verileri çek
@@ -310,6 +335,7 @@ export async function getReminderTimesFromCloud(userId: string): Promise<Reminde
  * STRATEJI: Son 30 gün + sadece değişenler
  */
 export async function syncMedicineLogsToCloud(userId: string, logs: MedicineLog[]): Promise<void> {
+  if (await isBlockedByConsent(userId, 'syncMedicineLogsToCloud')) return;
   const logsRef = buildMedicineLogsCollectionRef(firestoreDb, userId);
 
   // Son 30 günlük logları filtrele
@@ -383,6 +409,7 @@ export async function syncMedicineLogsToCloud(userId: string, logs: MedicineLog[
 
 // Tek bir log kaydet
 export async function saveMedicineLogToCloud(userId: string, log: MedicineLog): Promise<void> {
+  if (await isBlockedByConsent(userId, 'saveMedicineLogToCloud')) return;
   const docRef = doc(buildMedicineLogsCollectionRef(firestoreDb, userId), log.id);
   await setDoc(docRef, sanitizeForFirestore(log as unknown as Record<string, unknown>));
 }
@@ -512,6 +539,7 @@ export async function syncSettingsToCloud(
   userId: string,
   settings: Partial<UserSettings>
 ): Promise<void> {
+  if (await isBlockedByConsent(userId, 'syncSettingsToCloud')) return;
   const docRef = buildSettingsDocRef(firestoreDb, userId);
 
   // ⚠️ v1.7.9 — CIHAZA OZEL ALANLAR SON KAPIDA DA SUZULUR.
@@ -711,6 +739,7 @@ export async function syncDeletionsToCloud(
   userId: string,
   deletions: DeletionRegistries
 ): Promise<void> {
+  if (await isBlockedByConsent(userId, 'syncDeletionsToCloud')) return;
   const docRef = buildDeletionsDocRef(firestoreDb, userId);
   await setDoc(
     docRef,
@@ -733,6 +762,7 @@ export async function getDeletionsFromCloud(userId: string): Promise<DeletionReg
 
 // Tüm verileri buluttan indir
 export async function downloadAllDataFromCloud(userId: string): Promise<CloudSyncData | null> {
+  if (await isBlockedByConsent(userId, 'downloadAllDataFromCloud')) return null;
   log.debug('Veriler buluttan indiriliyor');
 
   try {

@@ -1,18 +1,26 @@
 # Proje TODO ve Sprint Durumu
 
-**Son güncelleme:** 2026-12-27
+**Son güncelleme:** 2026-12-28
 
-## 🔄 2026-12-27 Açık rıza akışı ve gizlilik politikası bağlantısı
+## ✅ 2026-12-28 Açık rıza akışı ve gizlilik politikası bağlantısı
 **Karar (kullanıcı, 2026-12-27):** bulut eşitlemesi de açık rızaya bağlanacak.
 
 **Doğrulandı (`8f884be`):** kodda rıza kaydı, rıza ekranı, "Ayarlar → Gizlilik" bölümü ve politika bağlantısı yok. Gemini'ye giden her istek `aiMedicineService.ts` içindeki `callGeminiGenerate`'ten geçiyor. Ekranlardan dört yol var: kutu fotoğrafı, toplu fotoğraf, etkileşim ekranındaki yapay zekâ sekmesi ve prospektüs ekranı (`useMedicineProspectusController.ts:44`; ekran kayıtlı, ona giden düğme yok).
 
-- [ ] Rıza kaydı: verildi/geri alındı, tarih ve metin sürümü. Kayıt okunamazsa rıza yok sayılır; metin sürümü veya hesap değişince yeniden sorulur.
-- [ ] `callGeminiGenerate` rıza yokken istek atmaz (tek kapı); ekranlar bunu "sonuç yok" hatasından ayırır.
-- [ ] Rıza penceresi: kamera açılmadan ve yapay zekâ sekmesi analize başlamadan önce sorulur. Reddeden kişi elle giriş, barkod ve ilaç–ilaç/gıda denetimini kullanmaya devam eder.
-- [ ] Ayarlar → Gizlilik: yapay zekâ rızasını verme/geri alma ve politika bağlantısı. Adres tek sabitte; boşken bağlantı görünmez.
-- [ ] Bulut eşitlemesi rızası: hesapla girişte sorulur; yanıt yokken veya reddedilince ilaç, saat, doz kaydı ve ayar buluta gitmez. Çıkışta telefondaki tek kopyanın silineceği söylenir.
-- [ ] Türkçe ve İngilizce metin (hukukçu onayına kadar yer tutucu), testler, KVKK taslağı 8. bölüm, politika 9. bölüm ve arşiv kaydı.
+- [x] Rıza kaydı: verildi/geri alındı, tarih ve metin sürümü. Kayıt okunamazsa rıza yok sayılır; metin sürümü veya hesap değişince yeniden sorulur.
+- [x] `callGeminiGenerate` rıza yokken istek atmaz (tek kapı); ekranlar bunu "sonuç yok" hatasından ayırır.
+- [x] Rıza penceresi: kamera açılmadan ve yapay zekâ sekmesi analize başlamadan önce sorulur. Reddeden kişi elle giriş, barkod ve ilaç–ilaç/gıda denetimini kullanmaya devam eder.
+- [x] Ayarlar → Gizlilik: yapay zekâ rızasını verme/geri alma ve politika bağlantısı. Adres tek sabitte; boşken bağlantı görünmez.
+- [x] Bulut eşitlemesi rızası: hesapla girişte sorulur; yanıt yokken veya reddedilince ilaç, saat, doz kaydı ve ayar buluta gitmez. Çıkışta telefondaki tek kopyanın silineceği söylenir.
+- [x] Türkçe ve İngilizce metin (hukukçu onayına kadar yer tutucu), testler, KVKK taslağı 8. bölüm, politika 9. bölüm ve arşiv kaydı.
+- [x] Bağımsız inceleme, dar ekran görünümü, tam test
+
+**İnceleme:** bağımsız inceleme rızasız kaçak yol bulmadı. Bulduğu iki kusur düzeltildi: sonradan verilen rızada telefondaki yeni ilaçların yüklenmemesi ve diske yazılamayan geri almanın yeniden açılışta geri gelmesi.
+
+- ⏳ **Açık (hukuk):** rıza metinlerinin onayı; rıza kaydının sunucuda da tutulup tutulmayacağı.
+- ⏳ **Açık:** politika adresi (`PRIVACY_POLICY_URL` boş, bağlantı görünmüyor).
+- [ ] **Cihaz:** hesapla gir → izin verme → ilaç ekle, alarm çalıyor ve doz kaydediliyor → Ayarlar → Gizlilik'ten aç → ilaç bakıcıda görünüyor.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_00-26_acik-riza-akisi.md`](../archive/v2.5.1_2026-12-28_00-26_acik-riza-akisi.md)
 
 ## ✅ 2026-12-27 Uygulama kilidinin durumu tek kaynaktan
 - ✅ `securityEnabled` cihaza özel; bulut ve yedekteki değer yok sayılıyor. Güvenlik ekranı durumu kapının okuduğu kayıttan alıyor.
@@ -68,7 +76,7 @@
 
 ## ✅ 2026-12-27 Güvenlik ekranındaki yanlış şifreleme vaadi
 - ✅ "256-bit", "AES" ve "Uçtan uca şifreli" kaldırıldı; yerine kilidin gerçek davranışı yazıldı. Geri gelmesini `encryptionClaims.test.ts` engelliyor.
-- ⏳ **Açık (hukuk kararı):** gizlilik politikası ve mağaza metni koda göre yeniden yazıldı (taslak). Hukukçu onayı, rıza ekranı ve politika bağlantısı bekliyor: [`GIZLILIK_METNI_KOD_KANITI.md`](../legal/GIZLILIK_METNI_KOD_KANITI.md)
+- ⏳ **Açık (hukuk kararı):** gizlilik politikası ve mağaza metni koda göre yeniden yazıldı (taslak). Hukukçu onayı ve politika adresi bekliyor (rıza ekranı 2026-12-28'de eklendi): [`GIZLILIK_METNI_KOD_KANITI.md`](../legal/GIZLILIK_METNI_KOD_KANITI.md)
 - ✅ `securityEnabled` buluttan geldiği için ikinci cihazda ekrandaki kilit durumu yanlış olabiliyordu; düzeltildi (yukarıdaki bölüm).
 - Kayıt: [`docs/archive/v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md`](../archive/v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md)
 

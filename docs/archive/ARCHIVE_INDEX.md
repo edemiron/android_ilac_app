@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-28 00:26** | v2.5.1 — Yapay zekâ ve bulut eşitlemesi açık rızaya bağlandı | [`v2.5.1_2026-12-28_00-26_acik-riza-akisi.md`](./v2.5.1_2026-12-28_00-26_acik-riza-akisi.md) | Gizlilik / KVKK |
 | `v2.5.1` | **2026-12-27 23:32** | v2.5.1 — Fotoğraftan okunamayan günlük doz sayısı kullanıcıya soruluyor | [`v2.5.1_2026-12-27_23-32_fotograf-doz-sayisi-sorulur.md`](./v2.5.1_2026-12-27_23-32_fotograf-doz-sayisi-sorulur.md) | Yapay zekâ / Hasta güvenliği |
 | `v2.5.1` | **2026-12-27 23:21** | v2.5.1 — Tıbbi kimlik kartı kilit ekranında görüneceğini vaat etmiyor | [`v2.5.1_2026-12-27_23-21_tibbi-kimlik-kilit-ekrani-vaadi.md`](./v2.5.1_2026-12-27_23-21_tibbi-kimlik-kilit-ekrani-vaadi.md) | Tıbbi kimlik / Hasta güvenliği |
 | `v2.5.1` | **2026-12-27 12:25** | v2.5.1 — Fotoğraftan okunan ilaç formu doğrulanıyor; eski fotoğraf kayıtları yedeği reddettirmiyor | [`v2.5.1_2026-12-27_12-25_fotograf-form-dogrulama.md`](./v2.5.1_2026-12-27_12-25_fotograf-form-dogrulama.md) | Yapay zekâ / Yedekleme |

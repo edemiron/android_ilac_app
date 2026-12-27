@@ -9,7 +9,7 @@
  */
 
 import React from 'react';
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
 
 const mockAlert = jest.fn();
 jest.mock('react-native', () => ({
@@ -39,6 +39,7 @@ jest.mock('../../components/common/MotiPressable', () => {
 import { BatchMedicineImportModal } from '../../components/common/BatchMedicineImportModal';
 import { captureImageForAI } from '../../utils/imageCapture';
 import { recognizeMultipleMedicineBoxesPhotoAI } from '../../services/aiMedicineService';
+import { answerPromptWith, grantConsent, revokeConsent } from '../helpers/consent';
 
 jest.mock('expo-image-picker', () => ({
   requestCameraPermissionsAsync: jest.fn(),
@@ -102,6 +103,8 @@ jest.mock('../../utils/imageCapture', () => {
   };
 });
 
+beforeEach(() => grantConsent('ai'));
+
 describe('BatchMedicineImportModal — AI Fotoğraf Yakalama Davranışı', () => {
   const mockedCapture = captureImageForAI as jest.Mock;
   const mockedRecognize = recognizeMultipleMedicineBoxesPhotoAI as jest.Mock;
@@ -109,6 +112,18 @@ describe('BatchMedicineImportModal — AI Fotoğraf Yakalama Davranışı', () =
   beforeEach(() => {
     jest.clearAllMocks();
     mockAlert.mockClear();
+  });
+
+  it('0. rıza yok: kamera açılmaz, fotoğraf gönderilmez', async () => {
+    revokeConsent('ai');
+    const { getByText } = render(<BatchMedicineImportModal visible={true} onClose={jest.fn()} />);
+
+    fireEvent.press(getByText('Kamera ile kutuları çek'));
+    await act(() => answerPromptWith(false));
+
+    expect(mockedCapture).not.toHaveBeenCalled();
+    expect(mockedRecognize).not.toHaveBeenCalled();
+    expect(mockAlert).not.toHaveBeenCalled();
   });
 
   it('1. cancelled: kullanıcı fotoğraftan vazgeçtiğinde Alert açılmaz ve sessizce çıkılır', async () => {

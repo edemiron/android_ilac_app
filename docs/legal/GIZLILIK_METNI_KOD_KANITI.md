@@ -9,8 +9,8 @@ Yollar `mobile/src/` altındadır; başka yerdeyse tam yazılmıştır. Kod okun
 
 | Eski cümle | Yeni metin (bölüm) | Kanıt |
 |---|---|---|
-| KVKK, GDPR ve Google Play ile "tam uyumlu" | "istediği bilgileri vermek için hazırlanmıştır" (1) | KVKK taslağı incelenmemiş; rıza ekranı yok (4. bölüm) |
-| Veriler "yalnızca cihazınızda" durur | Hesapla girişte Firebase'e kopyalanır (1, 2) | `services/firestoreSync.ts:199`, `contexts/AuthContext.tsx:108`; misafir: `AuthContext.tsx:309` |
+| KVKK, GDPR ve Google Play ile "tam uyumlu" | "istediği bilgileri vermek için hazırlanmıştır" (1) | KVKK taslağı incelenmemiş; rıza metni hukukçu onayı bekliyor (4. bölüm) |
+| Veriler "yalnızca cihazınızda" durur | Hesapla girip eşitlemeye izin verince Firebase'e kopyalanır (1, 2, 9) | `services/firestoreSync.ts:199`, `contexts/AuthContext.tsx:108`; misafir: `AuthContext.tsx:309` |
 | "şifreli/güvenli" saklanır | Uygulama ayrıca şifrelemez; uçtan uca şifreli değildir (1, 7) | `stores/medicineStore.ts:2408` (düz AsyncStorage), `__tests__/security/encryptionClaims.test.ts` |
 | *(yoktu)* Reçete, sağlık günlüğü ve tıbbi kimlik yalnız telefonda | (2) | `services/prescriptionService.ts:55`, `stores/symptomStore.ts:88`, `stores/medicalIdStore.ts:97`; `firestoreSync.ts` bunları göndermiyor |
 | *(yoktu)* Telefon numarası, saat dilimi | (2) | `services/caregiverService.ts:1074` ve `:1081`, `services/userTimeZoneSync.ts:50` |
@@ -64,12 +64,13 @@ Bakıcı hesabı silme cümlesi (Türkçe ve İngilizce) değişmedi. İngilizce
 | H5 | Yurt dışına aktarımın dayanağı (KVKK m.9): Google, RxNav (ABD), Expo. Firestore'un bölgesi de teyit edilmeli |
 | H6 | "Şifrelemez" ve "teknik olarak erişebiliriz" cümleleri. KVKK Kurulu'nun özel nitelikli veriler için kriptografik saklama beklentisi (2018/10 sayılı karar) ayrıca değerlendirilmeli |
 | H7 | Doz kayıtlarının saklama süresi; çökme ve kullanım verisinin hesapla birlikte silinmemesi |
-| H8 | Açık rıza akışı ve 18 yaş sınırı |
+| H8 | 18 yaş sınırı ve açık rıza: (a) uygulamadaki rıza metninin onayı (`components/privacy/consentCopy.ts`), (b) geri almada buluttaki kopya kendiliğinden silinmeli mi, (c) kararın yalnız telefonda ve telefon başına saklanması ispat için yeterli mi, (d) RxNav'a giden ilaç adları rızaya bağlanmalı mı |
 
 ## 4. Yayından önce giderilmesi gerekenler
 
-- **Rıza ekranı yok.** KVKK taslağı 8. bölüm, ilk açılışta ve yapay zekâ ilk kullanıldığında rıza istendiğini, "Ayarlar → Gizlilik" bölümünden geri alındığını söylüyor. Kodda bunların hiçbiri yok.
-- **Uygulamada gizlilik politikası bağlantısı yok.**
+- ✅ **Rıza ekranı eklendi (2026-12-28).** Eşitleme rızası hesapla girişte, yapay zekâ rızası ilk kullanımda sorulur; ikisi de Ayarlar → Gizlilik'ten geri alınır. Kapılar: `services/aiMedicineService.ts` (`callGeminiGenerate`), `services/firestoreSync.ts` (`isBlockedByConsent`), `services/caregiverNotificationService.ts`, `utils/outboxFlusher.ts`. Kanıt: `__tests__/privacy/`.
+- **Rıza metni taslak.** Onaylanınca `config/legal.ts` içinde `CONSENT_TEXT_APPROVED = true` yapılır; o zamana kadar ekranda "Taslak metin" yazar.
+- **Gizlilik politikası bağlantısı hazır ama gizli.** Adres `config/legal.ts` içindeki `PRIVACY_POLICY_URL` sabitine yazılınca Ayarlar'da ve rıza ekranında görünür.
 - Play Console'daki "Veri güvenliği" formu bu metinle aynı şeyi söylemeli.
 
 **KVKK taslağının koda uymayan yerleri** (bu işte değiştirilmedi):
@@ -79,6 +80,6 @@ Bakıcı hesabı silme cümlesi (Türkçe ve İngilizce) değişmedi. İngilizce
 - 2.3 ve 5: Google Analytics yok.
 - 5: Firebase Storage yazıyor, uygulama kullanmıyor. RxNav, TİTCK, Google Haritalar ve Expo yok.
 - Konum hiç geçmiyor.
-- 8: Yukarıdaki rıza ekranları.
+- 8: 2026-12-28'de koda göre düzeltildi.
 
 **Kodda görülen ayrı hata (2026-12-27'de düzeltildi):** Tıbbi kimlik kartındaki "Kilit ekranında göster" anahtarı kilit ekranında hiçbir şey göstermiyordu. Anahtar kaldırıldı; form kartın telefon kilitliyken görünmediğini yazıyor. Politikaya bir şey eklemek gerekmiyor.

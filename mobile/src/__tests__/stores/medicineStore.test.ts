@@ -62,6 +62,7 @@ import { useMedicineStore, MEDICINE_COLORS } from '../../stores/medicineStore';
 import { Medicine, ReminderTime } from '../../types';
 import { getLocalDateKey } from '../../domain/doseLog';
 import { __resetRescheduleCoalescerForTests } from '../../utils/notifications/rescheduleCoalescer';
+import { grantConsent } from '../helpers/consent';
 
 describe('MedicineStore', () => {
   // Reset store state before each test
@@ -79,6 +80,8 @@ describe('MedicineStore', () => {
     const store = useMedicineStore.getState();
     await store.clearAllData();
     store.setUserId(null);
+    // `clearAllData` rızayı da sıfırlar; eşitleme testleri rızalı kullanıcıyla çalışır.
+    grantConsent('cloudSync', 'test-user-123');
   });
 
   afterEach(() => {
@@ -1406,6 +1409,8 @@ describe('silme senkronu (tombstone)', () => {
   beforeEach(async () => {
     const store = useMedicineStore.getState();
     await store.clearAllData();
+    // `clearAllData` rızayı da sıfırlar; bu yüzden SONRA verilir.
+    grantConsent('cloudSync', 'user-1');
     jest.clearAllMocks();
     __resetRescheduleCoalescerForTests();
     mockUploadAllDataToCloud.mockResolvedValue(undefined);

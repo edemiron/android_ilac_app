@@ -18,9 +18,9 @@
 ## 1. Kısa özet
 
 * Hesap açmadan (misafir olarak) kullanırsanız ilaç listeniz ve doz geçmişiniz telefonunuzda durur.
-* Hesapla giriş yaparsanız bu kayıtlar Google Firebase'deki sunucularımıza da kopyalanır. Böylece başka bir telefonda da görünürler.
-* Bakıcı eklerseniz, izin verdiğiniz bilgileri o kişi de görür.
-* Yapay zekâ ile okutulan ilaç fotoğrafı Google Gemini'ye gönderilir.
+* Hesapla giriş yapıp **bulut eşitlemesine izin verirseniz** bu kayıtlar Google Firebase'deki sunucularımıza da kopyalanır. Böylece başka bir telefonda da görünürler. İzin vermezseniz ilaç ve doz kayıtlarınız telefonunuzda kalır.
+* Bakıcı ekler ve eşitlemeye izin verirseniz, gösterdiğiniz bilgileri o kişi de görür.
+* Yapay zekâ ile okutulan ilaç fotoğrafı, **ayrıca izin verirseniz** Google Gemini'ye gönderilir.
 * Uygulama, ilaç ve doz kayıtlarınızı ayrıca şifrelemez.
 
 Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK), Avrupa Birliği Genel Veri Koruma Tüzüğü (GDPR) ve Google Play'in istediği bilgileri vermek için hazırlanmıştır. `⚖️ H2` İşlemenin hukuki sebepleri, KVKK Aydınlatma Metni'nde yazar.
@@ -31,13 +31,14 @@ Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK), Avrupa Birl
 
 | Veri | Ne için | Nerede durur |
 |---|---|---|
-| İlaç adı, dozu, saatleri, kullanım talimatı, stok miktarı | Alarm kurmak, stok uyarısı vermek | Telefonunuz; hesapla giriş yaptıysanız Firebase de |
-| Doz kayıtları (alındı, atlandı, kaçırıldı) ve atlama nedeni | Doz geçmişi ve uyum takibi | Telefonunuz; hesapla giriş yaptıysanız Firebase de |
+| İlaç adı, dozu, saatleri, kullanım talimatı, stok miktarı | Alarm kurmak, stok uyarısı vermek | Telefonunuz; eşitlemeye izin verdiyseniz Firebase de |
+| Doz kayıtları (alındı, atlandı, kaçırıldı) ve atlama nedeni | Doz geçmişi ve uyum takibi | Telefonunuz; eşitlemeye izin verdiyseniz Firebase de |
 | Reçete kayıtları | Reçete yenileme takibi | Yalnız telefonunuz |
 | Tansiyon, kan şekeri, nabız ve belirti notları | Sağlık günlüğü ve PDF raporu | Yalnız telefonunuz |
 | Tıbbi kimlik kartı (doğum tarihi, kan grubu, alerjiler, kronik hastalıklar, acil durumda aranacak kişiler) | Acil durumda göstermeniz için | Yalnız telefonunuz |
 | Ad, e-posta adresi, yazarsanız telefon numarası | Hesap, bakıcı bağlantısı, SOS çağrısı | Telefonunuz; hesapla giriş yaptıysanız Firebase de |
-| Saat dilimi, uygulama ayarları, bildirim kimliği | Birden fazla cihazda aynı ayarlar, bildirim gönderme | Telefonunuz; hesapla giriş yaptıysanız Firebase de |
+| Uygulama ayarları | Birden fazla cihazda aynı ayarlar | Telefonunuz; eşitlemeye izin verdiyseniz Firebase de |
+| Saat dilimi, bildirim kimliği | Bildirimleri doğru saatte ve doğru telefona göndermek | Telefonunuz; hesapla giriş yaptıysanız Firebase de |
 | Uygulama kilidi PIN'inin özeti | Uygulama kilidi | Yalnız telefonunuz (Android'in güvenli deposu) |
 
 ---
@@ -46,7 +47,7 @@ Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK), Avrupa Birl
 
 | Kime | Ne gider | Ne zaman |
 |---|---|---|
-| **Google Firebase** (hesap, veri tabanı, sunucu işlevleri, bildirim) | Hesap bilgileriniz ve 2. bölümde "Firebase" yazan kayıtlar | Hesapla giriş yaptığınızda |
+| **Google Firebase** (hesap, veri tabanı, sunucu işlevleri, bildirim) | Hesap bilgileriniz; eşitlemeye izin verdiyseniz 2. bölümde "Firebase" yazan sağlık kayıtları ve ayarlar da | Hesapla giriş yaptığınızda |
 | **Google Gemini** (yapay zekâ) | İlaç kutusunun fotoğrafı | Fotoğraftan ilaç okuttuğunuzda |
 | **Google Gemini** (yapay zekâ) | Kullandığınız ilaçların adı, dozu, talimatı ve günde kaç kez alındığı | Etkileşim ekranında yapay zekâ sekmesini açtığınızda |
 | **Eklediğiniz bakıcı** | 6. bölümde yazan bilgiler | Bakıcı bağlantısı açık olduğu sürece |
@@ -56,7 +57,7 @@ Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK), Avrupa Birl
 | **Firebase Crashlytics ve Google Analytics** | Çökme kayıtları, cihaz modeli, Android sürümü ve genel kullanım bilgisi | Uygulama çalışırken `⚖️ H3` |
 | **Expo bildirim hizmeti** | Bakıcıya giden bildirimin metni | Yalnız bakıcının telefonunda Google bildirim kimliği alınamadıysa |
 
-* Yapay zekâ istekleri telefonunuzdan doğrudan Google'a değil, bizim sunucumuz üzerinden gider. Yapay zekâ özellikleri yalnız hesapla giriş yapınca çalışır.
+* Yapay zekâ istekleri telefonunuzdan doğrudan Google'a değil, bizim sunucumuz üzerinden gider. Yapay zekâ özellikleri yalnız hesapla giriş yapınca ve siz izin verince çalışır (9. bölüm).
 * Sunucumuz fotoğrafı ve yapay zekâya giden metni kaydetmez. Günlük kullanım sınırı için yalnız hesap kimliğinizi, o günkü istek sayısını ve son isteğin zamanını tutar.
 * Google'ın bu fotoğraf ve metinleri ne kadar sakladığı ve model eğitiminde kullanıp kullanmadığı: [GOOGLE'DAN YAZILI TEYİT]. `⚖️ H4`
 * RxNav ve TİTCK'ya adınız veya hesap bilginiz gönderilmez. Her internet isteğinde olduğu gibi IP adresinizi görürler.
@@ -89,9 +90,10 @@ Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK), Avrupa Birl
 
 * Bakıcı, sizin oluşturduğunuz davet koduyla bağlanır. Kod 7 gün geçerlidir. Daveti oluştururken yazdığınız bakıcı e-postası davet kaydında durur.
 * Bakıcınız adınızı ve kayıtlı telefon numaranızı görebilir.
+* Bakıcının ilaç ve doz bilginizi görmesi, bulut eşitlemesine izin vermenize bağlıdır (9. bölüm).
 * İlaç takvimini, doz geçmişini ve doz bildirimlerini görmesine siz izin verirsiniz. Bu üç izin başlangıçta açıktır; bakıcı ekranından kapatabilirsiniz.
 * Bakıcıya giden bildirimde adınız ve ilacın adı yazar. Bu bildirim, bakıcının kilit ekranında görünebilir.
-* SOS çağrısı, bildirim izni kapalı olsa da bağlı bütün bakıcılara gider.
+* SOS çağrısı, bildirim izni ya da bulut eşitlemesi kapalı olsa da bağlı bütün bakıcılara gider.
 * Bakıcı, sizin adınıza bir dozu "alındı" olarak işaretleyebilir.
 * Bağlantıyı kaldırdığınızda bakıcı kayıtlarınızı artık göremez.
 
@@ -124,6 +126,7 @@ Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK), Avrupa Birl
 
 * **Hesabınız varsa:** Ayarlar'daki **"Hesabımı ve verilerimi sil"** ile sunucudaki kayıtlarınız, giriş hesabınız ve telefondaki sağlık kayıtlarınız silinir. Bu işlem geri alınamaz.
 * **Uygulamayı kaldırmak veya oturumu kapatmak yalnız telefondaki kayıtları siler.** Sunucudaki kayıtlarınız hesabınızı silene kadar durur.
+* **Bulut eşitlemesi kapalıysa** ilaç ve doz kayıtlarınızın güncel hâli yalnız telefonunuzdadır; oturumu kapatmak onları kalıcı olarak siler. Uygulama çıkıştan önce bunu söyler.
 * **Misafir kullanıyorsanız:** Oturumu kapattığınızda veya uygulamayı kaldırdığınızda ilaç, doz, reçete, tıbbi kimlik ve sağlık günlüğü kayıtlarınız silinir.
 * Dil ve tema gibi tercihler, PIN özeti ve telefon numaranızın cihazdaki kopyası uygulamayı kaldırana kadar telefonda kalabilir.
 * Çökme ve kullanım istatistikleri hesap silme düğmesiyle silinmez; Google'ın saklama süresi dolunca silinir. `⚖️ H7`
@@ -135,16 +138,23 @@ Bakıcı hesabını silerse, hastaya gönderdiği uzaktan hatırlatmalar da sili
 ## 9. Haklarınız ve rızanız
 
 * KVKK m.11'deki haklarınız ve başvuru yolu, KVKK Aydınlatma Metni'nin 7. bölümündedir.
-* Sağlık verisinin işlenmesi, yurt dışına aktarılması ve yapay zekâ özellikleri için rızanın nasıl alındığı ve geri çekildiği: [RIZA AKIŞI — uygulamada henüz yok]. `⚖️ H8`
+* Uygulama iki ayrı açık rıza ister. `⚖️ H8`
+  * **Bulut eşitlemesi:** Hesapla giriş yaptığınızda sorulur. İlaç, saat, doz kaydı ve ayarlarınızın Google Firebase'e kopyalanmasını ve bakıcınıza doz bildirimi gitmesini kapsar.
+  * **Yapay zekâ özellikleri:** İlk kez kullanmak istediğinizde sorulur. Fotoğrafın, ilaç listenizin veya ilaç adının Google Gemini'ye gitmesini kapsar.
+* Yanıtlamadığınız ya da reddettiğiniz konuda veri gönderilmez. Alarmlar ve doz takibi iki yanıttan da etkilenmez.
+* İzninizi **Ayarlar → Gizlilik** bölümünden istediğiniz an geri alabilirsiniz. Geri alma ileriye dönüktür: daha önce buluta kopyalanan kayıtlar silinmez. Onları silmek için Ayarlar'daki "Hesabımı ve verilerimi sil" düğmesini kullanın.
+* Kararınız telefonunuzda saklanır ve o telefon için geçerlidir. Birden fazla telefonunuz varsa her birinde ayrıca sorulur ve ayrıca geri alınır.
+* Etkileşim kontrolünde ilaç adlarının RxNav'a gitmesi (3. bölüm) bu izinlere bağlı değildir. `⚖️ H5`
 * Uygulama 18 yaşından küçükler için tasarlanmamıştır. `⚖️ H8`
 
 ---
 
 ## 10. English summary `⚖️ H1–H8`
 
-* Without an account, your medicine list and dose history stay on your phone. If you sign in, they are also copied to our servers on Google Firebase so that your other devices can show them.
+* Without an account, your medicine list and dose history stay on your phone. If you sign in and allow cloud sync, they are also copied to our servers on Google Firebase so that your other devices can show them.
 * The app does not add its own encryption to these records, and they are not end-to-end encrypted. The app connects over HTTPS.
-* A photo you take to identify a medicine is sent through our server to Google Gemini. If you open the AI interaction analysis, the names, doses, instructions and daily frequency of your medicines are sent too. Our server does not store the photo or the text.
+* The app asks for two separate consents: cloud sync (when you sign in) and AI features (when you first use them). Nothing is sent for a consent you have not given, alarms and dose tracking work either way, and you can withdraw either one in Settings → Privacy. Withdrawing does not delete what was already copied to the cloud; use "Delete my account and data" for that.
+* If you allow AI features, a photo you take to identify a medicine is sent through our server to Google Gemini. If you open the AI interaction analysis, the names, doses, instructions and daily frequency of your medicines are sent too. Our server does not store the photo or the text.
 * Medicine names are sent to RxNav (U.S. National Library of Medicine) when interactions are checked, and to TİTCK, the Turkish medicines agency, when you open an official leaflet.
 * Caregivers you add can see your name, phone number and the records you allow. An SOS call sends your name, phone number, a note and the time. It does not send your location in this version.
 * Your location is read only on the duty pharmacy screen, with your permission, and is turned into a district and city name for a Google Maps search. We do not store it.

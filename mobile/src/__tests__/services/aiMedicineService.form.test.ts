@@ -25,6 +25,7 @@ import {
   recognizeMultipleMedicineBoxesPhotoAI,
 } from '../../services/aiMedicineService';
 import { MEDICINE_FORMS } from '../../utils/medicineForms';
+import { grantConsent } from '../helpers/consent';
 
 const respondWith = (payload: unknown) =>
   mockCallable.mockResolvedValue({
@@ -40,6 +41,8 @@ const singleForm = async (form: unknown) => {
   respondWith({ name: 'Xyz', dosage: '500mg', form });
   return (await recognizeMedicineBoxPhotoAI('b64')).form;
 };
+
+beforeEach(() => grantConsent('ai'));
 
 describe('AI fotoğraf tanıma — ilaç formu', () => {
   beforeEach(() => mockCallable.mockReset());

@@ -22,6 +22,7 @@ import { normalizeMedicineForm } from '../utils/clinicalMedicineDeduction';
 import { MEDICINE_FORM_OPTIONS } from '../utils/medicineForms';
 import { MedicineInstructionSchema } from '../utils/syncDataValidator';
 import type { MedicineForm, MedicineInstruction } from '../types';
+import { isAiAllowed } from '../stores/consentStore';
 import {
   MAX_DOSAGE_LENGTH,
   MAX_FREQUENCY,
@@ -56,8 +57,21 @@ function getFunctionsInstance() {
 }
 
 /**
+ * Açık rıza yokken yapay zekâ çağrısı yapıldığında fırlatılır. Ekranlar rızayı çağrıdan
+ * ÖNCE ister (`requestConsent('ai')`); bu hata o adımı atlayan yeni bir yolu durdurur ve
+ * "yapay zekâ yanıt vermedi" hatasıyla karışmaz.
+ */
+export class AiConsentRequiredError extends Error {
+  constructor() {
+    super('Yapay zekâ özellikleri kapalı. Açmak için Ayarlar → Gizlilik bölümünden izin verin.');
+    this.name = 'AiConsentRequiredError';
+  }
+}
+
+/**
  * Tüm AI üretim çağrılarının TEK kapısı: kimlik doğrulamalı Cloud Function.
  * İstemcide API anahtarı YOKTUR; doğrudan sağlayıcıya istek atılmaz.
+ * Açık rıza yoksa istek HİÇ atılmaz (bkz. `stores/consentStore.ts`).
  */
 async function callGeminiGenerate(params: {
   prompt: string;
@@ -67,6 +81,8 @@ async function callGeminiGenerate(params: {
   temperature?: number;
   maxOutputTokens?: number;
 }): Promise<string | null> {
+  if (!(await isAiAllowed())) throw new AiConsentRequiredError();
+
   try {
     const callable = httpsCallable<typeof params, { success: boolean; result: string }>(
       getFunctionsInstance(),

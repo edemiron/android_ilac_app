@@ -11,6 +11,7 @@ import { nowISO } from './dateTime';
 // K5: kalıcı yazma kuyruğunun AsyncStorage anahtarı — hesap silme listesinde
 // tek kaynaktan referans veriliyor (bkz. MEDICINE_STORE_STORAGE_KEYS).
 import { OUTBOX_STORAGE_KEY } from '../../utils/outboxStore';
+import { CONSENT_STORAGE_KEY } from '../consentStore';
 
 // =====================================================================
 // BUILDER HELPERS
@@ -231,6 +232,8 @@ export const MEDICINE_STORE_STORAGE_KEYS = [
   // (KVKK m.7 / GDPR Art. 17). Anahtar literal olarak değil `outboxStore`'dan
   // import ediliyor ki iki yerde ayrı yazılıp ayrışamasın.
   OUTBOX_STORAGE_KEY,
+  // Rıza kaydı hesap kimliğini taşır ve kişiye aittir; hesapla birlikte gider.
+  CONSENT_STORAGE_KEY,
 ] as const;
 
 /**

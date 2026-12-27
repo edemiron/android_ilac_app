@@ -1,3 +1,20 @@
+/**
+ * Jest (CommonJS) `import()` çalıştıramaz: çağrı her testte hata verip sessizce yutuluyordu,
+ * yani `import()` ile yüklenen yollar (ör. bakıcıya doz bildirimi) hiç test edilmiyordu.
+ * Yalnız test ortamında `require`a çevrilir; uygulama derlemesi etkilenmez.
+ */
+function dynamicImportForJest({ template }) {
+  const build = template.expression('Promise.resolve().then(() => require(SOURCE))');
+  return {
+    visitor: {
+      CallExpression(path) {
+        if (path.node.callee.type !== 'Import') return;
+        path.replaceWith(build({ SOURCE: path.node.arguments[0] }));
+      },
+    },
+  };
+}
+
 module.exports = function (api) {
   api.cache(true);
 
@@ -10,7 +27,7 @@ module.exports = function (api) {
     plugins: [
       '@babel/plugin-transform-export-namespace-from',
       ...(isTest
-        ? []
+        ? [dynamicImportForJest]
         : [
             [
               'transform-remove-console',

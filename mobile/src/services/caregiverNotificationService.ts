@@ -13,6 +13,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import messaging from '@react-native-firebase/messaging';
 import notifee, { AndroidImportance } from '@notifee/react-native';
 import { createScopedLogger } from '../utils/logger';
+import { isCloudSyncAllowed } from '../stores/consentStore';
 import { updateCaregiverFcmToken } from './caregiverService';
 // K5 — bakıcı uyarısı yazılamazsa KALICI kuyruğa al.
 import { enqueueOutbox } from '../utils/outboxStore';
@@ -430,6 +431,10 @@ export async function notifyCaregiversAboutMedicineStatus(
   status: 'taken' | 'skipped' | 'missed' | 'snoozed'
 ): Promise<void> {
   try {
+    // İlaç adı ve doz durumu sağlık verisidir: hastanın eşitleme rızası yoksa bakıcıya
+    // gitmez. SOS çağrısı bu yoldan geçmez ve rızadan ETKİLENMEZ (kişi düğmeye kendisi basar).
+    if (!(await isCloudSyncAllowed(patientId))) return;
+
     const enabled = await isCaregiverNotificationsEnabled();
     if (!enabled) {
       return;

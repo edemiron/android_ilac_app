@@ -16,6 +16,7 @@ import { render, act } from '@testing-library/react-native';
 import { useAddMedicine } from '../../hooks/useAddMedicine';
 import { captureImageForAI } from '../../utils/imageCapture';
 import { recognizeMedicineBoxPhotoAI } from '../../services/aiMedicineService';
+import { answerPromptWith, grantConsent, revokeConsent } from '../helpers/consent';
 
 jest.mock('react-native', () => ({
   View: 'View',
@@ -105,6 +106,8 @@ function HookProbe() {
   return <Text testID="probe">{String(captureRef.current.isAnalyzingPhoto)}</Text>;
 }
 
+beforeEach(() => grantConsent('ai'));
+
 describe('useAddMedicine — AI Fotoğraf Tarama Davranışı', () => {
   const mockedCapture = captureImageForAI as jest.Mock;
   const mockedRecognize = recognizeMedicineBoxPhotoAI as jest.Mock;
@@ -113,6 +116,22 @@ describe('useAddMedicine — AI Fotoğraf Tarama Davranışı', () => {
     jest.clearAllMocks();
     captureRef.current = null;
     mockRouteParams = {};
+  });
+
+  it('0. rıza yok: kamera açılmaz, fotoğraf gönderilmez, uyarı çıkmaz', async () => {
+    revokeConsent('ai');
+    render(<HookProbe />);
+
+    await act(async () => {
+      const scan = captureRef.current?.handleScanPhotoBox();
+      await answerPromptWith(false);
+      await scan;
+    });
+
+    expect(mockedCapture).not.toHaveBeenCalled();
+    expect(mockedRecognize).not.toHaveBeenCalled();
+    expect(mockShowAlert).not.toHaveBeenCalled();
+    expect(captureRef.current?.isAnalyzingPhoto).toBe(false);
   });
 
   it('1. cancelled: kullanıcı fotoğraftan vazgeçtiğinde spinner kilitlenmez ve sessizce çıkılır', async () => {

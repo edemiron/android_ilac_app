@@ -66,6 +66,7 @@ jest.mock('../../utils/imageCapture', () => ({
 
 import { BatchMedicineImportModal } from '../../components/common/BatchMedicineImportModal';
 import { recognizeMultipleMedicineBoxesPhotoAI } from '../../services/aiMedicineService';
+import { grantConsent } from '../helpers/consent';
 
 const mockRecognize = recognizeMultipleMedicineBoxesPhotoAI as jest.Mock;
 
@@ -85,6 +86,8 @@ const openWithPhoto = async (instructions?: string) => {
   await waitFor(() => expect(utils.getByDisplayValue('Betmiga')).toBeTruthy());
   return utils;
 };
+
+beforeEach(() => grantConsent('ai'));
 
 describe('BatchMedicineImportModal — ilaç formu', () => {
   beforeEach(() => mockAddMedicine.mockClear());
