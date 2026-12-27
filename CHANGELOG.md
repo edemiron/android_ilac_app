@@ -25,6 +25,17 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - Doğum tarihi seçicideki yaş sabit bir güne (6 Eylül 2026) göre hesaplanıyordu; artık bugüne göre.
 - Alarm ayarlarındaki "Tam ekran alarm" anahtarı ekran okuyucuyla açılamıyordu; kendi penceresine de kondu. Sekme etiketleri artık sayıyı da okuyor ("Geçmiş, 34").
 
+### Fixed (2026-12-26 e-reçetede ilaçla aynı satırdaki başka metin, yayınlanmadı)
+- İlaçla aynı satırda "geçmiş olsun", "Reçete Türü:", "KIRMIZI REÇETE", reçete numarası ya da Mersis yazınca satırın tamamı atlanıyor, ilaç uyarısız kayboluyordu. Artık yalnız o ifade atlanır, ilaç dozuyla listelenir.
+- Reçete numarasıyla aynı satırda başlayan ilk ilaç da kaybolmaz.
+- İlaç adının nerede başladığı belli değilse (`SN. A*** B*** PAROL 500 MG 3x1`) ilaç düşürülmez, kullanıcıya sorulur.
+- Büyük harfle yazılan `GEÇMİŞ OLSUN` ve `ACİL ŞİFALAR DİLERİZ` ilaç diye listelenmez.
+
+### Fixed (2026-12-26 e-reçetede aynı satırdaki ikinci ilaç, yayınlanmadı)
+- Aynı satıra yazılan ikinci ilaç kayboluyordu: `PAROL 500 MG 3x1, MAJEZIK 100 MG 3x1` yalnız Parol'ü ekliyordu. Artık her ilaç kendi dozu ve talimatıyla listelenir.
+- Numaralı listede `İ`, `Ç`, `Ş` gibi harfle başlayan ilaç öncekinin adına yapışmaz: `1. PAROL (3x1) 2. İBURAMIN (3x1)` iki ilaçtır.
+- Gücü yazmayan ikinci ad (`PAROL 3x1, MAJEZIK 3x1`) da ayrılır, ama iki ilaç için de "birden fazla ilaç olabilir, kontrol edin" uyarısı çıkar.
+
 ### Fixed (2026-12-26 e-reçetede günlük doz sayısı, yayınlanmadı)
 - E-reçete içe aktarma bazı yazımlarda günlük dozu sessizce 1'e düşürüyordu: `(3x1) (Tok)`, parantezsiz `günde 3 kez` ve ilaç adının alt satırındaki `3x1 Tok`. Üçü de doğru okunur; `8 saatte bir`, `günde üç kez`, `sabah gece`, günde 5–6 doz ve `(3 x 1) tok` da.
 - Doz yazmıyorsa, çelişkiliyse ya da aralıksa (`2-3 kez`) günde 1 yazılmaz; "dozu kontrol edin" uyarısı çıkar ve ilaç toplu eklemeye girmez.
