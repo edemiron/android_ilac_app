@@ -2,6 +2,18 @@
 
 **Son güncelleme:** 2026-12-27
 
+## 🔄 2026-12-27 Açık rıza akışı ve gizlilik politikası bağlantısı
+**Karar (kullanıcı, 2026-12-27):** bulut eşitlemesi de açık rızaya bağlanacak.
+
+**Doğrulandı (`8f884be`):** kodda rıza kaydı, rıza ekranı, "Ayarlar → Gizlilik" bölümü ve politika bağlantısı yok. Gemini'ye giden her istek `aiMedicineService.ts` içindeki `callGeminiGenerate`'ten geçiyor. Ekranlardan dört yol var: kutu fotoğrafı, toplu fotoğraf, etkileşim ekranındaki yapay zekâ sekmesi ve prospektüs ekranı (`useMedicineProspectusController.ts:44`; ekran kayıtlı, ona giden düğme yok).
+
+- [ ] Rıza kaydı: verildi/geri alındı, tarih ve metin sürümü. Kayıt okunamazsa rıza yok sayılır; metin sürümü veya hesap değişince yeniden sorulur.
+- [ ] `callGeminiGenerate` rıza yokken istek atmaz (tek kapı); ekranlar bunu "sonuç yok" hatasından ayırır.
+- [ ] Rıza penceresi: kamera açılmadan ve yapay zekâ sekmesi analize başlamadan önce sorulur. Reddeden kişi elle giriş, barkod ve ilaç–ilaç/gıda denetimini kullanmaya devam eder.
+- [ ] Ayarlar → Gizlilik: yapay zekâ rızasını verme/geri alma ve politika bağlantısı. Adres tek sabitte; boşken bağlantı görünmez.
+- [ ] Bulut eşitlemesi rızası: hesapla girişte sorulur; yanıt yokken veya reddedilince ilaç, saat, doz kaydı ve ayar buluta gitmez. Çıkışta telefondaki tek kopyanın silineceği söylenir.
+- [ ] Türkçe ve İngilizce metin (hukukçu onayına kadar yer tutucu), testler, KVKK taslağı 8. bölüm, politika 9. bölüm ve arşiv kaydı.
+
 ## ✅ 2026-12-27 Uygulama kilidinin durumu tek kaynaktan
 - ✅ `securityEnabled` cihaza özel; bulut ve yedekteki değer yok sayılıyor. Güvenlik ekranı durumu kapının okuduğu kayıttan alıyor.
 - ✅ Kilit süresini ya da biyometriyi değiştirmek açık kilidi artık kapatmıyor; "açık" görünüp PIN sormayan kayıt düzeltildi.
@@ -52,6 +64,7 @@
 
 - ⏳ **Açık:** telefonda görülmedi.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-27_11-35_form-secici-sase-fitil-flaster.md`](../archive/v2.5.1_2026-12-27_11-35_form-secici-sase-fitil-flaster.md)
+
 
 ## ✅ 2026-12-27 Güvenlik ekranındaki yanlış şifreleme vaadi
 - ✅ "256-bit", "AES" ve "Uçtan uca şifreli" kaldırıldı; yerine kilidin gerçek davranışı yazıldı. Geri gelmesini `encryptionClaims.test.ts` engelliyor.
