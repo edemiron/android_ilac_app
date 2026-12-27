@@ -8,6 +8,8 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-28 01:10** | v2.5.1 — Alarm düzeltmeleri ve yeni ilaç listesi tek denemelik APK'da | [`v2.5.1_2026-12-28_01-10_birlesik-denemelik-apk.md`](./v2.5.1_2026-12-28_01-10_birlesik-denemelik-apk.md) | Derleme / Android |
+| `v2.5.1` | **2026-12-28 00:06** | v2.5.1 — Master'dan denemelik imzalı APK derlendi | [`v2.5.1_2026-12-28_00-06_master-denemelik-apk.md`](./v2.5.1_2026-12-28_00-06_master-denemelik-apk.md) | Derleme / Android |
 | `v2.5.1` | **2026-12-27 23:32** | v2.5.1 — Fotoğraftan okunamayan günlük doz sayısı kullanıcıya soruluyor | [`v2.5.1_2026-12-27_23-32_fotograf-doz-sayisi-sorulur.md`](./v2.5.1_2026-12-27_23-32_fotograf-doz-sayisi-sorulur.md) | Yapay zekâ / Hasta güvenliği |
 | `v2.5.1` | **2026-12-27 23:21** | v2.5.1 — Tıbbi kimlik kartı kilit ekranında görüneceğini vaat etmiyor | [`v2.5.1_2026-12-27_23-21_tibbi-kimlik-kilit-ekrani-vaadi.md`](./v2.5.1_2026-12-27_23-21_tibbi-kimlik-kilit-ekrani-vaadi.md) | Tıbbi kimlik / Hasta güvenliği |
 | `v2.5.1` | **2026-12-27 22:49** | v2.5.1 — Deneme alarmı kilitli ekranda açılıyor, alarm yazıları uygulama dilinde | [`v2.5.1_2026-12-27_22-49_deneme-alarmi-ve-alarm-dili.md`](./v2.5.1_2026-12-27_22-49_deneme-alarmi-ve-alarm-dili.md) | Alarm / Dil |
