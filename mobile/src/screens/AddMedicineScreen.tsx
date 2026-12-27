@@ -133,7 +133,6 @@ export default function AddMedicineScreen() {
         previewTimes={previewTimes}
         customTimes={formState.customTimes}
         useCustomTimes={formState.useCustomTimes}
-        selectedColor={formState.selectedColor}
         wakeUpTime={settings.wakeUpTime}
         sleepTime={settings.sleepTime}
         timePickerState={timePickerState}

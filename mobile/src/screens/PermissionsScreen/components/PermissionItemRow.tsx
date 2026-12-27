@@ -1,30 +1,35 @@
 /**
- * PermissionItemRow — Tekil İzin Satırı (İkon, Başlık, Açıklama, İzin Butonu veya Onay İkonu)
+ * PermissionItemRow — Tekil izin satırı ("Dolu Göz" menü dili)
+ *
+ * Tek tonlu ikon, başlık, durum ("İzin verildi / verilmedi") ve açıklama; izin verilmediyse
+ * eylem düğmesi metnin altında. Renkli ikon kutusu, sabit durum renkleri ve sağdaki onay ikonu
+ * kalktı: durum yazıyla söylenir.
  */
 
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
-import { withAlpha, ALPHA } from '../../../utils/colors';
-import { primaryInkOnTint } from '../../../theme/primaryTint';
-import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { View, Text, StyleSheet } from 'react-native';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
+import { SettingIcon } from '../../../components/settings/SettingIcon';
+import { useTheme } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { getMenuColors, MENU } from '../../../theme/menu';
+import { spacing } from '../../../theme/tokens';
 
 interface PermissionItemRowProps {
   iconName: string;
-  iconColor: string;
   title: string;
   description: string;
   isGranted: boolean;
+  /** Eylem düğmesinin yazısı; bağlamlı olmalı (ekran okuyucu yalnız bunu okur). */
   actionText?: string;
   onPressAction?: () => void;
+  /** İzin değil kanal ayarı: durum satırı yazılmaz, düğme ikincil. */
   isOptional?: boolean;
   disabled?: boolean;
-  colors: ThemeColors;
+  language: string;
 }
 
 export function PermissionItemRow({
   iconName,
-  iconColor,
   title,
   description,
   isGranted,
@@ -32,99 +37,89 @@ export function PermissionItemRow({
   onPressAction,
   isOptional = false,
   disabled = false,
-  colors,
+  language,
 }: PermissionItemRowProps) {
-  // İsteğe bağlı düğme: primary tonlu zeminde yazı AA (4,5:1) olacak şekilde türetilir.
-  const optionalInk = primaryInkOnTint(colors, ALPHA.fill, colors.card, colors.background);
+  const { colors } = useTheme();
+  const menu = getMenuColors(colors);
+  const isTr = language === 'tr';
+
+  const status = isGranted
+    ? isTr
+      ? 'İzin verildi'
+      : 'Granted'
+    : isTr
+      ? 'İzin verilmedi'
+      : 'Not granted';
+
   return (
-    <View style={[styles.permissionItem, { borderBottomColor: colors.divider }]}>
-      <View style={styles.permissionInfo}>
-        <View
-          style={[styles.permissionIcon, { backgroundColor: withAlpha(iconColor, ALPHA.fill) }]}
-        >
-          <Ionicons name={isGranted ? 'checkmark-circle' : iconName} size={24} color={iconColor} />
-        </View>
-        <View style={styles.permissionText}>
-          <Text style={[styles.permissionTitle, { color: colors.text }]}>{title}</Text>
-          <Text style={[styles.permissionDescription, { color: colors.textMuted }]}>
-            {description}
-          </Text>
+    <View style={[styles.row, { borderTopColor: menu.hairline }]}>
+      <View style={styles.info}>
+        <SettingIcon name={iconName} />
+        <View style={styles.texts}>
+          <Text style={[styles.title, { color: menu.label }]}>{title}</Text>
+          {isOptional ? null : (
+            <Text
+              style={[
+                styles.status,
+                { color: isGranted ? menu.label : menu.secondaryText },
+                isGranted && styles.statusGranted,
+              ]}
+            >
+              {status}
+            </Text>
+          )}
+          <Text style={[styles.description, { color: menu.secondaryText }]}>{description}</Text>
         </View>
       </View>
 
       {!isGranted && onPressAction && (
-        <TouchableOpacity
-          style={[
-            styles.permissionButton,
-            isOptional
-              ? { backgroundColor: withAlpha(colors.primary, ALPHA.fill) }
-              : { backgroundColor: colors.primary },
-          ]}
-          onPress={onPressAction}
+        <ClinicalButton
+          title={actionText}
+          variant={isOptional ? 'secondary' : 'primary'}
+          size="sm"
           disabled={disabled}
-          activeOpacity={0.75}
-        >
-          <Text
-            style={[
-              styles.permissionButtonText,
-              { color: isOptional ? optionalInk : colors.textOnPrimary },
-            ]}
-          >
-            {actionText}
-          </Text>
-        </TouchableOpacity>
+          onPress={onPressAction}
+          style={styles.action}
+        />
       )}
-
-      {isGranted && <Ionicons name="checkmark-circle" size={24} color="#10B981" />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  permissionItem: {
+  // SettingRow ile aynı ölçü ve ayırıcı; eylem düğmesi metnin altında, metinle hizalı.
+  row: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    gap: spacing.md,
+    minHeight: MENU.row.list,
+    borderTopWidth: 1,
+  },
+  info: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    alignItems: 'flex-start',
   },
-  permissionInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    marginRight: 12,
-  },
-  permissionIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  permissionText: {
+  texts: {
     flex: 1,
   },
-  permissionTitle: {
+  title: {
     fontSize: 16,
+    lineHeight: 22,
     fontWeight: '600',
-    marginBottom: 2,
   },
-  permissionDescription: {
+  status: {
     fontSize: MIN_FONT_SIZE,
     lineHeight: 20,
   },
-  permissionButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    minHeight: MIN_TOUCH_TARGET,
-    minWidth: MIN_TOUCH_TARGET,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 8,
+  statusGranted: {
+    fontWeight: '700',
   },
-  permissionButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
+  description: {
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
+  },
+  action: {
+    alignSelf: 'flex-start',
+    marginLeft: MENU.icon.row + spacing.lg,
   },
 });

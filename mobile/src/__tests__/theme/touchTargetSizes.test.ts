@@ -11,7 +11,8 @@
 import fs from 'fs';
 import path from 'path';
 
-import { MIN_TOUCH_TARGET, SENIOR_TOUCH_TARGET } from '../../theme/a11y';
+import { MIN_TOUCH_TARGET, SENIOR_TOUCH_TARGET, TARGET_TOUCH_TARGET } from '../../theme/a11y';
+import { MENU } from '../../theme/menu';
 
 const SRC = path.resolve(__dirname, '..', '..');
 
@@ -25,7 +26,9 @@ function styleBlock(source: string, key: string): string {
   return match[2];
 }
 
-const HEIGHT_TOKEN = /(?:minHeight|height): MIN_TOUCH_TARGET/;
+/** MENU.row.* değerlerinin 48'in altına inmediği aşağıda ayrıca denetlenir. */
+const HEIGHT_TOKEN =
+  /(?:minHeight|height): (?:MIN_TOUCH_TARGET|TARGET_TOUCH_TARGET|MENU\.row\.\w+)/;
 const WIDTH_TOKEN = /(?:minWidth|width): MIN_TOUCH_TARGET/;
 
 interface Target {
@@ -36,68 +39,37 @@ interface Target {
 }
 
 const TARGETS: Target[] = [
-  {
-    file: 'screens/StatisticsScreen/components/MonthCalendarView.tsx',
-    key: 'navButton',
-    square: true,
-  },
   { file: 'screens/StatisticsScreen/components/MonthCalendarView.tsx', key: 'dayCell' },
   { file: 'screens/StatisticsScreen/components/MonthCalendarView.tsx', key: 'emptyDayCell' },
-  { file: 'components/medicalId/MedicalIdModal.tsx', key: 'closeButton', square: true },
-  { file: 'components/medicalId/MedicalIdModal.tsx', key: 'bloodOption', square: true },
   { file: 'components/settings/ProfileHeaderCard.tsx', key: 'planBadgeTarget' },
   { file: 'components/common/ModalSheet.tsx', key: 'closeButton', square: true },
   { file: 'components/common/ActionSheetMenu.tsx', key: 'action' },
-  { file: 'components/common/ConfirmDialog.tsx', key: 'button' },
-  {
-    file: 'screens/SettingsScreen/components/BatteryOptimizationModal.tsx',
-    key: 'closeBtn',
-    square: true,
-  },
-  { file: 'screens/PermissionsScreen/components/OEMShieldCard.tsx', key: 'stepButton' },
-  {
-    file: 'screens/SettingsScreen/components/BatteryOptimizationModal.tsx',
-    key: 'stepActionBtn',
-  },
-  { file: 'screens/StatisticsScreen/components/DoctorReportCard.tsx', key: 'exportBtn' },
-  { file: 'screens/StatisticsScreen/components/DoctorReportCard.tsx', key: 'whatsappBtn' },
-  { file: 'screens/PremiumScreen/components/PremiumActionButtons.tsx', key: 'restoreButton' },
-  { file: 'components/settings/AppearanceSection.tsx', key: 'segmentButton' },
-  { file: 'screens/SettingsScreen/components/AlarmDiagnosticCard.tsx', key: 'durationChip' },
-  { file: 'components/addMedicine/ScheduleSelector.tsx', key: 'endDateChip' },
-  { file: 'components/addMedicine/ScheduleSelector.tsx', key: 'presetChip' },
-  { file: 'components/addMedicine/ScheduleSelector.tsx', key: 'cycleChip' },
-  { file: 'components/addMedicine/ScheduleSelector.tsx', key: 'dayChip' },
-  { file: 'components/addMedicine/ScheduleSelector.tsx', key: 'typeButton' },
+  // ConfirmDialog ve tüm menü düğmeleri bu bileşeni kullanır
+  { file: 'components/common/ClinicalButton.tsx', key: 'baseButton' },
+  { file: 'components/common/OptionRow.tsx', key: 'row' },
+  { file: 'components/common/SegmentTabs.tsx', key: 'slice' },
+  { file: 'components/common/Chip.tsx', key: 'touch' },
+  { file: 'components/common/HeaderIconButton.tsx', key: 'touch', square: true },
+  { file: 'components/settings/SettingRow.tsx', key: 'row' },
   { file: 'screens/LoginScreen.tsx', key: 'forgotPasswordButton' },
   { file: 'screens/LoginScreen.tsx', key: 'registerButton' },
   // K3 — diğer ekranlar
-  { file: 'screens/SecurityScreen/components/AutoLockCard.tsx', key: 'segmentButton' },
   { file: 'screens/SettingsScreen/components/NotificationsSection.tsx', key: 'previewButton' },
-  { file: 'screens/TtsSettingsScreen/components/TtsHeader.tsx', key: 'backButton', square: true },
-  { file: 'components/medicalId/MedicalIdModal.tsx', key: 'editButton' },
-  { file: 'screens/SettingsScreen/components/BatteryOptimizationModal.tsx', key: 'testButton' },
-  { file: 'screens/SettingsScreen/components/BatteryOptimizationModal.tsx', key: 'closeFooterBtn' },
-  { file: 'screens/SettingsScreen/components/AlarmDiagnosticCard.tsx', key: 'testButton' },
-  { file: 'screens/StatisticsScreen/components/VitalCorrelationCard.tsx', key: 'addBtn' },
-  { file: 'screens/StatisticsScreen/components/MonthCalendarView.tsx', key: 'inspectButton' },
-  { file: 'screens/PermissionsScreen/components/PermissionItemRow.tsx', key: 'permissionButton' },
-  { file: 'screens/PermissionsScreen/components/PermissionsActionButtons.tsx', key: 'skipButton' },
   { file: 'components/common/OnboardingControls.tsx', key: 'skipBtn' },
-  { file: 'screens/MedicinesScreen/components/MedicineEmptyState.tsx', key: 'addButton' },
-  { file: 'screens/SettingsScreen/components/LogoutButton.tsx', key: 'logoutButton' },
-  // H1 — küçük ikon/eylem düğmeleri (görsel ikon küçük kalır, dokunma kutusu 48)
-  { file: 'components/settings/ProfileHeaderCard.tsx', key: 'editBadge', square: true },
   {
-    file: 'screens/DutyPharmacyScreen/components/PrescriptionCard.tsx',
-    key: 'iconBtn',
+    file: 'screens/SettingsScreen/components/AccountDetailsModal.tsx',
+    key: 'iconAction',
     square: true,
   },
+  // H1 — küçük ikon/eylem düğmeleri (görsel ikon küçük kalır, dokunma kutusu 48)
+  { file: 'components/settings/ProfileHeaderCard.tsx', key: 'editBadge', square: true },
 ];
 
 describe('48dp dokunma hedefi tabanı', () => {
   it('taban 48dp', () => {
     expect(MIN_TOUCH_TARGET).toBe(48);
+    expect(TARGET_TOUCH_TARGET).toBe(48);
+    expect(Math.min(...Object.values(MENU.row))).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
   });
 
   it.each(TARGETS)('$file → $key yüksekliği MIN_TOUCH_TARGET', ({ file, key, square }) => {
@@ -107,12 +79,21 @@ describe('48dp dokunma hedefi tabanı', () => {
     if (square) expect(block).toMatch(WIDTH_TOKEN);
   });
 
-  it('görünen daire 32dp kalır: kapatma/ok düğmelerinin iç dairesi ayrı kutu', () => {
-    const calendar = fs.readFileSync(
-      path.join(SRC, 'screens/StatisticsScreen/components/MonthCalendarView.tsx'),
-      'utf8'
-    );
-    expect(styleBlock(calendar, 'navButtonCircle')).toMatch(/width: 32/);
+  it('takvim okları ortak HeaderIconButton, rapor/geri yükle/dozları gör düğmeleri ClinicalButton', () => {
+    // 48dp tabanı ortak bileşenlerden gelir (yukarıda HeaderIconButton.touch ve ClinicalButton.baseButton).
+    for (const [file, component] of [
+      ['screens/StatisticsScreen/components/MonthCalendarView.tsx', 'HeaderIconButton'],
+      ['screens/StatisticsScreen/components/MonthCalendarView.tsx', 'ClinicalButton'],
+      ['screens/StatisticsScreen/components/DoctorReportCard.tsx', 'ClinicalButton'],
+      ['screens/PremiumScreen/components/PremiumActionButtons.tsx', 'ClinicalButton'],
+      // Reçete kartının düzenle/sil ikon düğmeleri ve eczaneden al düğmesi
+      ['screens/DutyPharmacyScreen/components/PrescriptionCard.tsx', 'HeaderIconButton'],
+      ['screens/DutyPharmacyScreen/components/PrescriptionCard.tsx', 'ClinicalButton'],
+      ['screens/MedicinesScreen/components/SelectionActionBar.tsx', 'ClinicalButton'],
+      ['screens/MedicinesScreen/components/MedicineEmptyState.tsx', 'ClinicalButton'],
+    ]) {
+      expect(fs.readFileSync(path.join(SRC, file), 'utf8')).toMatch(`<${component}`);
+    }
   });
 
   it('Kolay Mod "Sesli Dinle" düğmesi SENIOR_TOUCH_TARGET (56) tabanını taşır', () => {
@@ -122,15 +103,6 @@ describe('48dp dokunma hedefi tabanı', () => {
     );
     expect(styleBlock(source, 'voiceButton')).toMatch(/minHeight: SENIOR_TOUCH_TARGET/);
     expect(SENIOR_TOUCH_TARGET).toBe(56);
-  });
-
-  it('TTS geri düğmesinin görünen dairesi 42dp kalır (dokunma kutusu ayrı)', () => {
-    const header = fs.readFileSync(
-      path.join(SRC, 'screens/TtsSettingsScreen/components/TtsHeader.tsx'),
-      'utf8'
-    );
-    expect(styleBlock(header, 'backButtonCircle')).toMatch(/width: 42/);
-    expect(header).not.toMatch(/hitSlop/);
   });
 
   it('profil düzenle rozetinin görünen dairesi 26dp kalır (dokunma kutusu ayrı)', () => {

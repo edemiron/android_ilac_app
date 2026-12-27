@@ -24,6 +24,10 @@ jest.mock('react-native', () => ({
 }));
 
 // Mock Ionicons
+jest.mock('../../../contexts/LanguageContext', () => ({
+  useLanguage: () => ({ language: 'tr' }),
+}));
+
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 
 const mockColors: any = {

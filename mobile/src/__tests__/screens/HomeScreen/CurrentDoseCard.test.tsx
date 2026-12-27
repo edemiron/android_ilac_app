@@ -1,6 +1,8 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 
+let mockFontScale = 1;
+
 jest.mock('react-native', () => ({
   __esModule: true,
   View: 'View',
@@ -16,6 +18,7 @@ jest.mock('react-native', () => ({
   ScrollView: 'ScrollView',
   KeyboardAvoidingView: 'KeyboardAvoidingView',
   Platform: { OS: 'android' },
+  useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: mockFontScale }),
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
@@ -40,6 +43,7 @@ jest.mock('../../../contexts/ThemeContext', () => ({
 
 jest.mock('../../../hooks/useHaptics', () => ({
   useHaptics: () => ({
+    trigger: jest.fn(),
     success: jest.fn(),
     selection: jest.fn(),
     warning: jest.fn(),
@@ -82,10 +86,35 @@ describe('CurrentDoseCard — Early Dose Clinical Safety', () => {
   });
 
   afterEach(() => {
+    mockFontScale = 1;
     jest.useRealTimers();
   });
 
-  it('renders "Erken Al" and hides snooze when dose is > 45 mins in the future', () => {
+  it.each([
+    [1, 'nowrap', undefined],
+    [2, 'wrap', '100%'],
+  ])('yazı ölçeği %s iken düğme satırı %s olur', (scale, wrap, takeBasis) => {
+    mockFontScale = scale;
+    const { getByLabelText } = render(
+      <CurrentDoseCard
+        reminder={{
+          ...mockReminder,
+          reminderTime: { ...mockReminder.reminderTime, time: '12:00' },
+        }}
+        colors={testColors}
+        isDark={false}
+        language="tr"
+      />
+    );
+    const flat = (style: unknown) =>
+      Object.assign({}, ...[style].flat(Infinity).filter(Boolean)) as Record<string, unknown>;
+    const take = getByLabelText('Şimdi al');
+
+    expect(flat(take.props.style).flexBasis).toBe(takeBasis);
+    expect(flat(take.parent?.props.style).flexWrap ?? 'nowrap').toBe(wrap);
+  });
+
+  it('renders "Erken al" and hides snooze when dose is > 45 mins in the future', () => {
     const onTake = jest.fn();
     const onSnooze = jest.fn();
     const onSkip = jest.fn();
@@ -102,15 +131,15 @@ describe('CurrentDoseCard — Early Dose Clinical Safety', () => {
       />
     );
 
-    // Should display "Erken Al"
-    expect(getByText('Erken Al')).toBeTruthy();
+    // Should display "Erken al"
+    expect(getByText('Erken al')).toBeTruthy();
     // Snooze should be hidden
     expect(queryByText('Ertele')).toBeNull();
     // Skip should be present
     expect(getByText('Atla')).toBeTruthy();
   });
 
-  it('shows confirmation dialog when "Erken Al" is tapped', () => {
+  it('shows confirmation dialog when "Erken al" is tapped', () => {
     const onTake = jest.fn();
 
     const { getByText } = render(
@@ -123,22 +152,22 @@ describe('CurrentDoseCard — Early Dose Clinical Safety', () => {
       />
     );
 
-    fireEvent.press(getByText('Erken Al'));
+    fireEvent.press(getByText('Erken al'));
 
     // Confirmation dialog should appear with clinical warning
-    expect(getByText('⚠️ Erken İlaç Alım Uyarısı')).toBeTruthy();
-    expect(getByText('Evet, Erken Aldım')).toBeTruthy();
+    expect(getByText('Erken ilaç alım uyarısı')).toBeTruthy();
+    expect(getByText('Evet, erken aldım')).toBeTruthy();
     expect(getByText('Vazgeç')).toBeTruthy();
 
     // onTake should not be called yet
     expect(onTake).not.toHaveBeenCalled();
 
     // Confirm early take
-    fireEvent.press(getByText('Evet, Erken Aldım'));
+    fireEvent.press(getByText('Evet, erken aldım'));
     expect(onTake).toHaveBeenCalledTimes(1);
   });
 
-  it('renders "Şimdi Al" and visible snooze when dose is due now or overdue', () => {
+  it('renders "Şimdi al" and visible snooze when dose is due now or overdue', () => {
     const now = new Date();
     const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(
       now.getMinutes()
@@ -166,11 +195,40 @@ describe('CurrentDoseCard — Early Dose Clinical Safety', () => {
       />
     );
 
-    expect(getByText('Şimdi Al')).toBeTruthy();
+    expect(getByText('Şimdi al')).toBeTruthy();
     expect(getByText('Ertele')).toBeTruthy();
 
     // Direct take without confirmation modal
-    fireEvent.press(getByText('Şimdi Al'));
+    fireEvent.press(getByText('Şimdi al'));
     expect(onTake).toHaveBeenCalledTimes(1);
+  });
+
+  it('erteleme süresi çipine dokununca ayrı onay olmadan hemen ertelenir', () => {
+    const now = new Date();
+    const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(
+      now.getMinutes()
+    ).padStart(2, '0')}`;
+    const onSnooze = jest.fn();
+
+    const { getByText, getByLabelText } = render(
+      <CurrentDoseCard
+        reminder={{
+          ...mockReminder,
+          reminderTime: { ...mockReminder.reminderTime, time: currentHHMM },
+        }}
+        colors={testColors}
+        isDark={false}
+        language="tr"
+        onSnooze={onSnooze}
+      />
+    );
+
+    fireEvent.press(getByText('Ertele'));
+    for (const minutes of [5, 10, 15, 30]) {
+      expect(getByLabelText(`${minutes} dakika ertele`).props.accessibilityRole).toBe('button');
+    }
+    fireEvent.press(getByLabelText('10 dakika ertele'));
+    expect(onSnooze).toHaveBeenCalledTimes(1);
+    expect(onSnooze).toHaveBeenCalledWith(10);
   });
 });

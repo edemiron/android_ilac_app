@@ -12,6 +12,8 @@ import {
   parseProspectusResponse,
   buildMedicationPromptList,
 } from './aiMedicineHelpers';
+import { MedicineInstructionSchema } from '../utils/syncDataValidator';
+import type { MedicineInstruction } from '../types';
 
 const log = createScopedLogger('AIMedicineService');
 
@@ -124,12 +126,20 @@ export async function getMedicineInfoAI(
 
 // ============ FOTOĞRAFLA / KUTU OCR İLE İLAÇ TANIMA ============
 
-interface MedicineBoxOcrResult {
+/** Tanınan bir kod değilse (null, "unknown", serbest metin) talimat bilinmiyor sayılır. */
+function parseAiInstruction(value: unknown): MedicineInstruction | undefined {
+  const result = MedicineInstructionSchema.safeParse(value);
+  return result.success ? result.data : undefined;
+}
+
+const INSTRUCTION_PROMPT_RULE = `"instructions" yalnız fotoğrafta AÇIKÇA yazıyorsa şu kodlardan biri olsun: "before_meal", "after_meal", "with_meal", "empty_stomach", "before_sleep", "any_time". Yazmıyorsa null dön; ilacın türüne bakarak TAHMİN ETME.`;
+
+export interface MedicineBoxOcrResult {
   success: boolean;
   name?: string;
   dosage?: string;
   form?: string;
-  instructions?: string;
+  instructions?: MedicineInstruction;
   confidence?: number;
   error?: string;
 }
@@ -148,8 +158,9 @@ Sadece geçerli bir JSON çıktısı üret:
   "name": "İlacın adı (örn: Parol, Aspirin)",
   "dosage": "Dozaj (örn: 500mg, 100ml)",
   "form": "tablet",
-  "instructions": "after_meal"
-}`;
+  "instructions": null
+}
+${INSTRUCTION_PROMPT_RULE}`;
 
     const textResponse = await callGeminiGenerate({
       prompt,
@@ -177,7 +188,7 @@ Sadece geçerli bir JSON çıktısı üret:
       name: parsed.name,
       dosage: parsed.dosage,
       form: parsed.form,
-      instructions: parsed.instructions,
+      instructions: parseAiInstruction(parsed.instructions),
       confidence: 90,
     };
   } catch (error: unknown) {
@@ -204,13 +215,7 @@ export interface BatchRecognizedMedicine {
     | 'patch'
     | 'other';
   frequency?: number;
-  instructions?:
-    | 'before_meal'
-    | 'after_meal'
-    | 'with_meal'
-    | 'empty_stomach'
-    | 'before_sleep'
-    | 'any_time';
+  instructions?: MedicineInstruction;
   isCritical?: boolean;
 }
 
@@ -232,11 +237,12 @@ Sadece geçerli bir JSON formatında liste döndür:
       "dosage": "500mg",
       "form": "tablet",
       "frequency": 2,
-      "instructions": "after_meal",
+      "instructions": null,
       "isCritical": false
     }
   ]
-}`;
+}
+${INSTRUCTION_PROMPT_RULE}`;
 
     const textResponse = await callGeminiGenerate({
       prompt,
@@ -265,7 +271,7 @@ Sadece geçerli bir JSON formatında liste döndür:
           dosage: String(m.dosage || '1 doz').trim(),
           form: m.form || 'tablet',
           frequency: Number(m.frequency) || 1,
-          instructions: m.instructions || 'any_time',
+          instructions: parseAiInstruction(m.instructions),
           isCritical: !!m.isCritical,
         }))
       : [];

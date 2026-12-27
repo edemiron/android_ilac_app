@@ -29,6 +29,9 @@ jest.mock('../../../contexts/ThemeContext', () => ({
       text: '#0F172A',
       textSecondary: '#64748B',
       error: '#EF4444',
+      primaryText: '#0F766E',
+      successText: '#0A714F',
+      warningText: '#8E5B06',
     },
     isDark: false,
   }),
@@ -66,7 +69,7 @@ function renderAlert() {
 describe('CustomAlert - Kolay Mod', () => {
   afterEach(() => mockUseSeniorMode.mockReturnValue(false));
 
-  it('kapaliyken yazi boyutlari ve dugme yuksekligi eskisi gibi', () => {
+  it('kapaliyken yazi boyutlari ve dugme yuksekligi varsayilan (48)', () => {
     mockUseSeniorMode.mockReturnValue(false);
     const { getByText, UNSAFE_root } = renderAlert();
 
@@ -81,7 +84,7 @@ describe('CustomAlert - Kolay Mod', () => {
     expect(message.fontSize).toBe(15);
     expect(message.lineHeight).toBe(22);
     expect(buttonText.fontSize).toBe(16);
-    expect(button.minHeight).toBeUndefined();
+    expect(button.minHeight).toBe(48);
   });
 
   it('acikken baslik 24, mesaj 18/26, dugme yazisi 19, dugme minHeight 56', () => {

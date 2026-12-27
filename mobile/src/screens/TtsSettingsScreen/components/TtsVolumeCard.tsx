@@ -1,187 +1,94 @@
 /**
- * TtsVolumeCard — Ses Seviyesi Göstergesi ve Ayar Çubuğu
+ * TtsVolumeCard — Ses seviyesi ("Dolu Göz" menü dili)
+ *
+ * Eksi/artı ortak ikon düğmesi (48dp, köşeli = eylem); ortada seviye çubuğu. Seviye yüzdesi
+ * yazıyla da söylenir ve çubuk ekran okuyucuda `progressbar` değeri taşır.
  */
 
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { View, Text, StyleSheet } from 'react-native';
+import { HeaderIconButton } from '../../../components/common/HeaderIconButton';
+import { SettingsSection } from '../../../components/settings/SettingsSection';
+import { useTheme } from '../../../contexts/ThemeContext';
+import { getMenuColors } from '../../../theme/menu';
+import { spacing } from '../../../theme/tokens';
 
 interface TtsVolumeCardProps {
   ttsVolume: number;
   onVolumeChange: (delta: number) => void;
-  colors: ThemeColors;
   language: string;
 }
 
-export function TtsVolumeCard({ ttsVolume, onVolumeChange, colors, language }: TtsVolumeCardProps) {
+const TRACK_HEIGHT = 8;
+
+export function TtsVolumeCard({ ttsVolume, onVolumeChange, language }: TtsVolumeCardProps) {
+  const { colors } = useTheme();
+  const menu = getMenuColors(colors);
   const isTr = language === 'tr';
+  const level = Math.max(0, Math.min(100, ttsVolume));
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <View style={styles.cardHeader}>
-        <View style={[styles.iconBg, { backgroundColor: 'rgba(236, 72, 153, 0.12)' }]}>
-          <Text style={styles.iconText}>🔊</Text>
-        </View>
-        <View style={styles.headerTextContainer}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>
-            {isTr ? 'Ses Seviyesi' : 'Volume Level'}
-          </Text>
-          <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>
-            {isTr ? 'Duyuru sesinin hoparlör çıkış gücü' : 'Speaker loudness for voice alerts'}
-          </Text>
-        </View>
-        <View style={[styles.volumeBadge, { backgroundColor: 'rgba(13, 148, 136, 0.10)' }]}>
-          <Text style={[styles.volumePercent, { color: colors.primary }]}>%{ttsVolume}</Text>
-        </View>
-      </View>
+    <SettingsSection
+      title={isTr ? 'Ses seviyesi' : 'Volume level'}
+      description={
+        isTr ? 'Duyuru sesinin hoparlör çıkış gücü' : 'Speaker loudness for voice alerts'
+      }
+    >
+      <View style={styles.body}>
+        <Text style={[styles.percent, { color: menu.label }]}>%{ttsVolume}</Text>
+        <View style={styles.sliderContainer}>
+          <HeaderIconButton
+            icon="remove"
+            accessibilityLabel={isTr ? 'Sesi azalt' : 'Decrease volume'}
+            onPress={() => onVolumeChange(-10)}
+            disabled={ttsVolume <= 0}
+          />
 
-      <View style={[styles.divider, { backgroundColor: colors.divider || 'rgba(0,0,0,0.06)' }]} />
-
-      <View style={styles.sliderContainer}>
-        <TouchableOpacity
-          style={[
-            styles.sliderButton,
-            {
-              backgroundColor: colors.surfaceContainerLow || colors.background,
-              borderColor: colors.border,
-            },
-          ]}
-          onPress={() => onVolumeChange(-10)}
-          activeOpacity={0.75}
-          disabled={ttsVolume <= 0}
-        >
-          <Text
-            style={[
-              styles.sliderButtonText,
-              { color: ttsVolume <= 0 ? colors.textSecondary : colors.text },
-            ]}
-          >
-            −
-          </Text>
-        </TouchableOpacity>
-
-        <View
-          style={[
-            styles.sliderTrack,
-            { backgroundColor: colors.surfaceContainerLow || colors.background },
-          ]}
-        >
           <View
-            style={[
-              styles.sliderFill,
-              {
-                width: `${Math.max(0, Math.min(100, ttsVolume))}%`,
-                backgroundColor: colors.primary,
-              },
-            ]}
+            style={[styles.sliderTrack, { backgroundColor: menu.tray }]}
+            accessibilityRole="progressbar"
+            accessibilityLabel={isTr ? 'Ses seviyesi' : 'Volume level'}
+            accessibilityValue={{ min: 0, max: 100, now: level }}
+          >
+            <View
+              style={[styles.sliderFill, { width: `${level}%`, backgroundColor: menu.eyeFill }]}
+            />
+          </View>
+
+          <HeaderIconButton
+            icon="add"
+            accessibilityLabel={isTr ? 'Sesi artır' : 'Increase volume'}
+            onPress={() => onVolumeChange(10)}
+            disabled={ttsVolume >= 100}
           />
         </View>
-
-        <TouchableOpacity
-          style={[
-            styles.sliderButton,
-            {
-              backgroundColor: colors.surfaceContainerLow || colors.background,
-              borderColor: colors.border,
-            },
-          ]}
-          onPress={() => onVolumeChange(10)}
-          activeOpacity={0.75}
-          disabled={ttsVolume >= 100}
-        >
-          <Text
-            style={[
-              styles.sliderButtonText,
-              { color: ttsVolume >= 100 ? colors.textSecondary : colors.text },
-            ]}
-          >
-            +
-          </Text>
-        </TouchableOpacity>
       </View>
-    </View>
+    </SettingsSection>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    marginHorizontal: 16,
-    marginBottom: 16,
-    borderRadius: 20,
-    padding: 18,
-    borderWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
+  body: {
+    padding: spacing.lg,
+    gap: spacing.sm,
   },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  iconBg: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 14,
-  },
-  iconText: {
-    fontSize: 22,
-  },
-  headerTextContainer: {
-    flex: 1,
-  },
-  cardTitle: {
+  percent: {
     fontSize: 16,
+    lineHeight: 22,
     fontWeight: '700',
-    letterSpacing: -0.2,
-  },
-  cardSubtitle: {
-    fontSize: MIN_FONT_SIZE,
-    marginTop: 2,
-    lineHeight: 20,
-  },
-  volumeBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
-  },
-  volumePercent: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  divider: {
-    height: 1,
-    marginVertical: 14,
   },
   sliderContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-  },
-  sliderButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sliderButtonText: {
-    fontSize: 20,
-    fontWeight: '700',
+    gap: spacing.md,
   },
   sliderTrack: {
     flex: 1,
-    height: 14,
-    borderRadius: 7,
+    height: TRACK_HEIGHT,
+    borderRadius: TRACK_HEIGHT / 2,
     overflow: 'hidden',
   },
   sliderFill: {
     height: '100%',
-    borderRadius: 7,
+    borderRadius: TRACK_HEIGHT / 2,
   },
 });

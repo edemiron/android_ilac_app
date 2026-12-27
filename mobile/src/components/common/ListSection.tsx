@@ -1,26 +1,22 @@
 /**
- * ListSection — Sprint 107.2 (Radikal UI Mimarisi).
+ * ListSection — başlıklı liste grubu ("Dolu Göz" menü dili).
  *
- * iOS grouped list section abstraction. Consolidates 4+ inline section
- * implementations across SettingsScreen, MedicinesScreen, StatisticsScreen,
- * HomeScreen — single API for card + header + children.
+ * Başlık cümle düzeninde ve metin rengindedir (BÜYÜK HARF ve renkli başlık kullanılmaz);
+ * satırlar tek bir yüzeyde, ince ayırıcıyla durur.
  *
  * Variants:
- *   - settings: white card, uppercase title (Settings ekranı), rows with hairlines
- *   - list:     white card, normal-case title + optional trailing (İlaçlar listesi)
- *   - stats:    card with smaller padding (İstatistik ekranı)
- *   - home:     sadece header + children (HomeScreen bölüm başlığı, kart yok)
- *   - plain:    wrapper only, no card, no title (custom layouts)
- *
- * Davranış: 4 implementation birebir korunur (radius 16, padding 16, shadow 0.05,
- * uppercase title 13/700 letterSpacing 0.5).
+ *   - settings / list: kart yüzeyi, satır listesi
+ *   - stats: kart yüzeyi, dar iç boşluk
+ *   - home: yalnız başlık + içerik, kart yok
+ *   - plain: kart ve kenar boşluğu yok (özel yerleşim)
  */
 
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { MotiView } from 'moti';
 import { useTheme } from '../../contexts/ThemeContext';
-import { radius, spacing, elevation } from '../../theme/tokens';
+import { spacing, elevation } from '../../theme/tokens';
+import { MENU } from '../../theme/menu';
 import { motiTransitions } from '../../theme/moti-config';
 
 import { MIN_FONT_SIZE } from '../../theme/a11y';
@@ -29,7 +25,7 @@ type ListSectionInset = 'none' | 'sm' | 'md' | 'lg';
 
 interface ListSectionProps {
   variant?: ListSectionVariant;
-  /** Bölüm başlığı (örn. "BAKICILAR", "BUGÜNÜN DOZLARI"). */
+  /** Bölüm başlığı (örn. "Bakıcılar", "Günün dozları"). */
   title?: string;
   /** Bölüm alt başlığı / açıklaması. */
   subtitle?: string;
@@ -105,7 +101,11 @@ export function ListSection({
           {icon ? <View style={styles.iconContainer}>{icon}</View> : null}
           <View style={styles.titleContainer}>
             {title ? (
-              <Text style={[titleStyle, { color: colors.primary }]} numberOfLines={1}>
+              <Text
+                style={[titleStyle, { color: colors.text }]}
+                numberOfLines={2}
+                accessibilityRole="header"
+              >
                 {title}
               </Text>
             ) : null}
@@ -150,9 +150,6 @@ export function ListSection({
   );
 }
 
-// Büyük harfli, kısa bölüm başlığı (overline) — 13sp izinli.
-const OVERLINE_FONT_SIZE = 13;
-
 const styles = StyleSheet.create({
   base: {},
   // Card variant stilleri
@@ -162,7 +159,7 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.lg,
   },
   cardRadius: {
-    borderRadius: radius.lg,
+    borderRadius: MENU.radius.group,
   },
   cardOverflow: {
     overflow: 'hidden',
@@ -211,12 +208,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  // Settings variant: uppercase + primary color + tracking
   titleSettings: {
-    fontSize: OVERLINE_FONT_SIZE,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   subtitleSettings: {
     fontSize: MIN_FONT_SIZE,

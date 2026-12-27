@@ -1,9 +1,11 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { AddMedicineFormState } from '../../types/addMedicine.types';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { getMenuColors, MENU } from '../../theme/menu';
+import { Chip } from '../common/Chip';
 import { ToggleRow } from '../common/ToggleRow';
 
 interface AdvancedSettingsSectionProps {
@@ -24,117 +26,81 @@ export const AdvancedSettingsSection: React.FC<AdvancedSettingsSectionProps> = (
   language,
 }) => {
   const isTr = language === 'tr';
+  const menu = getMenuColors(colors);
 
   const vibrationOptions = [
     { id: 'default', label: isTr ? 'Varsayılan' : 'Default' },
     { id: 'soft', label: isTr ? 'Yumuşak' : 'Soft' },
-    { id: 'heartbeat', label: isTr ? 'Kalp Atışı' : 'Heartbeat' },
+    { id: 'heartbeat', label: isTr ? 'Kalp atışı' : 'Heartbeat' },
     { id: 'urgent', label: isTr ? 'Acil' : 'Urgent' },
   ] as const;
 
+  const criticalTitle = isTr ? 'Hayati / kritik ilaç' : 'Critical medication';
+  const criticalHint = isTr
+    ? 'Sessiz modda dahi yüksek sesle çalar ve ısrarlı alarm verir.'
+    : 'Rings loudly even in silent mode with persistent alarms.';
+
   return (
     <View style={styles.container}>
-      <Text style={[styles.title, { color: colors.text }]}>{label}</Text>
+      <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
+        {label}
+      </Text>
 
-      {/* Hayati / Kritik İlaç Kalkanı */}
-      {onIsCriticalChange && (
-        <ToggleRow
-          style={[
-            styles.settingRow,
-            {
-              backgroundColor: colors.background,
-              borderColor: formState.isCritical ? '#EF4444' : colors.border,
-              borderWidth: formState.isCritical ? 1.5 : 1,
-              marginBottom: 12,
-              borderRadius: 12,
-            },
-          ]}
-          value={!!formState.isCritical}
-          onValueChange={onIsCriticalChange}
-          label={isTr ? 'Hayati / Kritik İlaç' : 'Critical Medication'}
-          hint={
-            isTr
-              ? 'Sessiz modda dahi yüksek sesle çalar ve ısrarlı alarm verir.'
-              : 'Rings loudly even in silent mode with persistent alarms.'
-          }
-          trackColor={{ false: colors.border, true: '#EF4444' }}
-          thumbColor="#FFFFFF"
-        >
+      <View
+        style={[styles.group, { backgroundColor: menu.groupSurface, borderColor: menu.hairline }]}
+      >
+        {/* Hayati / Kritik İlaç */}
+        {onIsCriticalChange && (
+          <ToggleRow
+            style={[styles.settingRow, { borderBottomColor: menu.hairline }]}
+            value={!!formState.isCritical}
+            onValueChange={onIsCriticalChange}
+            label={criticalTitle}
+            hint={criticalHint}
+          >
+            <View style={styles.settingInfo}>
+              <View style={styles.iconContainer}>
+                <Ionicons name="shield-checkmark-outline" size={MENU.icon.row} color={menu.icon} />
+              </View>
+              <View style={styles.textContainer}>
+                <Text style={[styles.settingTitle, { color: menu.label }]}>{criticalTitle}</Text>
+                <Text style={[styles.settingDescription, { color: menu.secondaryText }]}>
+                  {criticalHint}
+                </Text>
+              </View>
+            </View>
+          </ToggleRow>
+        )}
+
+        {/* Titreşim Deseni */}
+        <View style={styles.settingColumn}>
           <View style={styles.settingInfo}>
-            <View
-              style={[
-                styles.iconContainer,
-                {
-                  backgroundColor: formState.isCritical
-                    ? 'rgba(239, 68, 68, 0.15)'
-                    : 'rgba(0,0,0,0.05)',
-                },
-              ]}
-            >
-              <Ionicons
-                name="shield-checkmark"
-                size={20}
-                color={formState.isCritical ? colors.error : colors.textMuted}
-              />
+            <View style={styles.iconContainer}>
+              <Ionicons name="radio-outline" size={MENU.icon.row} color={menu.icon} />
             </View>
             <View style={styles.textContainer}>
-              <Text style={[styles.settingTitle, { color: colors.text, fontWeight: '700' }]}>
-                {isTr ? '🚨 Hayati / Kritik İlaç' : '🚨 Critical Medication'}
+              <Text style={[styles.settingTitle, { color: menu.label }]}>
+                {isTr ? 'Özel titreşim deseni' : 'Custom vibration pattern'}
               </Text>
-              <Text style={[styles.settingDescription, { color: colors.textMuted }]}>
+              <Text style={[styles.settingDescription, { color: menu.secondaryText }]}>
                 {isTr
-                  ? 'Sessiz modda dahi yüksek sesle çalar ve ısrarlı alarm verir.'
-                  : 'Rings loudly even in silent mode with persistent alarms.'}
+                  ? 'Bu ilacın alarmı çaldığında telefonu nasıl titretsin?'
+                  : 'How should the phone vibrate on alarm?'}
               </Text>
             </View>
           </View>
-        </ToggleRow>
-      )}
 
-      {/* Titreşim Deseni */}
-      <View
-        style={[styles.settingColumn, { backgroundColor: colors.background, borderRadius: 12 }]}
-      >
-        <View style={styles.settingInfo}>
-          <View style={styles.iconContainer}>
-            <Ionicons name="radio-outline" size={20} color={colors.primary} />
-          </View>
-          <View style={styles.textContainer}>
-            <Text style={[styles.settingTitle, { color: colors.text }]}>
-              {isTr ? 'Özel Titreşim Deseni' : 'Custom Vibration Pattern'}
-            </Text>
-            <Text style={[styles.settingDescription, { color: colors.textMuted }]}>
-              {isTr
-                ? 'Bu ilacın alarmı çaldığında telefonu nasıl titretsin?'
-                : 'How should the phone vibrate on alarm?'}
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.chipContainer}>
-          {vibrationOptions.map(opt => {
-            const isSelected = formState.vibrationPattern === opt.id;
-            return (
-              <TouchableOpacity
+          <View style={styles.chipContainer} accessibilityRole="radiogroup">
+            {vibrationOptions.map(opt => (
+              <Chip
                 key={opt.id}
-                style={[
-                  styles.chip,
-                  { backgroundColor: isSelected ? colors.primary : colors.background },
-                  !isSelected && { borderColor: colors.border, borderWidth: 1 },
-                ]}
+                label={opt.label}
+                selected={formState.vibrationPattern === opt.id}
+                role="radio"
                 onPress={() => onVibrationPatternChange(opt.id)}
-              >
-                <Text
-                  style={[
-                    styles.chipText,
-                    { color: isSelected ? colors.textOnPrimary : colors.text },
-                  ]}
-                >
-                  {opt.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+              />
+            ))}
+          </View>
         </View>
       </View>
     </View>
@@ -150,19 +116,21 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginBottom: 12,
   },
+  group: {
+    borderRadius: MENU.radius.group,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
   settingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 16,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
+    minHeight: MIN_TOUCH_TARGET,
     borderBottomWidth: 1,
   },
   settingColumn: {
     padding: 16,
-    borderBottomLeftRadius: 12,
-    borderBottomRightRadius: 12,
   },
   settingInfo: {
     flexDirection: 'row',
@@ -171,41 +139,26 @@ const styles = StyleSheet.create({
     paddingRight: 16,
   },
   iconContainer: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(0,0,0,0.05)',
-    justifyContent: 'center',
+    width: MENU.icon.row,
     alignItems: 'center',
-    marginRight: 12,
+    marginRight: 16,
   },
   textContainer: {
     flex: 1,
   },
   settingTitle: {
-    fontSize: 15,
-    fontWeight: '500',
-    marginBottom: 4,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
   },
   settingDescription: {
     fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
   chipContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     marginTop: 16,
     gap: 8,
-  },
-  chip: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    // Gerçek kap >= 48dp (titreşim çipleri 37dp idi).
-    minHeight: MIN_TOUCH_TARGET,
-    justifyContent: 'center',
-    borderRadius: 20,
-  },
-  chipText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '500',
   },
 });

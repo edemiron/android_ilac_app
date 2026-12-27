@@ -13,6 +13,7 @@ jest.mock('react-native', () => ({
     absoluteFillObject: {},
   },
   Modal: 'Modal',
+  KeyboardAvoidingView: 'KeyboardAvoidingView',
   Pressable: 'Pressable',
   TouchableOpacity: 'TouchableOpacity',
   TextInput: 'TextInput',
@@ -32,6 +33,14 @@ jest.mock('react-native', () => ({
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+
+// Sayfa kabuğu (ModalSheet) ve düğmeler (ClinicalButton) tema bağlamını okur.
+jest.mock('../../../contexts/ThemeContext', () => ({
+  useTheme: () => ({
+    colors: new Proxy({}, { get: () => '#000000' }),
+    isDark: false,
+  }),
+}));
 
 jest.mock('expo-clipboard', () => ({
   getStringAsync: jest.fn(() =>
@@ -98,8 +107,22 @@ describe('EReceteImportModal', () => {
       />
     );
 
-    expect(getByText('E-Reçete Hızlı İçe Aktarma')).toBeTruthy();
+    expect(getByText('E-Reçete hızlı içe aktarma')).toBeTruthy();
     expect(getByPlaceholderText(/Sn. Hasta, 9AB87C/i)).toBeTruthy();
+  });
+
+  it('klavye açıkken düğmelere ilk dokunuş çalışsın: gövde keyboardShouldPersistTaps="handled" kaydırıcısıdır', () => {
+    const { UNSAFE_getByProps } = render(
+      <EReceteImportModal
+        visible={true}
+        onClose={mockOnClose}
+        onSelectMedicine={mockOnSelectMedicine}
+        colors={mockColors}
+        language="tr"
+      />
+    );
+
+    expect(UNSAFE_getByProps({ keyboardShouldPersistTaps: 'handled' })).toBeTruthy();
   });
 
   it('parses input text and displays parsed medicine and recipe number', async () => {
@@ -119,7 +142,7 @@ describe('EReceteImportModal', () => {
       'NUMARANIZ: 20W0T04 - ILACLARINIZ: 2 ADET BETMIGA 50 MG UZATILMIS SALIMLI 30 FILM TABLET (Gunde 1x1.0) - ACIL SIFALAR DILERIZ B002'
     );
 
-    const parseBtn = getByText('Reçeteyi Çözümle');
+    const parseBtn = getByText('Reçeteyi çözümle');
     fireEvent.press(parseBtn);
 
     await waitFor(() => {
@@ -127,7 +150,7 @@ describe('EReceteImportModal', () => {
       expect(getByText(/BETMIGA 50 MG/)).toBeTruthy();
     });
 
-    const addBtn = getByText('Forma Ekle');
+    const addBtn = getByText('Forma ekle');
     fireEvent.press(addBtn);
 
     expect(mockOnSelectMedicine).toHaveBeenCalledWith(
@@ -151,7 +174,7 @@ describe('EReceteImportModal', () => {
       />
     );
 
-    const pasteBtn = getByText('Panodan Yapıştır');
+    const pasteBtn = getByText('Panodan yapıştır');
     fireEvent.press(pasteBtn);
 
     await waitFor(() => {
@@ -180,7 +203,7 @@ describe('EReceteImportModal', () => {
     const input = getByPlaceholderText(/Sn. Hasta, 9AB87C/i);
     fireEvent.changeText(input, sms);
 
-    const parseBtn = getByText('Reçeteyi Çözümle');
+    const parseBtn = getByText('Reçeteyi çözümle');
     fireEvent.press(parseBtn);
 
     await waitFor(() => {
@@ -189,10 +212,10 @@ describe('EReceteImportModal', () => {
       expect(getByText(/NIMES COMBO/)).toBeTruthy();
       expect(getByText(/LANSOR/)).toBeTruthy();
       expect(getByText(/NAPROSYN CR/)).toBeTruthy();
-      expect(getByText(/Reçetedeki Tüm İlaçları Toplu Ekle/)).toBeTruthy();
+      expect(getByText(/Reçetedeki tüm ilaçları toplu ekle/)).toBeTruthy();
     });
 
-    const batchAddBtn = getByText(/Reçetedeki Tüm İlaçları Toplu Ekle/);
+    const batchAddBtn = getByText(/Reçetedeki tüm ilaçları toplu ekle/);
     fireEvent.press(batchAddBtn);
 
     await waitFor(() => {
@@ -231,11 +254,11 @@ describe('EReceteImportModal', () => {
     );
 
     fireEvent.changeText(getByPlaceholderText(/Sn. Hasta, 9AB87C/i), sms);
-    fireEvent.press(getByText('Reçeteyi Çözümle'));
+    fireEvent.press(getByText('Reçeteyi çözümle'));
     await waitFor(() => {
-      expect(getByText(/Reçetedeki Tüm İlaçları Toplu Ekle/)).toBeTruthy();
+      expect(getByText(/Reçetedeki tüm ilaçları toplu ekle/)).toBeTruthy();
     });
-    fireEvent.press(getByText(/Reçetedeki Tüm İlaçları Toplu Ekle/));
+    fireEvent.press(getByText(/Reçetedeki tüm ilaçları toplu ekle/));
 
     await waitFor(() => {
       expect(Alert.alert).toHaveBeenCalled();
@@ -260,6 +283,33 @@ describe('EReceteImportModal', () => {
     });
   });
 
+  it('talimat yazmayan ilaç "belirtilmemiş" görünür ve boş kaydedilir; "Tok" yazan korunur', async () => {
+    const { getByPlaceholderText, getByText } = render(
+      <EReceteImportModal
+        visible={true}
+        onClose={mockOnClose}
+        onSelectMedicine={mockOnSelectMedicine}
+        colors={mockColors}
+        language="tr"
+      />
+    );
+    fireEvent.changeText(
+      getByPlaceholderText(/Sn. Hasta, 9AB87C/i),
+      'NUMARANIZ: 2QJQRFP - ILACLARINIZ: 1 ADET BETMIGA 50 MG TABLET (Gunde 1x1.0), 1 ADET PAROL 500 MG TABLET (3x1 Tok) - ACIL SIFALAR DILERIZ B002'
+    );
+    fireEvent.press(getByText('Reçeteyi çözümle'));
+    await waitFor(() => {
+      expect(getByText(/Talimat belirtilmemiş/)).toBeTruthy();
+    });
+
+    fireEvent.press(getByText(/Reçetedeki tüm ilaçları toplu ekle/));
+    await waitFor(() => expect(mockAddMedicine).toHaveBeenCalledTimes(2));
+
+    const saved = (mockAddMedicine.mock.calls as unknown as Array<[any]>).map(c => c[0]);
+    expect(saved.find(m => /BETMIGA/.test(m.name)).instructions).toBeUndefined();
+    expect(saved.find(m => /PAROL/.test(m.name)).instructions).toBe('after_meal');
+  });
+
   describe('doz kontrolü gereken (needsDoseReview) ilaçlar', () => {
     const renderAndParse = async (sms: string, onBatchSuccess = jest.fn()) => {
       const utils = render(
@@ -273,9 +323,9 @@ describe('EReceteImportModal', () => {
         />
       );
       fireEvent.changeText(utils.getByPlaceholderText(/Sn. Hasta, 9AB87C/i), sms);
-      fireEvent.press(utils.getByText('Reçeteyi Çözümle'));
+      fireEvent.press(utils.getByText('Reçeteyi çözümle'));
       await waitFor(() => {
-        expect(utils.getByText(/Reçetedeki Tüm İlaçları Toplu Ekle/)).toBeTruthy();
+        expect(utils.getByText(/Reçetedeki tüm ilaçları toplu ekle/)).toBeTruthy();
       });
       return { ...utils, onBatchSuccess };
     };
@@ -291,7 +341,7 @@ describe('EReceteImportModal', () => {
       const { getByText, queryByText, onBatchSuccess } = await renderAndParse(
         'NUMARANIZ: 2QJQRFP - ILACLARINIZ: 1 ADET MAJEZIK (1x2), 1 ADET PAROL 500 MG TABLET (1x12) - ACIL SIFALAR DILERIZ B002'
       );
-      fireEvent.press(getByText(/Reçetedeki Tüm İlaçları Toplu Ekle/));
+      fireEvent.press(getByText(/Reçetedeki tüm ilaçları toplu ekle/));
 
       await waitFor(() => {
         expect(Alert.alert).toHaveBeenCalled();
@@ -327,7 +377,7 @@ describe('EReceteImportModal', () => {
       const { getByText, onBatchSuccess } = await renderAndParse(
         'NUMARANIZ: 2QJQRFP - ILACLARINIZ: 1 ADET PAROL 500 MG TABLET (1x12), 1 ADET MAJEZIK (12x1) - ACIL SIFALAR DILERIZ B002'
       );
-      fireEvent.press(getByText(/Reçetedeki Tüm İlaçları Toplu Ekle/));
+      fireEvent.press(getByText(/Reçetedeki tüm ilaçları toplu ekle/));
 
       await waitFor(() => {
         expect(Alert.alert).toHaveBeenCalledWith(

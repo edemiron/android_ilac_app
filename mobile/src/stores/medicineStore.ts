@@ -745,7 +745,6 @@ export const useMedicineStore = create<MedicineState>()(
         const wakeUpTime = settings?.wakeUpTime || '08:00';
         const sleepTime = settings?.sleepTime || '23:00';
         const frequency = sanitizedData.frequency || 1;
-        const instruction = sanitizedData.instructions || 'after_meal';
 
         const newReminders: ReminderTime[] =
           sanitizedData.customTimes && sanitizedData.customTimes.length > 0
@@ -759,7 +758,7 @@ export const useMedicineStore = create<MedicineState>()(
                 wakeUpTime,
                 sleepTime,
                 frequency,
-                instruction,
+                instruction: sanitizedData.instructions,
               }).map(time => ({
                 id: generateId(),
                 medicineId: id,

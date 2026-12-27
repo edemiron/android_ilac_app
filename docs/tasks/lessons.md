@@ -133,7 +133,35 @@
 
 ---
 
-## 15. Yayından Önce Canlıdaki Kodun Hangi Commit Olduğunu Bul (2026-12-24)
+## 15. Android'de Zeminsiz View Sonradan Renk Alınca Köşesi Kayboluyor (2026-12-26)
+**Sorun:** Alt çubuk ve sekmedeki "dolu göz" ilk çizimde yuvarlak, seçim değişince köşeli kareydi. React Native, zemini olmayan `View`'u ağaçtan çıkarıyor (view flattening); sonradan `backgroundColor` alınca yeni görünüm `borderRadius`'suz kuruluyor. Zemine `transparent` vermek yetmiyor.
+
+**Pratik kural:** Zemini duruma göre var/yok olan yuvarlak bir `View`'a `collapsable={false}` ver. Jest bunu yakalamaz; seçimi değiştirip cihazda bak.
+
+---
+
+## 16. Klavye Boşluğunu Tek Yer Versin (2026-12-26)
+**Sorun:** `ModalSheet` klavye payını kendisi verirken içindeki form da `marginBottom: keyboardHeight` ekliyordu; form klavyenin iki katı yukarı itiliyordu.
+
+**Pratik kural:** `statusBarTranslucent` pencere klavyeyle küçülmez; payı yalnız `ModalSheet` verir. İçine konan form klavye yüksekliği dinlemez, kendi `KeyboardAvoidingView`'unu kurmaz.
+
+---
+
+## 17. "Şu Anki Değer" Yazan Satır Gerçek Durumdan Beslenmeli (2026-12-26)
+**Sorun:** Profil kartı giriş yapmamış misafire de "bulut eşitlemesi açık" diyordu; ses listesinde geçerli düzey (%80) seçenekler arasında olmadığı için hiçbir satır seçili görünmüyordu.
+
+**Pratik kural:** Değer gösteren satırı sabit metinle doldurma; durumu okuyup yaz. Seçenek listesine varsayılan değeri mutlaka koy ve "tam bir seçenek seçili" diye test et.
+
+---
+
+## 18. Bilinmeyen Klinik Bilgiye Varsayılan Yazma (2026-12-26)
+**Sorun:** Ekran, talimatı boş ya da `any_time` olan ilaca `|| 'Yemekten Sonra'` yazıyordu. Kullanıcı hiç seçmediği bir talimatı uygulama öneriyormuş gibi görüyordu.
+
+**Pratik kural:** Talimat, doz ve süre gibi klinik alanlarda eksik değeri tahminle doldurma; ya kayıtlı değeri yaz (`getInstructionDisplay`) ya da hiç gösterme. `|| '<klinik metin>'` kalıbını incelemede ara.
+
+---
+
+## 19. Yayından Önce Canlıdaki Kodun Hangi Commit Olduğunu Bul (2026-12-24)
 **Sorun:** Dört sunucu işlevi, farkın yalnız kanal adları olduğu varsayılarak yayınlandı; canlıda ise 2026-09-06 kodu vardı ve aradaki SOS/bakıcı değişiklikleri de incelenmeden canlıya gitti.
 
 **Pratik kural:** Farkı son commit ile değil, canlıdaki sürümle al. Yöntem: [yayın kaydı](../archive/v2.5.1_2026-12-24_12-24_sos-ve-bakici-islevleri-yayini.md).

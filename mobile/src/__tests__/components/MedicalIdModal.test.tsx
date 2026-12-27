@@ -1,6 +1,14 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 
+// Anahtar (MenuSwitch) tema ve dili bağlamdan alır.
+jest.mock('../../contexts/ThemeContext', () => {
+  const actual = jest.requireActual('../../contexts/ThemeContext');
+  return { ...actual, useTheme: () => ({ colors: actual.lightColors, isDark: false }) };
+});
+jest.mock('../../contexts/LanguageContext', () => ({
+  useLanguage: () => ({ language: 'tr' }),
+}));
 jest.mock('react-native', () => ({
   View: 'View',
   Text: 'Text',
@@ -9,6 +17,7 @@ jest.mock('react-native', () => ({
   Modal: 'Modal',
   TextInput: 'TextInput',
   Switch: 'Switch',
+  ActivityIndicator: 'ActivityIndicator',
   StyleSheet: {
     create: (s: any) => s,
     hairlineWidth: 1,
@@ -27,6 +36,17 @@ jest.mock('react-native', () => ({
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+// Chip dokunma bileşeni reanimated'a bağlı: testte düz host bileşeni.
+jest.mock('../../components/common/MotiPressable', () => {
+  const ReactLocal = require('react');
+  return {
+    MotiPressable: (props: { children?: React.ReactNode; [k: string]: unknown }) =>
+      ReactLocal.createElement('MotiPressable', props, props.children),
+  };
+});
 jest.mock('../../services/widgetService', () => ({
   updateWidgetData: jest.fn(),
   updateWidgetAdherence: jest.fn(),
@@ -53,6 +73,7 @@ jest.mock('../../components/common/wheel', () => ({
   },
 }));
 
+import { Linking } from 'react-native';
 import { MedicalIdModal } from '../../components/medicalId/MedicalIdModal';
 import { useMedicalIdStore } from '../../stores/medicalIdStore';
 import { useMedicineStore } from '../../stores/medicineStore';
@@ -83,10 +104,10 @@ describe('MedicalIdModal', () => {
       />
     );
 
-    expect(getByText('Acil Tıbbi Kimlik Kartı')).toBeTruthy();
-    expect(getByText('112 Acil Çağrı Yap')).toBeTruthy();
-    expect(getByText('İsim Girilmedi')).toBeTruthy();
-    expect(getByText('KAN')).toBeTruthy();
+    expect(getByText('Acil tıbbi kimlik kartı')).toBeTruthy();
+    expect(getByText('112 acil çağrı yap')).toBeTruthy();
+    expect(getByText('İsim girilmedi')).toBeTruthy();
+    expect(getByText('Kan grubu')).toBeTruthy();
   });
 
   it('displays user medical details when populated', () => {
@@ -168,7 +189,7 @@ describe('MedicalIdModal', () => {
     );
 
     // Switch to edit mode
-    fireEvent.press(getByText('Kimlik Bilgilerini Düzenle'));
+    fireEvent.press(getByText('Kimlik bilgilerini düzenle'));
 
     // Verify date picker button exists and shows current date
     expect(getByText('15 Ocak 1970')).toBeTruthy();
@@ -202,7 +223,7 @@ describe('MedicalIdModal', () => {
     );
 
     // Switch to edit mode
-    fireEvent.press(getByText('Kimlik Bilgilerini Düzenle'));
+    fireEvent.press(getByText('Kimlik bilgilerini düzenle'));
 
     // Verify all 8 blood types are present and accessible
     const bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', '0+', '0-'];
@@ -214,8 +235,9 @@ describe('MedicalIdModal', () => {
     const oPlusBtn = getByLabelText('0+ kan grubu');
     fireEvent.press(oPlusBtn);
 
-    // Verify accessibilityState
-    expect(oPlusBtn.props.accessibilityState).toEqual({ selected: true });
+    // Kan grubu ortak Chip: tek seçim (radio), durum checked
+    expect(oPlusBtn.props.accessibilityRole).toBe('radio');
+    expect(oPlusBtn.props.accessibilityState).toMatchObject({ checked: true });
 
     // Save changes
     fireEvent.press(getByText('Kaydet'));
@@ -243,13 +265,37 @@ describe('MedicalIdModal', () => {
       />
     );
 
-    fireEvent.press(getByText('Edit Medical ID'));
+    fireEvent.press(getByText('Edit medical ID'));
 
     const bMinusBtn = getByLabelText('B- blood type');
     expect(bMinusBtn).toBeTruthy();
-    expect(bMinusBtn.props.accessibilityState).toEqual({ selected: false });
+    expect(bMinusBtn.props.accessibilityState).toMatchObject({ checked: false });
 
     fireEvent.press(bMinusBtn);
-    expect(bMinusBtn.props.accessibilityState).toEqual({ selected: true });
+    expect(bMinusBtn.props.accessibilityState).toMatchObject({ checked: true });
+  });
+
+  it('112 düğmesi danger dolgulu ClinicalButton: basınca tel:112 açılır', () => {
+    const { getByLabelText } = render(
+      <MedicalIdModal visible={true} onClose={jest.fn()} language="tr" />
+    );
+    const call = getByLabelText('112 acil çağrı yap');
+    expect(call.props.accessibilityRole).toBe('button');
+    fireEvent.press(call);
+    expect(Linking.openURL).toHaveBeenCalledWith('tel:112');
+  });
+
+  it('kan grubu seçenekleri radiogroup içinde 8 radio olarak okunur', () => {
+    const { getByText, UNSAFE_queryAllByProps } = render(
+      <MedicalIdModal visible={true} onClose={jest.fn()} language="tr" />
+    );
+    fireEvent.press(getByText('Kimlik bilgilerini düzenle'));
+    expect(
+      UNSAFE_queryAllByProps({ accessibilityRole: 'radiogroup' }).length
+    ).toBeGreaterThanOrEqual(1);
+    const radios = UNSAFE_queryAllByProps({ accessibilityRole: 'radio' }).filter(
+      node => typeof node.type === 'string'
+    );
+    expect(radios).toHaveLength(8);
   });
 });

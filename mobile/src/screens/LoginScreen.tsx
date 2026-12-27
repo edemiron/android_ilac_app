@@ -14,7 +14,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -23,6 +22,7 @@ import { AuthHeader } from '../components/auth/AuthHeader';
 import { AuthInput } from '../components/auth/AuthInput';
 import { AuthErrorBanner } from '../components/auth/AuthErrorBanner';
 import { SocialAuthButtons } from '../components/auth/SocialAuthButtons';
+import { ClinicalButton } from '../components/common/ClinicalButton';
 import { MIN_TOUCH_TARGET } from '../theme/a11y';
 
 // Presenter Hook
@@ -32,6 +32,7 @@ export default function LoginScreen() {
   const {
     navigation,
     colors,
+    language,
     t,
     email,
     setEmail,
@@ -65,6 +66,7 @@ export default function LoginScreen() {
             colors={colors}
             showBack={Boolean(navigation?.canGoBack?.())}
             onBack={() => navigation?.goBack?.()}
+            backLabel={language === 'tr' ? 'Geri' : 'Back'}
           />
 
           {/* 2. Form Alanı */}
@@ -106,21 +108,15 @@ export default function LoginScreen() {
             </TouchableOpacity>
 
             {/* Giriş Yap Butonu */}
-            <TouchableOpacity
+            <ClinicalButton
               testID="login-button"
-              style={[styles.loginButton, { backgroundColor: colors.primary }]}
+              title={t.login}
+              size="lg"
+              fullWidth
+              loading={isLoading}
               onPress={handleLogin}
-              disabled={isLoading}
-              activeOpacity={0.8}
-            >
-              {isLoading ? (
-                <ActivityIndicator color={colors.textOnPrimary} />
-              ) : (
-                <Text style={[styles.loginButtonText, { color: colors.textOnPrimary }]}>
-                  {t.login}
-                </Text>
-              )}
-            </TouchableOpacity>
+              style={styles.loginButton}
+            />
 
             {/* Sosyal Giriş Butonları (Google & Misafir) */}
             <SocialAuthButtons
@@ -180,14 +176,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   loginButton: {
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
     marginBottom: 8,
-  },
-  loginButtonText: {
-    fontSize: 16,
-    fontWeight: 'bold',
   },
   footer: {
     flexDirection: 'row',

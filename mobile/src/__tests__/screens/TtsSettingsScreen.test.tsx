@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { render, fireEvent } from '@testing-library/react-native';
 
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({
@@ -26,6 +26,7 @@ jest.mock('react-native', () => ({
   Switch: 'Switch',
   ScrollView: 'ScrollView',
   TouchableOpacity: 'TouchableOpacity',
+  ActivityIndicator: 'ActivityIndicator',
   Animated: {
     Value: jest.fn(() => ({
       interpolate: jest.fn(),
@@ -56,6 +57,18 @@ jest.mock('react-native-tts', () => ({
     voices: jest.fn().mockResolvedValue([]),
   },
 }));
+
+jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+// Chip dokunma bileşeni reanimated'a bağlı: testte düz host bileşeni.
+jest.mock('../../components/common/MotiPressable', () => {
+  const ReactLocal = require('react');
+  return {
+    MotiPressable: (props: { children?: React.ReactNode; [k: string]: unknown }) =>
+      ReactLocal.createElement('MotiPressable', props, props.children),
+  };
+});
+// ScreenHeader -> ThemedText zinciri Kolay Mod mağazasını yüklemesin.
+jest.mock('../../hooks/useSeniorMode', () => ({ useSeniorMode: jest.fn(() => false) }));
 
 jest.mock('react-native-haptic-feedback', () => ({
   trigger: jest.fn(),
@@ -119,6 +132,41 @@ describe('TtsSettingsScreen', () => {
   it('renders ScrollView correctly', () => {
     const { UNSAFE_root } = render(<TtsSettingsScreen />);
     expect(UNSAFE_root).toBeTruthy();
+  });
+
+  it('hız ve tekrar seçenekleri radiogroup içinde Chip radio olarak çizilir', () => {
+    const { UNSAFE_queryAllByProps } = render(<TtsSettingsScreen />);
+    const groups = UNSAFE_queryAllByProps({ accessibilityRole: 'radiogroup' });
+    // Konuşma hızı, seslendirici, tekrar sayısı (composite + host ikilisi olabilir)
+    expect(groups.length).toBeGreaterThanOrEqual(3);
+
+    // 1.1x en yakın seçenek Akıcı (1.15x): tek çip seçili görünür, Normal seçili değildir.
+    const radios = UNSAFE_queryAllByProps({ accessibilityRole: 'radio' });
+    const checkedLabels = new Set(
+      radios
+        .filter(node => node.props.accessibilityState.checked)
+        .map(node => node.props.accessibilityLabel)
+    );
+    expect(checkedLabels.has('Akıcı')).toBe(true);
+    expect(checkedLabels.has('1 kez')).toBe(true);
+    expect(checkedLabels.has('Normal')).toBe(false);
+    expect(checkedLabels.has('Sakin')).toBe(false);
+  });
+
+  it('çiplere basınca ayarlar güncellenir', () => {
+    const { getByLabelText } = render(<TtsSettingsScreen />);
+    fireEvent.press(getByLabelText('Akıcı'));
+    expect(mockUpdateSettings).toHaveBeenCalledWith({ ttsSpeechRate: 1.15 });
+    fireEvent.press(getByLabelText('3 kez'));
+    expect(mockUpdateSettings).toHaveBeenCalledWith({ ttsRepeatCount: 3 });
+  });
+
+  it('anahtar satırları switch rolüyle ve durum metniyle okunur', () => {
+    const { UNSAFE_queryAllByProps } = render(<TtsSettingsScreen />);
+    const switches = UNSAFE_queryAllByProps({ accessibilityRole: 'switch' });
+    // Ana anahtar + ilaç adı, dozaj, talimat
+    expect(switches).toHaveLength(4);
+    expect(switches.every(node => node.props.accessibilityState.checked === true)).toBe(true);
   });
 
   it('mockUseTheme light + dark returns valid shape', () => {

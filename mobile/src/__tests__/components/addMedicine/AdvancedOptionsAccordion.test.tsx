@@ -20,6 +20,14 @@ jest.mock('react-native', () => ({
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Icon');
 
+// Başlık satırı ortak SettingRow'dur; tema bağlamını okur.
+jest.mock('../../../contexts/ThemeContext', () => ({
+  useTheme: () => ({
+    colors: new Proxy({}, { get: () => '#000000' }),
+    isDark: false,
+  }),
+}));
+
 jest.mock('../../../components/addMedicine', () => {
   const React = require('react');
   return {
@@ -121,12 +129,62 @@ describe('AdvancedOptionsAccordion', () => {
       />
     );
 
-    expect(getByText('Gelişmiş Seçenekler (İsteğe Bağlı)')).toBeTruthy();
+    expect(getByText('Gelişmiş seçenekler')).toBeTruthy();
     expect(queryByText('StockSection')).toBeNull();
 
     // Toggle open
-    fireEvent.press(getByText('Gelişmiş Seçenekler (İsteğe Bağlı)'));
+    fireEvent.press(getByText('Gelişmiş seçenekler'));
     expect(getByText('StockSection')).toBeTruthy();
+  });
+
+  it('açık/kapalı durumunu ekran okuyucuya bildirir (expanded)', () => {
+    const { getByLabelText } = render(
+      <AdvancedOptionsAccordion
+        formState={mockFormState}
+        isEditing={false}
+        scheduleType="daily"
+        specificDays={[]}
+        intervalDays={2}
+        cycleDaysOn={21}
+        cycleDaysOff={7}
+        endDate={null}
+        onScheduleTypeChange={jest.fn()}
+        onSpecificDaysChange={jest.fn()}
+        onIntervalDaysChange={jest.fn()}
+        onCycleChange={jest.fn()}
+        onEndDateChange={jest.fn()}
+        imageUri={undefined}
+        onImageChange={jest.fn()}
+        selectedColor="#10b981"
+        onColorChange={jest.fn()}
+        category={undefined}
+        onCategoryChange={jest.fn()}
+        onVibrationPatternChange={jest.fn()}
+        stockEnabled={false}
+        stockCount={10}
+        stockThreshold={5}
+        stockUnit="tablet"
+        onStockEnabledChange={jest.fn()}
+        onStockCountChange={jest.fn()}
+        onStockThresholdChange={jest.fn()}
+        onStockUnitChange={jest.fn()}
+        expiryDate={null}
+        expiryReminderDays={30}
+        onExpiryDateChange={jest.fn()}
+        onExpiryReminderDaysChange={jest.fn()}
+        colors={mockColors}
+        language="tr"
+        labelExpiry="Son Kullanma Tarihi"
+      />
+    );
+
+    const header = getByLabelText('Gelişmiş seçenekler');
+    expect(header.props.accessibilityRole).toBe('button');
+    expect(header.props.accessibilityState).toEqual({ expanded: false });
+    fireEvent.press(header);
+    expect(getByLabelText('Gelişmiş seçenekler').props.accessibilityState).toEqual({
+      expanded: true,
+    });
   });
 
   it('displays active badge when advanced options are present', () => {
@@ -171,6 +229,6 @@ describe('AdvancedOptionsAccordion', () => {
     );
 
     // imageUri + category + vibrationPattern + stockEnabled = 4 aktif
-    expect(getByText('4 Aktif')).toBeTruthy();
+    expect(getByText('4 aktif')).toBeTruthy();
   });
 });

@@ -1,19 +1,13 @@
 import { useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Modal,
-  TextInput,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
+import { View, Text, StyleSheet, TextInput } from 'react-native';
 import { FREQUENCY_OPTIONS, MAX_FREQUENCY, MIN_FREQUENCY } from '../../types/addMedicine.types';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
-import { primaryTintInk } from '../../theme/primaryTint';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { getMenuColors } from '../../theme/menu';
+import { Chip } from '../common/Chip';
+import { ClinicalButton } from '../common/ClinicalButton';
+import { ModalSheet } from '../common/ModalSheet';
 
 interface Props {
   value: number;
@@ -31,6 +25,7 @@ export function FrequencySelector({ value, onSelect, onAutoTimes, label, colors 
   const [customError, setCustomError] = useState('');
 
   const styles = createStyles(colors);
+  const menu = getMenuColors(colors);
 
   // 08:00 - 21:00 arasına frekansa göre eşit aralıklı saatler üret
   const getAutoTimes = (count: number): string[] => {
@@ -87,92 +82,76 @@ export function FrequencySelector({ value, onSelect, onAutoTimes, label, colors 
   return (
     <View style={styles.inputGroup}>
       <Text style={styles.label}>{label}</Text>
-      <View style={styles.frequencyContainer}>
+      <View style={styles.frequencyContainer} accessibilityRole="radiogroup">
         {FREQUENCY_OPTIONS.map(f => (
-          <TouchableOpacity
+          <Chip
             key={f}
-            style={[styles.frequencyButton, value === f && styles.frequencyButtonActive]}
+            label={`${f}x`}
+            selected={value === f}
+            role="radio"
             onPress={() => {
               onSelect(f);
               if (onAutoTimes) onAutoTimes(getAutoTimes(f));
             }}
             testID={`frequency-button-${f}`}
-          >
-            <Text style={[styles.frequencyText, value === f && styles.frequencyTextActive]}>
-              {f}x
-            </Text>
-          </TouchableOpacity>
+          />
         ))}
-        <TouchableOpacity
-          style={[
-            styles.frequencyButton,
-            styles.customButton,
-            isCustomValue && styles.frequencyButtonActive,
-          ]}
+        <Chip
+          label={isCustomValue ? `${value}x` : t('custom')}
+          selected={isCustomValue}
+          role="radio"
           onPress={handleCustomPress}
           testID="frequency-button-custom"
-        >
-          <Text style={[styles.frequencyText, isCustomValue && styles.frequencyTextActive]}>
-            {isCustomValue ? `${value}x` : t('custom')}
-          </Text>
-        </TouchableOpacity>
+        />
       </View>
 
-      <Modal
+      <ModalSheet
         visible={showCustomModal}
-        transparent
-        animationType="fade"
-        onRequestClose={handleCustomCancel}
-        testID="custom-frequency-modal"
-      >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.modalOverlay}
-        >
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>{t('custom_frequency_title')}</Text>
-
-            <TextInput
-              style={[styles.modalInput, customError ? styles.modalInputError : null]}
-              value={customValue}
-              onChangeText={handleCustomValueChange}
-              keyboardType="number-pad"
-              placeholder={t('custom_frequency_placeholder')}
-              placeholderTextColor={colors.textSecondary}
-              maxLength={2}
-              autoFocus
-              testID="custom-frequency-input"
+        title={t('custom_frequency_title')}
+        closeLabel={t('cancel')}
+        onClose={handleCustomCancel}
+        scrollable
+        actions={
+          <View style={styles.modalButtons}>
+            <ClinicalButton
+              title={t('cancel')}
+              variant="secondary"
+              onPress={handleCustomCancel}
+              style={styles.modalButton}
+              testID="custom-frequency-cancel"
             />
-
-            {customError ? (
-              <Text style={styles.errorText} testID="custom-frequency-error">
-                {customError}
-              </Text>
-            ) : (
-              <Text style={styles.hintText}>
-                {MIN_FREQUENCY}-{MAX_FREQUENCY}
-              </Text>
-            )}
-
-            <View style={styles.modalButtons}>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.cancelButton]}
-                onPress={handleCustomCancel}
-                testID="custom-frequency-cancel"
-              >
-                <Text style={styles.cancelButtonText}>{t('cancel')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.confirmButton]}
-                onPress={handleCustomConfirm}
-                testID="custom-frequency-confirm"
-              >
-                <Text style={styles.confirmButtonText}>{t('ok')}</Text>
-              </TouchableOpacity>
-            </View>
+            <ClinicalButton
+              title={t('ok')}
+              onPress={handleCustomConfirm}
+              style={styles.modalButton}
+              testID="custom-frequency-confirm"
+            />
           </View>
-        </KeyboardAvoidingView>
-      </Modal>
+        }
+      >
+        <TextInput
+          style={[styles.modalInput, customError ? styles.modalInputError : null]}
+          value={customValue}
+          onChangeText={handleCustomValueChange}
+          keyboardType="number-pad"
+          placeholder={t('custom_frequency_placeholder')}
+          placeholderTextColor={menu.secondaryText}
+          accessibilityLabel={t('custom_frequency_title')}
+          maxLength={2}
+          autoFocus
+          testID="custom-frequency-input"
+        />
+
+        {customError ? (
+          <Text style={styles.errorText} testID="custom-frequency-error">
+            {customError}
+          </Text>
+        ) : (
+          <Text style={styles.hintText}>
+            {MIN_FREQUENCY}-{MAX_FREQUENCY}
+          </Text>
+        )}
+      </ModalSheet>
     </View>
   );
 }
@@ -194,59 +173,9 @@ const createStyles = (colors: ThemeColors) =>
       flexWrap: 'wrap',
       gap: 8,
     },
-    frequencyButton: {
-      minWidth: MIN_TOUCH_TARGET,
-      // Gerçek kap >= 48dp (12+22+12+2 border = 46 idi).
-      minHeight: MIN_TOUCH_TARGET,
-      backgroundColor: colors.card,
-      borderRadius: 16,
-      paddingVertical: 12,
-      paddingHorizontal: 12,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    customButton: {
-      flex: 1,
-      minWidth: 60,
-    },
-    frequencyButtonActive: {
-      backgroundColor: colors.primary + '15',
-      borderColor: colors.primary,
-      borderWidth: 1.5,
-    },
-    frequencyText: {
-      fontSize: 14,
-      fontWeight: '600',
-      color: colors.textSecondary,
-    },
-    frequencyTextActive: {
-      color: primaryTintInk(colors),
-    },
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: 'rgba(0, 0, 0, 0.5)',
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    modalContent: {
-      backgroundColor: colors.card,
-      borderRadius: 16,
-      padding: 24,
-      width: '80%',
-      maxWidth: 300,
-      alignItems: 'center',
-    },
-    modalTitle: {
-      fontSize: 18,
-      fontWeight: '700',
-      color: colors.text,
-      marginBottom: 20,
-    },
     modalInput: {
       width: '100%',
-      backgroundColor: colors.background,
+      backgroundColor: colors.inputBackground,
       borderRadius: 12,
       paddingVertical: 14,
       paddingHorizontal: 16,
@@ -264,40 +193,19 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: MIN_FONT_SIZE,
       color: colors.textSecondary,
       marginTop: 8,
+      textAlign: 'center',
     },
     errorText: {
       fontSize: MIN_FONT_SIZE,
       color: colors.error,
       marginTop: 8,
+      textAlign: 'center',
     },
     modalButtons: {
       flexDirection: 'row',
       gap: 12,
-      marginTop: 24,
-      width: '100%',
     },
     modalButton: {
       flex: 1,
-      paddingVertical: 14,
-      borderRadius: 12,
-      alignItems: 'center',
-    },
-    cancelButton: {
-      backgroundColor: colors.background,
-      borderWidth: 1,
-      borderColor: colors.inputBorder,
-    },
-    confirmButton: {
-      backgroundColor: colors.primary,
-    },
-    cancelButtonText: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: colors.text,
-    },
-    confirmButtonText: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: colors.textOnPrimary,
     },
   });

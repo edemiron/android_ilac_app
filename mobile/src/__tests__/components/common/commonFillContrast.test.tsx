@@ -14,7 +14,6 @@ jest.mock('react-native', () => ({
 
 import * as path from 'path';
 import { contrastRatio, pickOnColor, MIN_TEXT_CONTRAST } from '../../../theme/contrast';
-import { SCANNER_COLORS, SCANNER_ON_COLORS } from '../../../components/barcodeScanner/styles';
 
 const SRC_ROOT = path.resolve(__dirname, '..', '..', '..');
 
@@ -43,15 +42,6 @@ describe('dolgu üstü yazı kontrastı', () => {
   it('SOS kırmızıda beyaz kalır (4,83:1 hesaplandı)', () => {
     expect(pickOnColor('#DC2626').toUpperCase()).toBe('#FFFFFF');
     expect(contrastRatio('#FFFFFF', '#DC2626') as number).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
-  });
-
-  it('barkod tarayıcı düğmeleri: yazı >= 4,5:1', () => {
-    expect(
-      contrastRatio(SCANNER_ON_COLORS.onPrimary, SCANNER_COLORS.primary) as number
-    ).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
-    expect(
-      contrastRatio(SCANNER_ON_COLORS.onHomeButton, SCANNER_COLORS.homeButton) as number
-    ).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
   });
 });
 

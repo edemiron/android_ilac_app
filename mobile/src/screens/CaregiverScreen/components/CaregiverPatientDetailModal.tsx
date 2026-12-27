@@ -10,20 +10,8 @@
  * - Hastayı doğrudan arama köprüsü
  */
 
-import { useState, useEffect } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-  Linking,
-  Dimensions,
-  TextInput,
-  Alert,
-} from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ActivityIndicator, Linking, TextInput, Alert } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { PatientInfo } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
@@ -41,23 +29,21 @@ import { useHaptics } from '../../../hooks/useHaptics';
 import { findDoseLogOnLocalDate, getDateKeyInFrame } from '../../../domain/doseLog';
 import { getDeviceTimeZone } from '../../../domain/timeZone';
 import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE } from '../../../theme/a11y';
-import { pickOnColor } from '../../../theme/contrast';
 import { primaryTintInk } from '../../../theme/primaryTint';
+import { getMenuColors, MENU } from '../../../theme/menu';
+import { ModalSheet } from '../../../components/common/ModalSheet';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
+import { HeaderIconButton } from '../../../components/common/HeaderIconButton';
+import { OptionRow } from '../../../components/common/OptionRow';
+import { SegmentTabs, type SegmentTabItem } from '../../../components/common/SegmentTabs';
 
-// Rozet (CANLI / ALINDI / ATLANDI gibi kısa etiket) için en küçük yazı boyutu.
-const BADGE_FONT_SIZE = 12;
-
-// Hatırlatma gönder düğmesinin dolgusu; beyaz yazı bu nane tonunda 3,7:1 kalır,
-// bu yüzden yazı/ikon rengi dolgudan türetilir (koyu mürekkep >= 4,5:1).
-const NUDGE_FILL = '#0D9488';
-const NUDGE_ON_COLOR = pickOnColor(NUDGE_FILL);
+type DetailTab = 'today' | 'history' | 'medicines';
 
 interface CaregiverPatientDetailModalProps {
   visible: boolean;
   patient: PatientInfo | null;
   onClose: () => void;
   colors: ThemeColors;
-  isDark?: boolean;
   language: string;
 }
 
@@ -66,14 +52,14 @@ export function CaregiverPatientDetailModal({
   patient,
   onClose,
   colors,
-  isDark = false,
   language,
 }: CaregiverPatientDetailModalProps) {
+  const menu = getMenuColors(colors);
   const isTr = language === 'tr';
   const haptics = useHaptics();
   const { user } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'today' | 'history' | 'medicines'>('today');
+  const [activeTab, setActiveTab] = useState<DetailTab>('today');
   const [isLoading, setIsLoading] = useState(true);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [scheduleData, setScheduleData] = useState<Omit<PatientFullSchedule, 'todayKey'>>({
@@ -299,797 +285,481 @@ export function CaregiverPatientDetailModal({
 
   const renderUnreadable = (title: string) => (
     <View style={styles.emptyDoseBox}>
-      <Ionicons name="cloud-offline-outline" size={40} color={colors.textSecondary} />
-      <Text style={[styles.emptyDoseTitle, { color: colors.textSecondary }]}>{title}</Text>
+      <Ionicons name="cloud-offline-outline" size={40} color={menu.icon} />
+      <Text style={[styles.emptyDoseTitle, { color: menu.secondaryText }]}>{title}</Text>
     </View>
   );
 
-  const screenHeight = (() => {
-    try {
-      return Dimensions?.get('window')?.height || 800;
-    } catch {
-      return 800;
-    }
-  })();
+  const tabItems: SegmentTabItem<DetailTab>[] = [
+    { key: 'today', label: isTr ? 'Bugünkü dozlar' : "Today's doses" },
+    { key: 'history', label: isTr ? 'İlaç geçmişi' : 'History' },
+    { key: 'medicines', label: isTr ? 'Tüm ilaçlar' : 'Medicines' },
+  ];
+
+  const nudgePresets = selectedDoseForNudge
+    ? [
+        isTr
+          ? `Lütfen ${selectedDoseForNudge.medicineName} (${selectedDoseForNudge.time}) ilacınızı almayı unutmayın!`
+          : `Please remember to take your ${selectedDoseForNudge.medicineName} (${selectedDoseForNudge.time}) dose!`,
+        isTr
+          ? `İlacınızı aldınız mı? Lütfen uygulamanızdan işaretleyin.`
+          : `Have you taken your medication? Please mark it in your app.`,
+        isTr
+          ? `Sağlığınız bizim için çok önemli, lütfen ilacınızı ihmal etmeyin.`
+          : `Your health is very important, please do not skip your medicine.`,
+      ]
+    : [];
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.modalBackdrop}>
-        <View
-          style={[
-            styles.modalContent,
-            {
-              backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
-              borderColor: isDark ? '#334155' : '#E2E8F0',
-              maxHeight: screenHeight * 0.88,
-              minHeight: screenHeight * 0.65,
-            },
-          ]}
-        >
-          {/* Sürükleme / Çizgi Göstergesi */}
-          <View style={styles.dragHandleContainer}>
-            <View
-              style={[styles.dragHandle, { backgroundColor: isDark ? '#334155' : '#CBD5E1' }]}
-            />
+    <>
+      <ModalSheet
+        visible={visible}
+        title={patientName}
+        closeLabel={isTr ? 'Kapat' : 'Close'}
+        onClose={onClose}
+        scrollable
+      >
+        {/* Kişi satırı: avatar, e-posta/telefon, canlı etiketi ve arama */}
+        <View style={styles.contactBlock}>
+          <View style={[styles.avatar, { backgroundColor: `${colors.primary}20` }]}>
+            <Text
+              {...AVATAR_INITIALS_TEXT_PROPS}
+              style={[styles.avatarText, { color: primaryTintInk(colors) }]}
+            >
+              {getInitials(patientName)}
+            </Text>
           </View>
-
-          {/* Modal Header */}
-          <View style={styles.modalHeader}>
-            <View style={styles.headerLeft}>
-              <View style={[styles.avatar, { backgroundColor: `${colors.primary}20` }]}>
-                <Text
-                  {...AVATAR_INITIALS_TEXT_PROPS}
-                  style={[styles.avatarText, { color: primaryTintInk(colors) }]}
-                >
-                  {getInitials(patientName)}
+          <View style={styles.headerInfo}>
+            <Text style={[styles.patientEmail, { color: menu.secondaryText }]}>
+              {patient.email || (isTr ? 'Takipte' : 'Monitoring')}
+            </Text>
+            <View style={styles.contactRow}>
+              <View style={[styles.tag, { backgroundColor: menu.tray }]}>
+                <View style={[styles.liveDot, { backgroundColor: colors.success }]} />
+                <Text style={[styles.tagText, { color: menu.label }]}>
+                  {isTr ? 'Canlı' : 'Live'}
                 </Text>
               </View>
-              <View style={styles.headerInfo}>
-                <View style={styles.nameRow}>
-                  <Text style={[styles.patientName, { color: colors.text }]} numberOfLines={1}>
-                    {patientName}
+              {phoneNumber ? (
+                <View style={[styles.tag, { backgroundColor: menu.tray }]}>
+                  <Ionicons name="call-outline" size={14} color={menu.icon} />
+                  <Text style={[styles.tagText, { color: menu.label }]}>
+                    {formatPhoneNumber(phoneNumber)}
                   </Text>
-                  <View style={styles.liveBadge}>
-                    <View style={styles.liveDot} />
-                    <Text style={styles.liveBadgeText}>CANLI</Text>
-                  </View>
                 </View>
-                <View style={styles.contactRow}>
-                  <Text style={[styles.patientEmail, { color: colors.textSecondary }]}>
-                    {patient.email || (isTr ? 'Takipte' : 'Monitoring')}
-                  </Text>
-                  {phoneNumber ? (
-                    <View
-                      style={[
-                        styles.phoneBadge,
-                        { backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#DCFCE7' },
-                      ]}
-                    >
-                      <Ionicons name="call" size={12} color="#16A34A" />
-                      <Text style={styles.phoneBadgeText}>{formatPhoneNumber(phoneNumber)}</Text>
-                    </View>
-                  ) : null}
-                </View>
-              </View>
-            </View>
-
-            <View style={styles.headerRightActions}>
-              {/* Ara Butonu */}
-              <TouchableOpacity
-                style={[
-                  styles.phoneBtn,
-                  { backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#DCFCE7' },
-                ]}
-                onPress={handleCallPatient}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel="Hastayı ara"
-              >
-                <Ionicons name="call" size={17} color="#16A34A" />
-              </TouchableOpacity>
-
-              {/* Kapat Butonu */}
-              <TouchableOpacity
-                style={[styles.closeBtn, { backgroundColor: isDark ? '#1E293B' : '#F1F5F9' }]}
-                onPress={onClose}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel="Kapat"
-              >
-                <Ionicons name="close" size={20} color={colors.text} />
-              </TouchableOpacity>
+              ) : null}
             </View>
           </View>
+          <HeaderIconButton
+            icon="call-outline"
+            onPress={handleCallPatient}
+            accessibilityLabel="Hastayı ara"
+          />
+        </View>
 
-          {/* Sekmeler (Tabs) */}
-          <View
-            style={[
-              styles.tabRow,
-              {
-                backgroundColor: isDark ? '#1E293B' : '#F1F5F9',
-                borderColor: isDark ? '#334155' : '#E2E8F0',
-              },
-            ]}
-          >
-            <TouchableOpacity
-              style={[
-                styles.tabButton,
-                activeTab === 'today' && {
-                  backgroundColor: colors.primary,
-                },
-              ]}
-              onPress={() => {
-                haptics.trigger('selection');
-                setActiveTab('today');
-              }}
-            >
-              <Ionicons
-                name="calendar"
-                size={14}
-                color={activeTab === 'today' ? colors.textOnPrimary : colors.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.tabText,
-                  { color: activeTab === 'today' ? colors.textOnPrimary : colors.textSecondary },
-                ]}
-              >
-                {isTr ? 'Bugünkü Dozlar' : "Today's Doses"}
-              </Text>
-            </TouchableOpacity>
+        {/* Görünümler */}
+        <SegmentTabs
+          items={tabItems}
+          value={activeTab}
+          onChange={tab => {
+            haptics.trigger('selection');
+            setActiveTab(tab);
+          }}
+          style={styles.tabs}
+        />
 
-            <TouchableOpacity
-              style={[
-                styles.tabButton,
-                activeTab === 'history' && {
-                  backgroundColor: colors.primary,
-                },
-              ]}
-              onPress={() => {
-                haptics.trigger('selection');
-                setActiveTab('history');
-              }}
-            >
-              <Ionicons
-                name="time"
-                size={14}
-                color={activeTab === 'history' ? colors.textOnPrimary : colors.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.tabText,
-                  { color: activeTab === 'history' ? colors.textOnPrimary : colors.textSecondary },
-                ]}
-              >
-                {isTr ? 'İlaç Geçmişi' : 'History'}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.tabButton,
-                activeTab === 'medicines' && {
-                  backgroundColor: colors.primary,
-                },
-              ]}
-              onPress={() => {
-                haptics.trigger('selection');
-                setActiveTab('medicines');
-              }}
-            >
-              <Ionicons
-                name="medkit"
-                size={14}
-                color={activeTab === 'medicines' ? colors.textOnPrimary : colors.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.tabText,
-                  {
-                    color: activeTab === 'medicines' ? colors.textOnPrimary : colors.textSecondary,
-                  },
-                ]}
-              >
-                {isTr ? 'Tüm İlaçları' : 'Medicines'}
-              </Text>
-            </TouchableOpacity>
+        {/* İçerik Alanı */}
+        {isLoading ? (
+          <View style={styles.loadingBox}>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text style={[styles.loadingText, { color: menu.secondaryText }]}>
+              {isTr ? 'Hasta ilaç programı getiriliyor...' : 'Loading patient schedule...'}
+            </Text>
           </View>
-
-          {/* İçerik Alanı */}
-          {isLoading ? (
-            <View style={styles.loadingBox}>
-              <ActivityIndicator size="large" color={colors.primary} />
-              <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
-                {isTr ? 'Hasta ilaç programı getiriliyor...' : 'Loading patient schedule...'}
-              </Text>
-            </View>
-          ) : (
-            <ScrollView
-              style={styles.scrollBody}
-              contentContainerStyle={{ paddingBottom: 40 }}
-              showsVerticalScrollIndicator={false}
-            >
-              {/* TAB 1: BUGÜNKÜ DOZLAR */}
-              {activeTab === 'today' && (
-                <View>
-                  {/* Uyum İlerleme Kartı */}
-                  <View
-                    style={[
-                      styles.adherenceCard,
-                      {
-                        backgroundColor: isDark ? '#1E293B' : '#F8FAFC',
-                        borderColor: isDark ? '#334155' : '#E2E8F0',
-                      },
-                    ]}
-                  >
-                    <View style={styles.adherenceHeader}>
-                      <Text style={[styles.adherenceTitle, { color: colors.text }]}>
-                        {isTr ? 'Bugünkü İlaç Uyumu' : "Today's Adherence"}
-                      </Text>
-                      <Text style={[styles.adherencePercent, { color: colors.primary }]}>
-                        {scheduleData.todayPercent === null ? '—' : `%${scheduleData.todayPercent}`}
-                      </Text>
-                    </View>
-
-                    {/* İlerleme Çubuğu */}
-                    <View
-                      style={[
-                        styles.progressBarTrack,
-                        { backgroundColor: isDark ? '#334155' : '#E2E8F0' },
-                      ]}
-                    >
-                      <View
-                        style={[
-                          styles.progressBarFill,
-                          {
-                            width: `${scheduleData.todayPercent ?? 0}%`,
-                            backgroundColor: colors.primary,
-                          },
-                        ]}
-                      />
-                    </View>
-
-                    <Text style={[styles.adherenceSubtitle, { color: colors.textSecondary }]}>
-                      {adherenceNote}
+        ) : (
+          <View style={styles.tabBody}>
+            {/* GÖRÜNÜM 1: BUGÜNKÜ DOZLAR */}
+            {activeTab === 'today' && (
+              <View>
+                {/* Uyum İlerleme Kartı */}
+                <View
+                  style={[
+                    styles.adherenceCard,
+                    { backgroundColor: menu.groupSurface, borderColor: menu.hairline },
+                  ]}
+                >
+                  <View style={styles.adherenceHeader}>
+                    <Text style={[styles.adherenceTitle, { color: menu.label }]}>
+                      {isTr ? 'Bugünkü ilaç uyumu' : "Today's adherence"}
+                    </Text>
+                    <Text style={[styles.adherencePercent, { color: colors.primaryText }]}>
+                      {scheduleData.todayPercent === null ? '—' : `%${scheduleData.todayPercent}`}
                     </Text>
                   </View>
 
-                  {/* Doz Listesi */}
-                  <Text style={[styles.sectionHeading, { color: colors.text }]}>
-                    {isTr ? 'Günün İlaç Saatleri' : 'Scheduled Doses Today'}
+                  {/* İlerleme Çubuğu */}
+                  <View style={[styles.progressBarTrack, { backgroundColor: menu.tray }]}>
+                    <View
+                      style={[
+                        styles.progressBarFill,
+                        {
+                          width: `${scheduleData.todayPercent ?? 0}%`,
+                          backgroundColor: colors.primary,
+                        },
+                      ]}
+                    />
+                  </View>
+
+                  <Text style={[styles.adherenceSubtitle, { color: menu.secondaryText }]}>
+                    {adherenceNote}
                   </Text>
-                  {showPatientZoneNote && (
-                    <Text style={[styles.zoneNote, { color: colors.textSecondary }]}>
-                      {isTr
-                        ? `Gün ve saatler hastanın saat dilimine göredir (${patientTimeZone}).`
-                        : `Day and times follow the patient's time zone (${patientTimeZone}).`}
+                </View>
+
+                {/* Doz Listesi */}
+                <Text
+                  style={[styles.sectionHeading, { color: menu.label }]}
+                  accessibilityRole="header"
+                >
+                  {isTr ? 'Günün ilaç saatleri' : 'Scheduled doses today'}
+                </Text>
+                {showPatientZoneNote && (
+                  <Text style={[styles.zoneNote, { color: menu.secondaryText }]}>
+                    {isTr
+                      ? `Gün ve saatler hastanın saat dilimine göredir (${patientTimeZone}).`
+                      : `Day and times follow the patient's time zone (${patientTimeZone}).`}
+                  </Text>
+                )}
+
+                {!scheduleData.scheduleReadable ? (
+                  renderUnreadable(scheduleUnreadableTitle)
+                ) : todayDoses.length === 0 ? (
+                  <View style={styles.emptyDoseBox}>
+                    <Ionicons name="checkmark-done-circle" size={48} color={colors.successText} />
+                    <Text style={[styles.emptyDoseTitle, { color: menu.label }]}>
+                      {isTr ? 'Bugün için planlanmış ilaç yok' : 'No scheduled doses today'}
                     </Text>
-                  )}
+                  </View>
+                ) : (
+                  todayDoses.map((dose, idx) => {
+                    const isTaken = dose.status === 'taken';
+                    const isSkipped = dose.status === 'skipped';
+                    const statusInk = isTaken
+                      ? colors.successText
+                      : isSkipped
+                        ? colors.error
+                        : colors.warningText;
 
-                  {!scheduleData.scheduleReadable ? (
-                    renderUnreadable(scheduleUnreadableTitle)
-                  ) : todayDoses.length === 0 ? (
-                    <View style={styles.emptyDoseBox}>
-                      <Ionicons name="checkmark-done-circle" size={48} color="#10B981" />
-                      <Text style={[styles.emptyDoseTitle, { color: colors.text }]}>
-                        {isTr ? 'Bugün için planlanmış ilaç yok' : 'No scheduled doses today'}
-                      </Text>
-                    </View>
-                  ) : (
-                    todayDoses.map((dose, idx) => {
-                      const isTaken = dose.status === 'taken';
-                      const isSkipped = dose.status === 'skipped';
-
-                      return (
-                        <View
-                          key={`${dose.reminderTimeId}-${idx}`}
-                          style={[
-                            styles.doseCard,
-                            {
-                              backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
-                              borderColor: isTaken
-                                ? '#10B981'
-                                : isSkipped
-                                  ? '#EF4444'
-                                  : isDark
-                                    ? '#334155'
-                                    : '#E2E8F0',
-                            },
-                          ]}
-                        >
-                          <View style={[styles.medAvatar, { backgroundColor: `${dose.color}20` }]}>
-                            <Ionicons name="medical" size={20} color={dose.color} />
-                          </View>
-
-                          <View style={styles.doseInfo}>
-                            <View style={styles.doseNameRow}>
-                              <Text
-                                style={[styles.doseMedName, { color: colors.text }]}
-                                numberOfLines={1}
-                              >
-                                {dose.medicineName}
-                              </Text>
-                              <Text style={[styles.doseTimeText, { color: colors.primary }]}>
-                                ⏰ {dose.time}
-                              </Text>
-                            </View>
-
-                            {dose.dosage ? (
-                              <Text
-                                style={[styles.doseDosageText, { color: colors.textSecondary }]}
-                              >
-                                {dose.dosage} {dose.instructions ? `• ${dose.instructions}` : ''}
-                              </Text>
-                            ) : null}
-
-                            {/* Durum Rozeti ve Aksiyon Butonları */}
-                            <View style={styles.statusRow}>
-                              <View
-                                style={[
-                                  styles.doseStatusBadge,
-                                  {
-                                    backgroundColor: isTaken
-                                      ? 'rgba(16, 185, 129, 0.15)'
-                                      : isSkipped
-                                        ? 'rgba(239, 68, 68, 0.15)'
-                                        : 'rgba(245, 158, 11, 0.15)',
-                                  },
-                                ]}
-                              >
-                                <Ionicons
-                                  name={
-                                    isTaken
-                                      ? 'checkmark-circle'
-                                      : isSkipped
-                                        ? 'close-circle'
-                                        : scheduleData.historyReadable
-                                          ? 'time-outline'
-                                          : 'help-circle-outline'
-                                  }
-                                  size={13}
-                                  color={isTaken ? '#10B981' : isSkipped ? colors.error : '#F59E0B'}
-                                />
-                                <Text
-                                  style={[
-                                    styles.doseStatusText,
-                                    {
-                                      color: isTaken
-                                        ? '#10B981'
-                                        : isSkipped
-                                          ? colors.error
-                                          : '#F59E0B',
-                                    },
-                                  ]}
-                                >
-                                  {isTaken
-                                    ? isTr
-                                      ? 'Alındı'
-                                      : 'Taken'
-                                    : isSkipped
-                                      ? isTr
-                                        ? 'Atlandı'
-                                        : 'Skipped'
-                                      : scheduleData.historyReadable
-                                        ? isTr
-                                          ? 'Bekliyor'
-                                          : 'Pending'
-                                        : isTr
-                                          ? 'Bilinmiyor'
-                                          : 'Unknown'}
-                                </Text>
-                              </View>
-
-                              {/* Alınmadıysa (Bekliyor / Atlandı) Bakıcı Aksiyonları */}
-                              {!isTaken && (
-                                <View style={styles.actionsRightRow}>
-                                  {/* 📢 Hatırlat Butonu */}
-                                  <TouchableOpacity
-                                    style={[
-                                      styles.nudgeBtn,
-                                      {
-                                        backgroundColor: isSkipped
-                                          ? 'rgba(239, 68, 68, 0.15)'
-                                          : 'rgba(13, 148, 136, 0.15)',
-                                      },
-                                    ]}
-                                    onPress={() => handleOpenNudgeModal(dose)}
-                                    activeOpacity={0.7}
-                                    hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-                                  >
-                                    <Ionicons
-                                      name="notifications"
-                                      size={12}
-                                      color={isSkipped ? colors.error : primaryTintInk(colors)}
-                                    />
-                                    <Text
-                                      style={[
-                                        styles.nudgeBtnText,
-                                        {
-                                          color: isSkipped ? colors.error : primaryTintInk(colors),
-                                        },
-                                      ]}
-                                    >
-                                      {isTr ? 'Hatırlat' : 'Remind'}
-                                    </Text>
-                                  </TouchableOpacity>
-
-                                  {/* Aldı Olarak İşaretle */}
-                                  <TouchableOpacity
-                                    style={[
-                                      styles.markTakenBtn,
-                                      { backgroundColor: `${colors.primary}18` },
-                                    ]}
-                                    onPress={() => handleMarkAsTaken(dose)}
-                                    activeOpacity={0.7}
-                                    hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-                                  >
-                                    <Ionicons
-                                      name="checkmark"
-                                      size={13}
-                                      color={primaryTintInk(colors)}
-                                    />
-                                    <Text
-                                      style={[
-                                        styles.markTakenText,
-                                        { color: primaryTintInk(colors) },
-                                      ]}
-                                    >
-                                      {isTr ? 'Aldı' : 'Taken'}
-                                    </Text>
-                                  </TouchableOpacity>
-                                </View>
-                              )}
-                            </View>
-                          </View>
-                        </View>
-                      );
-                    })
-                  )}
-                </View>
-              )}
-
-              {/* TAB 2: İLAÇ GEÇMİŞİ */}
-              {activeTab === 'history' && (
-                <View>
-                  <Text style={[styles.sectionHeading, { color: colors.text }]}>
-                    {isTr ? 'Son İlaç Hareketleri' : 'Recent Medicine Logs'}
-                  </Text>
-
-                  {!scheduleData.historyReadable ? (
-                    renderUnreadable(historyUnreadableTitle)
-                  ) : scheduleData.logs.length === 0 ? (
-                    <View style={styles.emptyDoseBox}>
-                      <Ionicons
-                        name="document-text-outline"
-                        size={40}
-                        color={colors.textSecondary}
-                      />
-                      <Text style={[styles.emptyDoseTitle, { color: colors.textSecondary }]}>
-                        {isTr ? 'Henüz ilaç kaydı bulunmuyor' : 'No logs recorded yet'}
-                      </Text>
-                    </View>
-                  ) : (
-                    scheduleData.logs.map((logItem, idx) => {
-                      const isTaken = logItem.status === 'taken';
-                      const dateDisplay = logItem.takenAt || logItem.scheduledTime || '';
-                      const dateObj = dateDisplay ? new Date(dateDisplay) : new Date();
-                      // Banner "saatler hastanın saat dilimine göre" dediği için geçmiş satırları da
-                      // hastanın dilimiyle biçimlenir (alan yoksa cihaz dilimi; eski davranış).
-                      const tzOption = patientTimeZone ? { timeZone: patientTimeZone } : {};
-                      const timeStr = dateObj.toLocaleTimeString('tr-TR', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        ...tzOption,
-                      });
-                      const dateStr = dateObj.toLocaleDateString('tr-TR', {
-                        day: 'numeric',
-                        month: 'short',
-                        ...tzOption,
-                      });
-
-                      return (
-                        <View
-                          key={logItem.id || idx}
-                          style={[
-                            styles.historyRow,
-                            {
-                              backgroundColor: isDark ? '#1E293B' : '#F8FAFC',
-                              borderColor: isDark ? '#334155' : '#E2E8F0',
-                            },
-                          ]}
-                        >
-                          <View
-                            style={[
-                              styles.historyIconBox,
-                              {
-                                backgroundColor: isTaken
-                                  ? 'rgba(16, 185, 129, 0.15)'
-                                  : 'rgba(239, 68, 68, 0.15)',
-                              },
-                            ]}
-                          >
-                            <Ionicons
-                              name={isTaken ? 'checkmark-sharp' : 'close-sharp'}
-                              size={18}
-                              color={isTaken ? '#10B981' : colors.error}
-                            />
-                          </View>
-
-                          <View style={styles.historyInfo}>
-                            <Text style={[styles.historyMedName, { color: colors.text }]}>
-                              {logItem.medicineName || 'İlaç'}
-                            </Text>
-                            <Text style={[styles.historySubText, { color: colors.textSecondary }]}>
-                              {dateStr} • Saat {timeStr}
-                            </Text>
-                          </View>
-
-                          <View
-                            style={[
-                              styles.historyBadge,
-                              {
-                                backgroundColor: isTaken
-                                  ? 'rgba(16, 185, 129, 0.15)'
-                                  : 'rgba(239, 68, 68, 0.15)',
-                              },
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                styles.historyBadgeText,
-                                { color: isTaken ? colors.successText : colors.error },
-                              ]}
-                            >
-                              {isTaken ? (isTr ? 'ALINDI' : 'TAKEN') : isTr ? 'ATLANDI' : 'SKIPPED'}
-                            </Text>
-                          </View>
-                        </View>
-                      );
-                    })
-                  )}
-                </View>
-              )}
-
-              {/* TAB 3: TÜM REÇETELİ İLAÇLAR */}
-              {activeTab === 'medicines' && (
-                <View>
-                  <Text style={[styles.sectionHeading, { color: colors.text }]}>
-                    {isTr ? 'Kayıtlı İlaç Listesi' : 'Active Prescriptions'}
-                  </Text>
-
-                  {!scheduleData.scheduleReadable ? (
-                    renderUnreadable(scheduleUnreadableTitle)
-                  ) : scheduleData.medicines.length === 0 ? (
-                    <View style={styles.emptyDoseBox}>
-                      <Ionicons name="medkit-outline" size={40} color={colors.textSecondary} />
-                      <Text style={[styles.emptyDoseTitle, { color: colors.textSecondary }]}>
-                        {isTr ? 'Kayıtlı ilaç bulunamadı' : 'No medicines found'}
-                      </Text>
-                    </View>
-                  ) : (
-                    scheduleData.medicines.map((med, idx) => (
+                    return (
                       <View
-                        key={med.id || idx}
+                        key={`${dose.reminderTimeId}-${idx}`}
                         style={[
-                          styles.medListCard,
-                          {
-                            backgroundColor: isDark ? '#1E293B' : '#F8FAFC',
-                            borderColor: isDark ? '#334155' : '#E2E8F0',
-                          },
+                          styles.doseCard,
+                          { backgroundColor: menu.groupSurface, borderColor: menu.hairline },
                         ]}
                       >
-                        <View
-                          style={[
-                            styles.medAvatar,
-                            { backgroundColor: `${med.color || '#0D9488'}20` },
-                          ]}
-                        >
-                          <Ionicons name="medical" size={20} color={med.color || '#0D9488'} />
+                        <View style={[styles.medAvatar, { backgroundColor: `${dose.color}20` }]}>
+                          <Ionicons name="medical" size={20} color={dose.color} />
                         </View>
 
                         <View style={styles.doseInfo}>
-                          <Text style={[styles.doseMedName, { color: colors.text }]}>
-                            {med.name}
-                          </Text>
-                          <Text style={[styles.doseDosageText, { color: colors.textSecondary }]}>
-                            {med.dosage || ''} {med.instructions ? `• ${med.instructions}` : ''}
-                          </Text>
-                          {med.stock !== undefined && (
-                            <Text style={[styles.stockText, { color: colors.primary }]}>
-                              📦 {isTr ? `Kalan Stok: ${med.stock} adet` : `Stock: ${med.stock}`}
+                          <View style={styles.doseNameRow}>
+                            <Text
+                              style={[styles.doseMedName, { color: menu.label }]}
+                              numberOfLines={1}
+                            >
+                              {dose.medicineName}
                             </Text>
-                          )}
+                            <Text style={[styles.doseTimeText, { color: menu.label }]}>
+                              {dose.time}
+                            </Text>
+                          </View>
+
+                          {dose.dosage ? (
+                            <Text style={[styles.doseDosageText, { color: menu.secondaryText }]}>
+                              {dose.dosage} {dose.instructions ? `• ${dose.instructions}` : ''}
+                            </Text>
+                          ) : null}
+
+                          {/* Durum Rozeti ve Aksiyon Butonları */}
+                          <View style={styles.statusRow}>
+                            <View style={[styles.tag, { backgroundColor: menu.tray }]}>
+                              <Ionicons
+                                name={
+                                  isTaken
+                                    ? 'checkmark-circle'
+                                    : isSkipped
+                                      ? 'close-circle'
+                                      : scheduleData.historyReadable
+                                        ? 'time-outline'
+                                        : 'help-circle-outline'
+                                }
+                                size={16}
+                                color={statusInk}
+                              />
+                              <Text style={[styles.tagText, { color: menu.label }]}>
+                                {isTaken
+                                  ? isTr
+                                    ? 'Alındı'
+                                    : 'Taken'
+                                  : isSkipped
+                                    ? isTr
+                                      ? 'Atlandı'
+                                      : 'Skipped'
+                                    : scheduleData.historyReadable
+                                      ? isTr
+                                        ? 'Bekliyor'
+                                        : 'Pending'
+                                      : isTr
+                                        ? 'Bilinmiyor'
+                                        : 'Unknown'}
+                              </Text>
+                            </View>
+
+                            {/* Alınmadıysa (Bekliyor / Atlandı) Bakıcı Aksiyonları */}
+                            {!isTaken && (
+                              <View style={styles.actionsRightRow}>
+                                <ClinicalButton
+                                  title={isTr ? 'Hatırlat' : 'Remind'}
+                                  accessibilityLabel={`${dose.medicineName} ${dose.time}, ${isTr ? 'hatırlat' : 'remind'}`}
+                                  variant="secondary"
+                                  size="sm"
+                                  icon="notifications-outline"
+                                  onPress={() => handleOpenNudgeModal(dose)}
+                                />
+                                <ClinicalButton
+                                  title={isTr ? 'Aldı' : 'Taken'}
+                                  accessibilityLabel={`${dose.medicineName} ${dose.time}, ${isTr ? 'aldı olarak işaretle' : 'mark as taken'}`}
+                                  variant="secondary"
+                                  size="sm"
+                                  icon="checkmark"
+                                  onPress={() => handleMarkAsTaken(dose)}
+                                />
+                              </View>
+                            )}
+                          </View>
                         </View>
                       </View>
-                    ))
-                  )}
-                </View>
-              )}
-            </ScrollView>
-          )}
-        </View>
-      </View>
-
-      {/* ========================================================================= */}
-      {/* 📢 CANLI HATIRLATMA (NUDGE) GÖNDERME PENCERESİ                            */}
-      {/* ========================================================================= */}
-      {selectedDoseForNudge && (
-        <Modal
-          visible={nudgeModalVisible}
-          animationType="fade"
-          transparent
-          onRequestClose={() => setNudgeModalVisible(false)}
-        >
-          <View style={styles.nudgeBackdrop}>
-            <View
-              style={[
-                styles.nudgeModalContent,
-                {
-                  backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
-                  borderColor: isDark ? '#334155' : '#E2E8F0',
-                },
-              ]}
-            >
-              {/* Başlık */}
-              <View style={styles.nudgeHeader}>
-                <View style={styles.nudgeIconBox}>
-                  <Ionicons name="notifications-outline" size={22} color="#0D9488" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.nudgeTitle, { color: colors.text }]}>
-                    {isTr ? 'Canlı Hatırlatma Gönder' : 'Send Live Reminder'}
-                  </Text>
-                  <Text style={[styles.nudgeSubTitle, { color: colors.textSecondary }]}>
-                    {patientName} ({selectedDoseForNudge.medicineName} • {selectedDoseForNudge.time}
-                    )
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  onPress={() => setNudgeModalVisible(false)}
-                  style={styles.nudgeCloseBtn}
-                  accessibilityRole="button"
-                  accessibilityLabel="Kapat"
-                >
-                  <Ionicons name="close" size={20} color={colors.textSecondary} />
-                </TouchableOpacity>
+                    );
+                  })
+                )}
               </View>
+            )}
 
-              {/* Hazır Mesaj Şablonları */}
-              <Text style={[styles.nudgeSectionLabel, { color: colors.text }]}>
-                {isTr ? 'Mesaj Şablonu Seçin:' : 'Choose Message Template:'}
-              </Text>
+            {/* GÖRÜNÜM 2: İLAÇ GEÇMİŞİ */}
+            {activeTab === 'history' && (
+              <View>
+                <Text
+                  style={[styles.sectionHeading, { color: menu.label }]}
+                  accessibilityRole="header"
+                >
+                  {isTr ? 'Son ilaç hareketleri' : 'Recent medicine logs'}
+                </Text>
 
-              {[
-                isTr
-                  ? `Lütfen ${selectedDoseForNudge.medicineName} (${selectedDoseForNudge.time}) ilacınızı almayı unutmayın!`
-                  : `Please remember to take your ${selectedDoseForNudge.medicineName} (${selectedDoseForNudge.time}) dose!`,
-                isTr
-                  ? `İlacınızı aldınız mı? Lütfen uygulamanızdan işaretleyin.`
-                  : `Have you taken your medication? Please mark it in your app.`,
-                isTr
-                  ? `Sağlığınız bizim için çok önemli, lütfen ilacınızı ihmal etmeyin.`
-                  : `Your health is very important, please do not skip your medicine.`,
-              ].map((msg, pIdx) => {
-                const isSelected = selectedPresetIndex === pIdx && !customNudgeMessage;
-                return (
-                  <TouchableOpacity
-                    key={pIdx}
-                    style={[
-                      styles.presetItem,
-                      {
-                        backgroundColor: isSelected
-                          ? 'rgba(13, 148, 136, 0.15)'
-                          : isDark
-                            ? '#1E293B'
-                            : '#F8FAFC',
-                        borderColor: isSelected ? '#0D9488' : isDark ? '#334155' : '#E2E8F0',
-                      },
-                    ]}
-                    onPress={() => {
-                      haptics.trigger('selection');
-                      setSelectedPresetIndex(pIdx);
-                      setCustomNudgeMessage('');
-                    }}
-                    activeOpacity={0.7}
-                  >
-                    <Ionicons
-                      name={isSelected ? 'radio-button-on' : 'radio-button-off'}
-                      size={17}
-                      color={isSelected ? '#0D9488' : colors.textSecondary}
-                    />
-                    <Text
+                {!scheduleData.historyReadable ? (
+                  renderUnreadable(historyUnreadableTitle)
+                ) : scheduleData.logs.length === 0 ? (
+                  <View style={styles.emptyDoseBox}>
+                    <Ionicons name="document-text-outline" size={40} color={menu.icon} />
+                    <Text style={[styles.emptyDoseTitle, { color: menu.secondaryText }]}>
+                      {isTr ? 'Henüz ilaç kaydı bulunmuyor' : 'No logs recorded yet'}
+                    </Text>
+                  </View>
+                ) : (
+                  scheduleData.logs.map((logItem, idx) => {
+                    const isTaken = logItem.status === 'taken';
+                    const dateDisplay = logItem.takenAt || logItem.scheduledTime || '';
+                    const dateObj = dateDisplay ? new Date(dateDisplay) : new Date();
+                    // Banner "saatler hastanın saat dilimine göre" dediği için geçmiş satırları da
+                    // hastanın dilimiyle biçimlenir (alan yoksa cihaz dilimi; eski davranış).
+                    const tzOption = patientTimeZone ? { timeZone: patientTimeZone } : {};
+                    const timeStr = dateObj.toLocaleTimeString('tr-TR', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      ...tzOption,
+                    });
+                    const dateStr = dateObj.toLocaleDateString('tr-TR', {
+                      day: 'numeric',
+                      month: 'short',
+                      ...tzOption,
+                    });
+
+                    return (
+                      <View
+                        key={logItem.id || idx}
+                        style={[
+                          styles.historyRow,
+                          { backgroundColor: menu.groupSurface, borderColor: menu.hairline },
+                        ]}
+                      >
+                        <View style={styles.historyIcon}>
+                          <Ionicons
+                            name={isTaken ? 'checkmark-circle' : 'close-circle'}
+                            size={MENU.icon.row}
+                            color={isTaken ? colors.successText : colors.error}
+                          />
+                        </View>
+
+                        <View style={styles.historyInfo}>
+                          <Text style={[styles.historyMedName, { color: menu.label }]}>
+                            {logItem.medicineName || 'İlaç'}
+                          </Text>
+                          <Text style={[styles.historySubText, { color: menu.secondaryText }]}>
+                            {dateStr} • Saat {timeStr}
+                          </Text>
+                        </View>
+
+                        <Text
+                          style={[
+                            styles.historyBadgeText,
+                            { color: isTaken ? colors.successText : colors.error },
+                          ]}
+                        >
+                          {isTaken ? (isTr ? 'Alındı' : 'Taken') : isTr ? 'Atlandı' : 'Skipped'}
+                        </Text>
+                      </View>
+                    );
+                  })
+                )}
+              </View>
+            )}
+
+            {/* GÖRÜNÜM 3: TÜM REÇETELİ İLAÇLAR */}
+            {activeTab === 'medicines' && (
+              <View>
+                <Text
+                  style={[styles.sectionHeading, { color: menu.label }]}
+                  accessibilityRole="header"
+                >
+                  {isTr ? 'Kayıtlı ilaç listesi' : 'Active prescriptions'}
+                </Text>
+
+                {!scheduleData.scheduleReadable ? (
+                  renderUnreadable(scheduleUnreadableTitle)
+                ) : scheduleData.medicines.length === 0 ? (
+                  <View style={styles.emptyDoseBox}>
+                    <Ionicons name="medkit-outline" size={40} color={menu.icon} />
+                    <Text style={[styles.emptyDoseTitle, { color: menu.secondaryText }]}>
+                      {isTr ? 'Kayıtlı ilaç bulunamadı' : 'No medicines found'}
+                    </Text>
+                  </View>
+                ) : (
+                  scheduleData.medicines.map((med, idx) => (
+                    <View
+                      key={med.id || idx}
                       style={[
-                        styles.presetText,
-                        { color: isSelected ? colors.text : colors.textSecondary },
+                        styles.medListCard,
+                        { backgroundColor: menu.groupSurface, borderColor: menu.hairline },
                       ]}
                     >
-                      {msg}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
+                      <View
+                        style={[
+                          styles.medAvatar,
+                          { backgroundColor: `${med.color || '#0D9488'}20` },
+                        ]}
+                      >
+                        <Ionicons name="medical" size={20} color={med.color || '#0D9488'} />
+                      </View>
 
-              {/* Özel Mesaj Girişi */}
-              <Text style={[styles.nudgeSectionLabel, { color: colors.text, marginTop: 12 }]}>
-                {isTr ? 'Veya Özel Mesaj Yazın:' : 'Or Write Custom Message:'}
-              </Text>
-              <TextInput
-                style={[
-                  styles.customInput,
-                  {
-                    backgroundColor: isDark ? '#1E293B' : '#F8FAFC',
-                    borderColor: isDark ? '#334155' : '#CBD5E1',
-                    color: colors.text,
-                  },
-                ]}
-                placeholder={
-                  isTr ? 'Örn: Canım ilacını içtin mi?' : 'e.g. Did you take your pills?'
-                }
-                placeholderTextColor={colors.textSecondary}
-                value={customNudgeMessage}
-                onChangeText={setCustomNudgeMessage}
-                maxLength={120}
-              />
-
-              {/* Gönder Butonu */}
-              <TouchableOpacity
-                style={[styles.sendNudgeBtn, { backgroundColor: NUDGE_FILL }]}
-                onPress={handleSendNudge}
-                disabled={isSendingNudge}
-                activeOpacity={0.85}
-              >
-                {isSendingNudge ? (
-                  <ActivityIndicator size="small" color={NUDGE_ON_COLOR} />
-                ) : (
-                  <>
-                    <Ionicons name="paper-plane" size={17} color={NUDGE_ON_COLOR} />
-                    <Text style={[styles.sendNudgeBtnText, { color: NUDGE_ON_COLOR }]}>
-                      {isTr ? 'Hastanın Ekranına Gönder' : 'Send to Patient'}
-                    </Text>
-                  </>
+                      <View style={styles.doseInfo}>
+                        <Text style={[styles.doseMedName, { color: menu.label }]}>{med.name}</Text>
+                        <Text style={[styles.doseDosageText, { color: menu.secondaryText }]}>
+                          {med.dosage || ''} {med.instructions ? `• ${med.instructions}` : ''}
+                        </Text>
+                        {med.stock !== undefined && (
+                          <Text style={[styles.stockText, { color: menu.label }]}>
+                            {isTr ? `Kalan stok: ${med.stock} adet` : `Stock: ${med.stock}`}
+                          </Text>
+                        )}
+                      </View>
+                    </View>
+                  ))
                 )}
-              </TouchableOpacity>
-            </View>
+              </View>
+            )}
           </View>
-        </Modal>
+        )}
+      </ModalSheet>
+
+      {/* Canlı hatırlatma (nudge) gönderme penceresi. Dış sayfanın kardeşi: üstte açılır. */}
+      {selectedDoseForNudge && (
+        <ModalSheet
+          visible={nudgeModalVisible}
+          title={isTr ? 'Canlı hatırlatma gönder' : 'Send live reminder'}
+          closeLabel={isTr ? 'Kapat' : 'Close'}
+          onClose={() => setNudgeModalVisible(false)}
+          scrollable
+          actions={
+            <ClinicalButton
+              title={isTr ? 'Hastanın ekranına gönder' : 'Send to patient'}
+              icon="paper-plane"
+              onPress={handleSendNudge}
+              loading={isSendingNudge}
+              fullWidth
+            />
+          }
+        >
+          <Text style={[styles.nudgeSubTitle, { color: menu.secondaryText }]}>
+            {patientName} ({selectedDoseForNudge.medicineName} • {selectedDoseForNudge.time})
+          </Text>
+
+          {/* Hazır Mesaj Şablonları */}
+          <Text
+            style={[styles.nudgeSectionLabel, { color: menu.label }]}
+            accessibilityRole="header"
+          >
+            {isTr ? 'Mesaj şablonu seçin' : 'Choose message template'}
+          </Text>
+
+          <View accessibilityRole="radiogroup">
+            {nudgePresets.map((msg, pIdx) => (
+              <OptionRow
+                key={pIdx}
+                label={msg}
+                selected={selectedPresetIndex === pIdx && !customNudgeMessage}
+                onPress={() => {
+                  haptics.trigger('selection');
+                  setSelectedPresetIndex(pIdx);
+                  setCustomNudgeMessage('');
+                }}
+              />
+            ))}
+          </View>
+
+          {/* Özel Mesaj Girişi */}
+          <Text
+            style={[styles.nudgeSectionLabel, styles.nudgeCustomLabel, { color: menu.label }]}
+            accessibilityRole="header"
+          >
+            {isTr ? 'Veya özel mesaj yazın' : 'Or write a custom message'}
+          </Text>
+          <TextInput
+            style={[
+              styles.customInput,
+              {
+                backgroundColor: colors.inputBackground,
+                borderColor: menu.outline,
+                color: colors.text,
+              },
+            ]}
+            placeholder={isTr ? 'Örn: Canım ilacını içtin mi?' : 'e.g. Did you take your pills?'}
+            placeholderTextColor={colors.textSecondary}
+            value={customNudgeMessage}
+            onChangeText={setCustomNudgeMessage}
+            maxLength={120}
+            accessibilityLabel={isTr ? 'Özel mesaj' : 'Custom message'}
+          />
+        </ModalSheet>
       )}
-    </Modal>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    borderTopWidth: 1,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-  },
-  dragHandleContainer: {
-    alignItems: 'center',
-    paddingVertical: 6,
-  },
-  dragHandle: {
-    width: 44,
-    height: 4.5,
-    borderRadius: 3,
-  },
-  modalHeader: {
+  contactBlock: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 6,
-    marginBottom: 16,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
+    gap: 12,
+    marginBottom: 12,
   },
   avatar: {
     width: 46,
@@ -1097,7 +767,6 @@ const styles = StyleSheet.create({
     borderRadius: 23,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
   },
   avatarText: {
     fontSize: 17,
@@ -1106,101 +775,42 @@ const styles = StyleSheet.create({
   headerInfo: {
     flex: 1,
   },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  patientName: {
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: -0.3,
-  },
-  liveBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-    gap: 4,
-  },
-  liveDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#10B981',
-  },
-  liveBadgeText: {
-    fontSize: BADGE_FONT_SIZE,
-    fontWeight: '700',
-    color: '#10B981',
-  },
   patientEmail: {
     fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
   contactRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: 6,
-    marginTop: 2,
+    marginTop: 4,
   },
-  phoneBadge: {
+  // Salt bilgi etiketi (canlı, telefon, doz durumu): tek ton, yuvarlak = durum.
+  tag: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 6,
-    paddingVertical: 1.5,
-    borderRadius: 6,
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: MENU.radius.round,
   },
-  phoneBadgeText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
-    color: '#16A34A',
-  },
-  headerRightActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  phoneBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  closeBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabRow: {
-    flexDirection: 'row',
-    borderRadius: 14,
-    padding: 4,
-    marginBottom: 16,
-    borderWidth: 1,
-  },
-  tabButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    minHeight: 48,
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    borderRadius: 10,
-  },
-  tabText: {
+  tagText: {
     flexShrink: 1,
-    textAlign: 'center',
     fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
+    lineHeight: 20,
+    fontWeight: '600',
+  },
+  liveDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  tabs: {
+    marginBottom: 16,
+  },
+  tabBody: {
+    paddingBottom: 8,
   },
   loadingBox: {
     paddingVertical: 48,
@@ -1212,11 +822,8 @@ const styles = StyleSheet.create({
     fontSize: MIN_FONT_SIZE,
     fontWeight: '500',
   },
-  scrollBody: {
-    flex: 1,
-  },
   adherenceCard: {
-    borderRadius: 18,
+    borderRadius: MENU.radius.group,
     borderWidth: 1,
     padding: 16,
     marginBottom: 18,
@@ -1228,7 +835,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   adherenceTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
   },
   adherencePercent: {
@@ -1250,7 +857,8 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   sectionHeading: {
-    fontSize: 15,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: '700',
     marginBottom: 12,
   },
@@ -1266,13 +874,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   emptyDoseTitle: {
-    fontSize: 14,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   doseCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 16,
+    borderRadius: MENU.radius.group,
     borderWidth: 1,
     padding: 14,
     marginBottom: 10,
@@ -1296,7 +904,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   doseMedName: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
     flex: 1,
   },
@@ -1323,83 +931,38 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  doseStatusBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  doseStatusText: {
-    fontSize: BADGE_FONT_SIZE,
-    fontWeight: '700',
-  },
-  nudgeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3.5,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  nudgeBtnText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
-  },
-  markTakenBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3.5,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  markTakenText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
-  },
   historyRow: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 12,
-    borderRadius: 14,
+    borderRadius: MENU.radius.action,
     borderWidth: 1,
     marginBottom: 8,
   },
-  historyIconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
+  historyIcon: {
+    marginRight: 12,
   },
   historyInfo: {
     flex: 1,
   },
   historyMedName: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '700',
   },
   historySubText: {
     fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
-  historyBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
   historyBadgeText: {
-    fontSize: BADGE_FONT_SIZE,
-    fontWeight: '800',
+    marginLeft: 8,
+    fontSize: MIN_FONT_SIZE,
+    fontWeight: '700',
   },
   medListCard: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 14,
-    borderRadius: 14,
+    borderRadius: MENU.radius.action,
     borderWidth: 1,
     marginBottom: 8,
   },
@@ -1409,86 +972,26 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
 
-  // Nudge Modal Styles
-  nudgeBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  nudgeModalContent: {
-    width: '100%',
-    maxWidth: 400,
-    borderRadius: 24,
-    borderWidth: 1.2,
-    padding: 20,
-  },
-  nudgeHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-    gap: 10,
-  },
-  nudgeIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(13, 148, 136, 0.18)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  nudgeTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-  },
+  // Hatırlatma (nudge) sayfası
   nudgeSubTitle: {
     fontSize: MIN_FONT_SIZE,
-    marginTop: 2,
-  },
-  nudgeCloseBtn: {
-    padding: 4,
+    lineHeight: 20,
+    marginBottom: 12,
   },
   nudgeSectionLabel: {
     fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
     marginBottom: 8,
   },
-  presetItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    marginBottom: 8,
-    gap: 10,
-  },
-  presetText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '600',
-    flex: 1,
-    lineHeight: 20,
+  nudgeCustomLabel: {
+    marginTop: 12,
   },
   customInput: {
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: MENU.radius.action,
     paddingHorizontal: 12,
     paddingVertical: 10,
     minHeight: 48,
-    fontSize: MIN_FONT_SIZE,
-    marginBottom: 16,
-  },
-  sendNudgeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 14,
-    gap: 8,
-  },
-  sendNudgeBtnText: {
-    flexShrink: 1,
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 16,
   },
 });

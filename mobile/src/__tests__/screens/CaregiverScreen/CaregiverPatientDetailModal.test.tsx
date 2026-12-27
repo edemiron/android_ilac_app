@@ -16,6 +16,7 @@ jest.mock('react-native', () => ({
   Text: 'Text',
   ScrollView: 'ScrollView',
   TouchableOpacity: 'TouchableOpacity',
+  Pressable: 'Pressable',
   TextInput: 'TextInput',
   KeyboardAvoidingView: 'KeyboardAvoidingView',
   ActivityIndicator: 'ActivityIndicator',
@@ -24,6 +25,12 @@ jest.mock('react-native', () => ({
   Linking: { openURL: jest.fn() },
 }));
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('../../../contexts/ThemeContext', () => ({
+  useTheme: () => ({ colors: mockColors, isDark: false }),
+}));
 jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
 jest.mock('../../../hooks/useHaptics', () => ({ useHaptics: () => ({ trigger: jest.fn() }) }));
 jest.mock('../../../services/caregiverService', () => ({
@@ -32,7 +39,7 @@ jest.mock('../../../services/caregiverService', () => ({
   subscribeToPatientLiveLogs: jest.fn(() => () => {}),
 }));
 
-const colors = {
+const mockColors = {
   primary: '#0D9488',
   text: '#0F172A',
   textSecondary: '#475569',
@@ -57,7 +64,7 @@ const renderWith = (schedule: object) => {
       visible
       patient={{ id: 'p1', name: 'Enes' } as PatientInfo}
       onClose={jest.fn()}
-      colors={colors}
+      colors={mockColors}
       language="tr"
     />
   );
@@ -77,9 +84,9 @@ describe('CaregiverPatientDetailModal', () => {
     expect(queryByText('Bugün için planlanmış ilaç yok')).toBeNull();
     expect((await findAllByText('İlaç programı görüntülenemiyor')).length).toBeGreaterThan(0);
 
-    fireEvent.press(getByText('Tüm İlaçları'));
+    fireEvent.press(getByText('Tüm ilaçlar'));
     expect(queryByText('Kayıtlı ilaç bulunamadı')).toBeNull();
-    fireEvent.press(getByText('İlaç Geçmişi'));
+    fireEvent.press(getByText('İlaç geçmişi'));
     expect(queryByText('Henüz ilaç kaydı bulunmuyor')).toBeNull();
   });
 

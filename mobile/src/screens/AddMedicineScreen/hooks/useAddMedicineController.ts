@@ -74,9 +74,8 @@ export function useAddMedicineController() {
       if (item.dosageAmount) {
         addMedicineData.handleDosageAmountChange(item.dosageAmount);
       }
-      if (item.instructions) {
-        addMedicineData.updateFormField('instruction', item.instructions as any);
-      }
+      // Reçetede talimat yoksa formun nötr değeri; formda duran talimat devralınmaz.
+      addMedicineData.updateFormField('instruction', item.instructions ?? 'any_time');
       if (item.barcode) {
         addMedicineData.updateFormField('barcode', item.barcode);
       }

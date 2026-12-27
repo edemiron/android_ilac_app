@@ -1,10 +1,18 @@
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { useTheme } from '../../contexts/ThemeContext';
+import { useTheme, type ThemeColors } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useSeniorMode } from '../../hooks/useSeniorMode';
-import { SENIOR_TOUCH_TARGET, seniorFontSize, seniorLineHeight } from '../../theme/a11y';
+import {
+  MIN_TOUCH_TARGET,
+  SENIOR_TOUCH_TARGET,
+  seniorFontSize,
+  seniorLineHeight,
+} from '../../theme/a11y';
 import { pickOnColor } from '../../theme/contrast';
+import { getMenuColors, MENU } from '../../theme/menu';
+import { layout } from '../../theme/tokens';
 
 export type AlertType = 'info' | 'success' | 'warning' | 'error' | 'confirm';
 
@@ -31,13 +39,27 @@ interface CustomAlertProps {
   onClose: () => void;
 }
 
-const alertConfig: Record<AlertType, { icon: string; color: string }> = {
-  info: { icon: 'information-circle', color: '#3B82F6' },
-  success: { icon: 'checkmark-circle', color: '#10B981' },
-  warning: { icon: 'warning', color: '#F59E0B' },
-  error: { icon: 'alert-circle', color: '#EF4444' },
-  confirm: { icon: 'help-circle', color: '#8B5CF6' },
+const ALERT_ICONS: Record<AlertType, string> = {
+  info: 'information-circle',
+  success: 'checkmark-circle',
+  warning: 'warning',
+  error: 'alert-circle',
+  confirm: 'help-circle',
 };
+
+/** Durum rengi temadan gelir; ikon ve alt başlık metni kart üstünde AA kontrast taşır. */
+function getAlertInk(type: AlertType, colors: ThemeColors): string {
+  switch (type) {
+    case 'success':
+      return colors.successText;
+    case 'warning':
+      return colors.warningText;
+    case 'error':
+      return colors.error;
+    default:
+      return colors.primaryText;
+  }
+}
 
 function CustomAlert({
   visible,
@@ -49,12 +71,13 @@ function CustomAlert({
   onClose,
 }: CustomAlertProps) {
   const { colors } = useTheme();
+  const menu = getMenuColors(colors);
   const { t } = useLanguage();
   // Kolay Mod: yalnız bayrak açıkken başlık/mesaj/düğme büyür (hook koşulsuz).
   const senior = useSeniorMode();
+  const insets = useSafeAreaInsets();
 
-  const config =
-    type === 'error' ? { ...alertConfig.error, color: colors.error } : alertConfig[type];
+  const ink = getAlertInk(type, colors);
 
   const defaultButtons: AlertButton[] = buttons || [{ text: t('ok') || 'Tamam', onPress: onClose }];
 
@@ -85,55 +108,55 @@ function CustomAlert({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
       <View style={styles.overlay}>
-        <View style={[styles.container, { backgroundColor: colors.card }]}>
+        <View
+          style={[
+            styles.container,
+            { backgroundColor: colors.card, paddingBottom: Math.max(insets.bottom, 12) + 12 },
+          ]}
+        >
           {/* Header */}
           <View style={styles.header}>
-            <View style={[styles.iconContainer, { backgroundColor: config.color + '20' }]}>
-              <Ionicons name={config.icon} size={28} color={config.color} />
-            </View>
-            <Text style={[styles.title, { color: colors.text }, seniorTitleStyle]}>{title}</Text>
+            <Ionicons name={ALERT_ICONS[type]} size={28} color={ink} />
+            <Text
+              style={[styles.title, { color: colors.text }, seniorTitleStyle]}
+              accessibilityRole="header"
+            >
+              {title}
+            </Text>
           </View>
 
-          {/* Message */}
-          {message && (
-            <Text style={[styles.message, { color: colors.textSecondary }, seniorMessageStyle]}>
-              {message}
-            </Text>
-          )}
-
-          {/* Items List */}
-          {items && items.length > 0 && (
-            <ScrollView style={styles.itemsContainer} showsVerticalScrollIndicator={false}>
-              {items.map((item, index) => (
-                <View key={index} style={styles.item}>
-                  <View
-                    style={[
-                      styles.itemIcon,
-                      { backgroundColor: (item.iconColor || colors.primary) + '20' },
-                    ]}
-                  >
-                    <Ionicons
-                      name={item.icon || 'medical'}
-                      size={16}
-                      color={item.iconColor || colors.primary}
-                    />
-                  </View>
-                  <View style={styles.itemContent}>
-                    <Text style={[styles.itemTitle, { color: colors.text }]} numberOfLines={1}>
-                      {item.title}
-                    </Text>
-                    {item.subtitle && (
-                      <Text style={[styles.itemSubtitle, { color: config.color }]}>
-                        {item.subtitle}
-                      </Text>
-                    )}
-                  </View>
+          <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
+            {message && (
+              <Text style={[styles.message, { color: colors.textSecondary }, seniorMessageStyle]}>
+                {message}
+              </Text>
+            )}
+            {items?.map((item, index) => (
+              <View key={index} style={styles.item}>
+                <Ionicons
+                  name={item.icon || 'medical'}
+                  size={MENU.icon.row}
+                  color={item.iconColor || menu.icon}
+                />
+                <View style={styles.itemContent}>
+                  <Text style={[styles.itemTitle, { color: colors.text }]} numberOfLines={1}>
+                    {item.title}
+                  </Text>
+                  {item.subtitle && (
+                    <Text style={[styles.itemSubtitle, { color: ink }]}>{item.subtitle}</Text>
+                  )}
                 </View>
-              ))}
-            </ScrollView>
-          )}
+              </View>
+            ))}
+          </ScrollView>
 
           {/* Buttons */}
           <View style={styles.buttonsContainer}>
@@ -151,19 +174,14 @@ function CustomAlert({
                     seniorButtonStyle,
                     isPrimary && !isDestructive && { backgroundColor: colors.primary },
                     isDestructive && { backgroundColor: colors.error },
-                    isCancel && {
-                      backgroundColor: 'transparent',
+                    (isCancel || isNormal) && {
                       borderWidth: 1,
-                      borderColor: colors.border,
-                    },
-                    isNormal && {
-                      backgroundColor: colors.surface,
-                      borderWidth: 1.5,
-                      borderColor: colors.primary,
+                      borderColor: menu.outline,
                     },
                   ]}
                   onPress={() => handleButtonPress(button)}
                   activeOpacity={0.8}
+                  accessibilityRole="button"
                 >
                   <Text
                     style={[
@@ -172,8 +190,6 @@ function CustomAlert({
                       { color: colors.text },
                       isPrimary && { color: colors.textOnPrimary },
                       isDestructive && { color: pickOnColor(colors.error) },
-                      isCancel && { color: colors.textSecondary },
-                      isNormal && { color: colors.primary },
                     ]}
                   >
                     {button.text}
@@ -191,29 +207,24 @@ function CustomAlert({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    justifyContent: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
     alignItems: 'center',
-    padding: 24,
   },
   container: {
     width: '100%',
-    maxWidth: 340,
-    borderRadius: 20,
-    padding: 24,
+    maxWidth: layout.readableContentMaxWidth,
+    maxHeight: '88%',
+    borderTopLeftRadius: MENU.radius.sheet,
+    borderTopRightRadius: MENU.radius.sheet,
+    paddingHorizontal: 20,
+    paddingTop: 24,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 16,
     gap: 12,
-  },
-  iconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   title: {
     fontSize: 20,
@@ -225,9 +236,10 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginBottom: 16,
   },
-  itemsContainer: {
-    maxHeight: 200,
-    marginBottom: 20,
+  body: {
+    flexGrow: 0,
+    flexShrink: 1,
+    marginBottom: 8,
   },
   item: {
     flexDirection: 'row',
@@ -235,19 +247,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     gap: 10,
   },
-  itemIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   itemContent: {
     flex: 1,
   },
   itemTitle: {
-    fontSize: 14,
-    fontWeight: '500',
+    fontSize: 15,
+    fontWeight: '600',
   },
   itemSubtitle: {
     fontSize: 14,
@@ -258,8 +263,10 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   button: {
-    paddingVertical: 14,
-    borderRadius: 14,
+    minHeight: MIN_TOUCH_TARGET,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: MENU.radius.action,
     alignItems: 'center',
     justifyContent: 'center',
   },

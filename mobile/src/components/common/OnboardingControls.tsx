@@ -16,6 +16,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useTheme } from '../../contexts/ThemeContext';
+import { ClinicalButton } from './ClinicalButton';
 import { MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { spacing } from '../../theme/tokens';
 
@@ -84,16 +85,14 @@ export function OnboardingControls({
 
       {/* Next / Start Button */}
       <View style={styles.actions}>
-        <TouchableOpacity
-          style={[styles.nextBtn, { backgroundColor: colors.primary }]}
+        <ClinicalButton
+          title={isLast ? startLabel : nextLabel}
+          icon={isLast ? undefined : 'arrow-forward'}
+          iconPosition="right"
+          size="lg"
+          fullWidth
           onPress={onNext}
-          accessibilityRole="button"
-          accessibilityLabel={isLast ? startLabel : nextLabel}
-        >
-          <Text style={[styles.nextBtnText, { color: colors.textOnPrimary }]}>
-            {isLast ? startLabel : nextLabel}
-          </Text>
-        </TouchableOpacity>
+        />
       </View>
     </View>
   );
@@ -131,15 +130,5 @@ const styles = StyleSheet.create({
   actions: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.lg,
-  },
-  nextBtn: {
-    height: 52,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  nextBtnText: {
-    fontSize: 17,
-    fontWeight: '700',
   },
 });

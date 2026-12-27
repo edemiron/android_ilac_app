@@ -2,11 +2,12 @@
  * MedicineEmptyState — İlaç listesi boş durum ve başlangıç rehberi
  */
 
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
 import { Section } from './Section';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 /** Numaralı daire rozetindeki rakam için en küçük boyut. */
 const BADGE_FONT_SIZE = 12;
@@ -44,16 +45,11 @@ export function MedicineEmptyState({
               ? 'İlacını ekle, hatırlatma planla, sağlığını takip et'
               : 'Add medicine, schedule reminders, track health'}
           </Text>
-          <TouchableOpacity
-            style={[styles.addButton, { backgroundColor: colors.primary }]}
+          <ClinicalButton
+            title={language === 'tr' ? 'İlaç ekle' : 'Add medicine'}
             onPress={onAddMedicine}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="add" size={20} color={colors.textOnPrimary} />
-            <Text style={[styles.addButtonText, { color: colors.textOnPrimary }]}>
-              {language === 'tr' ? 'İlaç Ekle' : 'Add Medicine'}
-            </Text>
-          </TouchableOpacity>
+            icon="add"
+          />
         </View>
       </Section>
 
@@ -132,21 +128,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 20,
     lineHeight: 20,
-  },
-  addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: MIN_TOUCH_TARGET,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 12,
-    gap: 8,
-  },
-  addButtonText: {
-    flexShrink: 1,
-    fontSize: 15,
-    fontWeight: '600',
   },
   tipRow: {
     flexDirection: 'row',

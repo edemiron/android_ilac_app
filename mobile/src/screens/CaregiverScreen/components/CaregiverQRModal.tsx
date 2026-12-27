@@ -2,11 +2,12 @@
  * CaregiverQRModal — Davet QR kodu ve Paylaşım modalı
  */
 
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { View, Text, StyleSheet } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { ModalSheet } from '../../../components/common/ModalSheet';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface CaregiverQRModalProps {
   visible: boolean;
@@ -16,6 +17,8 @@ interface CaregiverQRModalProps {
   onShareInvite: () => void;
   colors: ThemeColors;
   t: {
+    qrTitle: string;
+    close: string;
     shareInvite: string;
     qrSubtitle: string;
   };
@@ -33,19 +36,18 @@ export function CaregiverQRModal({
   return (
     <ModalSheet
       visible={visible}
+      title={t.qrTitle}
+      closeLabel={t.close}
       onClose={onClose}
-      showCloseButton
+      scrollable
       actions={
         currentInviteCode ? (
-          <TouchableOpacity
-            style={[styles.shareButton, { backgroundColor: colors.primary }]}
+          <ClinicalButton
+            title={t.shareInvite}
+            icon="share-outline"
             onPress={onShareInvite}
-          >
-            <Ionicons name="share-outline" size={20} color={colors.textOnPrimary} />
-            <Text style={[styles.shareButtonText, { color: colors.textOnPrimary }]}>
-              {t.shareInvite}
-            </Text>
-          </TouchableOpacity>
+            fullWidth
+          />
         ) : null
       }
     >
@@ -78,21 +80,9 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   qrSubtitle: {
-    fontSize: 14,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     textAlign: 'center',
     marginBottom: 8,
-  },
-  shareButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 12,
-    gap: 8,
-  },
-  shareButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
   },
 });

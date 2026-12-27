@@ -22,7 +22,7 @@ maestro test .maestro/flows/
 
 ### login.yaml
 - Kullanıcı girişi akışını test eder
-- Email + password input + Giriş Yap butonu + HomeScreen'e geçiş
+- Email + password input + Giriş yap butonu + HomeScreen'e geçiş
 
 ### add_medicine.yaml
 - Yeni ilaç ekleme akışı

@@ -22,6 +22,13 @@ jest.mock('react-native', () => ({
   },
 }));
 
+jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+// OptionRow ve SelectionEye (ortak bileşenler) tema bağlamını okur.
+jest.mock('../../contexts/ThemeContext', () => {
+  const actual = jest.requireActual('../../contexts/ThemeContext');
+  return { ...actual, useTheme: () => ({ colors: actual.lightColors, isDark: false }) };
+});
+
 import { OnboardingQuizStep } from '../../screens/OnboardingScreen/components/OnboardingQuizStep';
 import { OnboardingAnalysisResult } from '../../screens/OnboardingScreen/components/OnboardingAnalysisResult';
 import { ONBOARDING_QUIZ_STEPS } from '../../screens/OnboardingScreen/hooks/useOnboardingController';
@@ -40,7 +47,6 @@ describe('Onboarding Health Quiz Components', () => {
         selectedOptionId="myself"
         onSelectOption={onSelectOption}
         colors={colors}
-        isDark={false}
         language="tr"
       />
     );
@@ -63,13 +69,31 @@ describe('Onboarding Health Quiz Components', () => {
         selectedOptionId="multi"
         onSelectOption={onSelectOption}
         colors={colors}
-        isDark={false}
         language="en"
       />
     );
 
     expect(getByText('How many different medicines/vitamins per day?')).toBeTruthy();
     expect(getByText('3 - 5 Medicines (Regular Therapy)')).toBeTruthy();
+  });
+
+  it('seçenekler tek seçimli radio grubudur: seçili olan checked, emoji kutusu yok', () => {
+    const { UNSAFE_queryAllByProps, queryByText } = render(
+      <OnboardingQuizStep
+        data={ONBOARDING_QUIZ_STEPS[0]}
+        selectedOptionId="myself"
+        onSelectOption={jest.fn()}
+        colors={colors}
+        language="tr"
+      />
+    );
+    expect(UNSAFE_queryAllByProps({ accessibilityRole: 'radiogroup' }).length).toBeGreaterThan(0);
+    const radios = UNSAFE_queryAllByProps({ accessibilityRole: 'radio' }).filter(
+      n => typeof n.type === 'string'
+    );
+    expect(radios).toHaveLength(ONBOARDING_QUIZ_STEPS[0].options.length);
+    expect(radios.filter(r => r.props.accessibilityState.checked)).toHaveLength(1);
+    expect(queryByText(ONBOARDING_QUIZ_STEPS[0].options[0].icon)).toBeNull();
   });
 
   it('renders OnboardingAnalysisResult with adherence score and personalized protection shields', () => {

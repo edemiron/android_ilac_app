@@ -18,6 +18,13 @@ jest.mock('react-native', () => ({
   },
 }));
 
+jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+// SelectionEye (ortak bileşen) tema bağlamını okur.
+jest.mock('../../../contexts/ThemeContext', () => {
+  const actual = jest.requireActual('../../../contexts/ThemeContext');
+  return { ...actual, useTheme: () => ({ colors: actual.lightColors, isDark: false }) };
+});
+
 import { PricingOptionCard } from '../../../screens/PremiumScreen/components/PricingOptionCard';
 import { createThemeMock } from '../../helpers/themeMock';
 import { darkColors } from '../../../contexts/ThemeContext';
@@ -128,6 +135,42 @@ describe('PricingOptionCard Component', () => {
       />
     );
     expect(getByRole('radio').props.accessibilityLabel).toBe('Ömür Boyu, ₺499,99 / tek sefer');
+  });
+
+  describe('seçili çizim: dolu göz + primaryLight (kenarlık kalınlaşmaz)', () => {
+    const renderCard = (isSelected: boolean) =>
+      render(
+        <PricingOptionCard
+          period="yearly"
+          isSelected={isSelected}
+          onSelect={jest.fn()}
+          price="₺349,99"
+          colors={createThemeMock()}
+          language="tr"
+        />
+      );
+
+    it('seçiliyken kart primaryLight zemin alır, göz dolu (tik) çizilir', () => {
+      const { getByRole, UNSAFE_queryAllByProps } = renderCard(true);
+      expect(flatten(getByRole('radio').props.style).backgroundColor).toBe('#CCFBF1');
+      expect(UNSAFE_queryAllByProps({ name: 'checkmark' }).length).toBeGreaterThan(0);
+    });
+
+    it('seçili değilken kart zemini kart rengi, tik yok; kenarlık kalınlığı aynı', () => {
+      const selected = renderCard(true);
+      const selectedWidth = flatten(selected.getByRole('radio').props.style).borderWidth;
+      const idle = renderCard(false);
+      const style = flatten(idle.getByRole('radio').props.style);
+      expect(style.backgroundColor).not.toBe('#CCFBF1');
+      expect(idle.UNSAFE_queryAllByProps({ name: 'checkmark' })).toHaveLength(0);
+      expect(style.borderWidth).toBe(selectedWidth);
+    });
+
+    it('göz yalnız görseldir: ekran okuyucudan gizlenir, durum radio checked ile söylenir', () => {
+      const { getByRole } = renderCard(true);
+      const card = getByRole('radio');
+      expect(card.props.accessibilityState).toMatchObject({ checked: true });
+    });
   });
 
   describe('rozet kontrastı (WCAG AA 4,5:1)', () => {

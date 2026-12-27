@@ -102,6 +102,27 @@ describe('useBarcodeScanner - Smart Deduction Integration', () => {
     });
   });
 
+  it('hiçbir klinik kurala uymayan ilaçta "tok" uydurmaz, formun nötr değerini geçer', async () => {
+    (orchestrator.searchByBarcode as jest.Mock).mockResolvedValueOnce({
+      success: true,
+      medicine: { name: 'BETMIGA 50 MG TABLET', dosage: '50 MG', form: 'tablet' },
+      source: 'titck_cache',
+      confidence: 95,
+    });
+    const { result } = renderHook(() => useBarcodeScanner());
+    await act(async () => {
+      await result.current.handleBarCodeScanned({ data: '8699525095404' });
+    });
+    await act(async () => {
+      await result.current.handleConfirmMedicine();
+    });
+
+    const { params } = mockNavigate.mock.calls[0][0];
+    // undefined olamaz: `merge: true` bir önceki taramanın talimatını geri getirirdi.
+    expect(params.prefillInstruction).toBe('any_time');
+    expect(params.prefillBadgeText).not.toMatch(/Tok|Fark Etmez/);
+  });
+
   it('deduces PPI morning fasting schedule on barcode edit', async () => {
     (orchestrator.searchByBarcode as jest.Mock).mockResolvedValueOnce({
       success: true,

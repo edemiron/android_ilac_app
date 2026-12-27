@@ -2,16 +2,12 @@
  * CaregiverInviteInputCard — E-posta ile bakıcı daveti gönderme kartı
  */
 
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { getMenuColors, MENU } from '../../../theme/menu';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
 
 interface CaregiverInviteInputCardProps {
   email: string;
@@ -21,6 +17,7 @@ interface CaregiverInviteInputCardProps {
   colors: ThemeColors;
   title: string;
   placeholder: string;
+  buttonLabel: string;
 }
 
 export function CaregiverInviteInputCard({
@@ -31,19 +28,22 @@ export function CaregiverInviteInputCard({
   colors,
   title,
   placeholder,
+  buttonLabel,
 }: CaregiverInviteInputCardProps) {
+  const menu = getMenuColors(colors);
   const isEnabled = !isCreating && email.trim().length > 0;
 
   return (
     <View style={styles.section}>
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>{title}</Text>
+      <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">
+        {title}
+      </Text>
       <View
         style={[
           styles.card,
           {
-            backgroundColor: colors.card,
-            borderColor: colors.border,
-            shadowColor: colors.shadow,
+            backgroundColor: menu.groupSurface,
+            borderColor: menu.hairline,
           },
         ]}
       >
@@ -53,16 +53,11 @@ export function CaregiverInviteInputCard({
               styles.inputContainer,
               {
                 backgroundColor: colors.inputBackground,
-                borderColor: email.trim() ? colors.primary : colors.border,
+                borderColor: email.trim() ? colors.primary : menu.outline,
               },
             ]}
           >
-            <Ionicons
-              name="mail-outline"
-              size={20}
-              color={colors.textSecondary}
-              style={styles.inputIcon}
-            />
+            <Ionicons name="mail-outline" size={20} color={menu.icon} style={styles.inputIcon} />
             <TextInput
               style={[
                 styles.input,
@@ -81,41 +76,23 @@ export function CaregiverInviteInputCard({
             {email.length > 0 && (
               <TouchableOpacity
                 onPress={() => onChangeEmail('')}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                style={styles.clearBtn}
                 accessibilityRole="button"
                 accessibilityLabel="E-postayı temizle"
               >
-                <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
+                <Ionicons name="close-circle" size={20} color={menu.icon} />
               </TouchableOpacity>
             )}
           </View>
 
-          <TouchableOpacity
-            style={[
-              styles.inviteButton,
-              {
-                backgroundColor: isEnabled ? colors.primary : colors.inputBackground,
-                borderWidth: isEnabled ? 0 : 1,
-                borderColor: colors.border,
-                elevation: isEnabled ? 2 : 0,
-              },
-            ]}
+          <ClinicalButton
+            title={buttonLabel}
+            icon="person-add"
             onPress={onInvite}
             disabled={!isEnabled}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel="Bakıcı davet et"
-          >
-            {isCreating ? (
-              <ActivityIndicator size="small" color={colors.textOnPrimary} />
-            ) : (
-              <Ionicons
-                name="person-add"
-                size={20}
-                color={isEnabled ? colors.textOnPrimary : colors.textSecondary}
-              />
-            )}
-          </TouchableOpacity>
+            loading={isCreating}
+            fullWidth
+          />
         </View>
       </View>
     </View>
@@ -128,31 +105,24 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sectionTitle: {
-    fontSize: 15,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: '700',
     marginBottom: 10,
-    letterSpacing: -0.2,
   },
   card: {
-    borderRadius: 18,
+    borderRadius: MENU.radius.group,
     padding: 14,
     borderWidth: 1,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
   },
   inviteSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 10,
   },
   inputContainer: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    height: 48,
-    borderRadius: 14,
+    minHeight: 48,
+    borderRadius: MENU.radius.action,
     paddingHorizontal: 12,
     borderWidth: 1,
   },
@@ -161,18 +131,15 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 16,
     paddingVertical: 0,
   },
-  inviteButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
+  // Görsel ikon 20dp; dokunma kutusu 48dp (negatif kenar boşluğu satır hizasını korur).
+  clearBtn: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    marginRight: -12,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
   },
 });

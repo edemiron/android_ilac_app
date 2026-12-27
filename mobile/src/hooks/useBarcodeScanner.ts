@@ -188,7 +188,8 @@ export function useBarcodeScanner(options: UseBarcodeHookOptions = {}): UseBarco
           prefillGenericName: foundMedicine?.genericName,
           prefillForm: deduced.form,
           prefillFrequency: deduced.frequency,
-          prefillInstruction: deduced.instruction,
+          // undefined olamaz: `merge: true` önceki taramanın talimatını geri getirirdi.
+          prefillInstruction: deduced.instruction ?? 'any_time',
           prefillBadgeText: deduced.badgeText,
         },
         merge: true,
@@ -265,7 +266,8 @@ export function useBarcodeScanner(options: UseBarcodeHookOptions = {}): UseBarco
         prefillGenericName: foundMedicine?.genericName,
         prefillForm: deduced.form,
         prefillFrequency: deduced.frequency,
-        prefillInstruction: deduced.instruction,
+        // undefined olamaz: `merge: true` önceki taramanın talimatını geri getirirdi.
+        prefillInstruction: deduced.instruction ?? 'any_time',
         prefillBadgeText: deduced.badgeText,
       },
       merge: true,

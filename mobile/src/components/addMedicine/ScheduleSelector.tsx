@@ -1,11 +1,13 @@
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ScheduleType } from '../../types';
 import { ThemeColors } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { getCourseEndDateKey } from '../../utils/timeCalculator';
 import { endDateToLocalDateKey } from '../../domain/doseLog';
-import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { getMenuColors } from '../../theme/menu';
+import { Chip } from '../common/Chip';
 
 interface ScheduleSelectorProps {
   scheduleType: ScheduleType;
@@ -50,6 +52,7 @@ export function ScheduleSelector({
 }: ScheduleSelectorProps) {
   const { language } = useLanguage();
   const isTr = language === 'tr';
+  const menu = getMenuColors(colors);
 
   const toggleDay = (day: number) => {
     if (specificDays.includes(day)) {
@@ -60,19 +63,25 @@ export function ScheduleSelector({
     }
   };
 
-  const scheduleTypes: { type: ScheduleType; icon: string; label: string }[] = [
-    { type: 'daily', icon: 'calendar', label: isTr ? 'Her Gün' : 'Daily' },
-    { type: 'specific_days', icon: 'today', label: isTr ? 'Belirli Günler' : 'Specific Days' },
-    { type: 'interval_days', icon: 'hourglass', label: isTr ? 'Aralıklı' : 'Interval' },
-    { type: 'cycle', icon: 'repeat', label: isTr ? 'Döngü (Kür)' : 'Cycle' },
+  const scheduleTypes: { type: ScheduleType; label: string }[] = [
+    { type: 'daily', label: isTr ? 'Her gün' : 'Daily' },
+    { type: 'specific_days', label: isTr ? 'Belirli günler' : 'Specific days' },
+    { type: 'interval_days', label: isTr ? 'Aralıklı' : 'Interval' },
+    { type: 'cycle', label: isTr ? 'Döngü (kür)' : 'Cycle' },
+  ];
+
+  const cyclePresets: { on: number; off: number; label: string }[] = [
+    { on: 21, off: 7, label: isTr ? '21 gün al + 7 gün ara' : '21 days on, 7 days off' },
+    { on: 28, off: 0, label: isTr ? '28 gün kesintisiz' : '28 days, no break' },
+    { on: 5, off: 2, label: isTr ? '5 gün al + 2 gün ara' : '5 days on, 2 days off' },
   ];
 
   const endDateOptions: { days: number | null; label: string }[] = [
     { days: null, label: isTr ? 'Süresiz' : 'Ongoing' },
-    { days: 5, label: isTr ? '5 Gün' : '5 Days' },
-    { days: 7, label: isTr ? '7 Gün (Antibiyotik)' : '7 Days' },
-    { days: 14, label: isTr ? '14 Gün' : '14 Days' },
-    { days: 30, label: isTr ? '1 Ay' : '1 Month' },
+    { days: 5, label: isTr ? '5 gün' : '5 days' },
+    { days: 7, label: isTr ? '7 gün (antibiyotik)' : '7 days' },
+    { days: 14, label: isTr ? '14 gün' : '14 days' },
+    { days: 30, label: isTr ? '1 ay' : '1 month' },
   ];
 
   // endDate hem yeni yerel gün anahtarı hem eski ISO damgası olabilir; karşılaştırma yerel güne
@@ -92,204 +101,110 @@ export function ScheduleSelector({
   return (
     <View style={styles.container}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>
-        {isTr ? 'Kullanım Takvimi ve Sıklığı' : 'Schedule & Frequency'}
+        {isTr ? 'Kullanım takvimi ve sıklığı' : 'Schedule and frequency'}
       </Text>
 
-      {/* Schedule Type Segment Selector */}
-      <View style={[styles.typeGrid, { backgroundColor: colors.inputBackground }]}>
-        {scheduleTypes.map(item => {
-          const isSelected = scheduleType === item.type;
-          return (
-            <TouchableOpacity
-              key={item.type}
-              activeOpacity={0.7}
-              onPress={() => onScheduleTypeChange(item.type)}
-              style={[
-                styles.typeButton,
-                isSelected && [styles.typeButtonActive, { backgroundColor: colors.card }],
-              ]}
-            >
-              <Ionicons
-                name={item.icon}
-                size={16}
-                color={isSelected ? colors.primary : colors.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.typeLabel,
-                  {
-                    color: isSelected ? colors.primary : colors.textSecondary,
-                    fontWeight: isSelected ? '700' : '400',
-                  },
-                ]}
-              >
-                {item.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+      {/* Takvim türü: tek seçim */}
+      <View style={styles.chipRow} accessibilityRole="radiogroup">
+        {scheduleTypes.map(item => (
+          <Chip
+            key={item.type}
+            label={item.label}
+            selected={scheduleType === item.type}
+            role="radio"
+            onPress={() => onScheduleTypeChange(item.type)}
+          />
+        ))}
       </View>
 
       {/* Dynamic Sub-Options */}
       {scheduleType === 'specific_days' && (
         <View style={styles.subOptionContainer}>
-          <Text style={[styles.subOptionTitle, { color: colors.textSecondary }]}>
-            {isTr ? 'İlacın Alınacağı Günleri Seçin:' : 'Select Days to Take:'}
+          <Text style={[styles.subOptionTitle, { color: menu.secondaryText }]}>
+            {isTr ? 'İlacın alınacağı günleri seçin' : 'Select days to take'}
           </Text>
-          <View style={styles.daysRow}>
-            {DAYS_OF_WEEK.map(d => {
-              const isSelected = specificDays.includes(d.day);
-              return (
-                <TouchableOpacity
-                  key={d.day}
-                  activeOpacity={0.7}
-                  onPress={() => toggleDay(d.day)}
-                  style={[
-                    styles.dayChip,
-                    {
-                      backgroundColor: isSelected ? colors.primary : colors.inputBackground,
-                      borderColor: isSelected ? colors.primary : colors.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.dayText,
-                      { color: isSelected ? colors.textOnPrimary : colors.text },
-                    ]}
-                  >
-                    {isTr ? d.labelTr : d.labelEn}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+          <View style={styles.chipRow}>
+            {DAYS_OF_WEEK.map(d => (
+              <Chip
+                key={d.day}
+                label={isTr ? d.labelTr : d.labelEn}
+                selected={specificDays.includes(d.day)}
+                role="checkbox"
+                labelInEye
+                onPress={() => toggleDay(d.day)}
+              />
+            ))}
           </View>
         </View>
       )}
 
       {scheduleType === 'interval_days' && (
         <View style={styles.subOptionContainer}>
-          <Text style={[styles.subOptionTitle, { color: colors.textSecondary }]}>
-            {isTr ? 'Kaç günde bir alınacak?' : 'Interval in Days:'}
+          <Text style={[styles.subOptionTitle, { color: menu.secondaryText }]}>
+            {isTr ? 'Kaç günde bir alınacak?' : 'Interval in days'}
           </Text>
-          <View style={styles.presetRow}>
-            {INTERVAL_PRESETS.map(preset => {
-              const isSelected = intervalDays === preset;
-              return (
-                <TouchableOpacity
-                  key={preset}
-                  activeOpacity={0.7}
-                  onPress={() => onIntervalDaysChange(preset)}
-                  style={[
-                    styles.presetChip,
-                    {
-                      backgroundColor: isSelected ? colors.primary : colors.inputBackground,
-                      borderColor: isSelected ? colors.primary : colors.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.presetText,
-                      { color: isSelected ? colors.textOnPrimary : colors.text },
-                    ]}
-                  >
-                    {isTr ? `${preset} Günde 1` : `Every ${preset}d`}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+          <View style={styles.chipRow} accessibilityRole="radiogroup">
+            {INTERVAL_PRESETS.map(preset => (
+              <Chip
+                key={preset}
+                label={isTr ? `${preset} günde 1` : `Every ${preset} days`}
+                selected={intervalDays === preset}
+                role="radio"
+                onPress={() => onIntervalDaysChange(preset)}
+              />
+            ))}
           </View>
         </View>
       )}
 
       {scheduleType === 'cycle' && (
         <View style={styles.subOptionContainer}>
-          <Text style={[styles.subOptionTitle, { color: colors.textSecondary }]}>
-            {isTr ? 'Döngü Modeli (Örn: Doğum Kontrol):' : 'Cycle Model (e.g. Birth Control):'}
+          <Text style={[styles.subOptionTitle, { color: menu.secondaryText }]}>
+            {isTr ? 'Döngü modeli (örn. doğum kontrol)' : 'Cycle model (e.g. birth control)'}
           </Text>
-          <View style={styles.presetRow}>
-            {[
-              { on: 21, off: 7, label: '21 gün al + 7 gün ara' },
-              { on: 28, off: 0, label: '28 gün kesintisiz' },
-              { on: 5, off: 2, label: '5 gün al + 2 gün ara' },
-            ].map(c => {
-              const isSelected = cycleDaysOn === c.on && cycleDaysOff === c.off;
-              return (
-                <TouchableOpacity
-                  key={`${c.on}_${c.off}`}
-                  activeOpacity={0.7}
-                  onPress={() => onCycleChange(c.on, c.off)}
-                  style={[
-                    styles.cycleChip,
-                    {
-                      backgroundColor: isSelected ? colors.primary : colors.inputBackground,
-                      borderColor: isSelected ? colors.primary : colors.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.presetText,
-                      { color: isSelected ? colors.textOnPrimary : colors.text },
-                    ]}
-                  >
-                    {c.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+          <View style={styles.chipRow} accessibilityRole="radiogroup">
+            {cyclePresets.map(c => (
+              <Chip
+                key={`${c.on}_${c.off}`}
+                label={c.label}
+                selected={cycleDaysOn === c.on && cycleDaysOff === c.off}
+                role="radio"
+                onPress={() => onCycleChange(c.on, c.off)}
+              />
+            ))}
           </View>
         </View>
       )}
 
       {/* Tedavi Bitiş Tarihi (Kür / Antibiyotik Süresi) */}
-      <View style={[styles.endDateContainer, { borderTopColor: colors.border }]}>
+      <View style={[styles.endDateContainer, { borderTopColor: menu.hairline }]}>
         <View style={styles.endDateHeader}>
-          <Ionicons name="flag-outline" size={18} color={colors.primary} />
+          <Ionicons name="flag-outline" size={18} color={menu.icon} />
           <Text style={[styles.endDateTitle, { color: colors.text }]}>
-            {isTr ? 'Tedavi Bitiş Tarihi (Kür)' : 'Treatment End Date (Course)'}
+            {isTr ? 'Tedavi bitiş tarihi (kür)' : 'Treatment end date (course)'}
           </Text>
         </View>
-        <View style={styles.endDatePresets}>
-          {endDateOptions.map(opt => {
-            const isSelected = isEndDateOptionSelected(opt.days);
-
-            return (
-              <TouchableOpacity
-                key={opt.label}
-                activeOpacity={0.7}
-                onPress={() => {
-                  if (opt.days === null) {
-                    onEndDateChange(null);
-                  } else {
-                    // Bitiş günü kapsayıcı: "7 Gün" bugün dahil 7 doz günü (yerel gün anahtarı).
-                    onEndDateChange(getCourseEndDateKey(opt.days));
-                  }
-                }}
-                style={[
-                  styles.endDateChip,
-                  {
-                    backgroundColor: isSelected ? colors.primary : colors.inputBackground,
-                    borderColor: isSelected ? colors.primary : colors.border,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.endDateChipText,
-                    { color: isSelected ? colors.textOnPrimary : colors.text },
-                  ]}
-                >
-                  {opt.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+        <View style={styles.chipRow} accessibilityRole="radiogroup">
+          {endDateOptions.map(opt => (
+            <Chip
+              key={opt.label}
+              label={opt.label}
+              selected={isEndDateOptionSelected(opt.days)}
+              role="radio"
+              onPress={() => {
+                if (opt.days === null) {
+                  onEndDateChange(null);
+                } else {
+                  // Bitiş günü kapsayıcı: "7 gün" bugün dahil 7 doz günü (yerel gün anahtarı).
+                  onEndDateChange(getCourseEndDateKey(opt.days));
+                }
+              }}
+            />
+          ))}
         </View>
         {endDateCaption ? (
           <Text
-            style={[styles.endDateCaption, { color: colors.textSecondary }]}
+            style={[styles.endDateCaption, { color: menu.secondaryText }]}
             accessibilityLabel={endDateCaption}
           >
             {endDateCaption}
@@ -310,90 +225,18 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginBottom: 10,
   },
-  typeGrid: {
+  chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    borderRadius: 12,
-    padding: 4,
-    marginBottom: 12,
-  },
-  typeButton: {
-    // 14sp etiketler tek satıra sığmaz: 2x2 ızgara (yazı ölçeği büyüdükçe sarar).
-    flexBasis: '45%',
-    flexGrow: 1,
-    minHeight: MIN_TOUCH_TARGET,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
-    borderRadius: 8,
-    gap: 4,
-  },
-  typeButtonActive: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  typeLabel: {
-    flexShrink: 1,
-    textAlign: 'center',
-    fontSize: MIN_FONT_SIZE,
+    gap: 8,
   },
   subOptionContainer: {
-    marginTop: 6,
+    marginTop: 12,
     marginBottom: 10,
   },
   subOptionTitle: {
     fontSize: MIN_FONT_SIZE,
     marginBottom: 8,
-  },
-  daysRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 6,
-  },
-  dayChip: {
-    flex: 1,
-    minHeight: MIN_TOUCH_TARGET,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dayText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '600',
-  },
-  presetRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  presetChip: {
-    minHeight: MIN_TOUCH_TARGET,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  presetText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '600',
-  },
-  cycleChip: {
-    minHeight: MIN_TOUCH_TARGET,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    marginBottom: 4,
   },
   endDateContainer: {
     marginTop: 12,
@@ -408,24 +251,6 @@ const styles = StyleSheet.create({
   },
   endDateTitle: {
     flexShrink: 1,
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '600',
-  },
-  endDatePresets: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  endDateChip: {
-    minHeight: MIN_TOUCH_TARGET,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  endDateChipText: {
     fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },

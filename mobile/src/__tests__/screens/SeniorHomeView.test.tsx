@@ -94,8 +94,8 @@ describe('SeniorHomeView (Kolay Mod)', () => {
 
     expect(getByText('Aspirin')).toBeTruthy();
     expect(getByText('08:00')).toBeTruthy();
-    expect(getByText('İLACI ALDIM')).toBeTruthy();
-    expect(getByText('15 Dk Ertele')).toBeTruthy();
+    expect(getByText('İlacı aldım')).toBeTruthy();
+    expect(getByText('15 dk ertele')).toBeTruthy();
   });
 
   describe('yerlesim: okunur genislik ve buyuyebilen dugmeler', () => {
@@ -125,7 +125,7 @@ describe('SeniorHomeView (Kolay Mod)', () => {
 
     it('dev "ILACI ALDIM" dugmesi sabit height degil minHeight 64 kullanir', () => {
       const { getByText } = renderView();
-      const label = getByText('İLACI ALDIM');
+      const label = getByText('İlacı aldım');
       // Dugme: metnin en yakin TouchableOpacity atasi
       let node: any = label;
       while (node && node.type !== 'TouchableOpacity') node = node.parent;
@@ -136,7 +136,7 @@ describe('SeniorHomeView (Kolay Mod)', () => {
 
     it('ikincil dugme (Ertele) sabit height degil Kolay Mod dokunma hedefi minHeight 56', () => {
       const { getByText } = renderView();
-      let node: any = getByText('15 Dk Ertele');
+      let node: any = getByText('15 dk ertele');
       while (node && node.type !== 'TouchableOpacity') node = node.parent;
       const style = flat(node.props.style);
       expect(style.height).toBeUndefined();
@@ -161,10 +161,10 @@ describe('SeniorHomeView (Kolay Mod)', () => {
       />
     );
 
-    fireEvent.press(getByText('İLACI ALDIM'));
+    fireEvent.press(getByText('İlacı aldım'));
     expect(onTakeMock).toHaveBeenCalledWith('rt-1', 'med-1');
 
-    fireEvent.press(getByText('15 Dk Ertele'));
+    fireEvent.press(getByText('15 dk ertele'));
     expect(onSnoozeMock).toHaveBeenCalledWith('rt-1', 'med-1');
   });
 
@@ -180,7 +180,7 @@ describe('SeniorHomeView (Kolay Mod)', () => {
       />
     );
 
-    fireEvent.press(getByText('Sesli Dinle'));
+    fireEvent.press(getByText('Sesli dinle'));
     expect(speakMedicineReminder).toHaveBeenCalledWith('Aspirin', '500mg', 'after_meal', 'tr');
   });
 
@@ -207,7 +207,7 @@ describe('SeniorHomeView (Kolay Mod)', () => {
       />
     );
 
-    expect(getByText('Tebrikler! Bekleyen İlacınız Yok')).toBeTruthy();
+    expect(getByText('Tebrikler! Bekleyen ilacınız yok')).toBeTruthy();
   });
 
   it('triggers mode toggle when Standart Mod pill is pressed', () => {
@@ -223,7 +223,7 @@ describe('SeniorHomeView (Kolay Mod)', () => {
       />
     );
 
-    fireEvent.press(getByText('Standart Mod'));
+    fireEvent.press(getByText('Standart mod'));
     expect(onToggleModeMock).toHaveBeenCalledTimes(1);
   });
 
@@ -242,10 +242,10 @@ describe('SeniorHomeView (Kolay Mod)', () => {
       />
     );
 
-    expect(getByText('İlaç Stoğunuz Azaldı!')).toBeTruthy();
+    expect(getByText('İlaç stoğunuz azaldı')).toBeTruthy();
     expect(getByText('Aspirin (2 tablet)')).toBeTruthy();
 
-    fireEvent.press(getByText('Nöbetçi Eczaneleri Bul'));
+    fireEvent.press(getByText('Nöbetçi eczaneleri bul'));
     expect(onPharmacyPressMock).toHaveBeenCalledTimes(1);
   });
 });

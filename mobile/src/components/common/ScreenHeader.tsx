@@ -1,9 +1,9 @@
 import React from 'react';
-import { View, TouchableOpacity, StyleSheet, type ViewStyle, type StyleProp } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
-import { useTheme, lightColors } from '../../contexts/ThemeContext';
+import { View, StyleSheet, type ViewStyle, type StyleProp } from 'react-native';
+import { useTheme } from '../../contexts/ThemeContext';
+import { HeaderIconButton } from './HeaderIconButton';
 import { ThemedText } from './ThemedText';
-import { spacing, radius } from '../../theme/tokens';
+import { spacing } from '../../theme/tokens';
 
 /** Alt başlık ikincil metindir: %200 yazıda başlığı 3. satıra itmesin diye 1.3x ile sınırlı. */
 const SUBTITLE_MAX_FONT_SIZE_MULTIPLIER = 1.3;
@@ -13,6 +13,7 @@ interface ScreenHeaderProps {
   subtitle?: string;
   showBack?: boolean;
   onBack?: () => void;
+  backLabel?: string;
   rightAction?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }
@@ -22,43 +23,22 @@ export function ScreenHeader({
   subtitle,
   showBack = false,
   onBack,
+  backLabel = 'Geri',
   rightAction,
   style,
 }: ScreenHeaderProps) {
-  let colors = lightColors;
-  let isDark = false;
-  try {
-    const theme = useTheme();
-    colors = theme.colors;
-    isDark = theme.isDark;
-  } catch {
-    // fallback for isolated unit tests without ThemeProvider
-  }
+  const { colors } = useTheme();
 
   return (
     <View style={[styles.container, style]}>
       <View style={styles.leftRow}>
         {showBack && onBack && (
-          // 48x48 seffaf dokunma kabi; gorsel 38x38 kare ic View'de (hitSlop olculmuyor)
-          <TouchableOpacity
+          <HeaderIconButton
+            icon="chevron-back"
             onPress={onBack}
-            style={styles.backTouch}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel="Geri"
-          >
-            <View
-              style={[
-                styles.backButton,
-                {
-                  backgroundColor: isDark ? colors.surfaceContainer : '#F1F5F9',
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <Ionicons name="chevron-back" size={20} color={colors.text} />
-            </View>
-          </TouchableOpacity>
+            accessibilityLabel={backLabel}
+            style={styles.back}
+          />
         )}
         <View style={[styles.titleContainer, showBack && onBack && styles.titleContainerWithBack]}>
           <ThemedText variant="headlineLg" numberOfLines={2}>
@@ -99,22 +79,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
   },
-  // Gorsel konum eskisiyle ayni kalsin diye negatif margin: (48 - 38) / 2 = 5dp
-  backTouch: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: -5,
-    marginRight: spacing.md - 5,
-  },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+  // 48dp dokunma kutusundaki 40dp görünüm sayfa kenarına hizalansın.
+  back: {
+    marginLeft: -4,
+    marginRight: spacing.sm,
   },
   titleContainer: {
     flex: 1,

@@ -8,19 +8,23 @@ jest.mock('react-native', () => ({
   TextInput: 'TextInput',
   ScrollView: 'ScrollView',
   Modal: ({ children, visible }: any) => (visible ? children : null),
-  Animated: {
-    Value: jest.fn(() => ({ setValue: jest.fn() })),
-    View: 'Animated.View',
-    timing: jest.fn(() => ({ start: jest.fn((cb: any) => cb && cb()) })),
-    sequence: jest.fn(() => ({ start: jest.fn((cb: any) => cb && cb()) })),
-    loop: jest.fn(() => ({ start: jest.fn() })),
-  },
+  Pressable: 'Pressable',
+  KeyboardAvoidingView: 'KeyboardAvoidingView',
+  Platform: { OS: 'android' },
   StyleSheet: { create: <T,>(s: T): T => s, flatten: <T,>(s: T): T => s, hairlineWidth: 1 },
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('react-native-haptic-feedback', () => ({
   trigger: jest.fn(),
+}));
+
+// Sayfa kabuğu (ModalSheet) ve düğme (ClinicalButton) tema bağlamını okur.
+jest.mock('../../../contexts/ThemeContext', () => ({
+  useTheme: () => ({
+    colors: new Proxy({}, { get: () => '#000000' }),
+    isDark: false,
+  }),
 }));
 
 import { VoiceAddMedicineModal } from '../../../components/addMedicine/VoiceAddMedicineModal';
@@ -55,18 +59,18 @@ describe('VoiceAddMedicineModal', () => {
     // v1.7.4 (Faz 0.6): başlık "🎙️ Sesli Reçete Asistanı" → "Cümleyle İlaç Ekle".
     // Uygulamada konuşma tanıma YOKTU; modalın tek girişi her zaman metindi.
     // Bu test eski, yanıltıcı başlığı pinliyordu.
-    expect(getByText('Cümleyle İlaç Ekle')).toBeTruthy();
+    expect(getByText('Cümleyle ilaç ekle')).toBeTruthy();
 
     // Örnek cümleye tıkla
     const sampleBtn = getByText('Günde 2 kez tok karnına Parol 500');
     fireEvent.press(sampleBtn);
 
     // Çıkarılan etiketleri kontrol et
-    expect(getByText('💊 Parol')).toBeTruthy();
-    expect(getByText('⏰ Günde 2x')).toBeTruthy();
+    expect(getByText('Parol')).toBeTruthy();
+    expect(getByText('Günde 2x')).toBeTruthy();
 
     // Forma aktar butonuna bas
-    const applyBtn = getByText('Forma Otomatik Aktar');
+    const applyBtn = getByText('Forma otomatik aktar');
     fireEvent.press(applyBtn);
 
     expect(onApply).toHaveBeenCalledWith(
@@ -78,6 +82,24 @@ describe('VoiceAddMedicineModal', () => {
       })
     );
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('ad algılanmadan "Forma otomatik aktar" etkin değildir ve uygulamaz', () => {
+    const onApply = jest.fn();
+    const { getByLabelText } = render(
+      <VoiceAddMedicineModal
+        visible={true}
+        onApplyParsedMedicine={onApply}
+        onClose={jest.fn()}
+        colors={mockColors}
+        language="tr"
+      />
+    );
+
+    const applyBtn = getByLabelText('Forma otomatik aktar');
+    expect(applyBtn.props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(applyBtn);
+    expect(onApply).not.toHaveBeenCalled();
   });
 
   it('allows manual voice transcript input', () => {
@@ -97,10 +119,10 @@ describe('VoiceAddMedicineModal', () => {
     const input = getByPlaceholderText('Örn: Günde 2 kez tok karnına Parol 500');
     fireEvent.changeText(input, 'Aspirin 100 mg günde 1 defa aç karnına');
 
-    expect(getByText('💊 Aspirin')).toBeTruthy();
-    expect(getByText('⚖️ 100 MG')).toBeTruthy();
+    expect(getByText('Aspirin')).toBeTruthy();
+    expect(getByText('100 MG')).toBeTruthy();
 
-    const applyBtn = getByText('Forma Otomatik Aktar');
+    const applyBtn = getByText('Forma otomatik aktar');
     fireEvent.press(applyBtn);
 
     expect(onApply).toHaveBeenCalledWith(

@@ -2,30 +2,29 @@ import type { ReactNode } from 'react';
 
 export interface SettingIconProps {
   name: string;
-  color?: string;
-  size?: number;
-  backgroundColor?: string;
+  destructive?: boolean;
 }
 
 export interface SettingRowProps {
-  icon: SettingIconProps;
+  /** Ionicons adı; satırda çizgisel (outline) biçimi kullanılır. */
+  icon: string;
   label: string;
+  /** İkinci satır: ayarın şimdiki değeri ya da sonucu. */
   description?: string;
+  /** Satır sonunda kısa değer (saat, yüzde). */
   value?: string;
   onPress?: () => void;
   rightElement?: ReactNode;
   showChevron?: boolean;
   chevronDirection?: 'forward' | 'up' | 'down';
-  labelColor?: string;
-  chevronColor?: string;
+  /** Yıkıcı satır (hesabı sil, oturumu kapat): ikon ve etiket kırmızı. */
+  destructive?: boolean;
 }
 
 export interface SettingsSectionProps {
-  icon: string;
-  title: string;
+  title?: string;
   description?: string;
   children: ReactNode;
-  borderStyle?: object;
 }
 
 export interface Settings {

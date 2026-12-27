@@ -1,13 +1,17 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import {
   MEDICINE_COLORS,
   MEDICINE_CATEGORIES,
   MedicineCategoryInfo,
 } from '../../stores/medicineStore';
 import { ThemeColors } from '../../contexts/ThemeContext';
+import { useLanguage } from '../../contexts/LanguageContext';
 import { MedicineCategory } from '../../types';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { pickOnColor } from '../../theme/contrast';
+import { getMenuColors } from '../../theme/menu';
+import { Chip } from '../common/Chip';
 
 interface Props {
   value: string;
@@ -18,9 +22,31 @@ interface Props {
   colors: ThemeColors;
 }
 
-export function ColorPicker({ value, onSelect, category, onCategorySelect, label, colors }: Props) {
-  const styles = createStyles(colors);
+/** Renk örneklerinin adları: ekran okuyucu ve seçili rengin görünen etiketi için. */
+const COLOR_NAMES: Record<string, { tr: string; en: string }> = {
+  '#FF6B6B': { tr: 'Kırmızı', en: 'Red' },
+  '#4ECDC4': { tr: 'Turkuaz', en: 'Turquoise' },
+  '#45B7D1': { tr: 'Mavi', en: 'Blue' },
+  '#96CEB4': { tr: 'Yeşil', en: 'Green' },
+  '#FFD93D': { tr: 'Sarı', en: 'Yellow' },
+  '#C9A0DC': { tr: 'Mor', en: 'Purple' },
+  '#FF8C69': { tr: 'Turuncu', en: 'Orange' },
+  '#98D8C8': { tr: 'Nane', en: 'Mint' },
+};
 
+export function ColorPicker({ value, onSelect, category, onCategorySelect, label, colors }: Props) {
+  const { language } = useLanguage();
+  const isTr = language === 'tr';
+  const styles = createStyles(colors);
+  const menu = getMenuColors(colors);
+
+  const colorName = (color: string, index: number) => {
+    const names = COLOR_NAMES[color.toUpperCase()];
+    return names ? (isTr ? names.tr : names.en) : `${label} ${index + 1}`;
+  };
+  const selectedIndex = MEDICINE_COLORS.findIndex(c => c === value);
+
+  // Kategori seçmek ilaç rengini de kategori rengine çeker (davranış aynı).
   const handleCategoryPress = (cat: MedicineCategoryInfo) => {
     onCategorySelect?.(cat.key);
     onSelect(cat.color);
@@ -28,62 +54,45 @@ export function ColorPicker({ value, onSelect, category, onCategorySelect, label
 
   return (
     <View style={styles.inputGroup}>
-      <Text style={styles.label}>Kategori</Text>
-      <View style={styles.categoryGrid}>
-        {MEDICINE_CATEGORIES.map(cat => {
-          const isSelected = category === cat.key;
+      <Text style={styles.label}>{isTr ? 'Kategori' : 'Category'}</Text>
+      <View style={styles.categoryGrid} accessibilityRole="radiogroup">
+        {MEDICINE_CATEGORIES.map(cat => (
+          <Chip
+            key={cat.key}
+            label={cat.label}
+            selected={category === cat.key}
+            role="radio"
+            onPress={() => handleCategoryPress(cat)}
+          />
+        ))}
+      </View>
+
+      <Text style={[styles.label, { marginTop: 16 }]}>{label}</Text>
+      <View style={styles.colorContainer} accessibilityRole="radiogroup">
+        {MEDICINE_COLORS.map((color, index) => {
+          const isSelected = value === color;
           return (
+            // Dokunma hedefi 48x48dp şeffaf kap; görsel daire (34dp) içinde küçük kalır.
             <TouchableOpacity
-              key={cat.key}
-              style={[
-                styles.categoryChip,
-                { borderColor: cat.color },
-                isSelected && { backgroundColor: cat.color },
-              ]}
-              onPress={() => handleCategoryPress(cat)}
+              key={color}
+              style={styles.colorTarget}
+              onPress={() => onSelect(color)}
+              accessibilityRole="radio"
+              accessibilityLabel={colorName(color, index)}
+              accessibilityState={{ checked: isSelected }}
             >
-              <Text style={styles.categoryEmoji}>{cat.emoji}</Text>
-              <Text
-                style={[
-                  styles.categoryLabel,
-                  isSelected && styles.categoryLabelActive,
-                  // Dolgu kategori rengi sabit hex: yazı rengi kontrasta göre seçilir
-                  isSelected && { color: pickOnColor(cat.color) },
-                ]}
-              >
-                {cat.label}
-              </Text>
+              <View style={[styles.colorButton, { backgroundColor: color }]}>
+                {isSelected && <Ionicons name="checkmark" size={22} color={pickOnColor(color)} />}
+              </View>
             </TouchableOpacity>
           );
         })}
       </View>
-
-      <Text style={[styles.label, { marginTop: 16 }]}>{label}</Text>
-      <View style={styles.colorContainer}>
-        {MEDICINE_COLORS.map((color, index) => (
-          // Dokunma hedefi 48x48dp şeffaf kap; görsel daire (34dp) içinde küçük kalır.
-          <TouchableOpacity
-            key={color}
-            style={styles.colorTarget}
-            onPress={() => onSelect(color)}
-            accessibilityRole="button"
-            accessibilityLabel={`${label} ${index + 1}`}
-            accessibilityState={{ selected: value === color }}
-          >
-            <View
-              style={[
-                styles.colorButton,
-                { backgroundColor: color },
-                value === color && styles.colorButtonActive,
-              ]}
-            >
-              {value === color && (
-                <Text style={[styles.colorCheck, { color: pickOnColor(color) }]}>✓</Text>
-              )}
-            </View>
-          </TouchableOpacity>
-        ))}
-      </View>
+      {selectedIndex >= 0 && (
+        <Text style={[styles.colorName, { color: menu.secondaryText }]}>
+          {colorName(MEDICINE_COLORS[selectedIndex], selectedIndex)}
+        </Text>
+      )}
     </View>
   );
 }
@@ -106,31 +115,6 @@ const createStyles = (colors: ThemeColors) =>
       gap: 8,
       marginBottom: 8,
     },
-    categoryChip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      // Gerçek kap >= 48dp (42dp idi).
-      minHeight: MIN_TOUCH_TARGET,
-      borderRadius: 20,
-      borderWidth: 2,
-      backgroundColor: colors.card,
-      width: '48%',
-    },
-    categoryEmoji: {
-      fontSize: 16,
-      marginRight: 4,
-    },
-    categoryLabel: {
-      flexShrink: 1,
-      fontSize: MIN_FONT_SIZE,
-      fontWeight: '500',
-      color: colors.text,
-    },
-    categoryLabelActive: {
-      fontWeight: '700',
-    },
     colorContainer: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -149,12 +133,8 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    colorButtonActive: {
-      borderWidth: 3,
-      borderColor: colors.text,
-    },
-    colorCheck: {
-      fontSize: 18,
-      fontWeight: 'bold',
+    colorName: {
+      fontSize: MIN_FONT_SIZE,
+      marginTop: 4,
     },
   });

@@ -14,7 +14,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -23,6 +22,7 @@ import { AuthHeader } from '../components/auth/AuthHeader';
 import { AuthInput } from '../components/auth/AuthInput';
 import { AuthErrorBanner } from '../components/auth/AuthErrorBanner';
 import { SocialAuthButtons } from '../components/auth/SocialAuthButtons';
+import { ClinicalButton } from '../components/common/ClinicalButton';
 
 // Presenter Hook
 import { useRegisterController } from './RegisterScreen/hooks/useRegisterController';
@@ -31,6 +31,7 @@ export default function RegisterScreen() {
   const {
     navigation,
     colors,
+    language,
     t,
     name,
     setName,
@@ -66,6 +67,7 @@ export default function RegisterScreen() {
             colors={colors}
             showBack={Boolean(navigation?.canGoBack?.())}
             onBack={() => navigation?.goBack?.()}
+            backLabel={language === 'tr' ? 'Geri' : 'Back'}
           />
 
           {/* 2. Form Alanı */}
@@ -113,20 +115,14 @@ export default function RegisterScreen() {
             />
 
             {/* Kayıt Ol Butonu */}
-            <TouchableOpacity
-              style={[styles.registerButton, { backgroundColor: colors.primary }]}
+            <ClinicalButton
+              title={t.register}
+              size="lg"
+              fullWidth
+              loading={isLoading}
               onPress={handleRegister}
-              disabled={isLoading}
-              activeOpacity={0.8}
-            >
-              {isLoading ? (
-                <ActivityIndicator color={colors.textOnPrimary} />
-              ) : (
-                <Text style={[styles.registerButtonText, { color: colors.textOnPrimary }]}>
-                  {t.register}
-                </Text>
-              )}
-            </TouchableOpacity>
+              style={styles.registerButton}
+            />
 
             {/* Sosyal Giriş Butonları (Google ile Kayıt) */}
             <SocialAuthButtons
@@ -172,15 +168,8 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   registerButton: {
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
     marginTop: 8,
     marginBottom: 8,
-  },
-  registerButtonText: {
-    fontSize: 16,
-    fontWeight: 'bold',
   },
   footer: {
     flexDirection: 'row',

@@ -1,5 +1,6 @@
 /**
- * HelpSupportSection — SSS (FAQ), Sürüm Bilgisi ve Geliştirici Modu
+ * HelpSupportSection — "Yardım": sıkça sorulan sorular ve uygulama hakkında.
+ * Hakkında satırına 7 kez dokunmak geliştirici modunu açar (controller'da sayılır).
  */
 
 import { SettingsSection, SettingRow } from '../../../components/settings';
@@ -19,25 +20,19 @@ export function HelpSupportSection({
   const isTr = language === 'tr';
 
   return (
-    <SettingsSection icon="help-circle" title={isTr ? 'YARDIM VE HAKKINDA' : 'HELP & ABOUT'}>
+    <SettingsSection title={isTr ? 'Yardım' : 'Help'}>
       <SettingRow
-        icon={{ name: 'help-circle', color: '#0284C7' }}
-        label={isTr ? 'Sıkça Sorulan Sorular' : 'FAQ'}
-        description={isTr ? 'Kullanım ipuçları ve rehber' : 'Tips and user guide'}
+        icon="help-circle"
+        label={isTr ? 'Sıkça sorulan sorular' : 'Frequently asked questions'}
         onPress={onFAQPress}
         showChevron
       />
 
       <SettingRow
-        icon={{ name: 'information-circle', color: '#64748B' }}
-        label={isTr ? 'Bize Ulaşın & Uygulama Hakkında' : 'Contact Us & About'}
-        description={
-          isTr
-            ? `Sürüm ${APP_VERSION} (Geliştirici modu için 7 kez dokunun)`
-            : `Version ${APP_VERSION} (Tap 7 times for dev mode)`
-        }
+        icon="information-circle"
+        label={isTr ? 'Bize ulaşın ve uygulama hakkında' : 'Contact us and about'}
+        description={isTr ? `Sürüm ${APP_VERSION}` : `Version ${APP_VERSION}`}
         onPress={onVersionPress}
-        showChevron
       />
     </SettingsSection>
   );

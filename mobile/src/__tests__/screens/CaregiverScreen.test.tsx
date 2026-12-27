@@ -118,7 +118,7 @@ describe('CaregiverScreen', () => {
 
   it('renders segmented role switcher with default patient role', () => {
     const { getByText } = render(<CaregiverScreen />);
-    expect(getByText('Beni İzleyenler')).toBeTruthy();
-    expect(getByText('Takip Ettiğim Kişiler')).toBeTruthy();
+    expect(getByText('Beni izleyenler')).toBeTruthy();
+    expect(getByText('Takip ettiklerim')).toBeTruthy();
   });
 });

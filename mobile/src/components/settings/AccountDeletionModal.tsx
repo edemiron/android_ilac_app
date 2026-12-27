@@ -18,23 +18,17 @@
  */
 
 import React from 'react';
-import {
-  ActivityIndicator,
-  Modal,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 
+import { ClinicalButton } from '../common/ClinicalButton';
+import { ModalSheet } from '../common/ModalSheet';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { DELETED_DATA_ITEMS, DELETION_CONFIRMATION_WORD } from '../../domain/accountDeletion';
 import { MIN_FONT_SIZE } from '../../theme/a11y';
-import { pickOnColor } from '../../theme/contrast';
+import { getMenuColors, MENU } from '../../theme/menu';
+import { spacing } from '../../theme/tokens';
 import type { AccountDeletionPhase } from '../../hooks/useAccountDeletion';
 
 interface AccountDeletionModalProps {
@@ -94,161 +88,111 @@ const AccountDeletionSheet: React.FC<SheetProps> = ({
   onConfirm,
   onCancel,
 }) => {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
+  const menu = getMenuColors(colors);
   const { language } = useLanguage();
 
   const isTr = language === 'tr';
   const isDeleting = phase === 'deleting';
   const word = DELETION_CONFIRMATION_WORD[isTr ? 'tr' : 'en'];
   const items = DELETED_DATA_ITEMS[isTr ? 'tr' : 'en'];
-  const danger = colors.error || '#DC2626';
-  // Silme düğmesi dolgusu (colors.error) üstündeki yazı/yükleme göstergesi: temaya göre okunur renk.
-  const onDanger = pickOnColor(danger);
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
-      <View style={styles.backdrop}>
-        <View style={[styles.sheet, { backgroundColor: isDark ? '#1F2937' : '#FFFFFF' }]}>
-          <View style={styles.header}>
-            <Ionicons name="warning-outline" size={28} color={danger} />
-            <Text style={[styles.title, { color: colors.text }]}>
-              {isTr ? 'Hesabımı ve Verilerimi Sil' : 'Delete My Account and Data'}
-            </Text>
-          </View>
-
-          <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
-            <Text style={[styles.lead, { color: colors.text }]}>
-              {isTr
-                ? 'Bu işlem GERİ ALINAMAZ. Silinen veriler bulut yedeğinden kurtarılamaz.'
-                : 'This CANNOT be undone. Deleted data cannot be recovered from any backup.'}
-            </Text>
-
-            <Text style={[styles.sectionLabel, { color: colors.textSecondary || colors.text }]}>
-              {isTr ? 'Silinecekler:' : 'What will be deleted:'}
-            </Text>
-
-            {items.map(item => (
-              <View key={item} style={styles.itemRow}>
-                <Ionicons name="close-circle-outline" size={18} color={danger} />
-                <Text style={[styles.itemText, { color: colors.text }]}>{item}</Text>
-              </View>
-            ))}
-
-            <Text style={[styles.sectionLabel, { color: colors.textSecondary || colors.text }]}>
-              {isTr ? `Onaylamak için aşağıya ${word} yazın:` : `Type ${word} below to confirm:`}
-            </Text>
-
-            <TextInput
-              value={confirmationInput}
-              onChangeText={onChangeConfirmation}
-              editable={!isDeleting}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              placeholder={word}
-              placeholderTextColor={colors.textSecondary || '#9CA3AF'}
-              accessibilityLabel={isTr ? `Onay kelimesi: ${word}` : `Confirmation word: ${word}`}
-              style={[
-                styles.input,
-                {
-                  color: colors.text,
-                  borderColor: canDelete ? danger : colors.border || '#D1D5DB',
-                  backgroundColor: isDark ? '#111827' : '#F9FAFB',
-                },
-              ]}
-            />
-
-            {errorMessage ? (
-              <Text style={[styles.error, { color: danger }]}>{errorMessage}</Text>
-            ) : null}
-          </ScrollView>
-
-          <View style={styles.actions}>
-            <TouchableOpacity
-              onPress={onCancel}
-              disabled={isDeleting}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: isDeleting }}
-              style={[styles.button, styles.cancelButton, isDeleting && styles.buttonDisabled]}
-            >
-              <Text style={[styles.buttonText, { color: colors.text }]}>
-                {isTr ? 'Vazgeç' : 'Cancel'}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={onConfirm}
-              disabled={!canDelete || isDeleting}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !canDelete || isDeleting }}
-              style={[
-                styles.button,
-                { backgroundColor: danger },
-                (!canDelete || isDeleting) && styles.buttonDisabled,
-              ]}
-            >
-              {isDeleting ? (
-                <ActivityIndicator size="small" color={onDanger} />
-              ) : (
-                <Text style={[styles.buttonText, { color: onDanger }]}>
-                  {isTr ? 'Kalıcı Olarak Sil' : 'Delete Permanently'}
-                </Text>
-              )}
-            </TouchableOpacity>
-          </View>
+    <ModalSheet
+      visible
+      title={isTr ? 'Hesabımı ve verilerimi sil' : 'Delete my account and data'}
+      // Geri tuşu eskisi gibi vazgeçer; "Vazgeç" altta olduğu için ayrı kapat düğmesi yok.
+      onClose={onCancel}
+      showCloseButton={false}
+      dismissOnBackdrop={false}
+      scrollable
+      actions={
+        <View style={styles.actions}>
+          <ClinicalButton
+            title={isTr ? 'Vazgeç' : 'Cancel'}
+            variant="secondary"
+            onPress={onCancel}
+            disabled={isDeleting}
+            style={styles.action}
+          />
+          <ClinicalButton
+            title={isTr ? 'Kalıcı olarak sil' : 'Delete permanently'}
+            variant="danger"
+            onPress={onConfirm}
+            disabled={!canDelete || isDeleting}
+            loading={isDeleting}
+            style={styles.action}
+            textStyle={styles.actionText}
+          />
         </View>
-      </View>
-    </Modal>
+      }
+    >
+      <Text style={[styles.lead, { color: menu.danger }]}>
+        {isTr
+          ? 'Bu işlem geri alınamaz. Silinen veriler bulut yedeğinden kurtarılamaz.'
+          : 'This cannot be undone. Deleted data cannot be recovered from any backup.'}
+      </Text>
+
+      <Text style={[styles.sectionLabel, { color: menu.label }]}>
+        {isTr ? 'Silinecekler' : 'What will be deleted'}
+      </Text>
+
+      {items.map(item => (
+        <View key={item} style={styles.itemRow}>
+          <Ionicons name="close-circle-outline" size={MENU.icon.glyph + 4} color={menu.danger} />
+          <Text style={[styles.itemText, { color: menu.label }]}>{item}</Text>
+        </View>
+      ))}
+
+      <Text style={[styles.sectionLabel, { color: menu.label }]}>
+        {isTr ? `Onaylamak için aşağıya ${word} yazın` : `Type ${word} below to confirm`}
+      </Text>
+
+      <TextInput
+        value={confirmationInput}
+        onChangeText={onChangeConfirmation}
+        editable={!isDeleting}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        placeholder={word}
+        placeholderTextColor={menu.secondaryText}
+        accessibilityLabel={isTr ? `Onay kelimesi: ${word}` : `Confirmation word: ${word}`}
+        style={[
+          styles.input,
+          {
+            color: menu.label,
+            borderColor: canDelete ? menu.danger : menu.outline,
+            backgroundColor: colors.inputBackground,
+          },
+        ]}
+      />
+
+      {errorMessage ? (
+        <Text style={[styles.error, { color: menu.danger }]}>{errorMessage}</Text>
+      ) : null}
+    </ModalSheet>
   );
 };
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'center',
-    paddingHorizontal: 20,
-  },
-  sheet: {
-    borderRadius: 20,
-    paddingTop: 20,
-    paddingBottom: 16,
-    maxHeight: '86%',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-  },
-  title: {
-    flex: 1,
-    fontSize: 19,
-    fontWeight: '700',
-  },
-  body: {
-    paddingHorizontal: 20,
-  },
-  bodyContent: {
-    paddingBottom: 8,
-  },
   lead: {
-    fontSize: MIN_FONT_SIZE + 1,
-    lineHeight: 21,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: '600',
-    marginBottom: 16,
+    marginBottom: spacing.sm,
   },
   sectionLabel: {
-    fontSize: MIN_FONT_SIZE,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: '600',
-    marginTop: 12,
-    marginBottom: 8,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
   },
   itemRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 8,
-    marginBottom: 6,
+    gap: spacing.sm,
+    marginBottom: spacing.xs + 2,
   },
   itemText: {
     flex: 1,
@@ -256,9 +200,9 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   input: {
-    borderWidth: 2,
-    borderRadius: 12,
-    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderRadius: MENU.radius.action,
+    paddingHorizontal: spacing.md,
     // Sabit `height` YOK: sistem yazi olcegi buyudugunde kirpmasin.
     minHeight: 52,
     fontSize: 18,
@@ -269,32 +213,18 @@ const styles = StyleSheet.create({
   error: {
     fontSize: MIN_FONT_SIZE,
     lineHeight: 20,
-    marginTop: 12,
+    marginTop: spacing.md,
     fontWeight: '600',
   },
+  // Yıkıcı düğme sağda; ikisi eşit genişlikte.
   actions: {
     flexDirection: 'row',
-    gap: 10,
-    paddingHorizontal: 20,
-    paddingTop: 16,
+    gap: spacing.sm,
   },
-  button: {
+  action: {
     flex: 1,
-    minHeight: 48,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
   },
-  cancelButton: {
-    borderWidth: 1,
-    borderColor: '#9CA3AF',
-  },
-  buttonDisabled: {
-    opacity: 0.45,
-  },
-  buttonText: {
-    fontSize: MIN_FONT_SIZE + 1,
-    fontWeight: '700',
+  actionText: {
+    flexShrink: 1,
   },
 });

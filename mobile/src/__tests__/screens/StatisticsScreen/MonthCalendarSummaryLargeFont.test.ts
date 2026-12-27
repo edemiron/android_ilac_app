@@ -1,6 +1,6 @@
 /* global __dirname */
 /**
- * Uyum Takvimi gün özeti: font 2.0'da tarih başlığı ile 'Dozları Gör' düğmesi yan yana
+ * Uyum Takvimi gün özeti: font 2.0'da tarih başlığı ile 'Dozları gör' düğmesi yan yana
  * sığmayıp tarih dört satıra bölünüyordu. Büyük yazıda satır yığılır, düğme tam genişlik olur.
  */
 import fs from 'fs';
@@ -17,7 +17,7 @@ describe('MonthCalendarView gün özeti büyük yazı yerleşimi', () => {
   it('useLargeFontScale ile özet satırı ve düğme yığılır', () => {
     expect(SOURCE).toMatch(/const largeFont = useLargeFontScale\(\)/);
     expect(SOURCE).toMatch(/styles\.summaryTopRow, largeFont && styles\.summaryTopRowStacked/);
-    expect(SOURCE).toMatch(/largeFont && styles\.inspectButtonStacked/);
+    expect(SOURCE).toMatch(/largeFont \? styles\.inspectButtonStacked/);
   });
 
   it('yığma stilleri sütun/tam genişlik, düğme 48dp tabanını korur', () => {
@@ -25,6 +25,7 @@ describe('MonthCalendarView gün özeti büyük yazı yerleşimi', () => {
       /summaryTopRowStacked: \{\s*flexDirection: 'column',\s*alignItems: 'stretch'/
     );
     expect(SOURCE).toMatch(/inspectButtonStacked: \{\s*alignSelf: 'stretch'/);
-    expect(SOURCE).toMatch(/inspectButton: \{[^}]*minHeight: MIN_TOUCH_TARGET/);
+    // 'Dozları gör' ortak ClinicalButton'dır: 48dp tabanı bileşenden gelir.
+    expect(SOURCE).toMatch(/<ClinicalButton[^>]*title=\{isTr \? 'Dozları gör'/s);
   });
 });

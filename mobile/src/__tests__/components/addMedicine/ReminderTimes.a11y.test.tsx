@@ -30,7 +30,6 @@ function setup(useCustomTimes = true) {
       customTimes={['08:00']}
       useCustomTimes={useCustomTimes}
       label="Saatler"
-      selectedColor="#0D9488"
       wakeUpTime="07:00"
       sleepTime="23:00"
       timePickerState={{ showTimePicker: false, editingTimeIndex: null, tempTime: new Date() }}

@@ -33,7 +33,7 @@ import { MotiView } from 'moti';
 import { useHaptics, type HapticType } from '../../hooks/useHaptics';
 import { motiTransitions } from '../../theme/moti-config';
 
-interface MotiPressableProps extends Omit<PressableProps, 'style' | 'children'> {
+export interface MotiPressableProps extends Omit<PressableProps, 'style' | 'children'> {
   children: React.ReactNode;
   onPress?: (e: GestureResponderEvent) => void;
   /**

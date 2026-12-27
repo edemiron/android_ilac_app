@@ -1,11 +1,17 @@
 /**
- * TtsOptionsCard — Ne Söylensin? (İlaç Adı, Dozaj, Talimatlar)
+ * TtsOptionsCard — Ne söylensin? (ilaç adı, dozaj, talimat) ("Dolu Göz" menü dili)
+ *
+ * Üç ToggleRow tek grupta. Emoji kalktı; ikinci satır duyurudaki örnek metni gösterir.
  */
 
 import { View, Text, StyleSheet } from 'react-native';
-import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
 import { ToggleRow } from '../../../components/common/ToggleRow';
+import { SettingIcon } from '../../../components/settings/SettingIcon';
+import { SettingsSection } from '../../../components/settings/SettingsSection';
+import { useTheme } from '../../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { getMenuColors, MENU } from '../../../theme/menu';
+import { spacing } from '../../../theme/tokens';
 
 interface TtsOptionsCardProps {
   ttsSpeakMedicineName: boolean;
@@ -14,7 +20,6 @@ interface TtsOptionsCardProps {
   onToggleSpeakDosage: (enabled: boolean) => void;
   ttsSpeakInstructions: boolean;
   onToggleSpeakInstructions: (enabled: boolean) => void;
-  colors: ThemeColors;
   language: string;
 }
 
@@ -25,159 +30,86 @@ export function TtsOptionsCard({
   onToggleSpeakDosage,
   ttsSpeakInstructions,
   onToggleSpeakInstructions,
-  colors,
   language,
 }: TtsOptionsCardProps) {
+  const { colors } = useTheme();
+  const menu = getMenuColors(colors);
   const isTr = language === 'tr';
 
+  const options = [
+    {
+      key: 'name',
+      icon: 'medkit',
+      label: isTr ? 'İlaç adı' : 'Medicine name',
+      example: isTr ? 'Örn: "Aspirin"' : 'e.g. "Aspirin"',
+      value: ttsSpeakMedicineName,
+      onChange: onToggleSpeakName,
+    },
+    {
+      key: 'dosage',
+      icon: 'eyedrop',
+      label: isTr ? 'Dozaj bilgisi' : 'Dosage amount',
+      example: isTr ? 'Örn: "500 miligram"' : 'e.g. "500 milligrams"',
+      value: ttsSpeakDosage,
+      onChange: onToggleSpeakDosage,
+    },
+    {
+      key: 'instructions',
+      icon: 'restaurant',
+      label: isTr ? 'Kullanım talimatı' : 'Usage instructions',
+      example: isTr ? 'Örn: "Tok karnına alınız"' : 'e.g. "Take after meal"',
+      value: ttsSpeakInstructions,
+      onChange: onToggleSpeakInstructions,
+    },
+  ];
+
   return (
-    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <View style={styles.cardHeader}>
-        <View style={[styles.iconBg, { backgroundColor: 'rgba(59, 130, 246, 0.12)' }]}>
-          <Text style={styles.iconText}>📝</Text>
-        </View>
-        <View style={styles.headerTextContainer}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>
-            {isTr ? 'Ne Söylensin?' : 'What to Announce?'}
-          </Text>
-          <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>
-            {isTr
-              ? 'Duyuruda yer alacak detayları seçin'
-              : 'Choose details included in the voice alert'}
-          </Text>
-        </View>
-      </View>
-
-      <View style={[styles.divider, { backgroundColor: colors.divider || 'rgba(0,0,0,0.06)' }]} />
-
-      {/* 1. İlaç Adı */}
-      <ToggleRow
-        style={styles.optionRow}
-        value={ttsSpeakMedicineName}
-        onValueChange={onToggleSpeakName}
-        label={isTr ? 'İlaç Adı' : 'Medicine Name'}
-        hint={isTr ? 'Örn: "Aspirin"' : 'e.g. "Aspirin"'}
-        trackColor={{ false: colors.border, true: colors.primary }}
-        // Açıkken iz rengi colors.primary: düğme onun üstünde okunur kalsın.
-        thumbColor={ttsSpeakMedicineName ? colors.textOnPrimary : '#FFFFFF'}
-      >
-        <View style={styles.optionInfo}>
-          <Text style={[styles.optionLabel, { color: colors.text }]}>
-            {isTr ? '💊 İlaç Adı' : '💊 Medicine Name'}
-          </Text>
-          <Text style={[styles.optionDesc, { color: colors.textSecondary }]}>
-            {isTr ? 'Örn: "Aspirin"' : 'e.g. "Aspirin"'}
-          </Text>
-        </View>
-      </ToggleRow>
-
-      {/* 2. Dozaj */}
-      <ToggleRow
-        style={styles.optionRow}
-        value={ttsSpeakDosage}
-        onValueChange={onToggleSpeakDosage}
-        label={isTr ? 'Dozaj Bilgisi' : 'Dosage Amount'}
-        hint={isTr ? 'Örn: "500 miligram"' : 'e.g. "500 milligrams"'}
-        trackColor={{ false: colors.border, true: colors.primary }}
-        thumbColor={ttsSpeakDosage ? colors.textOnPrimary : '#FFFFFF'}
-      >
-        <View style={styles.optionInfo}>
-          <Text style={[styles.optionLabel, { color: colors.text }]}>
-            {isTr ? '💉 Dozaj Bilgisi' : '💉 Dosage Amount'}
-          </Text>
-          <Text style={[styles.optionDesc, { color: colors.textSecondary }]}>
-            {isTr ? 'Örn: "500 miligram"' : 'e.g. "500 milligrams"'}
-          </Text>
-        </View>
-      </ToggleRow>
-
-      {/* 3. Talimatlar */}
-      <ToggleRow
-        style={[styles.optionRow, { borderBottomWidth: 0 }]}
-        value={ttsSpeakInstructions}
-        onValueChange={onToggleSpeakInstructions}
-        label={isTr ? 'Kullanım Talimatı' : 'Usage Instructions'}
-        hint={isTr ? 'Örn: "Tok karnına alınız"' : 'e.g. "Take after meal"'}
-        trackColor={{ false: colors.border, true: colors.primary }}
-        thumbColor={ttsSpeakInstructions ? colors.textOnPrimary : '#FFFFFF'}
-      >
-        <View style={styles.optionInfo}>
-          <Text style={[styles.optionLabel, { color: colors.text }]}>
-            {isTr ? '🍽️ Kullanım Talimatı' : '🍽️ Usage Instructions'}
-          </Text>
-          <Text style={[styles.optionDesc, { color: colors.textSecondary }]}>
-            {isTr ? 'Örn: "Tok karnına alınız"' : 'e.g. "Take after meal"'}
-          </Text>
-        </View>
-      </ToggleRow>
-    </View>
+    <SettingsSection
+      title={isTr ? 'Ne söylensin?' : 'What to announce?'}
+      description={
+        isTr ? 'Duyuruda yer alacak detayları seçin' : 'Choose details included in the voice alert'
+      }
+    >
+      {options.map(option => (
+        <ToggleRow
+          key={option.key}
+          style={[styles.optionRow, { borderTopColor: menu.hairline }]}
+          value={option.value}
+          onValueChange={option.onChange}
+          label={option.label}
+          hint={option.example}
+        >
+          <SettingIcon name={option.icon} />
+          <View style={styles.optionInfo}>
+            <Text style={[styles.optionLabel, { color: menu.label }]}>{option.label}</Text>
+            <Text style={[styles.optionDesc, { color: menu.secondaryText }]}>{option.example}</Text>
+          </View>
+        </ToggleRow>
+      ))}
+    </SettingsSection>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    marginHorizontal: 16,
-    marginBottom: 16,
-    borderRadius: 20,
-    padding: 18,
-    borderWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  iconBg: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 14,
-  },
-  iconText: {
-    fontSize: 22,
-  },
-  headerTextContainer: {
-    flex: 1,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-  },
-  cardSubtitle: {
-    fontSize: MIN_FONT_SIZE,
-    marginTop: 2,
-    lineHeight: 20,
-  },
-  divider: {
-    height: 1,
-    marginVertical: 14,
-  },
   optionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 10,
-    minHeight: 56,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.04)',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    minHeight: MENU.row.list,
+    borderTopWidth: 1,
   },
   optionInfo: {
     flex: 1,
-    marginRight: 10,
+    marginRight: spacing.md,
   },
   optionLabel: {
-    fontSize: 14,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: '600',
   },
   optionDesc: {
     fontSize: MIN_FONT_SIZE,
-    marginTop: 2,
+    lineHeight: 20,
   },
 });

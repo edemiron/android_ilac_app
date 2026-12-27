@@ -1,7 +1,7 @@
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { View, Text, TextInput, StyleSheet } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { getMenuColors, MENU } from '../../../theme/menu';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
 
 interface CaregiverCodeInputProps {
   code: string;
@@ -20,6 +20,7 @@ export function CaregiverCodeInput({
   clearText,
   colors,
 }: CaregiverCodeInputProps) {
+  const menu = getMenuColors(colors);
   const digits = code.toUpperCase().split('');
   const boxes = [];
 
@@ -32,8 +33,8 @@ export function CaregiverCodeInput({
         style={[
           styles.codeBox,
           {
-            backgroundColor: isFilled ? colors.primary + '15' : colors.card,
-            borderColor: isCurrent ? colors.primary : isFilled ? colors.primary : colors.border,
+            backgroundColor: isFilled ? colors.primary + '15' : menu.groupSurface,
+            borderColor: isCurrent || isFilled ? colors.primary : menu.outline,
             borderWidth: isCurrent || isFilled ? 2 : 1.5,
           },
         ]}
@@ -63,22 +64,22 @@ export function CaregiverCodeInput({
         caretHidden
       />
 
-      {/* QR & Clear Action Buttons */}
+      {/* QR tara ve temizle */}
       <View style={styles.actionRow}>
-        <TouchableOpacity
-          style={[styles.qrButton, { borderColor: colors.border, backgroundColor: colors.card }]}
+        <ClinicalButton
+          title="QR kod tara"
+          variant="secondary"
+          icon="qr-code-outline"
           onPress={onScan}
-          activeOpacity={0.75}
-        >
-          <Ionicons name="qr-code-outline" size={20} color={colors.primary} />
-          <Text style={[styles.qrButtonText, { color: colors.text }]}>QR Kod Tara</Text>
-        </TouchableOpacity>
+        />
 
         {code.length > 0 && (
-          <TouchableOpacity style={styles.clearButton} onPress={onClear} activeOpacity={0.7}>
-            <Ionicons name="close-circle" size={18} color={colors.textMuted} />
-            <Text style={[styles.clearButtonText, { color: colors.textMuted }]}>{clearText}</Text>
-          </TouchableOpacity>
+          <ClinicalButton
+            title={clearText}
+            variant="secondary"
+            icon="close-circle-outline"
+            onPress={onClear}
+          />
         )}
       </View>
     </View>
@@ -99,7 +100,7 @@ const styles = StyleSheet.create({
   codeBox: {
     width: 48,
     height: 58,
-    borderRadius: 14,
+    borderRadius: MENU.radius.action,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -117,36 +118,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 16,
+    flexWrap: 'wrap',
+    gap: 12,
     marginTop: 18,
-  },
-  qrButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  qrButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  clearButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  clearButtonText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '500',
   },
 });

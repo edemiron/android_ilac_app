@@ -2,18 +2,12 @@
  * DutyPharmacyCard — Eczane kartı, mesafe rozeti, nöbetçi durumu, ara & yol tarifi
  */
 
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
 import { formatDistance, type DutyPharmacy } from '../../../services/pharmacyService';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
-import { pickOnColor } from '../../../theme/contrast';
-
-/** Sabit dolgulu eylem düğmeleri; yazı/ikon rengi kontrasta göre seçilir (yeşilde beyaz 2,5:1 → koyu 7,0:1; teal'de beyaz 5,5:1). */
-const CALL_BTN_BG = '#10B981';
-const CALL_BTN_FG = pickOnColor(CALL_BTN_BG);
-const DIRECTIONS_BTN_BG = '#0F766E';
-const DIRECTIONS_BTN_FG = pickOnColor(DIRECTIONS_BTN_BG);
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 
 interface DutyPharmacyCardProps {
   item: DutyPharmacy;
@@ -98,34 +92,21 @@ export function DutyPharmacyCard({
         <Text style={[styles.hoursText, { color: colors.textMuted }]}>{item.dutyHours}</Text>
       </View>
 
-      {/* Action Buttons: Hemen Ara & Yol Tarifi */}
+      {/* Eylemler: Hemen ara (birincil) ve yol tarifi (ikincil) */}
       <View style={styles.actionRow}>
-        <TouchableOpacity
-          style={[styles.actionBtn, { backgroundColor: CALL_BTN_BG }]}
+        <ClinicalButton
+          title={isTr ? 'Hemen ara' : 'Call'}
           onPress={() => onCall(item.phone)}
-          activeOpacity={0.8}
-        >
-          <Ionicons name="call" size={16} color={CALL_BTN_FG} style={{ marginRight: 6 }} />
-          <Text style={[styles.actionBtnText, { color: CALL_BTN_FG }]}>
-            {isTr ? 'Hemen Ara' : 'Call'}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.actionBtn, { backgroundColor: DIRECTIONS_BTN_BG }]}
+          icon="call"
+          style={styles.actionBtn}
+        />
+        <ClinicalButton
+          title={isTr ? 'Yol tarifi' : 'Directions'}
           onPress={() => onOpenMap(item)}
-          activeOpacity={0.8}
-        >
-          <Ionicons
-            name="navigate"
-            size={16}
-            color={DIRECTIONS_BTN_FG}
-            style={{ marginRight: 6 }}
-          />
-          <Text style={[styles.actionBtnText, { color: DIRECTIONS_BTN_FG }]}>
-            {isTr ? 'Yol Tarifi' : 'Directions'}
-          </Text>
-        </TouchableOpacity>
+          icon="navigate"
+          variant="secondary"
+          style={styles.actionBtn}
+        />
       </View>
     </View>
   );
@@ -214,18 +195,5 @@ const styles = StyleSheet.create({
   },
   actionBtn: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: MIN_TOUCH_TARGET,
-    paddingVertical: 11,
-    borderRadius: 14,
-    elevation: 1,
-  },
-  actionBtnText: {
-    flexShrink: 1,
-    textAlign: 'center',
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
   },
 });

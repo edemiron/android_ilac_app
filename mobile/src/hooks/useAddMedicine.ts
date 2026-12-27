@@ -360,7 +360,8 @@ export function useAddMedicine() {
       const dosageAmount = deduced.dosageAmount || prev.dosageAmount || '1';
       const dosage = deduced.dosage || item.dosage || buildDosageString(dosageAmount, validForm);
       const frequency = deduced.frequency || prev.frequency;
-      const instruction = deduced.instruction || prev.instruction;
+      // Bilinmeyen talimatta formun nötr değerine dön; önceki ilacınki devralınmaz.
+      const instruction = deduced.instruction ?? 'any_time';
       const customTimes = getInitialAutoTimes(frequency);
 
       return {

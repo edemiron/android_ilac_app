@@ -17,7 +17,12 @@ jest.mock('react-native', () => ({
   ScrollView: 'ScrollView',
   Switch: 'Switch',
   TouchableOpacity: 'TouchableOpacity',
-  Modal: 'Modal',
+  Pressable: 'Pressable',
+  KeyboardAvoidingView: 'KeyboardAvoidingView',
+  TextInput: 'TextInput',
+  // Kapalı sayfa içeriğini çizmez (gerçek Modal gibi).
+  Modal: ({ visible, children }: { visible?: boolean; children?: React.ReactNode }) =>
+    visible ? children : null,
   Image: 'Image',
   ActivityIndicator: 'ActivityIndicator',
   ToastAndroid: { show: jest.fn() },
@@ -37,6 +42,15 @@ jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
+
+// Çipler (alarm testi süresi) gerçek; yalnız animasyonlu dokunma kabı sadeleştirilir.
+jest.mock('../../components/common/MotiPressable', () => {
+  const ReactLocal = require('react');
+  return {
+    MotiPressable: ({ children, ...props }: { children?: unknown; [k: string]: unknown }) =>
+      ReactLocal.createElement('TouchableOpacity', props, children),
+  };
+});
 
 // useSettingsScreen hook mock
 jest.mock('../../hooks/useSettingsScreen', () => ({
@@ -157,22 +171,12 @@ jest.mock('../../components/settings', () => {
       return React.createElement(View, { testID: 'mock-daily-schedule-section', ...props });
     },
     AppearanceSection: simpleMock,
-    AccentColorSection: simpleMock,
+    AccentColorRow: simpleMock,
     // NotificationSection KALDIRILDI (v1.7.1): tam ekran alarm anahtarini
     // onay diyalogu OLMADAN degistiren olu bir ikinci bilesendi.
     DevTestSection: simpleMock,
-    QuietHoursSection: (props: any) => {
-      const React = require('react');
-      const { View } = require('react-native');
-      return React.createElement(View, { testID: 'mock-quiet-hours-section', ...props });
-    },
-    createSettingsStyles: () => ({}),
   };
 });
-
-jest.mock('../../components/settings/AccentColorSection', () => ({
-  AccentColorSection: () => null,
-}));
 
 // DataSecuritySection (hesap silme satırı) tema error token'ını useTheme'den okur.
 jest.mock('../../contexts/ThemeContext', () => {
@@ -207,9 +211,19 @@ describe('SettingsScreen', () => {
     expect(UNSAFE_root).toBeTruthy();
   });
 
-  it('renders DailyScheduleSection and QuietHoursSection', () => {
+  it('Günlük düzen bölümü uyanma/uyku ve Gece Modu ayarlarını tek bölümde alır', () => {
     const { getByTestId } = render(<SettingsScreen />);
-    expect(getByTestId('mock-daily-schedule-section')).toBeTruthy();
-    expect(getByTestId('mock-quiet-hours-section')).toBeTruthy();
+    const section = getByTestId('mock-daily-schedule-section');
+    expect(section.props.settings.wakeUpTime).toBe('08:00');
+    expect(section.props.settings.quietHoursStart).toBe('22:00');
+    expect(typeof section.props.onQuietStartPress).toBe('function');
+    expect(typeof section.props.onSettingChange).toBe('function');
+  });
+
+  it('kök sekmedir: başlık "Ayarlar", geri düğmesi ve slogan yok', () => {
+    const { getByText, queryByText, queryByLabelText } = render(<SettingsScreen />);
+    expect(getByText('Ayarlar')).toBeTruthy();
+    expect(queryByText(/Uygulama Tercihleri/)).toBeNull();
+    expect(queryByLabelText('Geri')).toBeNull();
   });
 });

@@ -1,27 +1,14 @@
 import { StyleSheet } from 'react-native';
-import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
-import { pickOnColor } from '../../theme/contrast';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
 
 export const SCANNER_COLORS = {
   primary: '#4ECDC4',
   overlay: 'rgba(0, 0, 0, 0.5)',
-  modalOverlay: 'rgba(0, 0, 0, 0.7)',
   white: '#FFFFFF',
   error: '#FF6B6B',
-  warning: '#FFF3E0',
-  warningText: '#E65100',
-  // Blue Grey 600: üstünde beyaz yazı 5,4:1 (eski #607D8B'de 4,37:1 idi).
-  homeButton: '#546E7A',
   progressBackground: 'rgba(255, 255, 255, 0.3)',
-  borderLight: 'rgba(128, 128, 128, 0.2)',
   confidenceText: 'rgba(255, 255, 255, 0.8)',
   grayText: '#AAAAAA',
-};
-
-// Dolgu üstü yazı renkleri dolgudan kontrastla türetilir (turkuazda koyu mürekkep 9,2:1).
-export const SCANNER_ON_COLORS = {
-  onPrimary: pickOnColor(SCANNER_COLORS.primary),
-  onHomeButton: pickOnColor(SCANNER_COLORS.homeButton),
 };
 
 export const scannerStyles = StyleSheet.create({
@@ -97,24 +84,9 @@ export const scannerStyles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 20,
   },
-  backButton: {
-    position: 'absolute',
-    top: 50,
-    left: 20,
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
-    borderRadius: MIN_TOUCH_TARGET / 2,
-    backgroundColor: SCANNER_COLORS.overlay,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  backButtonText: {
-    color: SCANNER_COLORS.white,
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
 });
 
+// Düğme biçimi ClinicalButton'dan gelir (12dp köşeli, 48dp); burada yalnız konum ve genişlik.
 export const bottomButtonStyles = StyleSheet.create({
   container: {
     position: 'absolute',
@@ -126,23 +98,7 @@ export const bottomButtonStyles = StyleSheet.create({
     gap: 12,
   },
   button: {
-    backgroundColor: SCANNER_COLORS.primary,
-    paddingHorizontal: 30,
-    paddingVertical: 15,
-    borderRadius: 25,
-    minWidth: 180,
-    alignItems: 'center',
-  },
-  homeButton: {
-    backgroundColor: SCANNER_COLORS.homeButton,
-  },
-  buttonText: {
-    color: SCANNER_ON_COLORS.onPrimary,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  homeButtonText: {
-    color: SCANNER_ON_COLORS.onHomeButton,
+    minWidth: 200,
   },
 });
 
@@ -154,13 +110,7 @@ export const permissionStyles = StyleSheet.create({
     marginBottom: 20,
   },
   button: {
-    paddingHorizontal: 30,
-    paddingVertical: 15,
-    borderRadius: 10,
-  },
-  buttonText: {
-    fontSize: 16,
-    fontWeight: '600',
+    minWidth: 160,
   },
 });
 

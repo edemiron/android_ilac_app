@@ -6,12 +6,11 @@
  * Seçenek 2 (Kronolojik Bildirim & İlaç Etkinlik Akışı) modellerinin hibrit birleşimi.
  */
 
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, RefreshControl } from 'react-native';
+import { StyleSheet, ScrollView, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../contexts/ThemeContext';
-import { touchTargetHitSlop, TARGET_TOUCH_TARGET, MIN_FONT_SIZE } from '../theme/a11y';
+import { ScreenHeader } from '../components/common/ScreenHeader';
 import { useNotificationCenterController } from './NotificationCenterScreen/hooks/useNotificationCenterController';
 import { NotificationShieldCard } from './NotificationCenterScreen/components/NotificationShieldCard';
 import { NotificationSegmentControl } from './NotificationCenterScreen/components/NotificationSegmentControl';
@@ -21,7 +20,7 @@ import { NotificationQuickSettings } from './NotificationCenterScreen/components
 
 export function NotificationCenterScreen() {
   const navigation = useNavigation<any>();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
 
   const {
     activeTab,
@@ -42,28 +41,13 @@ export function NotificationCenterScreen() {
       style={[styles.safeArea, { backgroundColor: colors.background }]}
       edges={['top', 'bottom']}
     >
-      {/* 1. Header Bar */}
-      <View style={[styles.header, { borderBottomColor: isDark ? '#334155' : '#E2E8F0' }]}>
-        <TouchableOpacity
-          style={[styles.backButton, { backgroundColor: isDark ? '#1E293B' : '#F1F5F9' }]}
-          onPress={() => navigation.goBack()}
-          hitSlop={touchTargetHitSlop(38, TARGET_TOUCH_TARGET)}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel="Geri Dön"
-        >
-          <Ionicons name="chevron-back" size={22} color={isDark ? '#F8FAFC' : '#0F172A'} />
-        </TouchableOpacity>
-
-        <View style={styles.headerTitleContainer}>
-          <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
-            Bildirim & Hatırlatma Merkezi
-          </Text>
-          <Text style={[styles.headerSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
-            Canlı alarm kalkanı ve bildirim geçmişi
-          </Text>
-        </View>
-      </View>
+      {/* 1. Üst başlık (geri düğmeli ortak başlık) */}
+      <ScreenHeader
+        title="Bildirim merkezi"
+        subtitle="Canlı alarm kalkanı ve bildirim geçmişi"
+        showBack
+        onBack={() => navigation.goBack()}
+      />
 
       <ScrollView
         style={styles.scrollView}
@@ -110,33 +94,6 @@ export function NotificationCenterScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    gap: 12,
-  },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitleContainer: {
-    flex: 1,
-  },
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-  },
-  headerSubtitle: {
-    fontSize: MIN_FONT_SIZE,
-    marginTop: 1,
   },
   scrollView: {
     flex: 1,

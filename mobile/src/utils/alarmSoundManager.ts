@@ -22,7 +22,7 @@ interface SoundOption {
 export const ALARM_SOUND_LIST: SoundOption[] = [
   {
     id: 'soft_chime',
-    nameTr: 'Yumuşak Melodi',
+    nameTr: 'Yumuşak melodi',
     nameEn: 'Soft Chime',
     filename: 'sound_soft_chime.wav',
     descriptionTr: 'Sakin ve uyandırıcı majör akorlar',
@@ -32,7 +32,7 @@ export const ALARM_SOUND_LIST: SoundOption[] = [
   },
   {
     id: 'crystal_bell',
-    nameTr: 'Kristal Çan',
+    nameTr: 'Kristal çan',
     nameEn: 'Crystal Bell',
     filename: 'sound_crystal_bell.wav',
     descriptionTr: 'Yüksek netlikte parlayan çan sesi',
@@ -52,7 +52,7 @@ export const ALARM_SOUND_LIST: SoundOption[] = [
   },
   {
     id: 'clinical_pulse',
-    nameTr: 'Klinik Nabız',
+    nameTr: 'Klinik nabız',
     nameEn: 'Clinical Pulse',
     filename: 'sound_clinical_pulse.wav',
     descriptionTr: 'Tıbbi monitör ve profesyonel uyarı',
@@ -62,7 +62,7 @@ export const ALARM_SOUND_LIST: SoundOption[] = [
   },
   {
     id: 'urgent_alert',
-    nameTr: 'Kritik & Acil',
+    nameTr: 'Kritik ve acil',
     nameEn: 'Urgent Alert',
     filename: 'sound_urgent_alert.wav',
     descriptionTr: 'İnsülin ve tansiyon için yüksek öncelik',
@@ -72,7 +72,7 @@ export const ALARM_SOUND_LIST: SoundOption[] = [
   },
   {
     id: 'morning_vital',
-    nameTr: 'Sabah Marimbası',
+    nameTr: 'Sabah marimbası',
     nameEn: 'Morning Vital',
     filename: 'sound_morning_vital.wav',
     descriptionTr: 'Neşeli ve canlandırıcı melodi',
@@ -82,7 +82,7 @@ export const ALARM_SOUND_LIST: SoundOption[] = [
   },
   {
     id: 'alarm',
-    nameTr: 'Klasik Dijital Alarm',
+    nameTr: 'Klasik dijital alarm',
     nameEn: 'Classic Digital Alarm',
     filename: 'alarm.mp3',
     descriptionTr: 'Geleneksel standart dijital alarm sesi',
@@ -109,9 +109,9 @@ export function getSoundDisplayName(soundId?: string, language = 'tr'): string {
   if (match) {
     return isTr ? match.nameTr : match.nameEn;
   }
-  if (soundId === 'gentle') return isTr ? 'Yumuşak Melodi' : 'Soft Chime';
-  if (soundId === 'urgent') return isTr ? 'Kritik & Acil' : 'Urgent Alert';
-  return isTr ? 'Yumuşak Melodi' : 'Soft Chime';
+  if (soundId === 'gentle') return isTr ? 'Yumuşak melodi' : 'Soft Chime';
+  if (soundId === 'urgent') return isTr ? 'Kritik ve acil' : 'Urgent Alert';
+  return isTr ? 'Yumuşak melodi' : 'Soft Chime';
 }
 
 let isPlaying = false;

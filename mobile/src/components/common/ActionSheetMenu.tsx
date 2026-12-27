@@ -1,27 +1,25 @@
 /**
- * ActionSheetMenu — Sprint 107.2 (Radikal UI Mimarisi).
+ * ActionSheetMenu — bir öğenin eylem menüsü ("Dolu Göz" menü dili).
  *
- * ModalSheet (Sprint 106.4) single-row varyantı. Action list (key, label,
- * icon, destructive, disabled) + cancel button + optional title/message.
- * iOS grouped list action sheet pattern.
- *
- * Migration targets (Sprint 107.2):
- *   - MedicinesScreen actionMenu (single pause/delete — Sprint 107.2)
- *   - MedicinesScreen snooze (CurrentDoseCard'dan Sprint 106.4 zaten ModalSheet — action sheet değil)
- *   - CaregiverScreen inline action menu
+ * Eylem satırında göz yoktur (seçim değil, eylem). Yıkıcı eylemler ayırıcının altında ayrı
+ * blokta, en sonda durur; dolgu almaz, yalnız yazı ve ikonu kırmızıdır. En altta tam
+ * genişlik "Vazgeç".
  */
 
-import { MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { TouchableOpacity, Text, View, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
-import { withAlpha, ALPHA } from '../../utils/colors';
-import { spacing, radius } from '../../theme/tokens';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { getMenuColors, MENU } from '../../theme/menu';
+import { spacing } from '../../theme/tokens';
+import { ClinicalButton } from './ClinicalButton';
 import { ModalSheet } from './ModalSheet';
 
 export interface ActionSheetMenuAction {
   key: string;
   label: string;
+  /** Eylemin sonucunu anlatan kısa ikinci satır. */
+  description?: string;
   icon?: string;
   destructive?: boolean;
   disabled?: boolean;
@@ -43,9 +41,12 @@ export function ActionSheetMenu({
   message,
   actions,
   onClose,
-  cancelLabel = 'İptal',
+  cancelLabel = 'Vazgeç',
 }: ActionSheetMenuProps) {
   const { colors } = useTheme();
+  const menu = getMenuColors(colors);
+  const regular = actions.filter(action => !action.destructive);
+  const destructive = actions.filter(action => action.destructive);
 
   const handleActionPress = (action: ActionSheetMenuAction) => {
     if (action.disabled) return;
@@ -53,60 +54,57 @@ export function ActionSheetMenu({
     onClose();
   };
 
+  const renderAction = (action: ActionSheetMenuAction) => {
+    const ink = action.destructive ? menu.danger : menu.label;
+    return (
+      <TouchableOpacity
+        key={action.key}
+        onPress={() => handleActionPress(action)}
+        disabled={action.disabled}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={action.label}
+        accessibilityHint={action.description}
+        accessibilityState={{ disabled: !!action.disabled }}
+        style={[styles.action, action.disabled && styles.disabled]}
+      >
+        {action.icon ? (
+          <Ionicons
+            name={action.icon as never}
+            size={MENU.icon.row}
+            color={action.destructive ? menu.danger : menu.icon}
+          />
+        ) : null}
+        <View style={styles.texts}>
+          <Text style={[styles.label, { color: ink }]}>{action.label}</Text>
+          {action.description ? (
+            <Text style={[styles.description, { color: menu.secondaryText }]}>
+              {action.description}
+            </Text>
+          ) : null}
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
   return (
     <ModalSheet
       visible={visible}
       title={title}
       onClose={onClose}
-      actions={
-        <View>
-          {actions.map(action => (
-            <TouchableOpacity
-              key={action.key}
-              onPress={() => handleActionPress(action)}
-              disabled={action.disabled}
-              accessibilityRole="button"
-              accessibilityLabel={action.label}
-              style={[
-                styles.action,
-                action.destructive && {
-                  backgroundColor: withAlpha(colors.error, ALPHA.veil),
-                },
-              ]}
-            >
-              {action.icon ? (
-                <Ionicons
-                  name={action.icon as never}
-                  size={20}
-                  color={action.destructive ? colors.error : colors.text}
-                />
-              ) : null}
-              <Text
-                style={[
-                  styles.actionLabel,
-                  { color: action.destructive ? colors.error : colors.text },
-                  action.disabled && { color: colors.textMuted },
-                ]}
-              >
-                {action.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-          <TouchableOpacity
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel={cancelLabel}
-            style={[styles.action, styles.cancel]}
-          >
-            <Text style={[styles.actionLabel, { color: colors.textMuted, fontWeight: '700' }]}>
-              {cancelLabel}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      }
+      scrollable
+      actions={<ClinicalButton title={cancelLabel} onPress={onClose} variant="secondary" />}
     >
       {message ? (
         <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
+      ) : null}
+      {regular.map(renderAction)}
+      {destructive.length > 0 ? (
+        <View
+          style={regular.length > 0 && [styles.destructiveBlock, { borderTopColor: menu.hairline }]}
+        >
+          {destructive.map(renderAction)}
+        </View>
       ) : null}
     </ModalSheet>
   );
@@ -114,26 +112,37 @@ export function ActionSheetMenu({
 
 const styles = StyleSheet.create({
   message: {
-    fontSize: 14,
+    fontSize: MIN_FONT_SIZE,
     lineHeight: 20,
     marginBottom: spacing.sm,
   },
   action: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    minHeight: MIN_TOUCH_TARGET,
-    borderRadius: radius.md,
+    gap: spacing.lg,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.sm,
+    minHeight: MENU.row.sheet,
+    borderRadius: MENU.radius.action,
   },
-  cancel: {
+  disabled: {
+    opacity: 0.5,
+  },
+  destructiveBlock: {
+    borderTopWidth: 1,
     marginTop: spacing.sm,
-    backgroundColor: 'transparent',
-    justifyContent: 'center',
+    paddingTop: spacing.sm,
   },
-  actionLabel: {
+  texts: {
+    flex: 1,
+  },
+  label: {
     fontSize: 16,
-    fontWeight: '500',
+    lineHeight: 22,
+    fontWeight: '600',
+  },
+  description: {
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
   },
 });

@@ -7,14 +7,11 @@
  */
 
 import { useState, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform, UIManager } from 'react-native';
-import Icon from 'react-native-vector-icons/Ionicons';
+import { View, StyleSheet, Platform, UIManager } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { configureLayoutAnimation } from '../../../utils/reduceMotion';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
-
-/** Kısa rozet metni için en küçük boyut. */
-const BADGE_FONT_SIZE = 12;
+import { getMenuColors, MENU } from '../../../theme/menu';
+import { SettingRow } from '../../../components/settings/SettingRow';
 import type { MedicineCategory, ScheduleType } from '../../../types';
 import type { AddMedicineFormState } from '../../../types/addMedicine.types';
 import {
@@ -25,7 +22,6 @@ import {
   StockSection,
   ExpirySection,
 } from '../../../components/addMedicine';
-import { primaryTintInk } from '../../../theme/primaryTint';
 
 if (
   Platform?.OS === 'android' &&
@@ -145,48 +141,34 @@ export function AdvancedOptionsAccordion({
   };
 
   const isTr = language === 'tr';
+  const menu = getMenuColors(colors);
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      {/* Akordiyon Başlığı / Tetikleyici Buton */}
-      <TouchableOpacity style={styles.headerButton} onPress={toggleAccordion} activeOpacity={0.7}>
-        <View style={[styles.iconBox, { backgroundColor: colors.primary + '15' }]}>
-          <Icon name="options-outline" size={20} color={primaryTintInk(colors)} />
-        </View>
-
-        <View style={styles.titleContainer}>
-          <View style={styles.titleRow}>
-            <Text style={[styles.title, { color: colors.text }]}>
-              {isTr ? 'Gelişmiş Seçenekler (İsteğe Bağlı)' : 'Advanced Options (Optional)'}
-            </Text>
-            {activeCount > 0 && (
-              <View style={[styles.badge, { backgroundColor: colors.primary + '20' }]}>
-                <Text style={[styles.badgeText, { color: primaryTintInk(colors) }]}>
-                  {activeCount} {isTr ? 'Aktif' : 'Active'}
-                </Text>
-              </View>
-            )}
-          </View>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            {isTr
-              ? 'Kür, Fotoğraf, Kategori, Stok & Titreşim'
-              : 'Course, Photo, Category, Stock & Vibration'}
-          </Text>
-        </View>
-
-        <View style={[styles.chevronBox, { backgroundColor: colors.background }]}>
-          <Icon
-            name={isExpanded ? 'chevron-up' : 'chevron-down'}
-            size={18}
-            color={colors.textSecondary}
-          />
-        </View>
-      </TouchableOpacity>
+    <View
+      style={[styles.container, { backgroundColor: menu.groupSurface, borderColor: menu.hairline }]}
+    >
+      {/* Akordiyon başlığı: tek istisna olarak satır içinde açılan bölüm (ayar satırı görünümü).
+          Açık/kapalı durumu SettingRow'un chevron yönünden `expanded` olarak bildirilir. */}
+      <View style={styles.headerBody}>
+        <SettingRow
+          icon="options"
+          label={isTr ? 'Gelişmiş seçenekler' : 'Advanced options'}
+          description={
+            isTr
+              ? 'İsteğe bağlı: kür, fotoğraf, kategori, stok ve titreşim'
+              : 'Optional: course, photo, category, stock and vibration'
+          }
+          value={activeCount > 0 ? `${activeCount} ${isTr ? 'aktif' : 'active'}` : undefined}
+          onPress={toggleAccordion}
+          showChevron
+          chevronDirection={isExpanded ? 'up' : 'down'}
+        />
+      </View>
 
       {/* Akordiyon İçeriği */}
       {isExpanded && (
-        <View style={[styles.contentContainer, { borderTopColor: colors.border + '60' }]}>
-          {/* 1. Kullanım Takvimi & Bitiş Tarihi (Kür) */}
+        <View style={[styles.contentContainer, { borderTopColor: menu.hairline }]}>
+          {/* 1. Kullanım takvimi ve bitiş tarihi (kür) */}
           <View style={styles.sectionDivider}>
             <ScheduleSelector
               scheduleType={scheduleType}
@@ -209,7 +191,7 @@ export function AdvancedOptionsAccordion({
             <ImagePickerSection
               imageUri={imageUri}
               onImageChange={onImageChange}
-              label={isTr ? 'İlaç Fotoğrafı' : 'Medicine Photo'}
+              label={isTr ? 'İlaç fotoğrafı' : 'Medicine photo'}
               colors={colors}
               language={language}
             />
@@ -222,7 +204,7 @@ export function AdvancedOptionsAccordion({
               onSelect={onColorChange}
               category={category}
               onCategorySelect={onCategoryChange}
-              label={isTr ? 'Kategori & Tema Rengi' : 'Category & Theme Color'}
+              label={isTr ? 'Kategori ve tema rengi' : 'Category and theme color'}
               colors={colors}
             />
           </View>
@@ -233,7 +215,7 @@ export function AdvancedOptionsAccordion({
               formState={formState}
               onVibrationPatternChange={onVibrationPatternChange}
               onIsCriticalChange={onIsCriticalChange}
-              label={isTr ? 'Özel Titreşim & Hayati Alarm' : 'Custom Vibration & Critical Alarm'}
+              label={isTr ? 'Özel titreşim ve hayati alarm' : 'Custom vibration and critical alarm'}
               colors={colors}
               language={language}
             />
@@ -250,7 +232,7 @@ export function AdvancedOptionsAccordion({
               onCountChange={onStockCountChange}
               onThresholdChange={onStockThresholdChange}
               onUnitChange={onStockUnitChange}
-              label={isTr ? 'Stok Takibi' : 'Stock Tracking'}
+              label={isTr ? 'Stok takibi' : 'Stock tracking'}
               colors={colors}
               language={language}
             />
@@ -276,7 +258,7 @@ export function AdvancedOptionsAccordion({
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 16,
+    borderRadius: MENU.radius.group,
     marginBottom: 16,
     borderWidth: 1,
     overflow: 'hidden',
@@ -286,52 +268,9 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 1,
   },
-  headerButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 16,
-  },
-  iconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  titleContainer: {
-    flex: 1,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 8,
-  },
-  title: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  badge: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 8,
-  },
-  badgeText: {
-    fontSize: BADGE_FONT_SIZE,
-    fontWeight: '700',
-  },
-  subtitle: {
-    fontSize: MIN_FONT_SIZE,
-    marginTop: 2,
-  },
-  chevronBox: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: 8,
+  // SettingRow kendi üst ayırıcısını çizer; ilk satırınki kartın kenarında gizlenir.
+  headerBody: {
+    marginTop: -1,
   },
   contentContainer: {
     borderTopWidth: 1,

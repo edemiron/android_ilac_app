@@ -1,22 +1,16 @@
 import { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Modal,
-  TouchableOpacity,
-  TextInput,
-  ScrollView,
-} from 'react-native';
+import { View, Text, StyleSheet, TextInput } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { getMenuColors, MENU } from '../../theme/menu';
+import { spacing } from '../../theme/tokens';
+import { ClinicalButton } from './ClinicalButton';
+import { ModalSheet } from './ModalSheet';
+import { OptionRow } from './OptionRow';
 
-import { pickOnColor } from '../../theme/contrast';
-
-// 'Atla ve Kaydet' dolgusu; yazı rengi dolgudan kontrastla türetilir (beyaz bu kırmızıda 3,76:1).
-const CONFIRM_FILL = '#EF4444';
-interface SkipReasonOption {
+export interface SkipReasonOption {
   key: string;
   icon: string;
   labelTr: string;
@@ -75,7 +69,8 @@ export function SkipReasonModal({
   onConfirm,
   onCancel,
 }: SkipReasonModalProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
+  const menu = getMenuColors(colors);
   const { language } = useLanguage();
   const [selectedReason, setSelectedReason] = useState<string>('side_effect');
   const [customNote, setCustomNote] = useState<string>('');
@@ -93,237 +88,98 @@ export function SkipReasonModal({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={handleCancel}>
-      <View style={styles.overlay}>
-        <View
-          style={[styles.container, { backgroundColor: colors.card, borderColor: colors.border }]}
-        >
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={[styles.iconCircle, { backgroundColor: isDark ? '#332020' : '#FEE2E2' }]}>
-              <Ionicons name="alert-circle" size={24} color={colors.error} />
-            </View>
-            <View style={styles.titleContainer}>
-              <Text style={[styles.title, { color: colors.text }]}>
-                {isTr ? 'İlacı Atlama Nedeni' : 'Reason for Skipping'}
-              </Text>
-              {medicineName && (
-                <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-                  {medicineName}
-                </Text>
-              )}
-            </View>
-          </View>
-
-          <Text style={[styles.promptText, { color: colors.textSecondary }]}>
-            {isTr
-              ? 'Doktor raporunuz ve uyum takibiniz için lütfen atlama nedenini belirtin:'
-              : 'Please select a reason for your doctor report and adherence record:'}
-          </Text>
-
-          {/* Reason Options List */}
-          <ScrollView style={styles.optionsList} showsVerticalScrollIndicator={false}>
-            {SKIP_REASONS.map(option => {
-              const isSelected = selectedReason === option.key;
-              return (
-                <TouchableOpacity
-                  key={option.key}
-                  activeOpacity={0.7}
-                  onPress={() => setSelectedReason(option.key)}
-                  style={[
-                    styles.optionItem,
-                    {
-                      backgroundColor: isSelected
-                        ? isDark
-                          ? '#1E293B'
-                          : '#EFF6FF'
-                        : isDark
-                          ? '#181E2A'
-                          : '#F8FAFC',
-                      borderColor: isSelected ? colors.primary : colors.border,
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name={option.icon}
-                    size={20}
-                    color={isSelected ? colors.primary : colors.textSecondary}
-                    style={styles.optionIcon}
-                  />
-                  <Text
-                    style={[
-                      styles.optionLabel,
-                      {
-                        color: isSelected ? colors.primary : colors.text,
-                        fontWeight: isSelected ? '600' : '400',
-                      },
-                    ]}
-                  >
-                    {isTr ? option.labelTr : option.labelEn}
-                  </Text>
-                  {isSelected && (
-                    <Ionicons
-                      name="checkmark-circle"
-                      size={20}
-                      color={colors.primary}
-                      style={styles.checkIcon}
-                    />
-                  )}
-                </TouchableOpacity>
-              );
-            })}
-
-            {/* Custom Note input if other or specific reason */}
-            {selectedReason === 'other' && (
-              <TextInput
-                style={[
-                  styles.noteInput,
-                  {
-                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
-                    color: colors.text,
-                    borderColor: colors.border,
-                  },
-                ]}
-                placeholder={isTr ? 'Açıklamanız (opsiyonel)...' : 'Explanation (optional)...'}
-                placeholderTextColor={colors.textSecondary}
-                value={customNote}
-                onChangeText={setCustomNote}
-                maxLength={120}
-              />
-            )}
-          </ScrollView>
-
-          {/* Action Buttons */}
-          <View style={styles.buttonRow}>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={handleCancel}
-              style={[styles.button, styles.cancelButton, { borderColor: colors.border }]}
-            >
-              <Text style={[styles.buttonText, { color: colors.textSecondary }]}>
-                {isTr ? 'Vazgeç' : 'Cancel'}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={handleConfirm}
-              style={[styles.button, styles.confirmButton, { backgroundColor: CONFIRM_FILL }]}
-            >
-              <Text style={[styles.buttonText, styles.confirmButtonText]}>
-                {isTr ? 'Atla ve Kaydet' : 'Skip & Save'}
-              </Text>
-            </TouchableOpacity>
-          </View>
+    <ModalSheet
+      visible={visible}
+      title={isTr ? 'İlacı atlama nedeni' : 'Reason for skipping'}
+      closeLabel={isTr ? 'Vazgeç' : 'Cancel'}
+      onClose={handleCancel}
+      scrollable
+      actions={
+        <View style={styles.buttonRow}>
+          <ClinicalButton
+            title={isTr ? 'Vazgeç' : 'Cancel'}
+            variant="secondary"
+            onPress={handleCancel}
+            style={styles.button}
+          />
+          {/* Doz kaydını "atlandı" yapan son onay: dolgulu kırmızı yalnız burada. */}
+          <ClinicalButton
+            title={isTr ? 'Atla ve kaydet' : 'Skip and save'}
+            variant="danger"
+            onPress={handleConfirm}
+            style={styles.button}
+          />
         </View>
+      }
+    >
+      {medicineName && <Text style={[styles.subtitle, { color: menu.label }]}>{medicineName}</Text>}
+
+      <Text style={[styles.promptText, { color: menu.secondaryText }]}>
+        {isTr
+          ? 'Doktor raporunuz ve uyum takibiniz için lütfen atlama nedenini belirtin:'
+          : 'Please select a reason for your doctor report and adherence record:'}
+      </Text>
+
+      <View accessibilityRole="radiogroup">
+        {SKIP_REASONS.map(option => (
+          <OptionRow
+            key={option.key}
+            label={isTr ? option.labelTr : option.labelEn}
+            selected={selectedReason === option.key}
+            onPress={() => setSelectedReason(option.key)}
+            leading={<Ionicons name={option.icon} size={MENU.icon.row} color={menu.icon} />}
+          />
+        ))}
       </View>
-    </Modal>
+
+      {selectedReason === 'other' && (
+        <TextInput
+          style={[
+            styles.noteInput,
+            {
+              backgroundColor: colors.inputBackground,
+              color: menu.label,
+              borderColor: menu.outline,
+            },
+          ]}
+          placeholder={isTr ? 'Açıklamanız (isteğe bağlı)' : 'Explanation (optional)'}
+          placeholderTextColor={menu.secondaryText}
+          accessibilityLabel={isTr ? 'Açıklama' : 'Explanation'}
+          value={customNote}
+          onChangeText={setCustomNote}
+          maxLength={120}
+        />
+      )}
+    </ModalSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  container: {
-    width: '100%',
-    maxWidth: 400,
-    maxHeight: '80%',
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-    gap: 12,
-  },
-  iconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  titleContainer: {
-    flex: 1,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
   subtitle: {
-    fontSize: 14,
-    marginTop: 2,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
+    marginBottom: spacing.xs,
   },
   promptText: {
-    fontSize: 14,
-    lineHeight: 18,
-    marginBottom: 14,
-  },
-  optionsList: {
-    maxHeight: 260,
-    marginBottom: 16,
-  },
-  optionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-    marginBottom: 8,
-  },
-  optionIcon: {
-    marginRight: 10,
-  },
-  optionLabel: {
-    flex: 1,
-    fontSize: 14,
-  },
-  checkIcon: {
-    marginLeft: 8,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
+    marginBottom: spacing.md,
   },
   noteInput: {
+    minHeight: MENU.row.touch,
     borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    marginTop: 4,
-    marginBottom: 8,
+    borderRadius: MENU.radius.action,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    fontSize: 16,
+    marginTop: spacing.sm,
   },
   buttonRow: {
     flexDirection: 'row',
-    gap: 12,
-    marginTop: 8,
+    gap: spacing.md,
   },
   button: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  cancelButton: {
-    borderWidth: 1,
-  },
-  confirmButton: {},
-  buttonText: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  confirmButtonText: {
-    color: pickOnColor(CONFIRM_FILL),
   },
 });

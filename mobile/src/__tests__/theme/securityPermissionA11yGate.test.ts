@@ -80,15 +80,10 @@ describe('G5 ekranları: tipografi ve sabit beyaz kapısı', () => {
 
 describe('G5 sabit dolgular: seçilen yazı rengi okunur', () => {
   const FILLS = [
-    '#8B5CF6', // AutoLockCard seçili segment (koyu tema)
-    '#EF4444', // TtsPreviewCard durdur düğmesi
-    '#3B82F6', // OEMShieldCard adım rozeti / test düğmesi
-    '#10B981', // OEMShieldCard test tamam + Onboarding skor dairesi
+    '#10B981', // Onboarding skor dairesi
   ];
-
-  it.each(FILLS)('%s üstünde pickOnColor >= 4,1:1', fill => {
+  it.each(FILLS)('%s üstünde pickOnColor >= 4,5:1', fill => {
     const ratio = contrastRatio(pickOnColor(fill), fill) ?? 0;
-    // #8B5CF6 için beyaz ve koyu mürekkep ~4,2:1 ile eşit; ikisinden iyisi seçilir.
-    expect(ratio).toBeGreaterThanOrEqual(fill === '#8B5CF6' ? 4.1 : MIN_TEXT_CONTRAST);
+    expect(ratio).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
   });
 });

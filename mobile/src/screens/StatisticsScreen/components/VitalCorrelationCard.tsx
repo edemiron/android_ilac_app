@@ -5,12 +5,13 @@
  * disipliniyle yan yana gösterir; nedensellik iddiası yapmaz (v2.0.0).
  */
 
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useSymptomStore } from '../../../stores/symptomStore';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { Medicine } from '../../../types';
-import { MIN_TOUCH_TARGET, MIN_FONT_SIZE } from '../../../theme/a11y';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
 import { useLargeFontScale } from '../../../hooks/useLargeFontScale';
 import { hexAlpha, inkOnTint } from '../../../theme/primaryTint';
 
@@ -250,20 +251,13 @@ export function VitalCorrelationCard({
             </View>
           </View>
 
-          <TouchableOpacity
-            style={[
-              styles.addBtn,
-              largeFont && styles.addBtnStacked,
-              { backgroundColor: colors.primary },
-            ]}
+          <ClinicalButton
+            title={isTr ? 'Ölçüm ekle' : 'Log vital'}
+            icon="add"
+            size="sm"
             onPress={onOpenRecordVital}
-            accessibilityLabel={isTr ? 'Yeni Ölçüm Ekle' : 'Add Measurement'}
-          >
-            <Ionicons name="add" size={16} color={colors.textOnPrimary} />
-            <Text style={[styles.addBtnText, { color: colors.textOnPrimary }]}>
-              {isTr ? 'Ölçüm Ekle' : 'Log Vital'}
-            </Text>
-          </TouchableOpacity>
+            style={largeFont ? styles.addBtnStacked : undefined}
+          />
         </View>
 
         {/* Ölçüm İstatistik Izgarası */}
@@ -439,24 +433,9 @@ const styles = StyleSheet.create({
     fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
-  addBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: MIN_TOUCH_TARGET,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 10,
-  },
   addBtnStacked: {
     alignSelf: 'flex-start',
     maxWidth: '100%',
-  },
-  addBtnText: {
-    flexShrink: 1,
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
-    marginLeft: 4,
   },
   metricsGrid: {
     flexDirection: 'row',

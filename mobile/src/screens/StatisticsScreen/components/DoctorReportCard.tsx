@@ -6,17 +6,13 @@
  * - WhatsApp ve E-posta ile hekime tek tıkla resmi PDF paylaşımı
  */
 
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
 import { useLargeFontScale } from '../../../hooks/useLargeFontScale';
-import { ensureContrast } from '../../../theme/contrast';
-import { inkOnTint, primaryTintInk } from '../../../theme/primaryTint';
-
-/** WhatsApp düğmesi: açıkta opak #DCFCE7 zemin, koyuda %15 yeşil ton (colors.card üstünde). */
-const WHATSAPP_GREEN = '#22C55E';
-const WHATSAPP_LIGHT_BG = '#DCFCE7';
+import { primaryTintInk } from '../../../theme/primaryTint';
 
 interface DoctorReportCardProps {
   onShowPDFOptions: () => void;
@@ -38,11 +34,6 @@ export function DoctorReportCard({
   const isTr = language === 'tr';
   // Büyük yazıda (≥1.3) iki düğme yan yana sığmaz: alt alta, tam genişlikte.
   const largeFont = useLargeFontScale();
-  // #16A34A / #DCFCE7 = 3,0:1 idi: yeşil ton korunarak zemine göre AA'ya türetilir.
-  const whatsappInk = isDark
-    ? inkOnTint(WHATSAPP_GREEN, 0.15, colors.card)
-    : ensureContrast('#16A34A', WHATSAPP_LIGHT_BG);
-
   return (
     <View style={styles.container}>
       <View
@@ -60,10 +51,10 @@ export function DoctorReportCard({
           </View>
           <View style={styles.headerTextCol}>
             <Text style={[styles.title, { color: colors.text }]}>
-              {isTr ? 'HEKİM & ECZACI KLİNİK RAPORU' : 'CLINICAL ADHERENCE REPORT'}
+              {isTr ? 'Hekim ve eczacı klinik raporu' : 'Clinical adherence report'}
             </Text>
             <Text style={[styles.subtitle, { color: isDark ? '#94A3B8' : colors.textSecondary }]}>
-              {isTr ? 'Resmi PDF Dökümü' : 'Official PDF Export'}
+              {isTr ? 'Resmi PDF dökümü' : 'Official PDF export'}
             </Text>
           </View>
         </View>
@@ -74,49 +65,24 @@ export function DoctorReportCard({
             : 'Export and share a clinical PDF adherence report with your doctor or pharmacist via WhatsApp or Email.'}
         </Text>
 
+        {/* Köşeli = eylem: birincil PDF, ikincil paylaşım; tema dışı yeşil yok. */}
         <View style={[styles.buttonRow, largeFont && styles.buttonRowStacked]}>
-          <TouchableOpacity
-            style={[
-              styles.exportBtn,
-              largeFont && styles.btnStacked,
-              { backgroundColor: colors.primary },
-            ]}
+          <ClinicalButton
+            title={isTr ? 'Resmi PDF raporu' : 'Generate PDF'}
+            icon="document-text-outline"
             onPress={onShowPDFOptions}
-            disabled={isGeneratingPDF}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel={isTr ? 'Doktora Rapor Gönder' : 'Share Report'}
-          >
-            {isGeneratingPDF ? (
-              <ActivityIndicator color={colors.textOnPrimary} size="small" />
-            ) : (
-              <>
-                <Ionicons name="document-text-outline" size={18} color={colors.textOnPrimary} />
-                <Text style={[styles.exportBtnText, { color: colors.textOnPrimary }]}>
-                  {isTr ? 'Resmi PDF Raporu' : 'Generate PDF'}
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
+            loading={isGeneratingPDF}
+            style={largeFont ? styles.btnStacked : styles.btn}
+          />
 
           {onShareWhatsApp && (
-            <TouchableOpacity
-              style={[
-                styles.whatsappBtn,
-                largeFont && styles.btnStacked,
-                {
-                  backgroundColor: isDark ? 'rgba(34, 197, 94, 0.15)' : WHATSAPP_LIGHT_BG,
-                  borderColor: isDark ? 'rgba(34, 197, 94, 0.3)' : '#86EFAC',
-                },
-              ]}
+            <ClinicalButton
+              title={isTr ? 'WhatsApp özeti' : 'Share summary'}
+              icon="logo-whatsapp"
+              variant="secondary"
               onPress={onShareWhatsApp}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="logo-whatsapp" size={18} color={whatsappInk} />
-              <Text style={[styles.whatsappBtnText, { color: whatsappInk }]}>
-                {isTr ? 'WhatsApp Özeti' : 'Share Summary'}
-              </Text>
-            </TouchableOpacity>
+              style={largeFont ? styles.btnStacked : styles.btn}
+            />
           )}
         </View>
       </View>
@@ -178,45 +144,11 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     alignItems: 'stretch',
   },
+  btn: {
+    flex: 1,
+  },
   btnStacked: {
     flex: 0,
     alignSelf: 'stretch',
-  },
-  exportBtn: {
-    flex: 1.2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: MIN_TOUCH_TARGET,
-    paddingVertical: 12,
-    borderRadius: 14,
-    gap: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  exportBtnText: {
-    flexShrink: 1,
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
-  },
-  whatsappBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: MIN_TOUCH_TARGET,
-    paddingVertical: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    gap: 6,
-  },
-  whatsappBtnText: {
-    flexShrink: 1,
-    color: '#16A34A',
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
   },
 });

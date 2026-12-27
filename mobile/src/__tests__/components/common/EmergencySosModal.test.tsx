@@ -35,6 +35,14 @@ jest.mock('react-native', () => ({
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 
+// Kapat düğmesi ortak ClinicalButton; o da temayı okur.
+jest.mock('../../../contexts/ThemeContext', () => ({
+  useTheme: () => ({
+    colors: { text: '#FFFFFF', outline: '#475569', error: '#FCA5A5', primary: '#10B981' },
+    isDark: true,
+  }),
+}));
+
 jest.mock('../../../services/caregiverService', () => ({
   sendEmergencySosToCaregivers: jest.fn().mockResolvedValue({
     success: true,
@@ -61,6 +69,8 @@ describe('EmergencySosModal', () => {
     text: '#FFFFFF',
     textSecondary: '#94A3B8',
     border: '#334155',
+    error: '#FCA5A5',
+    outline: '#475569',
   } as any;
 
   const mockOnClose = jest.fn();
@@ -84,12 +94,12 @@ describe('EmergencySosModal', () => {
       />
     );
 
-    expect(getByText('Acil Durum & SOS Merkezi')).toBeTruthy();
+    expect(getByText('Acil durum ve SOS merkezi')).toBeTruthy();
     expect(getByText('112 Acil Çağrı Merkezi')).toBeTruthy();
-    expect(getByText('Yakınlarıma Acil Bildirim Gönder')).toBeTruthy();
-    expect(getByText('Kayıtlı Yakınını / Bakıcıyı Ara')).toBeTruthy();
-    expect(getByText('Nöbetçi Eczane')).toBeTruthy();
-    expect(getByText('Sesli Siren Çal')).toBeTruthy();
+    expect(getByText('Yakınlarıma acil bildirim gönder')).toBeTruthy();
+    expect(getByText('Kayıtlı yakınını ya da bakıcıyı ara')).toBeTruthy();
+    expect(getByText('Nöbetçi eczane')).toBeTruthy();
+    expect(getByText('Sesli siren çal')).toBeTruthy();
   });
 
   it('dials 112 directly on tap', async () => {
@@ -126,7 +136,7 @@ describe('EmergencySosModal', () => {
       />
     );
 
-    const callCaregiverBtn = getByText('Kayıtlı Yakınını / Bakıcıyı Ara');
+    const callCaregiverBtn = getByText('Kayıtlı yakınını ya da bakıcıyı ara');
     fireEvent.press(callCaregiverBtn);
 
     await waitFor(() => {
@@ -147,7 +157,7 @@ describe('EmergencySosModal', () => {
       />
     );
 
-    const sendSosBtn = getByText('Yakınlarıma Acil Bildirim Gönder');
+    const sendSosBtn = getByText('Yakınlarıma acil bildirim gönder');
     fireEvent.press(sendSosBtn);
 
     await waitFor(() => {
@@ -161,7 +171,7 @@ describe('EmergencySosModal', () => {
         expect.stringContaining('SOS Bildirimi İletildi'),
         expect.stringContaining('2 bağlı bakıcınıza')
       );
-      expect(getByText('✅ Yakınlarınıza Acil Bildirim İletildi')).toBeTruthy();
+      expect(getByText('Yakınlarınıza acil bildirim iletildi')).toBeTruthy();
     });
   });
 
@@ -183,13 +193,13 @@ describe('EmergencySosModal', () => {
       />
     );
 
-    fireEvent.press(getByText('Yakınlarıma Acil Bildirim Gönder'));
+    fireEvent.press(getByText('Yakınlarıma acil bildirim gönder'));
 
     await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
     const [title, message, buttons] = (Alert.alert as jest.Mock).mock.calls[0];
     expect(title).toBe('SOS Ulaşmamış Olabilir');
     expect(message).toContain('112');
-    expect(queryByText('✅ Yakınlarınıza Acil Bildirim İletildi')).toBeNull();
+    expect(queryByText('Yakınlarınıza acil bildirim iletildi')).toBeNull();
 
     buttons.find((b: { text: string }) => b.text === "112'yi Ara").onPress();
     await waitFor(() => expect(Linking.openURL).toHaveBeenCalledWith('tel:112'));
@@ -206,8 +216,8 @@ describe('EmergencySosModal', () => {
         language="tr"
       />
     );
-    fireEvent.press(getByText('Yakınlarıma Acil Bildirim Gönder'));
-    const sent = await findByText('✅ Yakınlarınıza Acil Bildirim İletildi');
+    fireEvent.press(getByText('Yakınlarıma acil bildirim gönder'));
+    const sent = await findByText('Yakınlarınıza acil bildirim iletildi');
 
     (sendEmergencySosToCaregivers as jest.Mock).mockResolvedValueOnce({
       success: false,
@@ -216,8 +226,8 @@ describe('EmergencySosModal', () => {
     });
     fireEvent.press(sent);
 
-    await findByText('Yakınlarıma Acil Bildirim Gönder');
-    expect(queryByText('✅ Yakınlarınıza Acil Bildirim İletildi')).toBeNull();
+    await findByText('Yakınlarıma acil bildirim gönder');
+    expect(queryByText('Yakınlarınıza acil bildirim iletildi')).toBeNull();
   });
 
   it('toggles panic siren with loud audio and vibration pattern', () => {
@@ -232,7 +242,7 @@ describe('EmergencySosModal', () => {
       />
     );
 
-    const sirenBtn = getByText('Sesli Siren Çal');
+    const sirenBtn = getByText('Sesli siren çal');
     fireEvent.press(sirenBtn);
 
     expect(playAlarmSound).toHaveBeenCalledWith(100, 'urgent_alert', true);
@@ -257,12 +267,12 @@ describe('EmergencySosModal', () => {
     );
 
     // Start siren
-    const sirenBtn = getByText('Sesli Siren Çal');
+    const sirenBtn = getByText('Sesli siren çal');
     fireEvent.press(sirenBtn);
     expect(playAlarmSound).toHaveBeenCalledWith(100, 'urgent_alert', true);
 
     // Close modal
-    const closeBtn = getByText('Kapat / Yanlışlıkla Bastım');
+    const closeBtn = getByText('Kapat, yanlışlıkla bastım');
     fireEvent.press(closeBtn);
 
     expect(stopAlarmSound).toHaveBeenCalled();
@@ -339,15 +349,27 @@ describe('EmergencySosModal', () => {
       expect(card.maxHeight).toBe('92%');
     });
 
-    it('kaplama güvenli alan boşluğunu üst/alt paddinge ekler', () => {
+    it('güvenli alan: kaplama üstte, sheet içeriği altta boşluk bırakır', () => {
       const { UNSAFE_root } = renderModal();
       const modal = UNSAFE_root.findByType('Modal');
       const overlay = modal.children[0] as any;
-      const style = flat(overlay.props.style);
       // jest.setup safe-area mock'u insets = 0 -> 20 + 0
-      expect(style.paddingTop).toBe(20);
-      expect(style.paddingBottom).toBe(20);
-      expect(style.paddingHorizontal).toBe(20);
+      expect(flat(overlay.props.style).paddingTop).toBe(20);
+      // Alttan açılan sheet: alt boşluk içerikte, max(inset, 12) + 12.
+      const scroll = UNSAFE_root.findByType('ScrollView');
+      expect(flat(scroll.props.contentContainerStyle).paddingBottom).toBe(24);
+    });
+
+    it('112 pencerenin tek dolgulu kırmızı düğmesidir; diğer eylemler dolgusuz satırdır', () => {
+      const { getByLabelText } = renderModal();
+      expect(flat(getByLabelText('112 Acil Çağrı Merkezini ara').props.style).backgroundColor).toBe(
+        mockColors.error
+      );
+      for (const label of ['Yakınlarıma acil bildirim gönder', 'Sesli siren çal']) {
+        const row = flat(getByLabelText(label).props.style);
+        expect(row.backgroundColor).toBeUndefined();
+        expect(row.minHeight).toBeGreaterThanOrEqual(48);
+      }
     });
 
     it('Kapat düğmesi >= 48dp ve tüm metinler >= 14sp', () => {

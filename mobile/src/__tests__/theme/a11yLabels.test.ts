@@ -96,7 +96,9 @@ describe('erisilebilir ad — ikon-only dokunulabilirler', () => {
 
     // Kapinin sessizce bosa dusmesini engeller: yol degisirse burasi kirilir.
     expect(files.length).toBeGreaterThan(150);
-    expect(iconTouchables).toBeGreaterThan(150);
+    // Menü dili geçişinde ikonlu elle düğmeler ortak bileşenlere (ClinicalButton, Chip...) taşındı;
+    // sayı düştü. Eşik yalnız "kapı boşa düşmedi" demek için.
+    expect(iconTouchables).toBeGreaterThan(50);
   });
 
   it('ikon iceren HICBIR dokunulabilir erisilebilir adsiz kalmaz', () => {

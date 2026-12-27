@@ -12,14 +12,38 @@ jest.mock('react-native', () => ({
   },
   TouchableOpacity: 'TouchableOpacity',
   ActivityIndicator: 'ActivityIndicator',
+  Switch: 'Switch',
   Platform: { OS: 'android' },
   NativeModules: {},
+  useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }),
   AppState: {
     addEventListener: () => ({ remove: () => undefined }),
   },
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+
+// Çip gerçek bileşen; yalnız animasyonlu dokunma kabı sadeleştirilir.
+jest.mock('../../../components/common/MotiPressable', () => {
+  const ReactLocal = require('react');
+  return {
+    MotiPressable: ({ children, ...props }: { children?: unknown; [k: string]: unknown }) =>
+      ReactLocal.createElement('TouchableOpacity', props, children),
+  };
+});
+
+// Kart, satırı bölümlerle aynı yerden (settings index) alır; gerçek SettingRow denenir.
+jest.mock('../../../components/settings', () => ({
+  SettingRow: jest.requireActual('../../../components/settings/SettingRow').SettingRow,
+}));
+
+jest.mock('../../../hooks/useHaptics', () => ({
+  useHaptics: () => ({ light: jest.fn() }),
+}));
+
+jest.mock('../../../contexts/LanguageContext', () => ({
+  useLanguage: () => ({ language: 'tr' }),
+}));
 
 const mockColors = {
   card: '#FFFFFF',
@@ -68,6 +92,11 @@ let mockShieldState: {
 
 const mockShieldRefresh = jest.fn().mockResolvedValue(undefined);
 const mockNotifySettingsOpened = jest.fn();
+
+const mockOpenNotificationSettings = jest.fn().mockResolvedValue(undefined);
+jest.mock('../../../utils/notifications/permissions', () => ({
+  openNotificationSettings: () => mockOpenNotificationSettings(),
+}));
 
 jest.mock('../../../hooks/useOemShieldStatus', () => ({
   useOemShieldStatus: () => ({
@@ -169,40 +198,61 @@ describe('AlarmDiagnosticCard — Live Diagnostic Self-Check', () => {
   const testTimes = mockTimes as unknown as ReminderTime[];
 
   it('renders diagnostic headers, badges and 14-day projection summary', () => {
-    const { getByText, queryByText } = render(
+    const { getByText, getAllByText, queryByText } = render(
       <AlarmDiagnosticCard
         language="tr"
-        isDark={false}
         colors={testColors}
         medicines={testMeds}
         reminderTimes={testTimes}
       />
     );
 
-    expect(getByText('Canlı Alarm & Sistem Teşhisi')).toBeTruthy();
-    expect(getByText('Kesin Alarm İzni: Açık')).toBeTruthy();
+    // Başlık sonucu söyler; izinler ad + durum satırıdır.
+    expect(getByText('Alarm izinleri tamam')).toBeTruthy();
+    expect(getByText('Tam zamanında alarm izni')).toBeTruthy();
+    expect(getAllByText('Açık').length).toBe(2);
     expect(queryByText(/USE_EXACT_ALARM/)).toBeNull();
-    expect(getByText('14 Günlük Planlanan Doz')).toBeTruthy();
-    expect(getByText('5 Saniye Sonra Test Alarmı Çal')).toBeTruthy();
+    expect(getByText('14 günde planlanan doz')).toBeTruthy();
+    expect(getByText('5 saniye sonra test alarmı çal')).toBeTruthy();
+  });
+
+  it('bildirim izni kapalıyken "tamam" demez, izni açtıran satırı gösterir', async () => {
+    mockShieldState = {
+      phase: 'resolved',
+      status: { ...mockShieldStatus, notifications: false },
+    };
+    const { getByText, queryByText } = render(
+      <AlarmDiagnosticCard
+        language="tr"
+        colors={testColors}
+        medicines={testMeds}
+        reminderTimes={testTimes}
+      />
+    );
+
+    expect(queryByText('Alarm izinleri tamam')).toBeNull();
+    expect(getByText('Alarmda düzeltilecek şey var')).toBeTruthy();
+    fireEvent.press(getByText('Bildirim izni'));
+    await waitFor(() => expect(mockOpenNotificationSettings).toHaveBeenCalled());
+    expect(mockNotifySettingsOpened).toHaveBeenCalled();
   });
 
   it('triggers the test through the single-source engine with the default delay', async () => {
     const { getByText } = render(
       <AlarmDiagnosticCard
         language="tr"
-        isDark={false}
         colors={testColors}
         medicines={testMeds}
         reminderTimes={testTimes}
       />
     );
 
-    fireEvent.press(getByText('5 Saniye Sonra Test Alarmı Çal'));
+    fireEvent.press(getByText('5 saniye sonra test alarmı çal'));
 
     await waitFor(() => {
       expect(mockRunTest).toHaveBeenCalledWith(5);
       expect(mockShowInfo).toHaveBeenCalledWith(
-        '⏰ Test Alarmı Kuruldu',
+        'Test alarmı kuruldu',
         expect.stringContaining('5 saniye sonra çalacak')
       );
     });
@@ -212,7 +262,6 @@ describe('AlarmDiagnosticCard — Live Diagnostic Self-Check', () => {
     const { getByText } = render(
       <AlarmDiagnosticCard
         language="tr"
-        isDark={false}
         colors={testColors}
         medicines={testMeds}
         reminderTimes={testTimes}
@@ -220,7 +269,7 @@ describe('AlarmDiagnosticCard — Live Diagnostic Self-Check', () => {
     );
 
     fireEvent.press(getByText('30 sn'));
-    fireEvent.press(getByText('30 Saniye Sonra Test Alarmı Çal'));
+    fireEvent.press(getByText('30 saniye sonra test alarmı çal'));
 
     await waitFor(() => {
       expect(mockRunTest).toHaveBeenCalledWith(30);
@@ -237,18 +286,17 @@ describe('AlarmDiagnosticCard — Live Diagnostic Self-Check', () => {
     const { getByText } = render(
       <AlarmDiagnosticCard
         language="tr"
-        isDark={false}
         colors={testColors}
         medicines={testMeds}
         reminderTimes={testTimes}
       />
     );
 
-    fireEvent.press(getByText('5 Saniye Sonra Test Alarmı Çal'));
+    fireEvent.press(getByText('5 saniye sonra test alarmı çal'));
 
     await waitFor(() => {
       expect(mockShowError).toHaveBeenCalledWith(
-        'Test Başlatılamadı',
+        'Test başlatılamadı',
         expect.stringContaining('Bildirim izni kapalı')
       );
       expect(mockShowInfo).not.toHaveBeenCalled();
@@ -278,7 +326,6 @@ describe('AlarmDiagnosticCard — Live Diagnostic Self-Check', () => {
     const { getByText } = render(
       <AlarmDiagnosticCard
         language="tr"
-        isDark={false}
         colors={testColors}
         medicines={testMeds}
         reminderTimes={testTimes}
@@ -293,10 +340,9 @@ describe('AlarmDiagnosticCard — Live Diagnostic Self-Check', () => {
   it('shows a neutral checking state and no permission warning before status resolves', () => {
     mockShieldState = { phase: 'loading', status: null };
 
-    const { getByText, queryByText } = render(
+    const { getByText, getAllByText, queryByText } = render(
       <AlarmDiagnosticCard
         language="tr"
-        isDark={false}
         colors={testColors}
         medicines={testMeds}
         reminderTimes={testTimes}
@@ -304,12 +350,12 @@ describe('AlarmDiagnosticCard — Live Diagnostic Self-Check', () => {
     );
 
     // Nötr "kontrol ediliyor" metni
-    expect(getByText('Kesin Alarm: Kontrol ediliyor…')).toBeTruthy();
-    expect(getByText('Pil Muafiyeti: Kontrol ediliyor…')).toBeTruthy();
+    expect(getByText('Alarm durumu kontrol ediliyor…')).toBeTruthy();
+    expect(getAllByText('Kontrol ediliyor…').length).toBe(2);
 
     // Veri hazır olmadan "izin yok" uyarısı FLASH ETMEMELİ
-    expect(queryByText('Kilit Ekranında Gösterme İznini Aç')).toBeNull();
-    expect(queryByText('Kesin Alarm İzni: Kapalı')).toBeNull();
+    expect(queryByText('Kilit ekranında gösterme izni')).toBeNull();
+    expect(queryByText(/^Kapalı\./)).toBeNull();
   });
 
   it('reflects a revoked full-screen-intent permission from the shared hook', () => {
@@ -321,15 +367,15 @@ describe('AlarmDiagnosticCard — Live Diagnostic Self-Check', () => {
     const { getByText } = render(
       <AlarmDiagnosticCard
         language="tr"
-        isDark={false}
         colors={testColors}
         medicines={testMeds}
         reminderTimes={testTimes}
       />
     );
 
-    expect(getByText('Kesin Alarm İzni: Kapalı')).toBeTruthy();
-    expect(getByText('Kilit Ekranında Gösterme İznini Aç')).toBeTruthy();
+    expect(getByText('Alarmda düzeltilecek şey var')).toBeTruthy();
+    expect(getByText(/^Kapalı\. Alarm tam saatinde çalmayabilir/)).toBeTruthy();
+    expect(getByText('Kilit ekranında gösterme izni')).toBeTruthy();
   });
 
   it('kilit ekrani satiri emojisiz, button rolu ve ipucuyla okunur; EN metin sadelesir', () => {
@@ -341,16 +387,14 @@ describe('AlarmDiagnosticCard — Live Diagnostic Self-Check', () => {
     const tr = render(
       <AlarmDiagnosticCard
         language="tr"
-        isDark={false}
         colors={testColors}
         medicines={testMeds}
         reminderTimes={testTimes}
       />
     );
-    expect(tr.getByText('Kilit Ekranında Gösterme İznini Aç')).toBeTruthy();
-    const touch = tr.UNSAFE_queryAllByProps({ accessibilityHint: 'Sistem ayarlarını açar' });
-    expect(touch.length).toBeGreaterThan(0);
-    expect(touch[0].props.accessibilityRole).toBe('button');
+    const lockRow = tr.getByLabelText('Kilit ekranında gösterme izni');
+    expect(lockRow.props.accessibilityRole).toBe('button');
+    expect(lockRow.props.accessibilityHint).toBe('Kapalı. Sistem ayarlarını açmak için dokunun.');
     expect(tr.queryByText(/🔒|\(Dokunun\)/)).toBeNull();
     expect(tr.queryByText(/🧪/)).toBeNull();
     tr.unmount();
@@ -358,21 +402,19 @@ describe('AlarmDiagnosticCard — Live Diagnostic Self-Check', () => {
     const en = render(
       <AlarmDiagnosticCard
         language="en"
-        isDark={false}
         colors={testColors}
         medicines={testMeds}
         reminderTimes={testTimes}
       />
     );
-    expect(en.getByText('Enable Show on Lock Screen')).toBeTruthy();
-    expect(en.getByText('Exact Alarm: Allowed')).toBeTruthy();
+    expect(en.getByText('Show on lock screen permission')).toBeTruthy();
+    expect(en.getByText('Exact alarm permission')).toBeTruthy();
   });
 
   it('Yenile dugmesi 48x48 dokunma kabi ve button rolu tasir, hitSlop kullanmaz', () => {
     const { getByLabelText } = render(
       <AlarmDiagnosticCard
         language="tr"
-        isDark={false}
         colors={testColors}
         medicines={testMeds}
         reminderTimes={testTimes}

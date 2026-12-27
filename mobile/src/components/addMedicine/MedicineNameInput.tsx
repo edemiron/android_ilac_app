@@ -12,11 +12,9 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { MedicineAutocompleteResult } from '../../types';
 import { AutocompleteState } from '../../types/addMedicine.types';
 import { ThemeColors } from '../../contexts/ThemeContext';
+import { useLanguage } from '../../contexts/LanguageContext';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
-import { primaryTintInk } from '../../theme/primaryTint';
-
-/** Kısa rozet metni için en küçük boyut. */
-const BADGE_FONT_SIZE = 12;
+import { getMenuColors, MENU } from '../../theme/menu';
 
 interface Props {
   value: string;
@@ -66,6 +64,10 @@ export function MedicineNameInput({
   onVoicePress,
 }: Props) {
   const styles = createStyles(colors);
+  const menu = getMenuColors(colors);
+  const isTr = useLanguage().language === 'tr';
+  // Hızlı eylem düğmeleri tek ton: renk yalnız durumu (barkod okundu) değil biçimi değiştirir.
+  const quickActionStyle = [styles.iconBtn, { backgroundColor: menu.headerAction }];
   // Autocomplete kapanmasini 200ms geciktiriyoruz ki kullanici bir secenegi tiklayabilsin.
   // Unmount sonrasi tiklama olursa setState-on-unmount uyarisi vermesin diye ref ile takip.
   const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -100,25 +102,17 @@ export function MedicineNameInput({
     const subtitle = [item.dosage, item.manufacturer].filter(Boolean).join(' • ');
     return (
       <TouchableOpacity
-        style={styles.autocompleteItem}
+        style={[styles.autocompleteItem, { borderBottomColor: menu.hairline }]}
         onPress={() => onSelectAutocomplete(item)}
         activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={subtitle ? `${item.name}, ${subtitle}` : item.name}
       >
         <View style={styles.autocompleteItemContent}>
-          <Text style={styles.autocompleteItemName} numberOfLines={1}>
-            {item.name}
-          </Text>
-          {subtitle ? (
-            <Text style={styles.autocompleteItemDosage} numberOfLines={1}>
-              {subtitle}
-            </Text>
-          ) : null}
+          <Text style={styles.autocompleteItemName}>{item.name}</Text>
+          {subtitle ? <Text style={styles.autocompleteItemDosage}>{subtitle}</Text> : null}
         </View>
-        <View style={[styles.matchBadge, { backgroundColor: colors.primary + '15' }]}>
-          <Text style={[styles.matchBadgeText, { color: primaryTintInk(colors) }]}>
-            {item.matchScore}%
-          </Text>
-        </View>
+        <Text style={styles.matchScore}>{item.matchScore}%</Text>
       </TouchableOpacity>
     );
   };
@@ -152,57 +146,62 @@ export function MedicineNameInput({
                 }}
                 activeOpacity={0.7}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                accessibilityLabel="Yazıyı temizle"
+                accessibilityLabel={isTr ? 'Yazıyı temizle' : 'Clear text'}
                 accessibilityRole="button"
               >
-                <Ionicons name="close-circle" size={20} color={colors.textSecondary} />
+                <Ionicons name="close-circle" size={20} color={menu.icon} />
               </TouchableOpacity>
             )}
           </View>
           {showVoiceIcon && onVoicePress && (
             <TouchableOpacity
-              style={[styles.iconBtn, { backgroundColor: colors.primary + '15' }]}
+              style={quickActionStyle}
               onPress={onVoicePress}
               activeOpacity={0.7}
               accessibilityRole="button"
-              accessibilityLabel="Sesle ilaç adı gir"
+              accessibilityLabel={isTr ? 'Cümleyle ilaç ekle' : 'Add medicine by sentence'}
             >
               {/* v1.7.4: mikrofon ikonu → kalem. Konuşma tanıma yok; bu buton
                   "cümleyle yazarak ekle" modalını açıyor. */}
-              <Ionicons name="create-outline" size={22} color={primaryTintInk(colors)} />
+              <Ionicons name="create-outline" size={MENU.icon.row} color={menu.icon} />
             </TouchableOpacity>
           )}
           {showPhotoIcon && onPhotoScanPress && (
             <TouchableOpacity
-              style={[styles.iconBtn, { backgroundColor: colors.primary + '15' }]}
+              style={quickActionStyle}
               onPress={onPhotoScanPress}
               disabled={isAnalyzingPhoto}
               activeOpacity={0.7}
               accessibilityRole="button"
-              accessibilityLabel="İlaç kutusunu fotoğrafla"
+              accessibilityLabel={isTr ? 'İlaç kutusunu fotoğrafla' : 'Photograph the medicine box'}
             >
               {isAnalyzingPhoto ? (
-                <ActivityIndicator size="small" color={colors.primary} />
+                <ActivityIndicator size="small" color={menu.icon} />
               ) : (
-                <Ionicons name="camera-outline" size={22} color={primaryTintInk(colors)} />
+                <Ionicons name="camera-outline" size={MENU.icon.row} color={menu.icon} />
               )}
             </TouchableOpacity>
           )}
           {showBarcodeIcon && onScanPress && (
             <TouchableOpacity
-              style={[
-                styles.iconBtn,
-                { backgroundColor: barcodeScanned ? '#10B981' + '20' : colors.primary + '15' },
-              ]}
+              style={quickActionStyle}
               onPress={onScanPress}
               activeOpacity={0.7}
               accessibilityRole="button"
-              accessibilityLabel={barcodeScanned ? 'Barkod okundu, tekrar tara' : 'Barkod tara'}
+              accessibilityLabel={
+                barcodeScanned
+                  ? isTr
+                    ? 'Barkod okundu, tekrar tara'
+                    : 'Barcode read, scan again'
+                  : isTr
+                    ? 'Barkod tara'
+                    : 'Scan barcode'
+              }
             >
               <Ionicons
                 name={barcodeScanned ? 'checkmark-circle' : 'barcode-outline'}
-                size={22}
-                color={barcodeScanned ? '#10B981' : primaryTintInk(colors)}
+                size={MENU.icon.row}
+                color={barcodeScanned ? menu.eyeFill : menu.icon}
               />
             </TouchableOpacity>
           )}
@@ -217,9 +216,9 @@ export function MedicineNameInput({
         {autocompleteState.showAutocomplete && autocompleteState.results.length > 0 && (
           <View style={styles.autocompleteDropdown}>
             <View style={styles.autocompleteHeader}>
-              <Ionicons name="sparkles" size={14} color={primaryTintInk(colors)} />
-              <Text style={[styles.autocompleteHeaderText, { color: colors.textSecondary }]}>
-                TİTCK İlaç Önerileri
+              <Ionicons name="sparkles-outline" size={MENU.icon.glyph} color={menu.icon} />
+              <Text style={[styles.autocompleteHeaderText, { color: menu.secondaryText }]}>
+                TİTCK ilaç önerileri
               </Text>
             </View>
             <FlatList
@@ -288,11 +287,9 @@ const createStyles = (colors: ThemeColors) =>
     iconBtn: {
       width: 48,
       height: 48,
-      borderRadius: 14,
+      borderRadius: MENU.radius.action,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: colors.border,
     },
     autocompleteContainer: {
       position: 'relative',
@@ -303,10 +300,10 @@ const createStyles = (colors: ThemeColors) =>
       top: 14,
     },
     autocompleteDropdown: {
-      backgroundColor: colors.background,
-      borderRadius: 14,
+      backgroundColor: getMenuColors(colors).groupSurface,
+      borderRadius: MENU.radius.group,
       borderWidth: 1,
-      borderColor: colors.border,
+      borderColor: getMenuColors(colors).hairline,
       marginTop: 8,
       maxHeight: 230,
       overflow: 'hidden',
@@ -317,9 +314,8 @@ const createStyles = (colors: ThemeColors) =>
       gap: 6,
       paddingHorizontal: 14,
       paddingVertical: 8,
-      backgroundColor: colors.primary + '08',
       borderBottomWidth: 1,
-      borderBottomColor: colors.divider,
+      borderBottomColor: getMenuColors(colors).hairline,
     },
     autocompleteHeaderText: {
       fontSize: MIN_FONT_SIZE,
@@ -332,16 +328,18 @@ const createStyles = (colors: ThemeColors) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      gap: 8,
       paddingHorizontal: 14,
       paddingVertical: 10,
+      minHeight: MENU.row.sheet,
       borderBottomWidth: 1,
-      borderBottomColor: colors.divider,
     },
     autocompleteItemContent: {
       flex: 1,
     },
     autocompleteItemName: {
       fontSize: 16,
+      lineHeight: 22,
       fontWeight: '500',
       color: colors.text,
     },
@@ -350,16 +348,9 @@ const createStyles = (colors: ThemeColors) =>
       marginTop: 2,
       color: colors.textSecondary,
     },
-    matchBadge: {
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      borderRadius: 12,
-      marginLeft: 8,
-      backgroundColor: colors.primary + '20',
-    },
-    matchBadgeText: {
-      fontSize: BADGE_FONT_SIZE,
+    matchScore: {
+      fontSize: MIN_FONT_SIZE,
       fontWeight: '600',
-      color: primaryTintInk(colors),
+      color: colors.textSecondary,
     },
   });

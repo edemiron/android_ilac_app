@@ -42,7 +42,10 @@ jest.mock('../../../contexts/ThemeContext', () => ({
   }),
 }));
 
-import { ActionSheetMenu, type ActionSheetMenuAction } from '../../../components/common/ActionSheetMenu';
+import {
+  ActionSheetMenu,
+  type ActionSheetMenuAction,
+} from '../../../components/common/ActionSheetMenu';
 
 const baseActions: ActionSheetMenuAction[] = [
   { key: 'edit', label: 'Düzenle', icon: 'pencil-outline', onPress: jest.fn() },
@@ -55,9 +58,7 @@ describe('ActionSheetMenu', () => {
   });
 
   it('renders ModalSheet visible when visible=true', () => {
-    const { UNSAFE_root } = render(
-      <ActionSheetMenu visible actions={[]} onClose={() => {}} />
-    );
+    const { UNSAFE_root } = render(<ActionSheetMenu visible actions={[]} onClose={() => {}} />);
     expect(UNSAFE_root.findByType('Modal').props.visible).toBe(true);
   });
 
@@ -93,21 +94,14 @@ describe('ActionSheetMenu', () => {
 
   it('renders custom cancelLabel', () => {
     const { getByText } = render(
-      <ActionSheetMenu
-        visible
-        actions={[]}
-        onClose={() => {}}
-        cancelLabel="Kapat"
-      />
+      <ActionSheetMenu visible actions={[]} onClose={() => {}} cancelLabel="Kapat" />
     );
     expect(getByText('Kapat')).toBeTruthy();
   });
 
-  it('renders default cancelLabel "İptal" when not provided', () => {
-    const { getByText } = render(
-      <ActionSheetMenu visible actions={[]} onClose={() => {}} />
-    );
-    expect(getByText('İptal')).toBeTruthy();
+  it('renders default cancelLabel "Vazgeç" when not provided', () => {
+    const { getByText } = render(<ActionSheetMenu visible actions={[]} onClose={() => {}} />);
+    expect(getByText('Vazgeç')).toBeTruthy();
   });
 
   it('does not call onPress when action is disabled', () => {

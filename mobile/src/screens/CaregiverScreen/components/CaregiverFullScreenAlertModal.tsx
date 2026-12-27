@@ -6,17 +6,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Dimensions,
-  StatusBar,
-  Linking,
-  Alert,
-} from 'react-native';
+import { Modal, View, Text, StyleSheet, Dimensions, StatusBar, Linking, Alert } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import {
   subscribeToLiveCaregiverAlerts,
@@ -29,15 +19,10 @@ import { getPatientPhoneNumber } from '../../../services/caregiverService';
 import { getTelUri } from '../../../utils/phoneHelpers';
 import { useHaptics } from '../../../hooks/useHaptics';
 import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE } from '../../../theme/a11y';
-import { pickOnColor } from '../../../theme/contrast';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
 
 // Rozet/overline (BÜYÜK HARFLİ kısa etiket) için en küçük yazı boyutu.
 const BADGE_FONT_SIZE = 12;
-
-// Düğme dolguları (kart koyu, sabit renkli; tema'dan bağımsız).
-const CALL_BUTTON_FILL = '#16A34A';
-const TAKEN_BUTTON_FILL = '#0D9488';
-const MISSED_BUTTON_FILL = '#DC2626';
 
 export function CaregiverFullScreenAlertModal() {
   const [alertData, setAlertData] = useState<LiveCaregiverAlertData | null>(
@@ -163,12 +148,6 @@ export function CaregiverFullScreenAlertModal() {
     }
     return trimmed;
   })();
-
-  // Dolgu üstü yazı/ikon: beyaz 4,5:1'i geçmiyorsa (yeşil 3,3:1, nane 3,7:1) koyu mürekkep.
-  // SOS'ta kapat düğmesi koyu karta oturan yarı saydam beyaz; orada beyaz kalır.
-  const callOnColor = pickOnColor(CALL_BUTTON_FILL);
-  const dismissFill = isTaken ? TAKEN_BUTTON_FILL : MISSED_BUTTON_FILL;
-  const dismissOnColor = isSos ? '#FFFFFF' : pickOnColor(dismissFill);
 
   const screenWidth = (() => {
     try {
@@ -327,35 +306,27 @@ export function CaregiverFullScreenAlertModal() {
                 : 'ℹ️ Hastanız ilacını atladı. Gerekirse hastanızla iletişime geçebilirsiniz.'}
           </Text>
 
-          {/* Butonlar */}
-          {isSos && (
-            <TouchableOpacity
-              style={[styles.callButton, { backgroundColor: CALL_BUTTON_FILL, marginBottom: 10 }]}
-              onPress={handleCallPatient}
-              activeOpacity={0.85}
-            >
-              <Ionicons name="call" size={20} color={callOnColor} />
-              <Text style={[styles.actionButtonText, { color: callOnColor }]}>
-                {isCalling ? 'Aranıyor...' : 'Hastayı Hemen Ara'}
-              </Text>
-            </TouchableOpacity>
-          )}
+          {/* Düğmeler: ortak düğme bileşeni. Kart tema dışı koyu kalır; ikincil düğme koyu
+              karta okunmadığı için SOS'ta çerçeveli vurgu düğmesi kullanılır. */}
+          <View style={styles.buttons}>
+            {isSos && (
+              <ClinicalButton
+                title={isCalling ? 'Aranıyor...' : 'Hastayı hemen ara'}
+                variant="danger"
+                icon="call"
+                onPress={handleCallPatient}
+                fullWidth
+              />
+            )}
 
-          <TouchableOpacity
-            style={[
-              styles.actionButton,
-              {
-                backgroundColor: isSos ? 'rgba(255, 255, 255, 0.15)' : dismissFill,
-              },
-            ]}
-            onPress={handleDismiss}
-            activeOpacity={0.85}
-          >
-            <Ionicons name={isSos ? 'close' : 'checkmark-sharp'} size={20} color={dismissOnColor} />
-            <Text style={[styles.actionButtonText, { color: dismissOnColor }]}>
-              {isSos ? 'Bildirimi Kapat' : isTaken ? 'Harika, Teşekkürler!' : 'Anladım'}
-            </Text>
-          </TouchableOpacity>
+            <ClinicalButton
+              title={isSos ? 'Bildirimi kapat' : isTaken ? 'Harika, teşekkürler!' : 'Anladım'}
+              variant={isSos ? 'outlined' : 'primary'}
+              icon={isSos ? 'close' : 'checkmark-sharp'}
+              onPress={handleDismiss}
+              fullWidth
+            />
+          </View>
         </View>
       </View>
     </Modal>
@@ -492,27 +463,8 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     lineHeight: 20,
   },
-  callButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
+  buttons: {
     width: '100%',
-    paddingVertical: 14,
-    borderRadius: 14,
-  },
-  actionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    width: '100%',
-    paddingVertical: 14,
-    borderRadius: 14,
-  },
-  actionButtonText: {
-    flexShrink: 1,
-    fontSize: 15,
-    fontWeight: '700',
+    gap: 10,
   },
 });

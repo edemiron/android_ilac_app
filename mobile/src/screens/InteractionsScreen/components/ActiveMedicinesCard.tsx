@@ -14,7 +14,7 @@ interface ActiveMedicinesCardProps {
 export function ActiveMedicinesCard({ activeMedicines, colors }: ActiveMedicinesCardProps) {
   return (
     <View style={styles.medicineList}>
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>Aktif İlaçlar</Text>
+      <Text style={[styles.sectionTitle, { color: colors.text }]}>Aktif ilaçlar</Text>
       <View style={styles.medicineChips}>
         {activeMedicines.map(medicine => (
           <View

@@ -20,7 +20,11 @@ import type { Prescription, PrescriptionInput } from '../../../types/prescriptio
 import type { Medicine } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { getLocalDateKey } from '../../../domain/doseLog';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { getMenuColors, MENU } from '../../../theme/menu';
+import { Chip } from '../../../components/common/Chip';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
+import { OptionRow } from '../../../components/common/OptionRow';
 
 interface AddPrescriptionModalProps {
   visible: boolean;
@@ -29,7 +33,6 @@ interface AddPrescriptionModalProps {
   editingPrescription?: Prescription | null;
   allMedicines: Medicine[];
   colors: ThemeColors;
-  isDark: boolean;
   isTr: boolean;
 }
 
@@ -40,9 +43,15 @@ export function AddPrescriptionModal({
   editingPrescription,
   allMedicines,
   colors,
-  isDark,
   isTr,
 }: AddPrescriptionModalProps) {
+  const menu = getMenuColors(colors);
+  // Alan çerçevesi her iki temada aynı kaynaktan gelir (sabit hex yok).
+  const inputStyle = {
+    backgroundColor: colors.inputBackground,
+    borderColor: menu.outline,
+    color: colors.text,
+  };
   const [title, setTitle] = useState('');
   const [prescriptionCode, setPrescriptionCode] = useState('');
   const [doctorName, setDoctorName] = useState('');
@@ -89,11 +98,20 @@ export function AddPrescriptionModal({
     );
   };
 
-  const setQuickExpiry = (months: number) => {
+  const quickExpiryDate = (months: number) => {
     const base = prescribedDate ? new Date(prescribedDate) : new Date();
     base.setMonth(base.getMonth() + months);
-    setExpiryDate(getLocalDateKey(base));
+    return getLocalDateKey(base);
   };
+
+  const setQuickExpiry = (months: number) => setExpiryDate(quickExpiryDate(months));
+
+  // Hızlı süre çipi, bitiş tarihi tam o süreye denk geliyorsa dolu görünür.
+  const QUICK_EXPIRY_OPTIONS = [
+    { months: 1, label: isTr ? '+1 ay' : '+1 month' },
+    { months: 3, label: isTr ? '+3 ay (rapor)' : '+3 months (report)' },
+    { months: 6, label: isTr ? '+6 ay' : '+6 months' },
+  ];
 
   const handleSave = async () => {
     if (!title.trim()) {
@@ -147,22 +165,19 @@ export function AddPrescriptionModal({
         <View
           style={[
             styles.modalContent,
-            {
-              backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
-              borderColor: isDark ? '#334155' : '#E2E8F0',
-            },
+            { backgroundColor: menu.groupSurface, borderColor: menu.hairline },
           ]}
         >
           {/* Header */}
           <View style={styles.modalHeader}>
-            <Text style={[styles.modalTitle, { color: colors.text }]}>
+            <Text style={[styles.modalTitle, { color: menu.label }]} accessibilityRole="header">
               {editingPrescription
                 ? isTr
-                  ? 'Reçeteyi Düzenle'
-                  : 'Edit Prescription'
+                  ? 'Reçeteyi düzenle'
+                  : 'Edit prescription'
                 : isTr
-                  ? '🩺 Yeni Reçete Ekle'
-                  : '🩺 Add Prescription'}
+                  ? 'Yeni reçete ekle'
+                  : 'Add prescription'}
             </Text>
             <TouchableOpacity
               onPress={onClose}
@@ -170,7 +185,7 @@ export function AddPrescriptionModal({
               accessibilityRole="button"
               accessibilityLabel="Kapat"
             >
-              <Ionicons name="close" size={24} color={colors.textMuted} />
+              <Ionicons name="close" size={MENU.icon.row} color={menu.icon} />
             </TouchableOpacity>
           </View>
 
@@ -178,18 +193,11 @@ export function AddPrescriptionModal({
             {/* Reçete Başlığı */}
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-                {isTr ? 'Reçete Tanımı *' : 'Prescription Title *'}
+                {isTr ? 'Reçete tanımı *' : 'Prescription title *'}
               </Text>
               <TextInput
-                style={[
-                  styles.textInput,
-                  {
-                    backgroundColor: isDark ? '#1E293B' : '#F8FAFC',
-                    borderColor: isDark ? '#334155' : '#E2E8F0',
-                    color: colors.text,
-                  },
-                ]}
-                placeholder={isTr ? 'Örn: Kardiyoloji Tedavi Reçetesi' : 'e.g. Cardiology Routine'}
+                style={[styles.textInput, inputStyle]}
+                placeholder={isTr ? 'Örn: Kardiyoloji tedavi reçetesi' : 'e.g. Cardiology Routine'}
                 placeholderTextColor={colors.textMuted}
                 value={title}
                 onChangeText={setTitle}
@@ -199,17 +207,10 @@ export function AddPrescriptionModal({
             {/* E-Reçete No */}
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-                {isTr ? 'E-Reçete Kodu (Opsiyonel)' : 'Prescription Code (Optional)'}
+                {isTr ? 'E-reçete kodu (isteğe bağlı)' : 'Prescription code (optional)'}
               </Text>
               <TextInput
-                style={[
-                  styles.textInput,
-                  {
-                    backgroundColor: isDark ? '#1E293B' : '#F8FAFC',
-                    borderColor: isDark ? '#334155' : '#E2E8F0',
-                    color: colors.text,
-                  },
-                ]}
+                style={[styles.textInput, inputStyle]}
                 placeholder={isTr ? 'Örn: E-REC-739201' : 'e.g. E-REC-739201'}
                 placeholderTextColor={colors.textMuted}
                 value={prescriptionCode}
@@ -222,18 +223,11 @@ export function AddPrescriptionModal({
             <View style={styles.rowInputs}>
               <View style={[styles.inputGroup, { flex: 1 }]}>
                 <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-                  {isTr ? 'Doktor Adı' : 'Doctor Name'}
+                  {isTr ? 'Doktor adı' : 'Doctor name'}
                 </Text>
                 <TextInput
-                  style={[
-                    styles.textInput,
-                    {
-                      backgroundColor: isDark ? '#1E293B' : '#F8FAFC',
-                      borderColor: isDark ? '#334155' : '#E2E8F0',
-                      color: colors.text,
-                    },
-                  ]}
-                  placeholder={isTr ? 'Dr. Adı Soyadı' : 'Dr. Name'}
+                  style={[styles.textInput, inputStyle]}
+                  placeholder={isTr ? 'Dr. adı soyadı' : 'Dr. Name'}
                   placeholderTextColor={colors.textMuted}
                   value={doctorName}
                   onChangeText={setDoctorName}
@@ -242,18 +236,11 @@ export function AddPrescriptionModal({
 
               <View style={[styles.inputGroup, { flex: 1 }]}>
                 <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-                  {isTr ? 'Hastane / Klinik' : 'Hospital'}
+                  {isTr ? 'Hastane veya klinik' : 'Hospital or clinic'}
                 </Text>
                 <TextInput
-                  style={[
-                    styles.textInput,
-                    {
-                      backgroundColor: isDark ? '#1E293B' : '#F8FAFC',
-                      borderColor: isDark ? '#334155' : '#E2E8F0',
-                      color: colors.text,
-                    },
-                  ]}
-                  placeholder={isTr ? 'Sağlık Merkezi' : 'Clinic'}
+                  style={[styles.textInput, inputStyle]}
+                  placeholder={isTr ? 'Sağlık merkezi' : 'Clinic'}
                   placeholderTextColor={colors.textMuted}
                   value={hospitalName}
                   onChangeText={setHospitalName}
@@ -265,17 +252,10 @@ export function AddPrescriptionModal({
             <View style={styles.rowInputs}>
               <View style={[styles.inputGroup, { flex: 1 }]}>
                 <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-                  {isTr ? 'Veriliş Tarihi' : 'Prescribed Date'}
+                  {isTr ? 'Veriliş tarihi' : 'Prescribed date'}
                 </Text>
                 <TextInput
-                  style={[
-                    styles.textInput,
-                    {
-                      backgroundColor: isDark ? '#1E293B' : '#F8FAFC',
-                      borderColor: isDark ? '#334155' : '#E2E8F0',
-                      color: colors.text,
-                    },
-                  ]}
+                  style={[styles.textInput, inputStyle]}
                   placeholder="YYYY-MM-DD"
                   placeholderTextColor={colors.textMuted}
                   value={prescribedDate}
@@ -285,17 +265,10 @@ export function AddPrescriptionModal({
 
               <View style={[styles.inputGroup, { flex: 1 }]}>
                 <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-                  {isTr ? 'Bitiş Tarihi *' : 'Expiry Date *'}
+                  {isTr ? 'Bitiş tarihi *' : 'Expiry date *'}
                 </Text>
                 <TextInput
-                  style={[
-                    styles.textInput,
-                    {
-                      backgroundColor: isDark ? '#1E293B' : '#F8FAFC',
-                      borderColor: isDark ? '#334155' : '#E2E8F0',
-                      color: colors.text,
-                    },
-                  ]}
+                  style={[styles.textInput, inputStyle]}
                   placeholder="YYYY-MM-DD"
                   placeholderTextColor={colors.textMuted}
                   value={expiryDate}
@@ -304,71 +277,40 @@ export function AddPrescriptionModal({
               </View>
             </View>
 
-            {/* Hızlı Bitiş Tarihi Butonları */}
-            <View style={styles.quickDateRow}>
-              <Text style={[styles.quickDateLabel, { color: colors.textMuted }]}>
-                {isTr ? 'Hızlı Süre:' : 'Quick Expiry:'}
+            {/* Hızlı bitiş tarihi: tek seçimli değer çipleri */}
+            <View style={styles.inputGroup}>
+              <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
+                {isTr ? 'Hızlı süre' : 'Quick expiry'}
               </Text>
-              <TouchableOpacity
-                style={[styles.quickDateChip, { backgroundColor: isDark ? '#1E293B' : '#F1F5F9' }]}
-                onPress={() => setQuickExpiry(1)}
-              >
-                <Text style={[styles.quickDateText, { color: colors.primary }]}>+1 Ay</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.quickDateChip, { backgroundColor: isDark ? '#1E293B' : '#F1F5F9' }]}
-                onPress={() => setQuickExpiry(3)}
-              >
-                <Text style={[styles.quickDateText, { color: colors.primary }]}>+3 Ay (Rapor)</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.quickDateChip, { backgroundColor: isDark ? '#1E293B' : '#F1F5F9' }]}
-                onPress={() => setQuickExpiry(6)}
-              >
-                <Text style={[styles.quickDateText, { color: colors.primary }]}>+6 Ay</Text>
-              </TouchableOpacity>
+              <View style={styles.quickDateRow} accessibilityRole="radiogroup">
+                {QUICK_EXPIRY_OPTIONS.map(option => (
+                  <Chip
+                    key={option.months}
+                    label={option.label}
+                    selected={expiryDate === quickExpiryDate(option.months)}
+                    onPress={() => setQuickExpiry(option.months)}
+                    role="radio"
+                  />
+                ))}
+              </View>
             </View>
 
-            {/* İlaç Seçimi */}
+            {/* İlaç seçimi: çoklu seçim satırları */}
             {allMedicines.length > 0 && (
               <View style={styles.inputGroup}>
                 <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-                  {isTr ? 'Reçeteye Dahil İlaçlar:' : 'Select Medicines for Prescription:'}
+                  {isTr ? 'Reçeteye dahil ilaçlar' : 'Medicines in this prescription'}
                 </Text>
                 <View style={styles.medicineList}>
-                  {allMedicines.map(med => {
-                    const isSelected = selectedMedicineIds.includes(med.id);
-                    return (
-                      <TouchableOpacity
-                        key={med.id}
-                        style={[
-                          styles.medicineSelectRow,
-                          {
-                            backgroundColor: isSelected
-                              ? isDark
-                                ? 'rgba(15, 118, 110, 0.25)'
-                                : '#CCFBF1'
-                              : isDark
-                                ? '#1E293B'
-                                : '#F8FAFC',
-                            borderColor: isSelected ? '#0F766E' : isDark ? '#334155' : '#E2E8F0',
-                          },
-                        ]}
-                        onPress={() => toggleMedicineSelection(med.id)}
-                        activeOpacity={0.7}
-                      >
-                        <Ionicons
-                          name={isSelected ? 'checkbox' : 'square-outline'}
-                          size={18}
-                          color={isSelected ? '#0F766E' : colors.textMuted}
-                          style={{ marginRight: 8 }}
-                        />
-                        <Text style={[styles.medNameText, { color: colors.text }]}>
-                          {med.name} {med.dosage ? `(${med.dosage})` : ''}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
+                  {allMedicines.map(med => (
+                    <OptionRow
+                      key={med.id}
+                      multiple
+                      label={med.dosage ? `${med.name} (${med.dosage})` : med.name}
+                      selected={selectedMedicineIds.includes(med.id)}
+                      onPress={() => toggleMedicineSelection(med.id)}
+                    />
+                  ))}
                 </View>
               </View>
             )}
@@ -376,18 +318,10 @@ export function AddPrescriptionModal({
             {/* Notlar */}
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-                {isTr ? 'Notlar / Doktor Tavsiyesi' : 'Notes / Instructions'}
+                {isTr ? 'Notlar veya doktor tavsiyesi' : 'Notes or instructions'}
               </Text>
               <TextInput
-                style={[
-                  styles.textInput,
-                  styles.textArea,
-                  {
-                    backgroundColor: isDark ? '#1E293B' : '#F8FAFC',
-                    borderColor: isDark ? '#334155' : '#E2E8F0',
-                    color: colors.text,
-                  },
-                ]}
+                style={[styles.textInput, styles.textArea, inputStyle]}
                 placeholder={
                   isTr ? 'Örn: Yemeklerden sonra tok karnına alınacak.' : 'Special notes...'
                 }
@@ -399,29 +333,23 @@ export function AddPrescriptionModal({
               />
             </View>
 
-            {/* Save Button */}
-            <TouchableOpacity
-              style={[styles.saveBtn, { backgroundColor: colors.primary }]}
-              onPress={handleSave}
-              disabled={saving}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="checkmark-circle"
-                size={20}
-                color={colors.textOnPrimary}
-                style={{ marginRight: 6 }}
-              />
-              <Text style={[styles.saveBtnText, { color: colors.textOnPrimary }]}>
-                {saving
+            {/* Kaydet */}
+            <ClinicalButton
+              title={
+                saving
                   ? isTr
                     ? 'Kaydediliyor...'
                     : 'Saving...'
                   : isTr
-                    ? 'Reçeteyi Kaydet'
-                    : 'Save Prescription'}
-              </Text>
-            </TouchableOpacity>
+                    ? 'Reçeteyi kaydet'
+                    : 'Save prescription'
+              }
+              onPress={handleSave}
+              disabled={saving}
+              icon="checkmark-circle"
+              fullWidth
+              style={styles.saveBtn}
+            />
 
             <View style={{ height: 20 }} />
           </ScrollView>
@@ -434,12 +362,12 @@ export function AddPrescriptionModal({
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'flex-end',
   },
   modalContent: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopLeftRadius: MENU.radius.sheet,
+    borderTopRightRadius: MENU.radius.sheet,
     maxHeight: '90%',
     paddingHorizontal: 20,
     paddingTop: 18,
@@ -452,11 +380,18 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   modalTitle: {
-    fontSize: 18,
+    flex: 1,
+    fontSize: 20,
+    lineHeight: 26,
     fontWeight: '700',
   },
+  // Görsel ikon 24dp; dokunma kutusu 48dp (negatif boşluk başlık hizasını korur).
   closeBtn: {
-    padding: 4,
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    margin: -12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   scrollBody: {
     marginBottom: 10,
@@ -470,11 +405,11 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   textInput: {
-    borderRadius: 12,
+    borderRadius: MENU.radius.action,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    fontSize: 14,
+    fontSize: MIN_FONT_SIZE,
   },
   textArea: {
     minHeight: 70,
@@ -488,49 +423,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 6,
-    marginBottom: 14,
-  },
-  quickDateLabel: {
-    fontSize: MIN_FONT_SIZE,
-  },
-  quickDateChip: {
-    minHeight: 36,
-    justifyContent: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-  quickDateText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
+    gap: 8,
   },
   medicineList: {
     gap: 6,
   },
-  medicineSelectRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  medNameText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '600',
-  },
   saveBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 14,
     marginTop: 10,
-  },
-  saveBtnText: {
-    flexShrink: 1,
-    fontSize: 15,
-    fontWeight: '700',
   },
 });

@@ -51,11 +51,11 @@ export function MedicineBreakdownList({
               <Ionicons name="medkit-outline" size={16} color={colors.primary} />
             </View>
             <Text style={[styles.title, { color: colors.text }]}>
-              {isTr ? 'İLAÇ BAZLI DİSİPLİN ANALİZİ' : 'PER-MEDICINE PERFORMANCE'}
+              {isTr ? 'İlaç bazlı uyum' : 'Adherence by medicine'}
             </Text>
           </View>
           <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-            {medicines.length} {isTr ? 'İlaç' : 'Meds'}
+            {medicines.length} {isTr ? 'ilaç' : 'medicines'}
           </Text>
         </View>
 

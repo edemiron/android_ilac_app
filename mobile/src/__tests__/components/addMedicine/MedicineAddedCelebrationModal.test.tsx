@@ -1,13 +1,19 @@
 import React from 'react';
-import { Animated } from 'react-native';
+import { Animated, Share } from 'react-native';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, waitFor } from '@testing-library/react-native';
 
 jest.mock('react-native', () => ({
   View: 'View',
   Text: 'Text',
   TouchableOpacity: 'TouchableOpacity',
   Modal: ({ children, visible }: any) => (visible ? children : null),
+  Pressable: 'Pressable',
+  ScrollView: 'ScrollView',
+  KeyboardAvoidingView: 'KeyboardAvoidingView',
+  Platform: { OS: 'android' },
+  Linking: { canOpenURL: jest.fn(() => Promise.resolve(false)), openURL: jest.fn() },
+  Share: { share: jest.fn(() => Promise.resolve()) },
   Animated: {
     Value: jest.fn(() => ({ setValue: jest.fn() })),
     View: 'Animated.View',
@@ -30,6 +36,14 @@ jest.mock('../../../hooks/useReduceMotion', () => ({
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('react-native-haptic-feedback', () => ({
   trigger: jest.fn(),
+}));
+
+// Sayfa kabuğu (ModalSheet) ve düğmeler (ClinicalButton) tema bağlamını okur.
+jest.mock('../../../contexts/ThemeContext', () => ({
+  useTheme: () => ({
+    colors: new Proxy({}, { get: () => '#000000' }),
+    isDark: false,
+  }),
 }));
 
 import { MedicineAddedCelebrationModal } from '../../../components/addMedicine/MedicineAddedCelebrationModal';
@@ -68,9 +82,9 @@ describe('MedicineAddedCelebrationModal', () => {
       />
     );
 
-    expect(getByText('İlaç Başarıyla Eklendi!')).toBeTruthy();
+    expect(getByText('İlaç başarıyla eklendi')).toBeTruthy();
     expect(getByText('Parol (500 mg)')).toBeTruthy();
-    expect(getByText("İlk doz bugün saat 08:00'de ⏰")).toBeTruthy();
+    expect(getByText("İlk doz bugün saat 08:00'de")).toBeTruthy();
 
     // Harika butonuna basınca onDismiss çağrılmalı
     const btn = getByText('Harika!');
@@ -95,7 +109,7 @@ describe('MedicineAddedCelebrationModal', () => {
       />
     );
 
-    expect(getByText('İlaç Güncellendi!')).toBeTruthy();
+    expect(getByText('İlaç güncellendi')).toBeTruthy();
     expect(getByText('Aspirin (100 mg)')).toBeTruthy();
   });
 
@@ -113,10 +127,10 @@ describe('MedicineAddedCelebrationModal', () => {
       />
     );
 
-    expect(queryByText('İlaç Başarıyla Eklendi!')).toBeNull();
+    expect(queryByText('İlaç başarıyla eklendi')).toBeNull();
   });
 
-  it('renders family share button and triggers sharing on press', () => {
+  it('renders family share button and triggers sharing on press', async () => {
     const onDismiss = jest.fn();
     const { getByText } = render(
       <MedicineAddedCelebrationModal
@@ -133,10 +147,12 @@ describe('MedicineAddedCelebrationModal', () => {
       />
     );
 
-    const shareBtn = getByText('Aileye / Bakıcıya Bildir');
+    const shareBtn = getByText('Aileye veya bakıcıya bildir');
     expect(shareBtn).toBeTruthy();
     fireEvent.press(shareBtn);
-    expect(onDismiss).toHaveBeenCalled();
+    // WhatsApp yoksa sistem paylaşımına düşer; paylaşım bitince pencere kapanır.
+    await waitFor(() => expect(onDismiss).toHaveBeenCalled());
+    expect(Share.share).toHaveBeenCalled();
   });
 
   it('renders English localization correctly', () => {
@@ -156,8 +172,8 @@ describe('MedicineAddedCelebrationModal', () => {
       />
     );
 
-    expect(getByText('Medicine Added!')).toBeTruthy();
-    expect(getByText('Share with Family / Caregiver')).toBeTruthy();
+    expect(getByText('Medicine added')).toBeTruthy();
+    expect(getByText('Share with family or caregiver')).toBeTruthy();
     expect(getByText('Great!')).toBeTruthy();
   });
 

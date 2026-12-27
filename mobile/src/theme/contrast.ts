@@ -12,7 +12,7 @@ const DARK_ON_COLOR = '#0F172A';
 const LIGHT_ON_COLOR = '#FFFFFF';
 
 /** Büyük/kalın metin için WCAG AA tabanı. Düğme etiketleri bu sınıfta sayılır. */
-const MIN_LARGE_TEXT_CONTRAST = 3;
+export const MIN_LARGE_TEXT_CONTRAST = 3;
 
 /** Normal metin için WCAG AA tabanı. Birincil düğme yazısı bu eşikle doğrulanır. */
 export const MIN_TEXT_CONTRAST = 4.5;

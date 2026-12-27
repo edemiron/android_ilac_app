@@ -1,6 +1,8 @@
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View, StyleSheet, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeColors } from '../../contexts/ThemeContext';
+import { getMenuColors } from '../../theme/menu';
+import { ClinicalButton } from '../common/ClinicalButton';
 
 interface Props {
   onSave: () => void;
@@ -36,12 +38,19 @@ export function FormButtons({
         },
       ]}
     >
-      <TouchableOpacity style={styles.cancelButton} onPress={onCancel}>
-        <Text style={styles.cancelButtonText}>{cancelText}</Text>
-      </TouchableOpacity>
-      <TouchableOpacity style={styles.saveButton} onPress={onSave}>
-        <Text style={styles.saveButtonText}>{isEditing ? updateText : saveText}</Text>
-      </TouchableOpacity>
+      <ClinicalButton
+        title={cancelText}
+        variant="secondary"
+        size="lg"
+        onPress={onCancel}
+        style={styles.cancelButton}
+      />
+      <ClinicalButton
+        title={isEditing ? updateText : saveText}
+        size="lg"
+        onPress={onSave}
+        style={styles.saveButton}
+      />
     </View>
   );
 }
@@ -55,32 +64,12 @@ const createStyles = (colors: ThemeColors) =>
       gap: 12,
       backgroundColor: colors.background,
       borderTopWidth: 1,
-      borderTopColor: colors.divider,
+      borderTopColor: getMenuColors(colors).hairline,
     },
     cancelButton: {
       flex: 1,
-      backgroundColor: colors.card,
-      borderRadius: 12,
-      paddingVertical: 16,
-      alignItems: 'center',
-      borderWidth: 1,
-      borderColor: colors.inputBorder,
-    },
-    cancelButtonText: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: colors.textSecondary,
     },
     saveButton: {
       flex: 2,
-      backgroundColor: colors.primary,
-      borderRadius: 12,
-      paddingVertical: 16,
-      alignItems: 'center',
-    },
-    saveButtonText: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: colors.textOnPrimary,
     },
   });
