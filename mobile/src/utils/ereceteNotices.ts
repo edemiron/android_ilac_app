@@ -31,7 +31,21 @@ const NOTICE_RE = new RegExp(
   ].join('|'),
   'g'
 );
-const MEDICINE_LIST_HEADING_RE = /\bilaclar(?:iniz)?\s*:/g;
+
+/** Öğüt cümlesinde geçebilen sözcükler; başka bir sözcük ilaç adı olabileceği için cümle kesilmez. */
+const ADVICE_WORD =
+  '(?:duzenli|duzenlice|olarak|mutlaka|lutfen|eksiksiz|(?:zaman|saat|vakt)inda|saatinde|vaktinde|' +
+  '(?:doktor|hekim)\\w*|onerdigi|belirttigi|soyledigi|tarif|edildigi|ettigi|sekilde|gibi|' +
+  'kullan\\w*|al(?:in|iniz|mayi|maniz|inmali\\w*)|ic(?:iniz|meyi|meniz)|unutma\\w*)';
+
+/**
+ * İlaç satırlarını birbirinden ayıran genel metin: liste başlığı ("ILACLARINIZ:") ve doz yazmayan
+ * öğüt ("ilaçlarınızı düzenli kullanınız"). Doz ya da talimat yazan öğüt kesilmez; ilaca aittir.
+ */
+const GENERAL_TEXT_RE = new RegExp(
+  `\\bilaclar(?:iniz)?\\s*:|\\bilac(?:lar)?(?:iniz)?i(?:\\s+${ADVICE_WORD})+(?=[\\s.,;!)-]*$|\\s*[.;!])`,
+  'g'
+);
 
 /** Kesilemeyen başlık kalıntısı: hasta adı, bilinmeyen reçete başlığı, SMS gönderici kodu. */
 const NOTICE_NAME_RE = /^sn\.|recete|numaraniz|^b\d{3}$/;
@@ -64,7 +78,7 @@ function cutOut(text: string, pattern: RegExp): string[] {
 
 /** Satırın ilaçla ilgili parçaları. `segment` `normalizeInput`'tan geçmiş olmalıdır. */
 export function removeNotices(segment: string): string[] {
-  return cutOut(segment, MEDICINE_LIST_HEADING_RE).flatMap(part => {
+  return cutOut(segment, GENERAL_TEXT_RE).flatMap(part => {
     const pieces = cutOut(part, NOTICE_RE);
     const hasNotice = pieces.length !== 1 || pieces[0] !== part;
     return hasNotice && !mentionsMedicine(part) ? [] : pieces;

@@ -2,6 +2,13 @@
 
 **Son güncelleme:** 2026-12-26
 
+## ✅ 2026-12-27 E-reçetede uyarısız kalan ad hataları
+- ✅ Dozu yazmayan ilaç yanındakiyle sessizce birleşmiyor; "DE-NOL" kesilmiyor; "ilaçlarınızı" cümlesi ve kısa notlar ilaç sanılmıyor.
+- ✅ 16.657 gerçek ilaç adıyla eski/yeni karşılaştırma yapıldı; küçük sürümü kalıcı test (`ereceteParser.gercekAdlar.test.ts`).
+- ✅ Bağımsız inceleme bir yeni kayıp buldu (`ALDACTONE` fiil sanılıyordu), giderildi.
+- ⏳ **Açık:** dozu ve gücü yazmayan liste "geçmiş olsun" ile aynı satırdaysa boş liste dönüyor (eski hata).
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_10-12_erecete-sessiz-hatalar.md`](../archive/v2.5.1_2026-12-27_10-12_erecete-sessiz-hatalar.md)
+
 ## ✅ 2026-12-26 E-reçetede günlük doz sayısı sessizce 1'e düşmüyor
 
 Ayrıntı: [docs/archive/v2.5.1_2026-12-26_14-45_erecete-gunluk-doz-sayisi.md](../archive/v2.5.1_2026-12-26_14-45_erecete-gunluk-doz-sayisi.md)

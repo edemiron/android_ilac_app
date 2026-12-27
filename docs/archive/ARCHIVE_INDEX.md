@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-27 10:12** | v2.5.1 — E-reçetede uyarısız birleşen, kesilen ve uydurulan ilaç adları düzeltildi | [`v2.5.1_2026-12-27_10-12_erecete-sessiz-hatalar.md`](./v2.5.1_2026-12-27_10-12_erecete-sessiz-hatalar.md) | E-reçete |
 | `v2.5.1` | **2026-12-27 09:56** | v2.5.1 — İlaçlarım: toplu seçim ve silme yalnız görünen ilaçları kapsar | [`v2.5.1_2026-12-27_09-56_ilaclarim-toplu-silme-yalniz-gorunenler.md`](./v2.5.1_2026-12-27_09-56_ilaclarim-toplu-silme-yalniz-gorunenler.md) | İlaçlarım |
 | `v2.5.1` | **2026-12-26 16:48** | v2.5.1 — E-reçetede başlık ve dilek metni aynı satırdaki ilacı düşürmüyor | [`v2.5.1_2026-12-26_16-48_erecete-baslik-metni-ilaci-dusurmesin.md`](./v2.5.1_2026-12-26_16-48_erecete-baslik-metni-ilaci-dusurmesin.md) | E-reçete / Hasta güvenliği |
 | `v2.5.1` | **2026-12-26 15:23** | v2.5.1 — E-reçetede aynı satıra yazılan ikinci ilaç kaybolmuyor | [`v2.5.1_2026-12-26_15-23_erecete-ayni-satirda-ikinci-ilac.md`](./v2.5.1_2026-12-26_15-23_erecete-ayni-satirda-ikinci-ilac.md) | E-reçete / Hasta güvenliği |

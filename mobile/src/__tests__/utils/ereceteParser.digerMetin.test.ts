@@ -90,3 +90,51 @@ it.each([
 ])('ilaç olmayan satır ("%s") ilaç diye listelenmez', notice => {
   expect(medsOf(`PAROL 500 MG 3x1\n${notice}`).map(m => m.name)).toEqual(['PAROL 500 MG']);
 });
+
+describe('"ilaçlarınızı … kullanınız" cümlesi ilaç sanılmaz', () => {
+  it.each([
+    ['PAROL 500 MG 3x1. Geçmiş olsun. İlaçlarınızı düzenli kullanınız.'],
+    ['PAROL 500 MG 3x1\nIlaclarinizi almayi unutmayiniz'],
+    ['PAROL 500 MG 3x1, ilacınızı düzenli kullanınız'],
+    ['Ilaclarinizi duzenli kullaniniz\nPAROL 500 MG 3x1'],
+  ])('%s', text => {
+    const meds = medsOf(text);
+    expect(meds.map(m => [m.name, m.frequency])).toEqual([['PAROL 500 MG', 3]]);
+    expect(meds[0].needsDoseReview).toBeUndefined();
+  });
+
+  it('cümledeki doz ilacınkiyle çelişirse kullanıcıya sorulur', () => {
+    const meds = medsOf(
+      'PAROL 500 MG 3x1 - Gecmis olsun. Ilaclarinizi gunde 2 kez almayi unutmayiniz'
+    );
+    expect(meds.map(m => m.name)).toEqual(['PAROL 500 MG']);
+    expect(meds[0].needsDoseReview).toBe(true);
+  });
+
+  it('cümledeki doz ve talimat, dozu yazmayan ilaca aittir', () => {
+    const meds = medsOf('PAROL 500 MG\nİlacınızı günde 3 kez yemekten sonra alınız');
+    expect(meds.map(m => [m.name, m.frequency, m.instructions])).toEqual([
+      ['PAROL 500 MG', 3, 'after_meal'],
+    ]);
+    expect(meds[0].needsDoseReview).toBeUndefined();
+  });
+
+  it('yalnız cümle varsa ilaç uydurulmaz', () => {
+    expect(medsOf('Ilaclarinizi gunde 3 kez kullaniniz.')).toEqual([]);
+  });
+
+  it.each([
+    ['Ilaclarinizi ALDACTONE 25 MG 1x1 kullaniniz', 'ALDACTONE 25 MG'],
+    ['Ilacinizi ALLEGRA 180 MG 1x1', 'ALLEGRA 180 MG'],
+    ['Ilaclarinizi ICLUSIG 15 MG 1x1 aliniz', 'ICLUSIG 15 MG'],
+    ['NEXIUM 40 MG 1x1 - Ilaclarinizi MAJEZIK kullaniniz', 'MAJEZIK'],
+  ])('cümlenin içindeki ilaç adı kesilmez: %s', (text, name) => {
+    expect(medsOf(text).some(m => m.name.includes(name))).toBe(true);
+  });
+
+  it('cümleden sonra ya da önce gelen ilaç adı düşmez', () => {
+    expect(medsOf('PAROL. İlaçlarınızı düzenli kullanınız').map(m => m.name)).toEqual(['PAROL']);
+    expect(medsOf('İLACINIZ: PAROL 500 MG 3x1')[0].name).toContain('PAROL 500 MG');
+    expect(medsOf('İLAÇ ADI: PAROL 500 MG 3x1')[0].name).toContain('PAROL 500 MG');
+  });
+});

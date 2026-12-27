@@ -158,3 +158,8 @@
 **Sorun:** Ekran, talimatı boş ya da `any_time` olan ilaca `|| 'Yemekten Sonra'` yazıyordu. Kullanıcı hiç seçmediği bir talimatı uygulama öneriyormuş gibi görüyordu.
 
 **Pratik kural:** Talimat, doz ve süre gibi klinik alanlarda eksik değeri tahminle doldurma; ya kayıtlı değeri yaz (`getInstructionDisplay`) ya da hiç gösterme. `|| '<klinik metin>'` kalıbını incelemede ara.
+
+## 19. Sözcük Listesine Dayanan Kuralı Gerçek Adlarla Sına (2026-12-27)
+**Sorun:** E-reçete ayrıştırıcısında elle yazılan 380 test geçerken yeni bir kural yüzlerce gerçek adı sessizce birleştiriyor, bir başkası `ALDACTONE`'u fiil sanıp siliyordu.
+
+**Pratik kural:** İlaç adı tanıyan ya da eleyen her kuralı `titck_medicines.json` ile eski ve yeni kodda karşılaştır; "sessiz hata" sayısı artıyorsa kural yanlıştır. Metinden bir şey silen kuralda ön ek (`al\w*`) değil tam sözcük kullan.
