@@ -10,7 +10,7 @@ describe('medicalIdStore', () => {
     expect(data.fullName).toBe('');
     expect(data.bloodType).toBe('unknown');
     expect(data.emergencyContacts).toEqual([]);
-    expect(data.showOnLockScreen).toBe(false);
+    expect(data).not.toHaveProperty('showOnLockScreen');
   });
 
   it('updates personal medical info correctly', () => {
@@ -21,7 +21,6 @@ describe('medicalIdStore', () => {
       allergies: ['Penisilin', 'Aspirin'],
       chronicConditions: ['Hipertansiyon', 'Tip 2 Diyabet'],
       organDonor: true,
-      showOnLockScreen: true,
     });
 
     const data = useMedicalIdStore.getState().data;
@@ -30,7 +29,6 @@ describe('medicalIdStore', () => {
     expect(data.allergies).toHaveLength(2);
     expect(data.chronicConditions).toContain('Hipertansiyon');
     expect(data.organDonor).toBe(true);
-    expect(data.showOnLockScreen).toBe(true);
   });
 
   it('manages emergency contacts', () => {

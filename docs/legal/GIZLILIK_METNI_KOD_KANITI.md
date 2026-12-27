@@ -12,7 +12,7 @@ Yollar `mobile/src/` altındadır; başka yerdeyse tam yazılmıştır. Kod okun
 | KVKK, GDPR ve Google Play ile "tam uyumlu" | "istediği bilgileri vermek için hazırlanmıştır" (1) | KVKK taslağı incelenmemiş; rıza ekranı yok (4. bölüm) |
 | Veriler "yalnızca cihazınızda" durur | Hesapla girişte Firebase'e kopyalanır (1, 2) | `services/firestoreSync.ts:199`, `contexts/AuthContext.tsx:108`; misafir: `AuthContext.tsx:309` |
 | "şifreli/güvenli" saklanır | Uygulama ayrıca şifrelemez; uçtan uca şifreli değildir (1, 7) | `stores/medicineStore.ts:2408` (düz AsyncStorage), `__tests__/security/encryptionClaims.test.ts` |
-| *(yoktu)* Reçete, sağlık günlüğü ve tıbbi kimlik yalnız telefonda | (2) | `services/prescriptionService.ts:55`, `stores/symptomStore.ts:88`, `stores/medicalIdStore.ts:99`; `firestoreSync.ts` bunları göndermiyor |
+| *(yoktu)* Reçete, sağlık günlüğü ve tıbbi kimlik yalnız telefonda | (2) | `services/prescriptionService.ts:55`, `stores/symptomStore.ts:88`, `stores/medicalIdStore.ts:97`; `firestoreSync.ts` bunları göndermiyor |
 | *(yoktu)* Telefon numarası, saat dilimi | (2) | `services/caregiverService.ts:1074` ve `:1081`, `services/userTimeZoneSync.ts:50` |
 | Etkileşim "yerel olarak analiz" edilir | İlaç adları RxNav'a, yapay zekâ sekmesinde liste Gemini'ye gider (3) | `services/drugInteraction.ts:609`, `useInteractionsController.ts:53` ve `:72`, `BatchMedicineImportModal.tsx:248`; gönderilen alanlar: `services/aiMedicineHelpers.ts:273` |
 | Fotoğraf telefonda ayrıştırılır, "izniniz dışında" saklanmaz | Fotoğraf sunucu üzerinden Gemini'ye gider; sunucu kaydetmez (3, 4) | `hooks/useAddMedicine.ts:550`, `BatchMedicineImportModal.tsx:156`, `server/functions/index.js:210` |
@@ -81,4 +81,4 @@ Bakıcı hesabı silme cümlesi (Türkçe ve İngilizce) değişmedi. İngilizce
 - Konum hiç geçmiyor.
 - 8: Yukarıdaki rıza ekranları.
 
-**Kodda görülen ayrı hata:** Tıbbi kimlik kartındaki "Kilit ekranında göster" anahtarı yalnız ayarı kaydediyor (`components/medicalId/MedicalIdModal.tsx:606`). Kilit ekranında hiçbir şey göstermiyor; bu yüzden politikaya yazılmadı.
+**Kodda görülen ayrı hata (2026-12-27'de düzeltildi):** Tıbbi kimlik kartındaki "Kilit ekranında göster" anahtarı kilit ekranında hiçbir şey göstermiyordu. Anahtar kaldırıldı; form kartın telefon kilitliyken görünmediğini yazıyor. Politikaya bir şey eklemek gerekmiyor.
