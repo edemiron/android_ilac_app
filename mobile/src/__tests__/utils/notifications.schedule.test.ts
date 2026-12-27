@@ -190,6 +190,10 @@ describe('scheduleTestAlarmNotification', () => {
     const call = (notifee.createTriggerNotification as jest.Mock).mock.calls[0];
     expect(call[0].title).toContain('TEST ALARM');
     expect(call[0].title).toContain('not a real dose');
+    expect(call[0].android.actions.map((a: { title: string }) => a.title)).toEqual([
+      'Taken',
+      'Snooze',
+    ]);
   });
 
   it('enforces minimum 5 seconds delay', async () => {

@@ -176,8 +176,8 @@ class AlarmAudioService : Service() {
             val medicineId = intent.getStringExtra(EXTRA_MEDICINE_ID) ?: ""
             val reminderTimeId = intent.getStringExtra(EXTRA_REMINDER_TIME_ID) ?: ""
             val scheduledTime = intent.getStringExtra(EXTRA_SCHEDULED_TIME) ?: ""
-            val medicineName = intent.getStringExtra(EXTRA_MEDICINE_NAME) ?: "İlaç Zamanı"
-            val dosage = intent.getStringExtra(EXTRA_DOSAGE) ?: "İlacınızı alma vakti geldi."
+            val medicineName = intent.getStringExtra(EXTRA_MEDICINE_NAME) ?: AlarmTexts.of(this).medicineFallback
+            val dosage = intent.getStringExtra(EXTRA_DOSAGE) ?: AlarmTexts.of(this).dosageFallback
             val soundName = intent.getStringExtra(EXTRA_SOUND_NAME)
             val isSnooze = intent.getBooleanExtra(EXTRA_IS_SNOOZE, false)
 
@@ -426,11 +426,11 @@ class AlarmAudioService : Service() {
             flags
         )
 
-        val title = if (isSnooze) "⏰ Ertelenen İlaç: $medicineName" else "💊 İlaç Vakti: $medicineName"
+        val texts = AlarmTexts.of(this)
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
+            .setContentTitle(texts.title(medicineName, isSnooze))
             .setContentText(dosage)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -439,11 +439,11 @@ class AlarmAudioService : Service() {
             .setAutoCancel(false)
             .setContentIntent(fullScreenPendingIntent)
             .setFullScreenIntent(fullScreenPendingIntent, true)
-            .addAction(0, "✅ İlacı Aldım", takePendingIntent)
+            .addAction(0, texts.taken, takePendingIntent)
             .apply {
                 // Hak bittiyse düğme hiç gösterilmez.
                 if (SnoozeRights.canSnooze(this@AlarmAudioService, reminderTimeId)) {
-                    addAction(0, "⏱️ 10 Dk Ertele", snoozePendingIntent)
+                    addAction(0, texts.snooze, snoozePendingIntent)
                 }
             }
             .build()

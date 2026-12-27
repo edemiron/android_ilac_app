@@ -30,6 +30,12 @@ export const ALARM_ACTIONS: Array<{ title: string; pressAction: { id: string } }
   { title: 'Ertele', pressAction: { id: 'snooze' } },
 ];
 
+/** `ALARM_ACTIONS`ın İngilizcesi; metni İngilizce yazılan bildirimler (deneme alarmı) kullanır. */
+export const ALARM_ACTIONS_EN: typeof ALARM_ACTIONS = [
+  { title: 'Taken', pressAction: { id: 'take' } },
+  { title: 'Snooze', pressAction: { id: 'snooze' } },
+];
+
 export const FULL_SCREEN_ACTION = {
   id: 'default',
   launchActivity: 'default',

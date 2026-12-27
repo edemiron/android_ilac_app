@@ -8,6 +8,8 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 
 ## [Unreleased]
 ### Fixed (2026-12-27, yayınlanmadı)
+- Deneme alarmı kilitli ekranda da tam ekran açılıyor.
+- İngilizce arayüzde alarm bildirimi ve alarm ekranındaki "Geç mi Kaldım?" düğmesi Türkçe kalıyordu.
 - Güvenlik ekranı ve PIN penceresi artık olmayan bir şifrelemeyi ("256-bit", "uçtan uca şifreli") vaat etmiyor; uygulama kilidinin gerçekte ne yaptığını yazıyor.
 - E-reçetede dozu yazmayan ilaç listesi ("PAROL, MAJEZIK. Geçmiş olsun") artık boş dönmüyor; ilaçlar ayrı ayrı listelenip kullanıcıya soruluyor.
 - E-reçetede dozu yazmayan ilaç yanındaki ilaçla uyarısız birleşmiyor: ayrılabiliyorsa ayrılıyor, ayrılamıyorsa kullanıcıya soruluyor.

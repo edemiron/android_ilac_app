@@ -287,6 +287,17 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
         }
     }
 
+    /** Native alarm bildiriminin dili ("tr" / "en"). Bkz. [AlarmTexts]. */
+    @ReactMethod
+    fun setAlarmLanguage(language: String, promise: Promise) {
+        try {
+            promise.resolve(AlarmLanguage.save(reactApplicationContext, language))
+        } catch (e: Exception) {
+            Log.e(TAG, "setAlarmLanguage hatası", e)
+            promise.resolve(false)
+        }
+    }
+
     /** Native bildirim dugmesi kuyrugu (JSON dizi metni). Bkz. `recordAlarmAction`. */
     @ReactMethod
     fun getPendingAlarmActions(promise: Promise) {

@@ -85,6 +85,7 @@ interface AlarmModuleShape {
     stopRinging: boolean
   ) => Promise<boolean>;
   setSnoozeRights?: (rightsJson: string) => Promise<boolean>;
+  setAlarmLanguage?: (language: 'tr' | 'en') => Promise<boolean>;
   isAlarmServiceRunning?: () => Promise<boolean>;
   checkAllAlarmPermissions?: () => Promise<AlarmPermissionsStatus>;
   cancelNativeAlarm?: (
@@ -181,6 +182,15 @@ export async function scheduleNativeAlarm(
   } catch (error) {
     log.debug('Native alarm kurulamadi', { ...target, kind, error: String(error) });
     return false;
+  }
+}
+
+/** Native alarm bildiriminin (başlık, düğmeler) dilini yazar; JS ölüyken de oradan okunur. */
+export async function setNativeAlarmLanguage(language: 'tr' | 'en'): Promise<void> {
+  try {
+    await getAlarmModule()?.setAlarmLanguage?.(language);
+  } catch (error) {
+    log.warn('Alarm dili native tarafa yazilamadi', { error: String(error) });
   }
 }
 

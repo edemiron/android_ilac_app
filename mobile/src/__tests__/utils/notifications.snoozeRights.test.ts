@@ -95,7 +95,7 @@ describe('SOZLESME: native erteleme dugmesi siniri denetler', () => {
     '%s dugmeyi yalniz hak varken ekler',
     name => {
       expect(read(name)).toMatch(
-        /if \(SnoozeRights\.canSnooze\([^)]*\)\) \{\s*addAction\(0, "⏱️ 10 Dk Ertele"/
+        /if \(SnoozeRights\.canSnooze\([^)]*\)\) \{\s*addAction\(0, texts\.snooze/
       );
     }
   );

@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-27 22:49** | v2.5.1 — Deneme alarmı kilitli ekranda açılıyor, alarm yazıları uygulama dilinde | [`v2.5.1_2026-12-27_22-49_deneme-alarmi-ve-alarm-dili.md`](./v2.5.1_2026-12-27_22-49_deneme-alarmi-ve-alarm-dili.md) | Alarm / Dil |
 | `v2.5.1` | **2026-12-27 11:59** | v2.5.1 — Birleşik koddan denemelik imzalı APK derlendi | [`v2.5.1_2026-12-27_11-59_birlesik-denemelik-apk.md`](./v2.5.1_2026-12-27_11-59_birlesik-denemelik-apk.md) | Derleme |
 | `v2.5.1` | **2026-12-27 11:34** | v2.5.1 — Güvenlik ekranı olmayan bir şifrelemeyi vaat etmiyor | [`v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md`](./v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md) | Güvenlik / Arayüz metni |
 | `v2.5.1` | **2026-12-27 11:10** | v2.5.1 — Kilit ekranı ve gece yarısı alarm düzeltmeleri alındı | [`v2.5.1_2026-12-27_11-10_kilit-ekrani-dali-birlesimi.md`](./v2.5.1_2026-12-27_11-10_kilit-ekrani-dali-birlesimi.md) | Birleştirme |

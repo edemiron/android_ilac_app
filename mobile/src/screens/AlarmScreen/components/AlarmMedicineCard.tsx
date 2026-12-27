@@ -173,7 +173,9 @@ export function AlarmMedicineCard({
               senior
             )}
           >
-            Geç mi Kaldım? Ne Yapmalıyım?
+            {language === 'tr'
+              ? 'Geç mi Kaldım? Ne Yapmalıyım?'
+              : 'Running late? What should I do?'}
           </Text>
         </TouchableOpacity>
       )}

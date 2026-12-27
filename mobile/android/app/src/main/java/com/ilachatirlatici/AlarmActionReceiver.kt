@@ -40,7 +40,7 @@ class AlarmActionReceiver : BroadcastReceiver() {
         // Düğme zaten gösterilmez; bu denetim önceden atılmış bildirim içindir.
         if (action == ACTION_SNOOZE && !SnoozeRights.canSnooze(context, reminderTimeId)) {
             Log.d(TAG, "ACTION_SNOOZE reddedildi: erteleme hakki bitti")
-            Toast.makeText(context.applicationContext, SnoozeRights.LIMIT_MESSAGE, Toast.LENGTH_LONG).show()
+            Toast.makeText(context.applicationContext, AlarmTexts.of(context).snoozeLimit, Toast.LENGTH_LONG).show()
             return
         }
 

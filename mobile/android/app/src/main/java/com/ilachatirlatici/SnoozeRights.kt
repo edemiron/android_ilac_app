@@ -19,7 +19,6 @@ object SnoozeRights {
     private const val TAG = "SnoozeRights"
     private const val PREFS_NAME = "snooze_rights"
     private const val KEY = "rights"
-    const val LIMIT_MESSAGE = "Erteleme hakkı bitti. Lütfen ilacı alın veya atlayın."
 
     private fun prefs(context: Context): SharedPreferences {
         val storage = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {

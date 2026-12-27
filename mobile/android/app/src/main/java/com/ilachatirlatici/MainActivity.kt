@@ -214,7 +214,8 @@ class MainActivity : ReactActivity() {
    *
    * v1.7.4 (Faz 0.4): kimlik uydurma ("test-medicine") KALDIRILDI: kimliksiz bir intent (ör.
    * tarayıcıdan gelen `ilachatirlatici://alarm`) JS'te doğrulamayı atlayan test moduna düşüyordu.
-   * Ox Alpha Flux v4.0 (V-01 Hardening): dış bağlantıdan gelen test kimlikleri de reddedilir.
+   * Ox Alpha Flux v4.0 (V-01 Hardening): dış bağlantıdan gelen test kimlikleri de reddedilir;
+   * yalnız az önce gerçekten çalan deneme alarmı açılır ([TestAlarmPass]).
    */
   private fun doseTarget(intent: Intent): Pair<String, String>? {
     val fromUri = isAlarmUri(intent)
@@ -228,7 +229,7 @@ class MainActivity : ReactActivity() {
     val medicineId = idOf("medicineId")
     val reminderTimeId = idOf("reminderTimeId")
     if (medicineId.isNullOrBlank() || reminderTimeId.isNullOrBlank()) return null
-    if (fromUri && (medicineId == "test-medicine" || reminderTimeId == "test-reminder")) return null
+    if (fromUri && !TestAlarmPass.shared.allows(medicineId, reminderTimeId, System.currentTimeMillis())) return null
     return medicineId to reminderTimeId
   }
 
