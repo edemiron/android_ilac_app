@@ -192,6 +192,20 @@ describe('backupRestoreService', () => {
   });
 });
 
+describe('createBackupPayload', () => {
+  it('cihaza ozel kilit ayarlarini yedege yazmaz', () => {
+    const payload = createBackupPayload([], [], [], {
+      language: 'tr',
+      securityEnabled: true,
+      securityType: 'pin',
+      biometricsEnabled: true,
+      lockTimeout: 5,
+    } as unknown as UserSettings);
+
+    expect(payload.settings).toEqual({ language: 'tr' });
+  });
+});
+
 describe('buildRestoreSyncData', () => {
   const payload = createBackupPayload([], [], [], {
     wakeUpTime: '07:00',

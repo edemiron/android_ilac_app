@@ -10,6 +10,7 @@ import Share from 'react-native-share';
 import * as Clipboard from 'expo-clipboard';
 import { Medicine, MedicineLog, ReminderTime, UserSettings } from '../types';
 import { createScopedLogger } from '../utils/logger';
+import { stripDeviceLocalSettings } from '../domain/settingsScope';
 import type { SyncData } from './firestoreSync';
 
 const log = createScopedLogger('BackupRestoreService');
@@ -39,6 +40,7 @@ export interface ValidationResult {
 
 /**
  * Mevcut mağaza verilerinden doğrulanmış bir yedekleme paketi oluşturur.
+ * Cihaza özel ayarlar (uygulama kilidi) yedeğe yazılmaz.
  */
 export function createBackupPayload(
   medicines: Medicine[],
@@ -53,7 +55,7 @@ export function createBackupPayload(
     medicines: Array.isArray(medicines) ? medicines : [],
     reminderTimes: Array.isArray(reminderTimes) ? reminderTimes : [],
     medicineLogs: Array.isArray(medicineLogs) ? medicineLogs : [],
-    settings: settings || ({} as UserSettings),
+    settings: stripDeviceLocalSettings({ ...settings }) as UserSettings,
   };
 }
 

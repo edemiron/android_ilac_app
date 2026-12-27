@@ -2,10 +2,17 @@
 
 **Son güncelleme:** 2026-12-27
 
+## ✅ 2026-12-27 Uygulama kilidinin durumu tek kaynaktan
+- ✅ `securityEnabled` cihaza özel; bulut ve yedekteki değer yok sayılıyor. Güvenlik ekranı durumu kapının okuduğu kayıttan alıyor.
+- ✅ Kilit süresini ya da biyometriyi değiştirmek açık kilidi artık kapatmıyor; "açık" görünüp PIN sormayan kayıt düzeltildi.
+- [ ] **Cihaz:** PIN kur → çıkış yap, yeniden gir → Güvenlik ekranı "açık" yazıyor ve uygulama kapat/aç sonrası PIN soruyor.
+- [ ] **İki cihaz:** birinde kilidi aç → diğerinde ekran "kapalı" kalıyor ve PIN sorulmuyor.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_12-18_uygulama-kilidi-tek-kaynak.md`](../archive/v2.5.1_2026-12-27_12-18_uygulama-kilidi-tek-kaynak.md)
+
 ## ✅ 2026-12-27 Güvenlik ekranındaki yanlış şifreleme vaadi
 - ✅ "256-bit", "AES" ve "Uçtan uca şifreli" kaldırıldı; yerine kilidin gerçek davranışı yazıldı. Geri gelmesini `encryptionClaims.test.ts` engelliyor.
 - ⏳ **Açık (hukuk kararı):** gizlilik politikası ve mağaza metni de verinin "şifreli" ve "yalnızca cihazda" olduğunu söylüyor.
-- ⏳ **Açık:** `securityEnabled` buluttan geldiği için ikinci cihazda ekrandaki kilit durumu yanlış olabilir.
+- ✅ `securityEnabled` buluttan geldiği için ikinci cihazda ekrandaki kilit durumu yanlış olabiliyordu; düzeltildi (yukarıdaki bölüm).
 - Kayıt: [`docs/archive/v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md`](../archive/v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md)
 
 ## ✅ 2026-12-27 E-reçetede uyarısız kalan ad hataları

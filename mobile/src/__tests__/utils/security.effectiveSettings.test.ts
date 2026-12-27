@@ -86,6 +86,36 @@ describe('resolveEffectiveSecuritySettings', () => {
     });
   });
 
+  // Cikis yapilinca store sifirlanir ama PIN kalir; kullanici kilidi yeniden actiginda eski surum
+  // kayda `none` yaziyordu: ekran "acik" diyor, uygulama PIN sormuyordu.
+  it('kayit acik, yontem "none" ama PIN var -> PIN sorulur', async () => {
+    await SecureStore.setItemAsync(PIN_HASH_KEY, 'hash');
+    await saveSecuritySettings({
+      securityEnabled: true,
+      securityType: 'none',
+      biometricsEnabled: false,
+      lockTimeout: 5,
+    });
+
+    expect(await resolveEffectiveSecuritySettings()).toEqual({
+      securityEnabled: true,
+      securityType: 'pin',
+      biometricsEnabled: false,
+      lockTimeout: 5,
+    });
+  });
+
+  it('kayit acik, yontem "none" ve PIN yok -> kapali (sorulacak bir sey yok)', async () => {
+    await saveSecuritySettings({
+      securityEnabled: true,
+      securityType: 'none',
+      biometricsEnabled: false,
+      lockTimeout: 0,
+    });
+
+    expect((await resolveEffectiveSecuritySettings())?.securityEnabled).toBe(false);
+  });
+
   it('gecerli kayit + PIN -> kayit aynen doner', async () => {
     const stored = {
       securityEnabled: true,

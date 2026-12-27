@@ -4,12 +4,14 @@
  * Design Pattern: Presenter / Controller
  * PIN oluşturma, değiştirme, silme, zayıf PIN denetimi, biyometrik kimlik doğrulama,
  * otomatik kilit zaman aşımı ve güvenlik ayarlarını UI bileşeninden izole eder.
+ *
+ * Kilit durumu store'dan DEĞİL, kapının (`useSecurityGate`) okuduğu kayıttan gelir ve her
+ * değişiklikten sonra oradan yeniden okunur; ekran kapının uygulamadığı bir durumu gösteremez.
  */
 
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useMedicineStore } from '../../../stores/medicineStore';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { useAlert } from '../../../contexts/AlertContext';
@@ -21,8 +23,10 @@ import {
   clearPin,
   isValidPin,
   isPinSet,
-  saveSecuritySettings,
+  resolveEffectiveSecuritySettings,
+  updateSecuritySettings,
   getBiometricTypeName,
+  type SecuritySettings,
 } from '../../../utils/security';
 import { createScopedLogger } from '../../../utils/logger';
 import { triggerHaptic } from '../helpers';
@@ -54,13 +58,18 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export type PinMode = 'none' | 'create' | 'verify' | 'change';
 
+const lockMethod = (hasPin: boolean, biometrics: boolean): SecuritySettings['securityType'] => {
+  if (hasPin) return biometrics ? 'both' : 'pin';
+  return biometrics ? 'biometric' : 'none';
+};
+
 export function useSecurityController() {
   const navigation = useNavigation<NavigationProp>();
   const { t, language } = useLanguage();
   const { colors } = useTheme();
   const { showAlert } = useAlert();
-  const { settings, updateSettings } = useMedicineStore();
 
+  const [lock, setLock] = useState<SecuritySettings | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [biometricAvailable, setBiometricAvailable] = useState(false);
   const [biometricType, setBiometricType] = useState('');
@@ -70,6 +79,12 @@ export function useSecurityController() {
   const [oldPin, setOldPin] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [hasPin, setHasPin] = useState(false);
+
+  const securityEnabled = lock?.securityEnabled ?? false;
+  const biometricsEnabled = lock?.biometricsEnabled ?? false;
+  const lockTimeout = lock?.lockTimeout ?? 0;
+  /** Kilit kapalıyken etkin bir yöntem yoktur; kayıtta duran yöntem gösterilmez. */
+  const activeSecurityType = lock?.securityEnabled ? lock.securityType : 'none';
 
   const loadSecurityStatus = useCallback(async () => {
     setIsLoading(true);
@@ -81,6 +96,7 @@ export function useSecurityController() {
       }
       const pinSet = await isPinSet();
       setHasPin(pinSet);
+      setLock(await resolveEffectiveSecuritySettings());
     } catch (error) {
       log.error('Güvenlik durumu yükleme hatası', error);
     } finally {
@@ -92,9 +108,30 @@ export function useSecurityController() {
     loadSecurityStatus();
   }, [loadSecurityStatus]);
 
+  /** Kaydı günceller, ekranı kayıttan tazeler. Yazılamazsa eski (gerçek) durum görünür kalır. */
+  const applyLock = useCallback(
+    async (patch: Partial<SecuritySettings>): Promise<boolean> => {
+      const saved = await updateSecuritySettings(patch);
+      setLock(await resolveEffectiveSecuritySettings());
+      if (!saved) {
+        showAlert({
+          type: 'error',
+          title: language === 'tr' ? 'Hata' : 'Error',
+          message:
+            language === 'tr'
+              ? 'Kilit ayarı kaydedilemedi. Lütfen tekrar deneyin.'
+              : 'The lock setting could not be saved. Please try again.',
+        });
+      }
+      return saved;
+    },
+    [language, showAlert]
+  );
+
   const handleToggleSecurity = useCallback(
     async (enabled: boolean) => {
-      if (enabled && !hasPin && !biometricAvailable) {
+      const securityType = lockMethod(hasPin, biometricsEnabled);
+      if (enabled && securityType === 'none') {
         showAlert({
           type: 'warning',
           title: language === 'tr' ? 'Güvenlik Yöntemi Gerekli' : 'Security Method Required',
@@ -105,16 +142,12 @@ export function useSecurityController() {
         });
         return;
       }
-      updateSettings({ securityEnabled: enabled });
-      await saveSecuritySettings({
-        securityEnabled: enabled,
-        securityType: settings.securityType,
-        biometricsEnabled: settings.biometricsEnabled,
-        lockTimeout: settings.lockTimeout,
-      });
-      triggerHaptic(enabled ? 'success' : 'light');
+      const saved = await applyLock(
+        enabled ? { securityEnabled: true, securityType } : { securityEnabled: false }
+      );
+      if (saved) triggerHaptic(enabled ? 'success' : 'light');
     },
-    [hasPin, biometricAvailable, settings, language, updateSettings, showAlert]
+    [hasPin, biometricsEnabled, language, applyLock, showAlert]
   );
 
   const handleToggleBiometric = useCallback(
@@ -136,19 +169,13 @@ export function useSecurityController() {
         if (!result.success) return;
       }
 
-      updateSettings({
+      const saved = await applyLock({
         biometricsEnabled: enabled,
-        securityType: enabled ? (hasPin ? 'both' : 'biometric') : hasPin ? 'pin' : 'none',
+        securityType: lockMethod(hasPin, enabled),
       });
-      await saveSecuritySettings({
-        securityEnabled: settings.securityEnabled,
-        securityType: enabled ? (hasPin ? 'both' : 'biometric') : hasPin ? 'pin' : 'none',
-        biometricsEnabled: enabled,
-        lockTimeout: settings.lockTimeout,
-      });
-      triggerHaptic(enabled ? 'success' : 'light');
+      if (saved) triggerHaptic(enabled ? 'success' : 'light');
     },
-    [biometricAvailable, hasPin, settings, language, updateSettings, showAlert]
+    [biometricAvailable, hasPin, language, applyLock, showAlert]
   );
 
   const handleCreatePin = async () => {
@@ -187,21 +214,11 @@ export function useSecurityController() {
       setPinMode('none');
       setPin('');
       setConfirmPin('');
-      const nextSecurityType = settings.biometricsEnabled ? 'both' : 'pin';
-      updateSettings({
-        securityType: nextSecurityType,
+      const lockSaved = await applyLock({
         securityEnabled: true,
+        securityType: lockMethod(true, biometricsEnabled),
       });
-      // KRITIK: kilit kapisi (`useSecurityGate`) store'u degil bu kalici kaydi
-      // okur. Eskiden burada yazilmiyordu; PIN olusturan kullanici "Guvenlik:
-      // acik" goruyor ama uygulama PIN sormadan aciliyordu.
-      await saveSecuritySettings({
-        securityEnabled: true,
-        securityType: nextSecurityType,
-        biometricsEnabled: settings.biometricsEnabled,
-        lockTimeout: settings.lockTimeout,
-      });
-      triggerHaptic('success');
+      if (lockSaved) triggerHaptic('success');
     } else {
       showAlert({
         type: 'error',
@@ -267,20 +284,11 @@ export function useSecurityController() {
           onPress: async () => {
             if (await clearPin()) {
               setHasPin(false);
-              const nextSecurityType = settings.biometricsEnabled ? 'biometric' : 'none';
-              updateSettings({
-                securityType: nextSecurityType,
-                securityEnabled: settings.biometricsEnabled,
+              const lockSaved = await applyLock({
+                securityEnabled: biometricsEnabled,
+                securityType: lockMethod(false, biometricsEnabled),
               });
-              // Kalici kayit da guncellenir: aksi halde kapi olmayan bir PIN
-              // istemeye devam eder ve kullanici uygulamaya giremez.
-              await saveSecuritySettings({
-                securityEnabled: settings.biometricsEnabled,
-                securityType: nextSecurityType,
-                biometricsEnabled: settings.biometricsEnabled,
-                lockTimeout: settings.lockTimeout,
-              });
-              triggerHaptic('success');
+              if (lockSaved) triggerHaptic('success');
             }
           },
         },
@@ -289,14 +297,7 @@ export function useSecurityController() {
   };
 
   const handleTimeoutChange = async (timeout: number) => {
-    updateSettings({ lockTimeout: timeout });
-    await saveSecuritySettings({
-      securityEnabled: settings.securityEnabled,
-      securityType: settings.securityType,
-      biometricsEnabled: settings.biometricsEnabled,
-      lockTimeout: timeout,
-    });
-    triggerHaptic('light');
+    if (await applyLock({ lockTimeout: timeout })) triggerHaptic('light');
   };
 
   return {
@@ -304,7 +305,10 @@ export function useSecurityController() {
     colors,
     t,
     language,
-    settings,
+    securityEnabled,
+    activeSecurityType,
+    biometricsEnabled,
+    lockTimeout,
     isLoading,
     biometricAvailable,
     biometricType,

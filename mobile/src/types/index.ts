@@ -213,7 +213,8 @@ export interface UserSettings {
   conflictIntervalMinutes: number; // Varsayılan 10 dakika
 
   // ===== GÜVENLİK AYARLARI =====
-  // PIN / Biyometrik güvenlik
+  // PIN / Biyometrik güvenlik — yalnız eski kayıt, bulut belgesi ve yedeklerle uyum için durur.
+  // Kilidin GERÇEK durumu burada değildir: `resolveEffectiveSecuritySettings()` (utils/security.ts).
   securityEnabled: boolean; // Güvenlik aktif mi?
   securityType: 'pin' | 'biometric' | 'both' | 'none'; // Güvenlik tipi
   securityPin?: string; // SHA256 hashlenmiş PIN (4-6 hane)

@@ -165,6 +165,35 @@ describe('yedekten geri yukleme', () => {
     expect(state.medicineLogs[0].medicineName).toBe('Ilac');
   });
 
+  // Yedek baska bir cihazdan gelebilir; o cihazin kilit ayarlari burada gecersizdir.
+  it('yedekteki kilit ayarlari bu cihazin degerlerini DEGISTIRMEZ', async () => {
+    const cihazinKilidi = {
+      securityEnabled: false,
+      securityType: 'none' as const,
+      biometricsEnabled: false,
+      lockTimeout: 0,
+    };
+    useMedicineStore.setState(state => ({ settings: { ...state.settings, ...cihazinKilidi } }));
+
+    const ok = await useMedicineStore.getState().restoreFromBackup(
+      yedek({
+        settings: {
+          ...yedekAyarlari,
+          securityEnabled: true,
+          securityType: 'both',
+          biometricsEnabled: true,
+          lockTimeout: 15,
+        },
+      })
+    );
+
+    expect(ok).toBe(true);
+    const { settings } = useMedicineStore.getState();
+    expect(settings).toMatchObject(cihazinKilidi);
+    // Yedegin diger ayarlari uygulanmaya devam eder.
+    expect(settings.wakeUpTime).toBe('07:30');
+  });
+
   it('gecersiz yedek durumu DEGISTIRMEZ ve false doner', async () => {
     eskiVeriyiYukle();
     const bozuk = yedek({ medicines: [{ id: 'x' } as unknown as Medicine] });

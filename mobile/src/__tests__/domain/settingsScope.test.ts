@@ -16,9 +16,16 @@ import {
 } from '../../domain/settingsScope';
 
 describe('DEVICE_LOCAL_SETTING_KEYS', () => {
-  it('PIN, biyometrik, kilit suresi ve son aktiflik zamanini kapsar', () => {
+  it('kilidin acik/kapali bilgisi, PIN, biyometrik, sure ve son aktiflik zamanini kapsar', () => {
     expect([...DEVICE_LOCAL_SETTING_KEYS].sort()).toEqual(
-      ['biometricsEnabled', 'lastActiveTime', 'lockTimeout', 'securityPin', 'securityType'].sort()
+      [
+        'biometricsEnabled',
+        'lastActiveTime',
+        'lockTimeout',
+        'securityEnabled',
+        'securityPin',
+        'securityType',
+      ].sort()
     );
   });
 
@@ -39,6 +46,12 @@ describe('stripDeviceLocalSettings — YUKLEME tarafi', () => {
 
     expect(payload).toEqual({ wakeUpTime: '08:00' });
     expect('securityPin' in payload).toBe(false);
+  });
+
+  it('kilidin acik/kapali bilgisi buluta gitmez', () => {
+    expect(stripDeviceLocalSettings({ securityEnabled: true, language: 'tr' })).toEqual({
+      language: 'tr',
+    });
   });
 
   it('biyometrik ve kilit suresi de cikarilir (cihaza ozgu)', () => {

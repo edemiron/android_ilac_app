@@ -2340,9 +2340,10 @@ export const useMedicineStore = create<MedicineState>()(
             // `settingsUpdatedAt: now`: kullanici geri yuklemeyi BILEREK yapti;
             // yedegin (bayat) damgasi korunursa sonraki bulut birlestirmesinde
             // (son-yazan-kazanir) geri yuklenen ayarlar buluttaki eski ayarlara yenilir.
+            // Yedekteki kilit ayarlari baska bir cihazin olabilir: YOK SAYILIR.
             settings: {
               ...previous.settings,
-              ...validatedData.settings,
+              ...stripDeviceLocalSettings(validatedData.settings),
               settingsUpdatedAt: now,
             } as UserSettings,
           }),

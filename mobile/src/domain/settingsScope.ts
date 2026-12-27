@@ -27,6 +27,11 @@
  * Kimlik dogrulama sirri (PIN hash'i) senkron yukune HIC girmemeliydi.
  * Bulut yedegi, PIN'i unutan kullaniciyi kurtarmaz — hash geri donusturulemez;
  * yalnizca sirri fazladan bir yerde tutar.
+ *
+ * v2.5.1 — `securityEnabled` de listeye alindi. Kilidin yontemi cihazda kalirken
+ * acik/kapali bilgisi buluttan ve yedekten geliyordu: ikinci cihazda ekran
+ * "Uygulama kilidi acik" derken uygulama PIN sormuyordu (ya da tersi). Kilidin
+ * tek kaynagi `@security_settings` kaydidir (bkz. utils/security.ts).
  */
 
 import type { UserSettings } from '../types';
@@ -38,6 +43,7 @@ import type { UserSettings } from '../types';
  * kullanicinin ISTEDIGI sey mi?" Cevap hayirsa buraya girer.
  */
 export const DEVICE_LOCAL_SETTING_KEYS = [
+  'securityEnabled',
   'securityType',
   'securityPin',
   'biometricsEnabled',
@@ -54,7 +60,8 @@ export function isDeviceLocalSettingKey(key: string): boolean {
 }
 
 /**
- * Buluta GIDECEK yuku ayikla: cihaza ozel alanlari cikarir.
+ * Buluta ya da yedek dosyasina GIDECEK (ve yedekten GELEN) yuku ayikla:
+ * cihaza ozel alanlari cikarir.
  */
 export function stripDeviceLocalSettings<T extends Record<string, unknown>>(
   settings: T

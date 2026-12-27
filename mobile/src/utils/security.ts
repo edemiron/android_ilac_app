@@ -551,6 +551,26 @@ export async function saveSecuritySettings(settings: SecuritySettings): Promise<
   }
 }
 
+const LOCK_OFF_SETTINGS: SecuritySettings = {
+  securityEnabled: false,
+  securityType: 'none',
+  biometricsEnabled: false,
+  lockTimeout: 0,
+};
+
+/**
+ * Kilit kaydinin yalnizca VERILEN alanlarini degistirir; kalanlari diskteki
+ * kayittan alir. Kaydi baska bir kaynaktan (or. store) yeniden kurmak, sadece
+ * kilit suresi degistirilirken acik bir kilidi kapatabiliyordu.
+ */
+export async function updateSecuritySettings(patch: Partial<SecuritySettings>): Promise<boolean> {
+  const current =
+    (await getSecuritySettings()) ??
+    (await resolveEffectiveSecuritySettings()) ??
+    LOCK_OFF_SETTINGS;
+  return saveSecuritySettings({ ...current, ...patch });
+}
+
 /**
  * Güvenlik ayarlarını al
  */
@@ -568,9 +588,10 @@ export async function getSecuritySettings(): Promise<SecuritySettings | null> {
 }
 
 /**
- * Kilit kapisinin KULLANMASI GEREKEN ayarlar.
+ * Kilidin GECERLI durumu: kapinin (`useSecurityGate`) uyguladigi ve Guvenlik
+ * ekraninin gosterdigi TEK kaynak. `null` = kilit kapali.
  *
- * `getSecuritySettings()` tek basina yeterli degil; iki hata uretiyordu:
+ * `getSecuritySettings()` tek basina yeterli degil; uc hata uretiyordu:
  *
  * 1. FAIL-OPEN. Ayar kaydi yoksa ya da okunamazsa `null` doner ve kapi bunu
  *    "guvenlik kapali" sayardi. Oysa ilk PIN olusturma akisi bu kaydi hic
@@ -583,6 +604,10 @@ export async function getSecuritySettings(): Promise<SecuritySettings | null> {
  *    istiyor, `verifyPin` "PIN ayarli degil" donuyor ve iptal dugmesi
  *    olmadigi icin kullanici uygulamaya GIREMIYORDU. PIN yokken PIN
  *    gerektiren bir kayit gecersizdir: `both` -> `biometric`, `pin` -> kapali.
+ *
+ * 3. YONTEMSIZ ACIK KAYIT. "acik" ama yontemi `none` olan kayit kapiyi
+ *    kilitlemiyordu. PIN varsa PIN sorulur; yoksa sorulacak bir sey yoktur ve
+ *    kilit kapali sayilir (ekran da oyle gosterir).
  */
 export async function resolveEffectiveSecuritySettings(): Promise<SecuritySettings | null> {
   const [stored, pinSet] = await Promise.all([getSecuritySettings(), isPinSet()]);
@@ -597,15 +622,16 @@ export async function resolveEffectiveSecuritySettings(): Promise<SecuritySettin
     };
   }
 
-  if (!stored.securityEnabled || pinSet) return stored;
-
-  if (stored.securityType === 'pin') {
-    return { ...stored, securityEnabled: false, securityType: 'none' };
+  if (!stored.securityEnabled) return stored;
+  if (pinSet) {
+    return stored.securityType === 'none' ? { ...stored, securityType: 'pin' } : stored;
   }
+
+  if (stored.securityType === 'biometric') return stored;
   if (stored.securityType === 'both') {
     return { ...stored, securityType: 'biometric' };
   }
-  return stored;
+  return { ...stored, securityEnabled: false, securityType: 'none' };
 }
 
 /**
