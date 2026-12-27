@@ -2,6 +2,12 @@
 
 **Son güncelleme:** 2026-12-27
 
+## ✅ 2026-12-27 Güvenlik ekranındaki yanlış şifreleme vaadi
+- ✅ "256-bit", "AES" ve "Uçtan uca şifreli" kaldırıldı; yerine kilidin gerçek davranışı yazıldı. Geri gelmesini `encryptionClaims.test.ts` engelliyor.
+- ⏳ **Açık (hukuk kararı):** gizlilik politikası ve mağaza metni de verinin "şifreli" ve "yalnızca cihazda" olduğunu söylüyor.
+- ⏳ **Açık:** `securityEnabled` buluttan geldiği için ikinci cihazda ekrandaki kilit durumu yanlış olabilir.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md`](../archive/v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md)
+
 ## ✅ 2026-12-27 E-reçetede uyarısız kalan ad hataları
 - ✅ Dozu yazmayan ilaç yanındakiyle sessizce birleşmiyor; "DE-NOL" kesilmiyor; "ilaçlarınızı" cümlesi ve kısa notlar ilaç sanılmıyor.
 - ✅ 16.657 gerçek ilaç adıyla eski/yeni karşılaştırma yapıldı; küçük sürümü kalıcı test (`ereceteParser.gercekAdlar.test.ts`).
@@ -47,7 +53,8 @@ Dil şartnamesi: [docs/design/DOLU_GOZ_MENU_DILI.md](../design/DOLU_GOZ_MENU_DIL
 - **Yeni tasarımda çıkıp incelemede yakalananlar düzeltildi:** bildirim izni kapalıyken olumlu yazan alarm kartı, bazı formlarda çift klavye payı.
 - **Doğrulandı:** 337 test paketi / 4627 test geçti (69 atlandı, 0 başarısız); `tsc` temiz; lint 0 hata. Emülatörde açık/koyu tema, %130/%200 yazı, Kolay Mod ve iki farklı vurgu rengi gözle incelendi.
 - **Doğrulanmadı:** fiziksel cihaz, TalkBack, girişli bakıcı/hasta ayrıntısı, İngilizce görünüm.
-- **Açık:** güvenlik ekranındaki şifreleme ifadeleri (ürün/hukuk kararı); `CaregiverScreen.test.tsx` tek işçide bitince Jest süreci kapanmıyor (bu değişiklikten önce de öyleydi, `npm run test:caregiver` bekler).
+- ✅ Güvenlik ekranındaki şifreleme ifadeleri düzeltildi (2026-12-27, en üstteki bölüm).
+- **Açık:** `CaregiverScreen.test.tsx` tek işçide bitince Jest süreci kapanmıyor (bu değişiklikten önce de öyleydi, `npm run test:caregiver` bekler).
 - Kayıt: [v2.5.1_2026-12-26_06-20_menu-dili-dolu-goz.md](../archive/v2.5.1_2026-12-26_06-20_menu-dili-dolu-goz.md), rapor: [rapor.html](../design/menu-yeniden-tasarim/rapor.html)
 
 ## ✅ 2026-12-26 İçe aktarmada kullanım talimatı tahmini kaldırıldı

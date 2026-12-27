@@ -228,7 +228,7 @@ export function PinFormView({
             <View style={styles.shieldBadge}>
               <Ionicons name="shield-checkmark" size={16} color={colors.primaryText} />
               <Text style={[styles.shieldBadgeText, { color: colors.primaryText }]}>
-                {isTr ? 'Uçtan uca şifreli' : 'Encrypted'}
+                {isTr ? 'PIN bu cihazda saklanır' : 'PIN stays on this device'}
               </Text>
             </View>
 

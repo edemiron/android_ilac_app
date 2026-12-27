@@ -9,6 +9,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
 | `v2.5.1` | **2026-12-27 11:59** | v2.5.1 — Birleşik koddan denemelik imzalı APK derlendi | [`v2.5.1_2026-12-27_11-59_birlesik-denemelik-apk.md`](./v2.5.1_2026-12-27_11-59_birlesik-denemelik-apk.md) | Derleme |
+| `v2.5.1` | **2026-12-27 11:34** | v2.5.1 — Güvenlik ekranı olmayan bir şifrelemeyi vaat etmiyor | [`v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md`](./v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md) | Güvenlik / Arayüz metni |
 | `v2.5.1` | **2026-12-27 11:10** | v2.5.1 — Kilit ekranı ve gece yarısı alarm düzeltmeleri alındı | [`v2.5.1_2026-12-27_11-10_kilit-ekrani-dali-birlesimi.md`](./v2.5.1_2026-12-27_11-10_kilit-ekrani-dali-birlesimi.md) | Birleştirme |
 | `v2.5.1` | **2026-12-27 10:57** | v2.5.1 — E-reçetede dozu yazmayan ilaç listesi "geçmiş olsun" ile aynı satırdaysa kaybolmuyor | [`v2.5.1_2026-12-27_10-57_erecete-dozsuz-liste.md`](./v2.5.1_2026-12-27_10-57_erecete-dozsuz-liste.md) | E-reçete |
 | `v2.5.1` | **2026-12-27 10:25** | v2.5.1 — SOS ile doz alarmı aynı anda açıkken kilit ekranı penceresi doğru bırakılıyor | [`v2.5.1_2026-12-27_10-25_sos-ve-doz-ayni-anda-kilit-ekrani.md`](./v2.5.1_2026-12-27_10-25_sos-ve-doz-ayni-anda-kilit-ekrani.md) | Kilit ekranı / SOS |
