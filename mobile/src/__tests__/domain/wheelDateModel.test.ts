@@ -3,8 +3,6 @@ import {
   createWheelDateReducer,
   buildColumns,
   ageFromParts,
-  validateParts,
-  shiftYears,
   type DateRange,
   type WheelDateState,
 } from '../../domain/wheelDateModel';
@@ -257,38 +255,6 @@ describe('wheelDateModel domain state machine', () => {
 
     it('returns null for future dates', () => {
       expect(ageFromParts({ year: 2027, month: 1, day: 1 }, today)).toBeNull();
-    });
-
-    it('validates parts within range', () => {
-      const valid = validateParts({ year: 1980, month: 5, day: 20 }, defaultRange);
-      expect(valid.ok).toBe(true);
-      if (valid.ok) {
-        expect(valid.iso).toBe('1980-05-20');
-        expect(valid.age).toBe(46);
-      }
-    });
-
-    it('rejects parts out of range', () => {
-      const outOfRange = validateParts({ year: 2030, month: 1, day: 1 }, defaultRange);
-      expect(outOfRange.ok).toBe(false);
-      if (!outOfRange.ok) {
-        expect(outOfRange.code).toBe('OUT_OF_RANGE');
-      }
-    });
-  });
-
-  describe('shiftYears', () => {
-    it('shifts years correctly and handles leap day clamping', () => {
-      expect(shiftYears({ year: 2024, month: 2, day: 29 }, 1)).toEqual({
-        year: 2025,
-        month: 2,
-        day: 28,
-      });
-      expect(shiftYears({ year: 2020, month: 5, day: 15 }, 5)).toEqual({
-        year: 2025,
-        month: 5,
-        day: 15,
-      });
     });
   });
 });

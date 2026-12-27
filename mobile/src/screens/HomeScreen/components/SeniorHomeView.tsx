@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   View,
   Text,
@@ -22,7 +22,7 @@ import { getMenuColors, MENU } from '../../../theme/menu';
 import { useLargeFontScale } from '../../../hooks/useLargeFontScale';
 import { getInstructionText } from '../../../utils/timeCalculator';
 
-export interface SeniorHomeViewProps {
+interface SeniorHomeViewProps {
   displayName?: string;
   todayReminders: TodayReminder[];
   lowStockMedicines?: import('../../../types').Medicine[];

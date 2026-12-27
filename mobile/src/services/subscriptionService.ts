@@ -166,7 +166,7 @@ export async function upgradeToPremium(
 /**
  * Kullanıcıyı free'ye düşür
  */
-export async function downgradeToFree(userId: string): Promise<void> {
+async function downgradeToFree(userId: string): Promise<void> {
   try {
     const subRef = getUserSubscriptionRef(userId);
 

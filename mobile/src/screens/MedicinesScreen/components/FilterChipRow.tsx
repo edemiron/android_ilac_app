@@ -5,7 +5,6 @@
  * ("Tümü 5"). Satır yatay kayar, böylece büyük yazıda çipler sarmaz.
  */
 
-import React from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { Chip } from '../../../components/common/Chip';
 import { spacing } from '../../../theme/tokens';

@@ -53,7 +53,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as LocalAuthentication from 'expo-local-authentication';
 import SecurityScreen from '../../screens/SecurityScreen';
 import {
-  getSecuritySettings,
   isPinSet,
   resolveEffectiveSecuritySettings,
   savePin,
@@ -69,6 +68,10 @@ const LOCK_ON: SecuritySettings = {
   lockTimeout: 5,
 };
 const LOCK_OFF: SecuritySettings = { ...LOCK_ON, securityEnabled: false };
+
+/** Kapının okuduğu ham kayıt. */
+const storedRecord = async (): Promise<SecuritySettings> =>
+  JSON.parse((await AsyncStorage.getItem('@security_settings')) ?? 'null');
 
 const storeSays = (settings: Partial<SecuritySettings>) => {
   mockStoreSettings = { ...LOCK_OFF, securityType: 'none', lockTimeout: 0, ...settings };
@@ -154,7 +157,7 @@ describe('ekrandaki işlemler kaydı bozmaz', () => {
 
     await press(screen.getByLabelText('15 dakika'));
 
-    expect(await getSecuritySettings()).toEqual({ ...LOCK_ON, lockTimeout: 15 });
+    expect(await storedRecord()).toEqual({ ...LOCK_ON, lockTimeout: 15 });
     await expectScreenMatchesGate(true);
   });
 
@@ -168,7 +171,7 @@ describe('ekrandaki işlemler kaydı bozmaz', () => {
 
     await press(lockSwitch());
     await expectScreenMatchesGate(true);
-    expect(await getSecuritySettings()).toEqual(LOCK_ON);
+    expect(await storedRecord()).toEqual(LOCK_ON);
   });
 
   it('PIN varken yöntemi "none" kalmış kayıt açılınca kapı gerçekten kilitler', async () => {
@@ -214,7 +217,7 @@ describe('ekrandaki işlemler kaydı bozmaz', () => {
     await press(biometricSwitch());
 
     expect(LocalAuthentication.authenticateAsync).toHaveBeenCalled();
-    expect(await getSecuritySettings()).toEqual({
+    expect(await storedRecord()).toEqual({
       ...LOCK_ON,
       securityType: 'both',
       biometricsEnabled: true,
@@ -235,7 +238,7 @@ describe('ekrandaki işlemler kaydı bozmaz', () => {
     });
 
     expect(await isPinSet()).toBe(false);
-    expect((await getSecuritySettings())?.securityEnabled).toBe(false);
+    expect((await storedRecord()).securityEnabled).toBe(false);
     expect(await gateLocks()).toBe(false);
   });
 

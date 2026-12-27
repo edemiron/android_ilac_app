@@ -12,10 +12,10 @@
  */
 
 /** Firestore'a yazılan/okunan saat dilimi adı için üst sınır (en uzun IANA adları ~30 karakter). */
-export const MAX_TIME_ZONE_LENGTH = 64;
+const MAX_TIME_ZONE_LENGTH = 64;
 
 /** Bir anın bir saat diliminde duvar saati bileşenleri. */
-export interface ZonedParts {
+interface ZonedParts {
   year: number;
   /** 1-12 */
   month: number;

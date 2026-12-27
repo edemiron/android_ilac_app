@@ -84,10 +84,10 @@ describe('useAlarmController — auto-snooze klinik değişmezleri', () => {
   });
 
   it('kayıt, alarmı kapatmadan ÖNCE yazılıyor', () => {
-    // Sıra önemli: dismiss() ekranı/store'u kapattıktan sonra yazılan kayıt
+    // Sıra önemli: closeScreen() ekranı/store'u kapattıktan sonra yazılan kayıt
     // yarışa girer. Önce kayıt, sonra ses/bildirim/ekran kapanışı.
     const recordAt = body.indexOf('logMissed(');
-    const dismissAt = body.indexOf('dismiss()');
+    const dismissAt = body.indexOf('closeScreen()');
     expect(recordAt).toBeGreaterThan(-1);
     expect(dismissAt).toBeGreaterThan(-1);
     expect(recordAt).toBeLessThan(dismissAt);

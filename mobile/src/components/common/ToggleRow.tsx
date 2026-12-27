@@ -19,7 +19,7 @@ import React from 'react';
 import { TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native';
 import { MenuSwitch } from './MenuSwitch';
 
-export interface TogglePressableProps {
+interface TogglePressableProps {
   value: boolean;
   onValueChange: (value: boolean) => void;
   /** Ekran okuyucunun okuyacağı ayar adı. */

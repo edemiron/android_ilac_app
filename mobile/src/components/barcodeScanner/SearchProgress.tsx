@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, ActivityIndicator } from 'react-native';
 import { progressStyles, SCANNER_COLORS } from './styles';
 import { SearchProgressProps } from './types';

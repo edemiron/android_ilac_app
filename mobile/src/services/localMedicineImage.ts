@@ -12,8 +12,3 @@ export function isLocalMedicineImageUri(uri: string | null | undefined): boolean
   if (!uri) return false;
   return LOCAL_URI_PREFIXES.some(prefix => uri.startsWith(prefix));
 }
-
-export function isRemoteMedicineImageUri(uri: string | null | undefined): boolean {
-  if (!uri) return false;
-  return uri.startsWith('http://') || uri.startsWith('https://');
-}

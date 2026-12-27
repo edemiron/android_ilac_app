@@ -107,6 +107,13 @@ describe('bakıcı: hastanın saat dilimi', () => {
       await expect(getPatientTimeZone('p1')).resolves.toBeNull();
     });
 
+    it('çevrimdışıyken son okunan saat dilimi korunur (dozlar bakıcının saatine kaymaz)', async () => {
+      mockUserDoc({ timeZone: 'America/New_York' });
+      await getPatientTimeZone('p1');
+      (getDoc as jest.Mock).mockRejectedValueOnce(new Error('client is offline'));
+      await expect(getPatientTimeZone('p1')).resolves.toBe('America/New_York');
+    });
+
     it('belge yok / okuma hatası / boş kimlik → null, fırlatmaz', async () => {
       mockUserDoc(null);
       await expect(getPatientTimeZone('p1')).resolves.toBeNull();
@@ -221,6 +228,90 @@ describe('bakıcı: hastanın saat dilimi', () => {
       const schedule = await getPatientFullSchedule('p1');
       expect(schedule.patientTimeZone).toBeNull();
       expect(schedule.todayTotalCount).toBe(2);
+    });
+  });
+
+  describe('getPatientFullSchedule: okunamayan program %100 sayılmaz', () => {
+    const denied = () => Promise.reject(Object.assign(new Error(), { code: 'permission-denied' }));
+    const offline = () => Promise.resolve({ docs: [], metadata: { fromCache: true } });
+
+    it.each([
+      ['hasta program iznini kapattıysa', denied],
+      ['bakıcı çevrimdışıysa (SDK önbellekten boş liste döner)', offline],
+    ])('%s yüzde bilinmez', async (_label, read) => {
+      (getDocs as jest.Mock).mockImplementation(read);
+
+      const schedule = await getPatientFullSchedule('p1');
+      expect(schedule).toMatchObject({
+        scheduleReadable: false,
+        historyReadable: false,
+        todayPercent: null,
+        medicines: [],
+        todayReminderTimes: [],
+        logs: [],
+      });
+    });
+
+    it('yalnız doz kayıtları kapalıysa program gelir, yüzde bilinmez', async () => {
+      (getDocs as jest.Mock)
+        .mockResolvedValueOnce(rows([{ id: 'med-1', name: 'Aspirin' }]))
+        .mockResolvedValueOnce(rows([{ id: 'rt-am', medicineId: 'med-1', time: '08:00' }]))
+        .mockImplementationOnce(denied);
+
+      const schedule = await getPatientFullSchedule('p1');
+      expect(schedule).toMatchObject({
+        scheduleReadable: true,
+        historyReadable: false,
+        todayPercent: null,
+        todayTotalCount: 1,
+      });
+    });
+
+    it('yüzde ve liste yalnız hastanın bugün alacağı dozları sayar', async () => {
+      (getDocs as jest.Mock)
+        .mockResolvedValueOnce(
+          rows([
+            { id: 'med-1', name: 'Aspirin', isActive: true },
+            { id: 'med-2', name: 'Bitmiş kür', isActive: false },
+          ])
+        )
+        .mockResolvedValueOnce(
+          rows([
+            { id: 'rt-am', medicineId: 'med-1', time: '08:00', isEnabled: true },
+            { id: 'rt-kapali', medicineId: 'med-1', time: '20:00', isEnabled: false },
+            { id: 'rt-pasif', medicineId: 'med-2', time: '09:00', isEnabled: true },
+          ])
+        )
+        .mockResolvedValueOnce(
+          rows([
+            {
+              id: 'log-1',
+              medicineId: 'med-1',
+              reminderTimeId: 'rt-am',
+              scheduledTime: `${getLocalDateKey(new Date())}T08:00:00`,
+              status: 'taken',
+            },
+          ])
+        );
+
+      const schedule = await getPatientFullSchedule('p1');
+      expect(schedule).toMatchObject({
+        todayCompletedCount: 1,
+        todayTotalCount: 1,
+        todayPercent: 100,
+      });
+      expect(schedule.todayReminderTimes.map(rt => rt.id)).toEqual(['rt-am']);
+    });
+
+    it('okunabilen ama boş program eskisi gibi %100', async () => {
+      (getDocs as jest.Mock).mockResolvedValue({ docs: [], metadata: { fromCache: false } });
+
+      const schedule = await getPatientFullSchedule('p1');
+      expect(schedule).toMatchObject({
+        scheduleReadable: true,
+        historyReadable: true,
+        todayPercent: 100,
+      });
     });
   });
 });

@@ -5,7 +5,7 @@
  * yapıştırma destekli ve SGK SMS metinlerini anında ayrıştıran modern modal.
  */
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity, Keyboard, Alert } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';

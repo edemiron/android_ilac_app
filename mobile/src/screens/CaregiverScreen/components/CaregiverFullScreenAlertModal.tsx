@@ -5,7 +5,7 @@
  * canlı kutlama/bilgilendirme modalı olarak belirir.
  */
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Modal, View, Text, StyleSheet, Dimensions, StatusBar, Linking, Alert } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import {
@@ -16,6 +16,7 @@ import {
   type LiveCaregiverAlertData,
 } from '../../../services/caregiverLiveAlertService';
 import { getPatientPhoneNumber } from '../../../services/caregiverService';
+import { setSosModalVisible } from '../../../utils/notifications/wake';
 import { getTelUri } from '../../../utils/phoneHelpers';
 import { useHaptics } from '../../../hooks/useHaptics';
 import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE } from '../../../theme/a11y';
@@ -57,6 +58,16 @@ export function CaregiverFullScreenAlertModal() {
 
   const isTaken = alertData?.status === 'taken';
   const isSos = alertData?.status === 'sos';
+
+  // Arama sürerken bırakılmaz: uygulama kilit ekranının arkasına düşerse telefon ekranı açılamaz.
+  const holdsLockScreenWindow = isSos || isCalling;
+  useEffect(() => {
+    if (!holdsLockScreenWindow) return undefined;
+    void setSosModalVisible(true);
+    return () => {
+      void setSosModalVisible(false);
+    };
+  }, [holdsLockScreenWindow]);
 
   const handleDismiss = () => {
     haptics.trigger('selection');

@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MedicineInstruction } from '../../types';
 import { ThemeColors } from '../../contexts/ThemeContext';

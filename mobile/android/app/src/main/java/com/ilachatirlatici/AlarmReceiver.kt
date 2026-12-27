@@ -111,6 +111,7 @@ class AlarmReceiver : BroadcastReceiver() {
             Log.w(TAG, "onReceive: medicineId/reminderTimeId yok, alarm YOKSAYILDI (action=$action)")
             return
         }
+        TestAlarmPass.shared.grantIfTest(medicineId, reminderTimeId, System.currentTimeMillis())
         val scheduledTime = intent.getStringExtra("scheduledTime") ?: System.currentTimeMillis().toString()
         val alarmKind = intent.getStringExtra(EXTRA_ALARM_KIND) ?: KIND_MAIN
         val medicineName = intent.getStringExtra("medicineName")
@@ -142,6 +143,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 context,
                 medicineId,
                 reminderTimeId,
+                scheduledTime,
                 medicineName,
                 dosage,
                 soundName,
@@ -325,33 +327,29 @@ class AlarmReceiver : BroadcastReceiver() {
             flags
         )
 
-        val title = if (!medicineName.isNullOrBlank()) {
-            if (isSnooze) "⏰ Ertelenen İlaç: $medicineName" else "💊 İlaç Vakti: $medicineName"
-        } else {
-            if (isSnooze) "⏰ Ertelenen İlaç" else "💊 İlaç zamanı"
-        }
-
-        val text = if (!dosage.isNullOrBlank()) {
-            "$dosage • Hatırlatma ekranını açmak için dokunun."
-        } else {
-            "Hatırlatma ekranını açmak için dokunun."
-        }
+        val texts = AlarmTexts.of(context)
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
-            .setContentText(text)
+            .setContentTitle(texts.title(medicineName, isSnooze))
+            .setContentText(texts.body(dosage))
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
-            .setSilent(true)
+            // setSilent(true) KULLANMA: AndroidX bunu grup susturmasına çevirir, SystemUI da
+            // tam ekranı hiç açmaz. Sessizlik kanaldan gelir (FSI_CHANNEL_ID).
             .setTimeoutAfter(FSI_TIMEOUT_MS)
             .setContentIntent(fullScreenPendingIntent)
             .setFullScreenIntent(fullScreenPendingIntent, true)
-            .addAction(0, "✅ İlacı Aldım", takePendingIntent)
-            .addAction(0, "⏱️ 10 Dk Ertele", snoozePendingIntent)
+            .addAction(0, texts.taken, takePendingIntent)
+            .apply {
+                // Hak bittiyse düğme hiç gösterilmez.
+                if (SnoozeRights.canSnooze(context, reminderTimeId)) {
+                    addAction(0, texts.snooze, snoozePendingIntent)
+                }
+            }
 
         NotificationManagerCompat.from(context).notify(notificationId, builder.build())
         Log.d(TAG, "FullScreen notification posted with id: $notificationId")

@@ -163,7 +163,7 @@ export function startOutboxFlusher(): () => void {
   return stopOutboxFlusher;
 }
 
-export function stopOutboxFlusher(): void {
+function stopOutboxFlusher(): void {
   started = false;
   unsubscribeNetInfo?.();
   unsubscribeNetInfo = null;

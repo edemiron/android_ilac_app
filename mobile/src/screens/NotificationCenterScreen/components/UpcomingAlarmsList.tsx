@@ -4,7 +4,6 @@
  * Sıradaki yaklaşan alarmlar ve canlı geri sayım listesi.
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../contexts/ThemeContext';

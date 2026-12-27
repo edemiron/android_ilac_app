@@ -20,10 +20,10 @@ import { MENU } from '../../theme/menu';
 import { motiTransitions } from '../../theme/moti-config';
 
 import { MIN_FONT_SIZE } from '../../theme/a11y';
-export type ListSectionVariant = 'settings' | 'list' | 'stats' | 'home' | 'plain';
-export type ListSectionInset = 'none' | 'sm' | 'md' | 'lg';
+type ListSectionVariant = 'settings' | 'list' | 'stats' | 'home' | 'plain';
+type ListSectionInset = 'none' | 'sm' | 'md' | 'lg';
 
-export interface ListSectionProps {
+interface ListSectionProps {
   variant?: ListSectionVariant;
   /** Bölüm başlığı (örn. "Bakıcılar", "Günün dozları"). */
   title?: string;

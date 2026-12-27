@@ -2,7 +2,6 @@
  * ProspectusSectionCard — İlaç prospektüsü bölümü kartı (İkon, başlık, liste/metin)
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 

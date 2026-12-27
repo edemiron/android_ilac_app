@@ -120,7 +120,7 @@ describe('BatchMedicineImportModal — Klinik Güvenlik & Çoklu Ekleme', () => 
   beforeEach(() => {
     jest.clearAllMocks();
     mockAlert.mockClear();
-    mockAddMedicine.mockImplementation((data: any) => `med-${Date.now()}-${Math.random()}`);
+    mockAddMedicine.mockImplementation(() => `med-${Date.now()}-${Math.random()}`);
     mockGetReminderTimes.mockReturnValue([{ id: 'rt-1', time: '09:00' }]);
     mockGetMedicineById.mockImplementation((id: string) => ({ id, name: 'Test Med' }));
   });

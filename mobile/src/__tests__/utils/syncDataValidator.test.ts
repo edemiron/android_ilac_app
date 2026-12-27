@@ -1,8 +1,4 @@
-import {
-  validateSyncData,
-  validateSyncDataOrThrow,
-  SyncDataValidationError,
-} from '../../utils/syncDataValidator';
+import { validateSyncData } from '../../utils/syncDataValidator';
 
 const FULL_SETTINGS = {
   wakeUpTime: '08:00',
@@ -166,25 +162,6 @@ describe('syncDataValidator utils', () => {
       expect(validateSyncData(yedekle([bakiciLogu({ note: 'x'.repeat(501) })])).success).toBe(
         false
       );
-    });
-  });
-
-  describe('validateSyncDataOrThrow', () => {
-    it('returns parsed data on valid input', () => {
-      const valid = {
-        medicines: [],
-        reminderTimes: [],
-        medicineLogs: [],
-        settings: FULL_SETTINGS,
-      };
-      const parsed = validateSyncDataOrThrow(valid);
-      // settings.userId yok (UserSettings tipinde tanimli degil)
-      // Bu test sadece parsed objenin valid medicines-only validate oldugunu kontrol eder.
-      expect(parsed.medicines).toEqual([]);
-    });
-
-    it('throws SyncDataValidationError on invalid input', () => {
-      expect(() => validateSyncDataOrThrow({})).toThrow(SyncDataValidationError);
     });
   });
 });

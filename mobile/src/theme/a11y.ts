@@ -63,7 +63,7 @@ export const MIN_TOUCH_TARGET = 48;
 /** Hedeflenen dokunma hedefi (yeni kod bunu kullanmalı). */
 export const TARGET_TOUCH_TARGET = 48;
 
-export interface HitSlop {
+interface HitSlop {
   top: number;
   bottom: number;
   left: number;
@@ -77,6 +77,7 @@ export interface HitSlop {
  * var); tabanın altındaki her şey tabana yükselir, üstündeki hiçbir şeye
  * dokunulmaz. `NaN`/`undefined` gelirse taban döner — bir yazı boyutunun
  * `NaN` olması React Native'de metni GÖRÜNMEZ yapar.
+ * @beklemede Yazı boyutu tabanı koruması hiçbir bileşene bağlanmamış.
  */
 export function clampFontSize(size: number, min: number = MIN_FONT_SIZE): number {
   if (!Number.isFinite(size)) return min;
@@ -108,11 +109,6 @@ export function touchTargetHitSlop(actualSize: number, target: number = MIN_TOUC
   // sonuc hedefin ALTINDA kalmasin.
   const perSide = Math.ceil(missing / 2);
   return { top: perSide, bottom: perSide, left: perSide, right: perSide };
-}
-
-/** Kutu ölçüsü dokunma hedefini karşılıyor mu? */
-export function meetsTouchTarget(size: number, target: number = MIN_TOUCH_TARGET): boolean {
-  return Number.isFinite(size) && size >= target;
 }
 
 // ---------------------------------------------------------------------------

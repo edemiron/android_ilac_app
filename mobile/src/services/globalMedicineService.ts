@@ -1,16 +1,4 @@
-import {
-  collection,
-  doc,
-  setDoc,
-  getDoc,
-  getDocs,
-  query,
-  where,
-  orderBy,
-  limit,
-  updateDoc,
-  Timestamp,
-} from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { GlobalMedicine, MedicineAutocompleteResult } from '../types';
 import { createScopedLogger } from '../utils/logger';
@@ -42,13 +30,6 @@ export async function searchByBarcode(barcode: string): Promise<GlobalMedicine |
     log.error('Barkod aramasi hatasi', error);
     return null;
   }
-}
-
-/**
- * Barkod ile ilaç ara (alias - hybrid service için)
- */
-export async function getMedicineByBarcode(barcode: string): Promise<GlobalMedicine | null> {
-  return searchByBarcode(barcode);
 }
 
 import { searchTITCKAutocomplete } from './turkishMedicineService';
@@ -154,116 +135,4 @@ export async function getMedicineById(id: string): Promise<GlobalMedicine | null
     log.error('Ilac detayi getirme hatasi', error);
     return null;
   }
-}
-
-// ============ YENİ İLAÇ EKLE ============
-
-/**
- * Yeni ilaç ekle (AI veya kullanıcı tarafından)
- */
-export async function addMedicine(
-  medicine: Omit<
-    GlobalMedicine,
-    'id' | 'createdAt' | 'updatedAt' | 'searchCount' | 'isVerified' | 'addedBy' | 'addedByUserId'
-  >,
-  addedBy: 'ai' | 'user' | 'admin',
-  userId?: string
-): Promise<string> {
-  try {
-    const now = Timestamp.now();
-    const medicinesRef = getGlobalMedicinesRef();
-    const newDocRef = doc(medicinesRef);
-
-    const newMedicine: Omit<GlobalMedicine, 'id'> = {
-      ...medicine,
-      addedBy,
-      addedByUserId: userId,
-      isVerified: addedBy === 'admin', // Sadece admin eklediğinde doğrulanmış
-      searchCount: 0,
-      createdAt: now.toDate().toISOString(),
-      updatedAt: now.toDate().toISOString(),
-    };
-
-    await setDoc(newDocRef, newMedicine);
-    return newDocRef.id;
-  } catch (error) {
-    log.error('Ilac ekleme hatasi', error);
-    throw error;
-  }
-}
-
-// ============ İLAÇ GÜNCELLE ============
-
-/**
- * İlaç bilgilerini güncelle (admin)
- */
-export async function updateMedicine(id: string, updates: Partial<GlobalMedicine>): Promise<void> {
-  try {
-    const docRef = doc(db, GLOBAL_MEDICINES_COLLECTION, id);
-    await updateDoc(docRef, {
-      ...updates,
-      updatedAt: Timestamp.now().toDate().toISOString(),
-    });
-  } catch (error) {
-    log.error('Ilac guncelleme hatasi', error);
-    throw error;
-  }
-}
-
-// ============ İLAÇ ONAYLA ============
-
-/**
- * İlacı onayla (admin)
- */
-export async function verifyMedicine(id: string): Promise<void> {
-  try {
-    const docRef = doc(db, GLOBAL_MEDICINES_COLLECTION, id);
-    await updateDoc(docRef, {
-      isVerified: true,
-      updatedAt: Timestamp.now().toDate().toISOString(),
-    });
-  } catch (error) {
-    log.error('Ilac onaylama hatasi', error);
-    throw error;
-  }
-}
-
-// ============ POPÜLER İLAÇLAR ============
-
-/**
- * En popüler ilaçları getir
- */
-export async function getPopularMedicines(
-  country: string = 'TR',
-  maxResults: number = 20
-): Promise<GlobalMedicine[]> {
-  try {
-    const medicinesRef = getGlobalMedicinesRef();
-    const q = query(
-      medicinesRef,
-      where('country', '==', country),
-      where('isVerified', '==', true),
-      orderBy('searchCount', 'desc'),
-      limit(maxResults)
-    );
-
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({
-      ...doc.data(),
-      id: doc.id,
-    })) as GlobalMedicine[];
-  } catch (error) {
-    log.error('Populer ilaclar getirme hatasi', error);
-    return [];
-  }
-}
-
-// ============ BARKOD VAR MI KONTROL ============
-
-/**
- * Barkodun veritabanında olup olmadığını kontrol et
- */
-export async function barcodeExists(barcode: string): Promise<boolean> {
-  const medicine = await searchByBarcode(barcode);
-  return medicine !== null;
 }

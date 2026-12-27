@@ -40,7 +40,6 @@ interface MedicineSummaryCardProps {
 }
 
 export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
-  totalCount,
   activeCount,
   lowStockCount,
   nextUpcomingTime,

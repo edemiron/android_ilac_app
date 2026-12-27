@@ -128,28 +128,6 @@ export async function updateWidgetData(
 }
 
 /**
- * Widget verilerini getStore'dan çekerek güncelle
- * MedicineStore'dan çağrılacak
- */
-export async function updateWidgetFromStore(): Promise<void> {
-  if (Platform.OS !== 'android') return;
-
-  try {
-    const AsyncStorage = require('@react-native-async-storage/async-storage').default;
-    const storeData = await AsyncStorage.getItem('medicine-storage');
-
-    if (!storeData) return;
-
-    const { state } = JSON.parse(storeData);
-    const { medicines, reminderTimes, medicineLogs } = state;
-
-    await updateWidgetData(medicines, reminderTimes, medicineLogs);
-  } catch (error) {
-    log.error('Store dan widget guncelleme hatasi', error);
-  }
-}
-
-/**
  * Widget'ı yenile (ön plana dönüş / açılış).
  *
  * Native önbellek BUGÜNE damgalıdır ve gün değiştiğinde widget satırları gizler
@@ -196,15 +174,4 @@ export async function refreshWidget(): Promise<void> {
   } catch (error) {
     log.error('Widget yenileme hatası', error);
   }
-}
-
-/**
- * İlaç eklendiğinde/güncellendiğinde/silindiğinde widget'ı güncelle
- */
-export function setupWidgetSync(
-  medicines: Medicine[],
-  reminderTimes: ReminderTime[],
-  medicineLogs: MedicineLog[] = []
-): void {
-  updateWidgetData(medicines, reminderTimes, medicineLogs);
 }

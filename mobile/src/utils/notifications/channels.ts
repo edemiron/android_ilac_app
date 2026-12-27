@@ -76,7 +76,10 @@ export const PERSISTENT_CHANNEL_ID = `persistent-medicine-reminders-${CHANNEL_VE
  */
 export const SYNC_STATUS_CHANNEL_ID = `sync-status-${CHANNEL_VERSION}`;
 
-/** FCM varsayilan kanali. `res/values/strings.xml` ile AYNI olmali. */
+/**
+ * FCM varsayilan kanali. `res/values/strings.xml` ile AYNI olmali.
+ * @internal
+ */
 export const FCM_DEFAULT_CHANNEL_ID = REMINDER_CHANNEL_ID;
 
 export function getSoundResourceName(soundId?: string): string {
@@ -154,7 +157,7 @@ export function isLegacyManagedChannelId(id: string, managed: string[]): boolean
  * Kullanicinin bildirim ayarlari ekraninda artik kullanilmayan kanallari
  * gormesi, hangi kanali sustursa ne olacagini bilemez hale getiriyor.
  */
-export async function cleanupLegacyNotificationChannels(): Promise<number> {
+async function cleanupLegacyNotificationChannels(): Promise<number> {
   if (Platform.OS !== 'android') return 0;
 
   let deleted = 0;

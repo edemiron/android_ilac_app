@@ -2,7 +2,6 @@
  * AuthInput — Giriş / Kayıt Form Giriş Alanı (Metin & Şifre)
  */
 
-import React from 'react';
 import {
   View,
   Text,

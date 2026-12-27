@@ -19,25 +19,18 @@ const SECURITY_STORAGE_KEY = '@security_settings';
 const PIN_HASH_KEY = 'security.pin.hash';
 const SALT_STORAGE_KEY = 'security.pin.salt';
 
-// Sprint 4.4: Pure PIN crypto helpers re-export ediliyor.
-// isValidPin burada inline tanimli (pattern detection iceren zengin hali);
-// diger pure helper'lar ./security/pinCrypto.ts'den geliyor.
-export {
-  constantTimeEqual,
-  generateSalt,
-  hashPinWithSalt,
-  generatePinHash,
-} from './security/pinCrypto';
+// Sprint 4.4: Pure PIN crypto helper'lari ./security/pinCrypto.ts'den geliyor;
+// isValidPin burada inline tanimli (pattern detection iceren zengin hali).
 import { constantTimeEqual, hashPinWithSalt, generatePinHash } from './security/pinCrypto';
 
-export { setScreenSecurity, useScreenSecurity } from './security/screenSecurity';
+export { useScreenSecurity } from './security/screenSecurity';
 
-export interface SecurityCheckResult {
+interface SecurityCheckResult {
   success: boolean;
   error?: string;
 }
 
-export interface BiometricAvailability {
+interface BiometricAvailability {
   available: boolean;
   biometricsType: LocalAuthentication.AuthenticationType[];
   error?: string;
@@ -189,7 +182,7 @@ async function migratePinHashIfNeeded(
  * PIN hash'le (güvenli saklama için)
  * Salt oluşturur ve PBKDF2 ile hash'ler
  */
-export async function hashPin(pin: string): Promise<{ hash: string; salt: string }> {
+async function hashPin(pin: string): Promise<{ hash: string; salt: string }> {
   return generatePinHash(pin);
 }
 
@@ -510,27 +503,6 @@ export async function getLastActiveTime(): Promise<string | null> {
 }
 
 /**
- * Karmaşık güvenlik doğrulama (PIN + Biyometrik)
- */
-export async function authenticateWithPin(
-  pin: string
-): Promise<SecurityCheckResult & { remainingAttempts?: number }> {
-  const result = await verifyPin(pin);
-
-  if (result.success) {
-    log.debug('PIN doğrulama başarılı');
-    return { success: true };
-  } else {
-    log.debug('PIN doğrulama başarısız');
-    return {
-      success: false,
-      error: result.error || 'Yanlış PIN',
-      remainingAttempts: result.remainingAttempts,
-    };
-  }
-}
-
-/**
  * Güvenlik ayarlarını kaydet
  */
 export interface SecuritySettings {
@@ -574,7 +546,7 @@ export async function updateSecuritySettings(patch: Partial<SecuritySettings>): 
 /**
  * Güvenlik ayarlarını al
  */
-export async function getSecuritySettings(): Promise<SecuritySettings | null> {
+async function getSecuritySettings(): Promise<SecuritySettings | null> {
   try {
     const settings = await AsyncStorage.getItem(SECURITY_STORAGE_KEY);
     if (settings) {
@@ -646,41 +618,4 @@ export async function isPinSet(): Promise<boolean> {
     log.error('PIN durum kontrolü hatası', error);
     return false;
   }
-}
-
-/**
- * Uygulama açılışında güvenlik kontrolü
- */
-export async function performSecurityCheck(
-  settings: SecuritySettings
-): Promise<SecurityCheckResult> {
-  // Güvenlik kapalıysa devam et
-  if (!settings.securityEnabled || settings.securityType === 'none') {
-    return { success: true };
-  }
-
-  // Kilitleme süresi kontrolü
-  const lastActiveTime = await getLastActiveTime();
-  const shouldLock = await shouldLockApp(settings.lockTimeout, lastActiveTime ?? undefined);
-  if (!shouldLock) {
-    return { success: true };
-  }
-
-  // Biyometrik kontrol
-  if (settings.securityType === 'biometric' || settings.securityType === 'both') {
-    const bioResult = await authenticateWithBiometrics();
-    if (bioResult.success) {
-      return { success: true };
-    }
-    // Biyometrik başarısız oldu ama "both" modundaysak PIN'e düş
-    if (settings.securityType === 'biometric') {
-      return bioResult;
-    }
-  }
-
-  // PIN kontrolü - PIN ekranına yönlendirme gerektiğini belirt
-  return {
-    success: false,
-    error: 'PIN_REQUIRED',
-  };
 }

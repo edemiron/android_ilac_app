@@ -24,7 +24,7 @@ import {
   type ClinicalInteractionAIReport,
 } from '../../../services/aiMedicineService';
 
-export type InteractionTabType = 'drugs' | 'food' | 'ai';
+type InteractionTabType = 'drugs' | 'food' | 'ai';
 
 export function useInteractionsController() {
   const { colors, isDark } = useTheme();

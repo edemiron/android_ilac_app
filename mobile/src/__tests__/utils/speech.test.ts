@@ -33,17 +33,10 @@ jest.mock('react-native-tts', () => {
 const mockSpeak = jest.requireMock('react-native-tts').speak as jest.Mock;
 const mockStop = jest.requireMock('react-native-tts').stop as jest.Mock;
 const mockSetDefaultLanguage = jest.requireMock('react-native-tts').setDefaultLanguage as jest.Mock;
-const mockVoices = jest.requireMock('react-native-tts').voices as jest.Mock;
 const mockAddEventListener = jest.requireMock('react-native-tts').addEventListener as jest.Mock;
 
 // Import after mocks
-import {
-  speakMedicineReminder,
-  speak,
-  stopSpeaking,
-  isSpeaking,
-  getAvailableVoices,
-} from '../../utils/speech';
+import { speakMedicineReminder, speak, stopSpeaking } from '../../utils/speech';
 
 describe('Speech Utility', () => {
   beforeEach(() => {
@@ -195,46 +188,6 @@ describe('Speech Utility', () => {
 
       // Should not throw
       await expect(stopSpeaking()).resolves.toBeUndefined();
-    });
-  });
-
-  describe('isSpeaking', () => {
-    it('should return false (TTS does not have isSpeaking)', async () => {
-      // react-native-tts doesn't have isSpeaking, always returns false
-      const result = await isSpeaking();
-
-      expect(result).toBe(false);
-    });
-  });
-
-  describe('getAvailableVoices', () => {
-    it('should return available voices', async () => {
-      const mockVoiceList = [
-        { id: 'tr-TR', name: 'Turkish', language: 'tr-TR' },
-        { id: 'en-US', name: 'English', language: 'en-US' },
-      ];
-      mockVoices.mockResolvedValueOnce(mockVoiceList);
-
-      const voices = await getAvailableVoices();
-
-      expect(voices).toEqual(mockVoiceList);
-      expect(voices.length).toBe(2);
-    });
-
-    it('should return empty array when no voices available', async () => {
-      mockVoices.mockResolvedValueOnce([]);
-
-      const voices = await getAvailableVoices();
-
-      expect(voices).toEqual([]);
-    });
-
-    it('should return empty array on error', async () => {
-      mockVoices.mockRejectedValueOnce(new Error('Voices failed'));
-
-      const voices = await getAvailableVoices();
-
-      expect(voices).toEqual([]);
     });
   });
 });

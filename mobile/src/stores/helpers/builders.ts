@@ -10,35 +10,12 @@ import type { RescheduledSnoozeNotification } from './reschedule';
 import { nowISO } from './dateTime';
 // K5: kalıcı yazma kuyruğunun AsyncStorage anahtarı — hesap silme listesinde
 // tek kaynaktan referans veriliyor (bkz. MEDICINE_STORE_STORAGE_KEYS).
+import { STORAGE_KEYS } from '../../constants';
 import { OUTBOX_STORAGE_KEY } from '../../utils/outboxStore';
 
 // =====================================================================
 // BUILDER HELPERS
 // =====================================================================
-
-/**
- * Yeni medicine eklemek icin standard createdAt + updatedAt zaman damgalari olusturur.
- */
-export function createMedicineTimestamps(): { createdAt: string; updatedAt: string } {
-  const now = nowISO();
-  return { createdAt: now, updatedAt: now };
-}
-
-/**
- * syncToCloud / syncFromCloud / cloud batch islemlerinin ortak "success +
- * lastSyncAt guncelleme" set islemi.
- */
-export function buildSyncSuccessPatch(now: string = nowISO()): {
-  isSyncing: false;
-  lastSyncAt: string;
-  syncError: null;
-} {
-  return {
-    isSyncing: false,
-    lastSyncAt: now,
-    syncError: null,
-  };
-}
 
 /**
  * clearAllData icindeki step 5 state reset blogu (7 alan).
@@ -191,17 +168,6 @@ export function uniqueNotificationIds(ids: string[]): string[] {
 }
 
 /**
- * Belirli bir sart icin count verir. Kisa generic helper.
- */
-export function countWhere<T>(items: T[], predicate: (item: T) => boolean): number {
-  let count = 0;
-  for (const item of items) {
-    if (predicate(item)) count++;
-  }
-  return count;
-}
-
-/**
  * `clearAllData`'nin silmesi gereken AsyncStorage anahtarlari.
  *
  * ⚠️ v1.8.0 — SLICE STORE ANAHTARLARI DA BURADA.
@@ -231,6 +197,8 @@ export const MEDICINE_STORE_STORAGE_KEYS = [
   // (KVKK m.7 / GDPR Art. 17). Anahtar literal olarak değil `outboxStore`'dan
   // import ediliyor ki iki yerde ayrı yazılıp ayrışamasın.
   OUTBOX_STORAGE_KEY,
+  // Bakıcının izlediği hastaların kimliklerini taşır.
+  STORAGE_KEYS.CAREGIVER_TAKEN_WATCHES,
 ] as const;
 
 /**
@@ -238,16 +206,4 @@ export const MEDICINE_STORE_STORAGE_KEYS = [
  */
 export function getMedicineStoreStorageKeysForRemoval(): readonly string[] {
   return MEDICINE_STORE_STORAGE_KEYS;
-}
-
-/**
- * Caregiver notification batch args olusturur. markMissedReminders icindeki
- * inline notifyCaregiversAboutMedicineStatus cagrilari (3 yerde) helper'a
- * cikarildi. Status 'missed' tek deger — type-safe.
- */
-export function buildCaregiverNotificationArgs<
-  TMedicine extends { name: string },
-  TLog extends { scheduledTime: string },
->(medicine: TMedicine, missedLog: TLog): [string, string, string, 'missed'] {
-  return [medicine.name, missedLog.scheduledTime, medicine.name, 'missed'];
 }

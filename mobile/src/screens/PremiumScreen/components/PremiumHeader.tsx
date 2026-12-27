@@ -2,7 +2,6 @@
  * PremiumHeader — Taç İkonu ve Başlıklar
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 

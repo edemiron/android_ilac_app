@@ -118,8 +118,7 @@ export const logger: Logger = {
     } else {
       // Production: mesaj + hata adi/mesaji; baglam (saglik verisi) YAZILMAZ.
       const name = typeof fullContext.errorName === 'string' ? fullContext.errorName : '';
-      const detail =
-        typeof fullContext.errorMessage === 'string' ? fullContext.errorMessage : '';
+      const detail = typeof fullContext.errorMessage === 'string' ? fullContext.errorMessage : '';
       console.error(`[ERROR] ${message}${name || detail ? ` — ${name}: ${detail}` : ''}`);
     }
     // Production'da Sentry/Crashlytics'e gönder:
@@ -143,5 +142,3 @@ export const createScopedLogger = (scope: string): Logger => ({
   warn: (message, context) => logger.warn(`[${scope}] ${message}`, context),
   error: (message, error, context) => logger.error(`[${scope}] ${message}`, error, context),
 });
-
-export default logger;

@@ -5,7 +5,6 @@
  * Tarih/saat tam opak mürekkep kullanır: yarı saydam beyaz açık zeminde AA geçmiyordu.
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 
 interface AlarmTimeHeaderProps {

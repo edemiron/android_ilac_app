@@ -5,7 +5,6 @@
  * "Lütfen izinleri verin"dir (davranış aynı); atlamak her zaman `onComplete` çağırır.
  */
 
-import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { ClinicalButton } from '../../../components/common/ClinicalButton';
 import { spacing } from '../../../theme/tokens';

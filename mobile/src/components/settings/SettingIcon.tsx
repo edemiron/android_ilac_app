@@ -29,5 +29,3 @@ const styles = StyleSheet.create({
     marginRight: spacing.lg,
   },
 });
-
-export default SettingIcon;

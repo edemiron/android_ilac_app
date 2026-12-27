@@ -11,6 +11,3 @@ export interface TodayReminder {
 }
 
 export const SNOOZE_OPTIONS = [5, 10, 15, 30] as const;
-
-export const SOFT_RED = '#DC2626';
-export const SOFT_RED_BG = '#FEF2F2';

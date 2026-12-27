@@ -26,6 +26,9 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { useUserProfile } from '../../../hooks/useUserProfile';
 import { useAlert } from '../../../contexts/AlertContext';
 import { scheduleSnoozeNotification } from '../../../utils/notifications';
+import { generateId } from '../../../utils/idGenerator';
+import { getDoseSnoozeCount } from '../../../stores/helpers/snoozes';
+import { resolveSnoozeRights } from '../../AlarmScreen/helpers';
 import { getRelativeTimeText, getTimeSlotKey, groupRemindersBySlot } from '../helpers';
 import { isMedicineScheduledForDate } from '../../../utils/timeCalculator';
 import { isLogOnLocalDate } from '../../../domain/doseLog';
@@ -45,7 +48,7 @@ import type { Medicine } from '../../../types';
 
 const log = createScopedLogger('HomeController');
 
-export type FilterTab = 'all' | 'pending' | 'taken' | 'missed';
+type FilterTab = 'all' | 'pending' | 'taken' | 'missed';
 
 export function useHomeController() {
   const { colors, isDark } = useTheme();
@@ -306,26 +309,44 @@ export function useHomeController() {
     async (reminder: TodayReminder, minutes: number) => {
       const todayStr = format(new Date(), 'yyyy-MM-dd');
       const originalScheduledTime = `${todayStr}T${reminder.reminderTime.time}:00`;
-      const triggerTime = new Date(Date.now() + minutes * 60 * 1000);
-      const notificationId = `snooze-${reminder.medicine.id}-${Date.now()}`;
+      const { doseSnoozeCounts, settings } = useMedicineStore.getState();
+      const usedSnoozeCount = getDoseSnoozeCount(
+        doseSnoozeCounts,
+        reminder.reminderTime.id,
+        originalScheduledTime
+      );
+
+      if (!resolveSnoozeRights(usedSnoozeCount, settings.maxSnoozeCount).canSnooze) {
+        showError(
+          language === 'tr' ? 'Erteleme hakkı bitti' : 'No snoozes left',
+          language === 'tr'
+            ? 'Bu dozu artık erteleyemezsiniz. Alındı ya da atlandı olarak işaretleyin.'
+            : 'You can no longer snooze this dose. Mark it as taken or skipped.'
+        );
+        return;
+      }
 
       try {
-        const snooze = createSnooze(
-          reminder.medicine.id,
-          reminder.reminderTime.id,
-          originalScheduledTime,
-          triggerTime,
-          notificationId
-        );
-
-        await scheduleSnoozeNotification({
+        const snoozeId = generateId();
+        const scheduled = await scheduleSnoozeNotification({
           medicine: reminder.medicine,
           reminderTime: reminder.reminderTime,
           snoozeDuration: minutes,
-          snoozeId: snooze.id,
+          snoozeId,
           originalScheduledTime,
-          snoozeCount: snooze.snoozeCount,
+          snoozeCount: usedSnoozeCount + 1,
         });
+        // Bildirim kurulamadıysa hak düşmez, "ertelendi" de denmez.
+        if (!scheduled) throw new Error('Erteleme bildirimi kurulamadı');
+
+        createSnooze(
+          reminder.medicine.id,
+          reminder.reminderTime.id,
+          originalScheduledTime,
+          scheduled.triggerTime,
+          scheduled.notificationId,
+          snoozeId
+        );
 
         showSuccess(
           language === 'tr' ? 'Ertelendi' : 'Snoozed',

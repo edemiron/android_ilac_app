@@ -10,11 +10,9 @@ import {
   getTimeString,
   nowISO,
   calculateAdherenceRate,
-  countActiveSnoozes,
   deactivateSnoozeById,
   findMedicineById,
   filterReminderTimesByMedicine,
-  buildSyncSuccessPatch,
   uniqueNotificationIds,
   getMedicineStoreStorageKeysForRemoval,
 } from '../../stores/medicineStoreHelpers';
@@ -41,7 +39,6 @@ describe('Sprint 34: Alt modul re-export compat', () => {
         isActive: true,
       },
     ];
-    expect(countActiveSnoozes(snoozes, 'm1', 'rt1', 't')).toBe(1);
     expect(deactivateSnoozeById(snoozes, 's1')[0].isActive).toBe(false);
   });
 
@@ -57,9 +54,6 @@ describe('Sprint 34: Alt modul re-export compat', () => {
   });
 
   it('builder + utility helpers erisilebilir', () => {
-    const patch = buildSyncSuccessPatch('2026-07-06T12:00:00Z');
-    expect(patch.isSyncing).toBe(false);
-
     expect(uniqueNotificationIds(['a', 'b', 'a'])).toEqual(['a', 'b']);
     // ⚠️ v1.8.0 — sabit sayi yerine ANLAM (bkz. Sprint24 testi).
     expect(getMedicineStoreStorageKeysForRemoval()).toContain('medicine-store');

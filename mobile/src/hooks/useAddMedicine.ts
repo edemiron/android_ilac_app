@@ -82,8 +82,6 @@ export function useAddMedicine() {
     handleScanBarcode,
     handleSave: persistSave,
     handleCancel,
-    // eslint-disable-next-line unused-imports/no-unused-vars
-    settings: persistSettings,
   } = useMedicinePersistence({
     isEditing,
     medicineId: routeParams.medicineId,

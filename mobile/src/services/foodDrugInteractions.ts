@@ -10,7 +10,7 @@ import { createScopedLogger } from '../utils/logger';
 
 const log = createScopedLogger('FoodDrugInteractions');
 
-export type FoodCategory =
+type FoodCategory =
   | 'grapefruit'
   | 'dairy_calcium'
   | 'alcohol'
@@ -20,7 +20,7 @@ export type FoodCategory =
   | 'sun_exposure'
   | 'timing_food';
 
-export interface FoodInteractionRule {
+interface FoodInteractionRule {
   id: string;
   drugKeywords: string[]; // Eşleşecek ticari adlar veya etken maddeler (küçük harf)
   category: FoodCategory;

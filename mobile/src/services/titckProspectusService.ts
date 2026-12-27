@@ -12,7 +12,7 @@ import { createScopedLogger } from '../utils/logger';
 
 const log = createScopedLogger('TitckProspectusService');
 
-export interface TitckPdfResult {
+interface TitckPdfResult {
   success: boolean;
   ktPdfUrl?: string; // Kullanma Talimatı PDF URL
   kubPdfUrl?: string; // Kısa Ürün Bilgisi PDF URL

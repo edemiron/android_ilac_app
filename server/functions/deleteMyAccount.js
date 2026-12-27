@@ -145,7 +145,24 @@ exports.deleteMyAccount = onCall({ region: 'europe-west1' }, async request => {
 
   console.log('[deleteMyAccount] baslatildi');
 
-  // ── 1. users/{uid} ve TUM alt koleksiyonlari ────────────────────────────
+  // ── 1. BASKA kullanicilarin agacindaki kopyalar (koleksiyon gruplari) ───
+  // EN BASTA, cunku ozel dizin isteyen tek adim bu: dizin canlida yoksa sorgu
+  // burada duser ve kullanicinin kendi verisi (asagidaki adimlar) durur.
+  for (const { group, field } of COLLECTION_GROUP_SWEEPS) {
+    try {
+      await deleteQueryResults(
+        db,
+        db.collectionGroup(group).where(field, '==', uid),
+        `${group}.${field}`,
+        summary
+      );
+    } catch (error) {
+      console.error(`[deleteMyAccount] ${group}.${field} silinemedi`, error);
+      throw new HttpsError('internal', 'Iliskili kayitlar silinemedi, lutfen tekrar deneyin.');
+    }
+  }
+
+  // ── 2. users/{uid} ve TUM alt koleksiyonlari ────────────────────────────
   // `recursiveDelete` alt koleksiyonlari da gezer; kurallarda
   // `{allSubcollections=**}` ile acilan, adini bilmedigimiz koleksiyonlar da
   // bu sayede siliniyor. Elle bir liste tutmak, bir gun eklenen yeni bir alt
@@ -160,7 +177,7 @@ exports.deleteMyAccount = onCall({ region: 'europe-west1' }, async request => {
     throw new HttpsError('internal', 'Veriler silinemedi, lutfen tekrar deneyin.');
   }
 
-  // ── 2. Kok koleksiyonlardaki iki tarafli kayitlar ───────────────────────
+  // ── 3. Kok koleksiyonlardaki iki tarafli kayitlar ───────────────────────
   for (const { collection, fields } of ROOT_COLLECTION_FIELDS) {
     for (const field of fields) {
       try {
@@ -177,22 +194,7 @@ exports.deleteMyAccount = onCall({ region: 'europe-west1' }, async request => {
     }
   }
 
-  // ── 2b. BASKA kullanicilarin agacindaki kopyalar (koleksiyon gruplari) ──
-  for (const { group, field } of COLLECTION_GROUP_SWEEPS) {
-    try {
-      await deleteQueryResults(
-        db,
-        db.collectionGroup(group).where(field, '==', uid),
-        `${group}.${field}`,
-        summary
-      );
-    } catch (error) {
-      console.error(`[deleteMyAccount] ${group}.${field} silinemedi`, error);
-      throw new HttpsError('internal', 'Iliskili kayitlar silinemedi, lutfen tekrar deneyin.');
-    }
-  }
-
-  // ── 2c. Kimligi uid olan sayac dokumanlari (aiUsage, inviteRedeemAttempts) ──
+  // ── 4. Kimligi uid olan sayac dokumanlari (aiUsage, inviteRedeemAttempts) ──
   for (const collection of UID_KEYED_ROOT_COLLECTIONS) {
     try {
       await db.recursiveDelete(db.collection(collection).doc(uid));
@@ -203,8 +205,8 @@ exports.deleteMyAccount = onCall({ region: 'europe-west1' }, async request => {
     }
   }
 
-  // ── 3. EN SON: Auth kaydi ───────────────────────────────────────────────
-  // Sira onemli. Auth once silinseydi, 1. ve 2. adimda bir kesinti olmasi
+  // ── 5. EN SON: Auth kaydi ───────────────────────────────────────────────
+  // Sira onemli. Auth once silinseydi, onceki adimlarda bir kesinti olmasi
   // halinde geride kalan veriye bir daha hicbir kimlik erisemezdi.
   try {
     await admin.auth().deleteUser(uid);
@@ -216,7 +218,7 @@ exports.deleteMyAccount = onCall({ region: 'europe-west1' }, async request => {
     } else {
       console.error('[deleteMyAccount] Auth kaydi silinemedi', error);
       // Veriler gitti ama Auth kaldi. Kullaniciya dogruyu soylemek gerekiyor:
-      // tekrar denedigi zaman 1. ve 2. adim zaten bos donecek, yalnizca Auth
+      // tekrar denedigi zaman onceki adimlar zaten bos donecek, yalnizca Auth
       // silinecek.
       throw new HttpsError(
         'internal',

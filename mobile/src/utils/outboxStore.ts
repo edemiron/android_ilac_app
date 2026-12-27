@@ -75,7 +75,7 @@ export interface OutboxEntry {
 }
 
 /** Tek bir girişin nasıl teslim edileceği. Başarısızlık için throw etmeli. */
-export type OutboxDelivery = (entry: OutboxEntry) => Promise<void>;
+type OutboxDelivery = (entry: OutboxEntry) => Promise<void>;
 
 let cache: OutboxEntry[] | null = null;
 let loading: Promise<OutboxEntry[]> | null = null;
@@ -92,7 +92,7 @@ let flushing: Promise<FlushResult> | null = null;
  */
 let generation = 0;
 
-export interface FlushResult {
+interface FlushResult {
   delivered: number;
   failed: number;
   remaining: number;
@@ -290,7 +290,10 @@ export async function getOutboxSize(): Promise<number> {
   return entries.length;
 }
 
-/** Bekleyen girişlerin kopyası (teşhis/test için). */
+/**
+ * Bekleyen girişlerin kopyası (teşhis/test için).
+ * @internal
+ */
 export async function getOutboxEntries(): Promise<OutboxEntry[]> {
   const entries = await load();
   return entries.map(e => ({ ...e }));
@@ -314,7 +317,10 @@ export async function clearOutbox(): Promise<void> {
   }
 }
 
-/** Test izolasyonu için bellek önbelleğini sıfırlar (disk'e dokunmaz). */
+/**
+ * Test izolasyonu için bellek önbelleğini sıfırlar (disk'e dokunmaz).
+ * @internal
+ */
 export function __resetOutboxCacheForTests(): void {
   cache = null;
   loading = null;

@@ -8,14 +8,15 @@
  * export edildi — pure, testable, single source of truth.
  */
 
-import { differenceInDays, differenceInCalendarDays, parseISO } from 'date-fns';
+import { differenceInCalendarDays, isValid, parseISO } from 'date-fns';
 import type { Medicine } from '../../types';
-import { type ExpiryStatus, type ExpiryResult, DEFAULT_REMINDER_DAYS } from './types';
+import { type ExpiryStatus, DEFAULT_REMINDER_DAYS } from './types';
 import type { ThemeColors } from '../../contexts/ThemeContext';
 
 /**
  * Medicine expiryDate + reminderDays ikilisine gore expiry status.
  * 'expired' / 'expiring' / 'ok' / 'unknown'.
+ * Takvim gunu sayilir (getExpiryColor ve Ana Sayfa uyarisi ile ayni).
  */
 export function getExpiryStatus(
   expiryDate: string | undefined,
@@ -24,33 +25,14 @@ export function getExpiryStatus(
   if (!expiryDate) return 'unknown';
   try {
     const expiry = parseISO(expiryDate);
-    const days = differenceInDays(expiry, new Date());
+    if (!isValid(expiry)) return 'unknown';
+    const days = differenceInCalendarDays(expiry, new Date());
     const reminder = reminderDays ?? DEFAULT_REMINDER_DAYS;
     if (days < 0) return 'expired';
     if (days <= reminder) return 'expiring';
     return 'ok';
   } catch {
     return 'unknown';
-  }
-}
-
-/**
- * Detailed expiry result (status + days until).
- */
-export function getExpiryDetails(
-  expiryDate: string | undefined,
-  reminderDays?: number
-): ExpiryResult {
-  if (!expiryDate) return { status: 'unknown', daysUntil: null };
-  try {
-    const expiry = parseISO(expiryDate);
-    const days = differenceInDays(expiry, new Date());
-    return {
-      status: getExpiryStatus(expiryDate, reminderDays),
-      daysUntil: days,
-    };
-  } catch {
-    return { status: 'unknown', daysUntil: null };
   }
 }
 
@@ -93,7 +75,12 @@ export function getMedicineFormIcon(medicine: Medicine): { lib: 'mci' | 'ion'; n
     return { lib: 'mci', name: 'bottle-tonic-outline' };
   if (text.includes('damla')) return { lib: 'mci', name: 'water-outline' };
   if (text.includes('iğne') || text.includes('enjeksiyon')) return { lib: 'mci', name: 'needle' };
-  if (text.includes('krem') || text.includes('merhem') || text.includes('pomad') || text.includes('jel'))
+  if (
+    text.includes('krem') ||
+    text.includes('merhem') ||
+    text.includes('pomad') ||
+    text.includes('jel')
+  )
     return { lib: 'mci', name: 'hand-back-right-outline' };
   if (text.includes('sprey')) return { lib: 'mci', name: 'spray' };
   if (text.includes('inhal') || text.includes('aerozol')) return { lib: 'mci', name: 'lungs' };
@@ -206,49 +193,4 @@ export function getInstructionIconName(instructions?: string): string {
     return 'sunny-outline';
   }
   return 'bookmark-outline';
-}
-
-/**
- * Modern UI: Sıradaki doza kalan süreyi insansı metin olarak formatla.
- */
-export function getRemainingDoseTimeFormatted(
-  targetTime: string,
-  language: 'tr' | 'en' = 'tr',
-  now: Date = new Date()
-): string {
-  try {
-    const [hh, mm] = targetTime.split(':').map(Number);
-    const target = new Date(now);
-    target.setHours(hh, mm, 0, 0);
-
-    const diffMinutes = Math.round((target.getTime() - now.getTime()) / (1000 * 60));
-    if (diffMinutes < 0) {
-      return language === 'tr' ? 'Bugün alındı / geçti' : 'Passed today';
-    }
-    if (diffMinutes === 0) {
-      return language === 'tr' ? 'Şimdi' : 'Now';
-    }
-    if (diffMinutes < 60) {
-      return language === 'tr' ? `${diffMinutes} dk sonra` : `in ${diffMinutes}m`;
-    }
-    const hours = Math.floor(diffMinutes / 60);
-    const mins = diffMinutes % 60;
-    if (mins === 0) {
-      return language === 'tr' ? `${hours} saat sonra` : `in ${hours}h`;
-    }
-    return language === 'tr' ? `${hours} sa ${mins} dk sonra` : `in ${hours}h ${mins}m`;
-  } catch {
-    return targetTime;
-  }
-}
-
-/**
- * Modern UI: İlaç formuna / rengine göre çift renkli gradient paleti.
- */
-export function getMedicineGradient(
-  baseColor: string | undefined,
-  fallbackPrimary: string = '#0D9488'
-): [string, string] {
-  const color = baseColor || fallbackPrimary;
-  return [color, color + 'CC'];
 }

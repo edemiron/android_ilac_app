@@ -2,7 +2,6 @@
  * GpsStatusBanner — konum satırı: konum varken yeniler, yokken izin isteyip konumu bulur.
  */
 
-import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { UserCoordinates } from '../../../services/pharmacyService';
 import { SettingRow } from '../../../components/settings/SettingRow';

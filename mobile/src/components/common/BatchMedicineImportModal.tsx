@@ -73,7 +73,7 @@ interface BatchMedicineImportModalProps {
   language?: 'tr' | 'en';
 }
 
-export interface EditableBatchItem extends BatchRecognizedMedicine {
+interface EditableBatchItem extends BatchRecognizedMedicine {
   id: string;
   selected: boolean;
   /** Fotoğraftan okunan doz sayısı: listede yoksa ek düğme olarak kalır. */

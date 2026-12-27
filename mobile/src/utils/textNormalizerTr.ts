@@ -207,7 +207,7 @@ export function normalizeDosageTr(dosage: string): string {
     mg: 'miligram',
     mcg: 'mikrogram',
     ug: 'mikrogram',
-    'µg': 'mikrogram',
+    µg: 'mikrogram',
     gr: 'gram',
     ml: 'mililitre',
     lt: 'litre',
@@ -219,7 +219,7 @@ export function normalizeDosageTr(dosage: string): string {
 
   normalized = normalized
     .split(/\s+/)
-    .map((word) => {
+    .map(word => {
       const lower = word.toLowerCase().replace(/^[.,;:!?]+|[.,;:!?]+$/g, '');
       if (SHORT_UNITS[lower]) {
         return word.replace(new RegExp(lower, 'i'), SHORT_UNITS[lower]);
@@ -229,7 +229,7 @@ export function normalizeDosageTr(dosage: string): string {
     .join(' ');
 
   // Yalnız kalan sayıları da Türkçe kelimeye dönüştür
-  normalized = normalized.replace(/\b\d+\b/g, (numStr) => {
+  normalized = normalized.replace(/\b\d+\b/g, numStr => {
     const n = parseInt(numStr, 10);
     return isNaN(n) ? numStr : numberToTurkishWords(n);
   });
@@ -301,7 +301,7 @@ export function normalizeInstructionEn(instruction?: MedicineInstruction | strin
 /**
  * Standart ve net hatırlatma cümlesi inşa eder
  */
-export interface ReminderSentenceOptions {
+interface ReminderSentenceOptions {
   speakMedicineName?: boolean;
   speakDosage?: boolean;
   speakInstructions?: boolean;

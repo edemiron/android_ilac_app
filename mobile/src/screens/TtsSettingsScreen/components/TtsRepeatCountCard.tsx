@@ -4,7 +4,6 @@
  * Üç kısa değer: ortak Chip, tek seçim (`radio`). Seçili sayının açıklaması çiplerin altında yazar.
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Chip } from '../../../components/common/Chip';
 import { SettingsSection } from '../../../components/settings/SettingsSection';

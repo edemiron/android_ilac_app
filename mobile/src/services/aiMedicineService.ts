@@ -7,15 +7,9 @@ import { createScopedLogger } from '../utils/logger';
 // değildi; Gemini çıktısı ham `JSON.parse` + tek bir `typeof` kontrolüyle
 // hastaya gösteriliyordu.
 import { z } from 'zod';
-// Sprint 7.1 + 8.1: Pure prompt + response helper'lari inline tanimlar silindi.
-// Eski API adlari alias olarak kullaniliyor (backward compat).
 import {
-  createNameSearchPrompt,
-  parseNameSearchResponse,
-  createSearchPrompt,
   createInfoPrompt,
   parseProspectusResponse,
-  parseAIResponse,
   buildMedicationPromptList,
 } from './aiMedicineHelpers';
 import { normalizeMedicineForm } from '../utils/clinicalMedicineDeduction';
@@ -109,57 +103,6 @@ async function callGeminiGenerate(params: {
  * Model seçimi de sunucuda, izinli listeyle yapılır.
  */
 
-// ============ BARKOD İLE İLAÇ ARAMA ============
-
-/**
- * Barkod ile AI destekli ilaç arama.
- * v1.7.4: doğrudan Gemini/OpenAI çağrıları kaldırıldı; tek yol sunucu.
- */
-export async function searchMedicineByBarcodeAI(barcode: string): Promise<AISearchResult> {
-  try {
-    const text = await callGeminiGenerate({
-      prompt: createSearchPrompt(barcode),
-      temperature: 0.1,
-      maxOutputTokens: 2048,
-    });
-
-    if (!text) {
-      return { success: false, confidence: 0, error: 'AI servisi şu anda kullanılamıyor.' };
-    }
-
-    return parseAIResponse(text, barcode, 'Gemini');
-  } catch (error: unknown) {
-    log.error('AI arama hatasi', error);
-    const errorMessage = error instanceof Error ? error.message : 'AI araması başarısız oldu.';
-    return { success: false, confidence: 0, error: errorMessage };
-  }
-}
-
-// ============ İSİM İLE İLAÇ ARAMA ============
-
-/**
- * İlaç adı ile AI destekli arama.
- */
-export async function searchMedicineByNameAI(name: string): Promise<AISearchResult> {
-  try {
-    const text = await callGeminiGenerate({
-      prompt: createNameSearchPrompt(name),
-      temperature: 0.1,
-      maxOutputTokens: 2048,
-    });
-
-    if (!text) {
-      return { success: false, confidence: 0, error: 'AI servisi şu anda kullanılamıyor.' };
-    }
-
-    return parseNameSearchResponse(text, 'Gemini');
-  } catch (error: unknown) {
-    log.error('AI isim aramasi hatasi', error);
-    const errorMessage = error instanceof Error ? error.message : 'AI isim araması başarısız oldu.';
-    return { success: false, confidence: 0, error: errorMessage };
-  }
-}
-
 // ============ İLAÇ HAKKINDA BİLGİ GETIR ============
 
 /**
@@ -187,50 +130,6 @@ export async function getMedicineInfoAI(
     const errorMessage = error instanceof Error ? error.message : 'Bilgi getirme başarısız.';
     return { success: false, confidence: 0, error: errorMessage };
   }
-}
-
-// ============ YANIT PARSE ============
-
-// ============================================================================
-// Sprint 10.4: ServiceResult<T> wrapper alternatifleri — geriye donuk uyumluluk
-// korunarak yeni API ekleniyor. Eski fonksiyonlar (Promise<AISearchResult>)
-// oldugu gibi kalmaya devam ediyor; yeni Service fonksiyonlari ServiceResult<T> doner.
-// ============================================================================
-
-import { withServiceResult, type ServiceResult } from './types';
-
-/**
- * Barkod ile AI arama — ServiceResult<T> wrapper.
- */
-export async function searchMedicineByBarcodeAIService(
-  barcode: string
-): Promise<ServiceResult<AISearchResult>> {
-  return withServiceResult(() => searchMedicineByBarcodeAI(barcode), {
-    errorCode: 'API_ERROR',
-  });
-}
-
-/**
- * Isim ile AI arama — ServiceResult<T> wrapper.
- */
-export async function searchMedicineByNameAIService(
-  name: string
-): Promise<ServiceResult<AISearchResult>> {
-  return withServiceResult(() => searchMedicineByNameAI(name), {
-    errorCode: 'NOT_FOUND',
-  });
-}
-
-/**
- * Ilac bilgisi getir — ServiceResult<T> wrapper.
- */
-export async function getMedicineInfoAIService(
-  medicineName: string,
-  dosage?: string
-): Promise<ServiceResult<AISearchResult>> {
-  return withServiceResult(() => getMedicineInfoAI(medicineName, dosage), {
-    errorCode: 'API_ERROR',
-  });
 }
 
 // ============ FOTOĞRAFLA / KUTU OCR İLE İLAÇ TANIMA ============

@@ -205,6 +205,8 @@ export function parseNativeAlarmActions(raw: string | null | undefined): NativeA
   }
 }
 
+/** Sayilan native ertelemeler: kuyruk temizlenemezse ayni basis ikinci kez hak dusmesin. */
+const countedSnoozePresses = new Set<string>();
 let inFlight: Promise<number> | null = null;
 /** Isleme surerken yeni bir olay/cagri geldi: mevcut tur bitince kuyruk BIR KEZ DAHA okunur. */
 let rerunRequested = false;
@@ -306,11 +308,23 @@ async function run(reason: string): Promise<number> {
   // Ayni doza birden fazla dokunus kuyrukta birikmis olabilir (widget cift dokunus).
   const seen = new Set<string>();
   for (const item of actions) {
-    if (item.action !== 'take') continue;
+    if (item.action !== 'take' && item.action !== 'snooze') continue;
     const state = useMedicineStore.getState();
     const reminderTime = state.reminderTimes.find(rt => rt.id === item.reminderTimeId);
     if (!reminderTime) {
       log.warn('Native aksiyonun hatirlatmasi bulunamadi, atlandi', { reason });
+      continue;
+    }
+    if (item.action === 'snooze') {
+      // Ertelemeyi native taraf kurdu; burada yalnizca dozun erteleme hakki dusulur.
+      const pressKey = `${item.reminderTimeId}|${item.timestamp}`;
+      if (!countedSnoozePresses.has(pressKey)) {
+        countedSnoozePresses.add(pressKey);
+        state.countDoseSnooze(
+          item.reminderTimeId,
+          resolveActionScheduledTime(reminderTime, new Date(item.timestamp))
+        );
+      }
       continue;
     }
     const scheduledTime = resolveItemScheduledTime(item, reminderTime);

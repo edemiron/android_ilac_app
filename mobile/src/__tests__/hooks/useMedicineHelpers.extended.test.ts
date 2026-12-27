@@ -10,7 +10,6 @@ import {
   isValidDosageFormat,
   isValidReminderTimes,
   isValidClockTime,
-  summarizeFormState,
 } from '../../hooks/useMedicineHelpers';
 
 describe('sanitizeMedicineName', () => {
@@ -125,34 +124,6 @@ describe('isValidReminderTimes', () => {
   });
 });
 
-describe('summarizeFormState', () => {
-  it('formats full form state', () => {
-    const summary = summarizeFormState({
-      name: '  Aspirin  ',
-      dosage: '500 mg',
-      frequency: 3,
-      useCustomTimes: true,
-      customTimes: ['08:00', '14:00', '20:00'],
-    });
-    expect(summary).toBe('Aspirin | 500 mg | 3x/gün | 3 alarm');
-  });
-
-  it('uses frequency when custom times disabled', () => {
-    const summary = summarizeFormState({
-      name: 'Parol',
-      dosage: '500mg',
-      frequency: 2,
-      useCustomTimes: false,
-    });
-    expect(summary).toBe('Parol | 500mg | 2x/gün | 2 alarm');
-  });
-
-  it('handles missing fields gracefully', () => {
-    const summary = summarizeFormState({});
-    expect(summary).toBe('(no-name) | ? | 0x/gün | 0 alarm');
-  });
-});
-
 describe('Sprint 8.4: inline validation delegasyonu', () => {
   it('sanitizeMedicineName kullanildiginda empty string null doner', () => {
     // useMedicinePersistence.handleSave icindeki `if (!formState.name.trim())`
@@ -165,12 +136,6 @@ describe('Sprint 8.4: inline validation delegasyonu', () => {
     // `dosage: formState.dosage.trim()` artik sanitizeDosage'a delege
     expect(sanitizeDosage('500 mg')).toBe('500mg');
     expect(sanitizeDosage('')).toBeNull();
-  });
-
-  it('summary edge case: special characters', () => {
-    expect(summarizeFormState({ name: 'İlaç-A', dosage: '5ml', frequency: 1 })).toBe(
-      'İlaç-A | 5ml | 1x/gün | 1 alarm'
-    );
   });
 });
 

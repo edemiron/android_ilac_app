@@ -23,7 +23,7 @@ import {
 } from './constants';
 import { WheelItem } from './WheelItem';
 
-export interface WheelColumnProps {
+interface WheelColumnProps {
   readonly id: WheelColumnId;
   readonly labels: readonly string[];
   readonly firstEnabled: number;

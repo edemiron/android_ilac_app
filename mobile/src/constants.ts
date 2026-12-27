@@ -25,6 +25,8 @@ export const STORAGE_KEYS = {
   LAST_ACTIVE_TIME: '@last_active_time',
   /** Tema tercihi */
   THEME: '@app_theme',
+  /** Bakıcı: "ilacını aldı" push'uyla iptal edilen takip bildirimleri (kimlik → doz zamanı) */
+  CAREGIVER_TAKEN_WATCHES: '@caregiver_taken_watches',
 } as const;
 
 // ===== NOTIFICATION CHANNEL IDS =====

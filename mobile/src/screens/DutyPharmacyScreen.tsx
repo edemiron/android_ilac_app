@@ -8,7 +8,6 @@
  * - 📋 Reçete & E-Reçete Takibi, Bitiş Hatırlatmaları ve Eczane Köprüsü
  */
 
-import React from 'react';
 import { View, Text, FlatList, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';

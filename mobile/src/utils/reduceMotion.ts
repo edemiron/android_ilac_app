@@ -41,12 +41,6 @@ export function initReduceMotion(): void {
   }
 }
 
-/** Son bilinen sistem tercihi (ilk çağrıda okumayı başlatır; çözülene dek false). */
-export function isReduceMotionEnabledSync(): boolean {
-  initReduceMotion();
-  return cached;
-}
-
 /**
  * `LayoutAnimation.configureNext` sarmalayıcısı: hareket azaltma açıkken animasyonu atlar,
  * böylece düzen değişikliği anında uygulanır. LayoutAnimation yoksa sessizce çıkar.

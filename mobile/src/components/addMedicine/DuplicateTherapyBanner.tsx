@@ -2,7 +2,6 @@
  * DuplicateTherapyBanner.tsx — Mükerrer Tedavi & Çift Doz Uyarı Kalkanı (Sprint 104)
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { DuplicateTherapyWarning } from '../../utils/clinicalSafetyEngine';
@@ -15,7 +14,7 @@ interface DuplicateTherapyBannerProps {
   language: 'tr' | 'en';
 }
 
-export function DuplicateTherapyBanner({ warning, colors, language }: DuplicateTherapyBannerProps) {
+export function DuplicateTherapyBanner({ warning, language }: DuplicateTherapyBannerProps) {
   if (!warning) return null;
 
   return (

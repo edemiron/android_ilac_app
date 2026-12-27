@@ -6,7 +6,6 @@
  * `useTtsSettingsController` Presenter Hook'una aktarılmıştır.
  */
 
-import React from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 

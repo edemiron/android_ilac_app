@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { MedicineForm } from '../../types';
 import { ThemeColors } from '../../contexts/ThemeContext';
@@ -17,8 +16,6 @@ interface Props {
   label: string;
   colors: ThemeColors;
   language: 'tr' | 'en';
-  legacyDosage?: string;
-  onLegacyDosageChange?: (text: string) => void;
 }
 
 export function DosageInput({

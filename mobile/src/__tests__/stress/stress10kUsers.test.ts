@@ -19,7 +19,7 @@ import {
 import { validateSyncData } from '../../utils/syncDataValidator';
 import { createBackupPayload, validateBackupPayload } from '../../services/backupRestoreService';
 import { checkInteractionLocal } from '../../services/drugInteraction';
-import { constantTimeEqual, isValidPin } from '../../utils/security/pinCrypto';
+import { constantTimeEqual } from '../../utils/security/pinCrypto';
 import { extractInviteCodeFromUrl, createInviteDeepLink } from '../../services/qrCodeService';
 import { generateInviteCode, isValidInviteCode } from '../../services/caregiverService';
 import { prepareReportData } from '../../services/pdfReportService';
@@ -188,7 +188,6 @@ describe('🌪️ 10,000 Random Kullanıcı Stres ve Kaos Testi', () => {
       // 2. PIN Güvenlik & Kriptografi Testi
       if (userSettings.securityEnabled) {
         const pin = `${1000 + (i % 8999)}`;
-        const validFormat = isValidPin(pin);
         const salt = nodeCrypto.randomBytes(16).toString('hex');
         const hash = nodeCrypto.createHash('sha256').update(`${pin}|${salt}`).digest('hex');
         const verifyHash = nodeCrypto.createHash('sha256').update(`${pin}|${salt}`).digest('hex');
@@ -197,7 +196,7 @@ describe('🌪️ 10,000 Random Kullanıcı Stres ve Kaos Testi', () => {
         const isCorrect = constantTimeEqual(hash, verifyHash);
         const isWrong = constantTimeEqual(hash, wrongHash);
 
-        if (!validFormat || !isCorrect || isWrong) {
+        if (!isCorrect || isWrong) {
           metrics.errorsEncountered++;
         }
         metrics.totalPinVerifications += 2;

@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet, Animated, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -174,7 +173,9 @@ export function AlarmMedicineCard({
               senior
             )}
           >
-            Geç mi Kaldım? Ne Yapmalıyım?
+            {language === 'tr'
+              ? 'Geç mi Kaldım? Ne Yapmalıyım?'
+              : 'Running late? What should I do?'}
           </Text>
         </TouchableOpacity>
       )}

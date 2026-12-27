@@ -4,9 +4,7 @@
 
 import {
   adjustTimesForConflicts,
-  compareTimeStrings,
   formatTimeString,
-  normalizeMedicineTimes,
   parseTimeString,
 } from '../../hooks/useMedicineHelpers';
 
@@ -30,39 +28,6 @@ describe('formatTimeString', () => {
 
   it('pads single-digit values', () => {
     expect(formatTimeString(9, 5)).toBe('09:05');
-  });
-});
-
-describe('compareTimeStrings', () => {
-  it('returns negative when a < b', () => {
-    expect(compareTimeStrings('08:00', '08:30')).toBeLessThan(0);
-    expect(compareTimeStrings('08:00', '09:00')).toBeLessThan(0);
-  });
-
-  it('returns positive when a > b', () => {
-    expect(compareTimeStrings('09:00', '08:00')).toBeGreaterThan(0);
-  });
-
-  it('returns 0 for equal times', () => {
-    expect(compareTimeStrings('08:30', '08:30')).toBe(0);
-  });
-});
-
-describe('normalizeMedicineTimes', () => {
-  it('removes duplicates', () => {
-    expect(normalizeMedicineTimes(['08:00', '08:00', '09:00'])).toEqual(['08:00', '09:00']);
-  });
-
-  it('sorts ascending', () => {
-    expect(normalizeMedicineTimes(['09:00', '08:00', '10:00'])).toEqual([
-      '08:00',
-      '09:00',
-      '10:00',
-    ]);
-  });
-
-  it('returns empty for empty', () => {
-    expect(normalizeMedicineTimes([])).toEqual([]);
   });
 });
 
