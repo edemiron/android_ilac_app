@@ -446,7 +446,12 @@ describe('alarmNavigation utils', () => {
       };
 
       it('alarm ekranını açar, pencereye ve sese dokunmaz', async () => {
-        for (const now of [new Date(2024, 5, 26, 0, 0, 5), new Date(2024, 5, 26, 0, 40)]) {
+        // 01:40: Gece Modu yinelemesine dozdan 60 dakikadan uzun süre sonra dokunuş.
+        for (const now of [
+          new Date(2024, 5, 26, 0, 0, 5),
+          new Date(2024, 5, 26, 0, 40),
+          new Date(2024, 5, 26, 1, 40),
+        ]) {
           const deps = depsAt(now);
           expect(await handleIncomingAlarmNavigation(data, deps)).toBe('navigated');
           expect(deps.navigateToAlarmScreen).toHaveBeenCalledWith(

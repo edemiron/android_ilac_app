@@ -34,6 +34,13 @@ describe('resolveRingingDoseAt — çalan alarm hangi günün dozu?', () => {
     expect(resolveRingingDoseAt(ring, '00:00', at(12, 23, 59, 59))).toEqual(at(13, 0, 0));
   });
 
+  it('saatler sonra dokunulan gece yinelemesi de dünün dozudur', () => {
+    const ring = { scheduledTime: iso(12, 23, 59) };
+    for (const now of [at(13, 1, 0), at(13, 2, 30), at(13, 5, 59)]) {
+      expect(resolveRingingDoseAt(ring, '23:59', now)).toEqual(at(12, 23, 59));
+    }
+  });
+
   it('eski, saati bozuk ya da ileri tarihli çalma dünü işaret edemez', () => {
     const now = at(13, 9, 0);
     for (const scheduledTime of [iso(12, 23, 59), iso(14, 23, 59), 'bozuk', '', undefined]) {

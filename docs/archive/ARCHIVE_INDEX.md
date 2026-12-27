@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-27 09:56** | v2.5.1 — Gece yarısından sonra geç yanıtlanan doz ve kaybolan kalıcı bildirim | [`v2.5.1_2026-12-27_09-56_gece-yarisi-gec-dokunus.md`](./v2.5.1_2026-12-27_09-56_gece-yarisi-gec-dokunus.md) | Alarm / Bildirim |
 | `v2.5.1` | **2026-12-25 13:48** | v2.5.1 — Bildirimdeki "10 Dk Ertele" hak bitince de erteliyordu | [`v2.5.1_2026-12-25_13-48_bildirimden-erteleme-siniri.md`](./v2.5.1_2026-12-25_13-48_bildirimden-erteleme-siniri.md) | Alarm / Erteleme / Android |
 | `v2.5.1` | **2026-12-25 13:31** | v2.5.1 — Erteleme hakkı azalmıyordu, alarm sınırsız ertelenebiliyordu | [`v2.5.1_2026-12-25_13-31_erteleme-hakki.md`](./v2.5.1_2026-12-25_13-31_erteleme-hakki.md) | Alarm / Erteleme / Android |
 | `v2.5.1` | **2026-12-25 12:31** | v2.5.1 — Gece yarısını geçen 23:59 dozunun alarm ekranı açılmıyordu | [`v2.5.1_2026-12-25_12-31_gece-yarisini-gecen-doz.md`](./v2.5.1_2026-12-25_12-31_gece-yarisini-gecen-doz.md) | Alarm / Kilit Ekranı / Android |

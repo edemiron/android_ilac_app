@@ -15,6 +15,13 @@ import { getLocalDateKey, parseScheduledTime, toLocalSlotMinute } from './doseLo
  */
 export const RINGING_WINDOW_MS = 60 * 60 * 1000;
 
+/**
+ * Bu süreye kadar eski bir çalma hâlâ kendi gününün dozudur: Gece Modu yinelemeleri asıl doz saatini
+ * taşır ve en uzun ayarda (5 yineleme, 60 dk aralık, `nightRepeats.ts`) son bildirim 6 saat sonra
+ * kalkar. Daha uzun OLMAMALI: ertesi sabah yeniden teslim edilen eski alarm ekranı açmamalıdır.
+ */
+const LATE_RING_WINDOW_MS = 6 * 60 * 60 * 1000;
+
 /** Alarm, dozun saatinden en fazla bu kadar önce işlenebilir; daha erkeni sahte tetiklemedir. */
 export const EARLY_RING_TOLERANCE_MS = 15 * 60 * 1000;
 
@@ -53,8 +60,8 @@ function isSnoozeRing(ring: AlarmRing): boolean {
 }
 
 /**
- * Şu an işlenen çalmanın dozu. Yeni olmayan (saati bilinmeyen, `RINGING_WINDOW_MS`den eski ya da
- * ileri tarihli) çalma dünü işaret edemez; "bugün" varsayılır.
+ * Şu an işlenen çalmanın dozu. Saati bilinmeyen, `LATE_RING_WINDOW_MS`den eski ya da ileri tarihli
+ * çalma dünü işaret edemez; "bugün" varsayılır.
  */
 export function resolveRingingDoseAt(
   ring: AlarmRing,
@@ -63,7 +70,7 @@ export function resolveRingingDoseAt(
 ): Date {
   const rangAt = parseScheduledTime(ring.scheduledTime);
   const lateMs = rangAt ? now.getTime() - rangAt.getTime() : NaN;
-  if (!rangAt || !(lateMs >= -EARLY_RING_TOLERANCE_MS && lateMs <= RINGING_WINDOW_MS)) {
+  if (!rangAt || !(lateMs >= -EARLY_RING_TOLERANCE_MS && lateMs <= LATE_RING_WINDOW_MS)) {
     return atClockTime(now, reminderTime) ?? now;
   }
   const anchor = (isSnoozeRing(ring) && parseScheduledTime(ring.originalScheduledTime)) || rangAt;
