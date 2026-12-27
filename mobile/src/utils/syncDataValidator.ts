@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { Medicine, MedicineLog, ReminderTime } from '../types';
 // Zaman damgasi -> ISO donusumunun tek kaynagi (bulut normalizasyonuyla paylasilir).
 import { toIsoString } from '../domain/timestamps';
+import { MEDICINE_FORMS } from './medicineForms';
 
 /**
  * Time format regex: HH:MM (00:00 - 23:59)
@@ -31,19 +32,8 @@ export const MedicineInstructionSchema = z.enum([
   'any_time',
 ]);
 
-const MedicineFormSchema = z.enum([
-  'tablet',
-  'capsule',
-  'syrup',
-  'injection',
-  'cream',
-  'drops',
-  'spray',
-  'patch',
-  'suppository',
-  'powder',
-  'other',
-]);
+// Liste elle kopyalanmaz: burada eksik kalan tek form, yedeğin tamamını reddettirir.
+const MedicineFormSchema = z.enum(MEDICINE_FORMS);
 
 const MedicineCategorySchema = z.enum([
   'painkiller',

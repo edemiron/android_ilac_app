@@ -70,7 +70,7 @@ import { STORAGE_KEYS } from '../../constants';
 import { uploadAllDataToCloud } from '../../services/firestoreSync';
 import { COALESCE_WINDOW_MS } from '../../utils/notifications/rescheduleCoalescer';
 import { __resetRescheduleCoalescerForTests } from '../../utils/notifications/rescheduleCoalescer';
-import type { Medicine, MedicineLog, ReminderTime, UserSettings } from '../../types';
+import type { Medicine, MedicineForm, MedicineLog, ReminderTime, UserSettings } from '../../types';
 import type { SyncData } from '../../services/firestoreSync';
 
 const gunOnce = (n: number) => new Date(Date.now() - n * 86400000).toISOString();
@@ -163,6 +163,33 @@ describe('yedekten geri yukleme', () => {
     expect(state.medicines[0].isCritical).toBe(true);
     expect(state.medicines[0].dosageAmount).toBe('500');
     expect(state.medicineLogs[0].medicineName).toBe('Ilac');
+  });
+
+  // Semada olmayan tek bir form, yedegin TAMAMINI reddettiriyordu ('inhaler' eksikti).
+  it('her ilac formunu tasiyan yedek geri yuklenir', () => {
+    const formlar: Record<MedicineForm, true> = {
+      tablet: true,
+      capsule: true,
+      syrup: true,
+      drops: true,
+      injection: true,
+      cream: true,
+      spray: true,
+      inhaler: true,
+      powder: true,
+      patch: true,
+      suppository: true,
+      other: true,
+    };
+    const medicines = (Object.keys(formlar) as MedicineForm[]).map(form => ({
+      ...gercekIlac(`yedek-${form}`),
+      form,
+    }));
+
+    const ok = useMedicineStore.getState().importData(yedek({ medicines }));
+
+    expect(ok).toBe(true);
+    expect(useMedicineStore.getState().medicines.map(m => m.form)).toEqual(Object.keys(formlar));
   });
 
   it('gecersiz yedek durumu DEGISTIRMEZ ve false doner', async () => {

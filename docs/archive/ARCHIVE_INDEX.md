@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-27 11:35** | v2.5.1 — Form seçiciye saşe, fitil ve flaster eklendi; inhalerli yedek geri yükleniyor | [`v2.5.1_2026-12-27_11-35_form-secici-sase-fitil-flaster.md`](./v2.5.1_2026-12-27_11-35_form-secici-sase-fitil-flaster.md) | İlaç ekleme / Yedekleme |
 | `v2.5.1` | **2026-12-27 10:39** | v2.5.1 — İlaç tanıma veri tabanı 22.12.2026 TİTCK listesine güncellendi, doz ve form okuması düzeltildi | [`v2.5.1_2026-12-27_10-39_titck-ilac-veritabani-guncellemesi.md`](./v2.5.1_2026-12-27_10-39_titck-ilac-veritabani-guncellemesi.md) | İlaç veri tabanı / Hasta güvenliği |
 | `v2.5.1` | **2026-12-27 10:12** | v2.5.1 — E-reçetede uyarısız birleşen, kesilen ve uydurulan ilaç adları düzeltildi | [`v2.5.1_2026-12-27_10-12_erecete-sessiz-hatalar.md`](./v2.5.1_2026-12-27_10-12_erecete-sessiz-hatalar.md) | E-reçete |
 | `v2.5.1` | **2026-12-26 16:48** | v2.5.1 — E-reçetede başlık ve dilek metni aynı satırdaki ilacı düşürmüyor | [`v2.5.1_2026-12-26_16-48_erecete-baslik-metni-ilaci-dusurmesin.md`](./v2.5.1_2026-12-26_16-48_erecete-baslik-metni-ilaci-dusurmesin.md) | E-reçete / Hasta güvenliği |

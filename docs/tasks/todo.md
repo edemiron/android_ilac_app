@@ -2,6 +2,19 @@
 
 **Son güncelleme:** 2026-12-27
 
+## ✅ 2026-12-27 Form seçiciye saşe, fitil ve flaster
+
+- [x] Formu kullanan yerleri tara, eksikleri gösteren testleri yaz
+- [x] Form listesini tek kaynağa indir (`mobile/src/utils/medicineForms.ts`), eksik formları ekle
+- [x] İnhalerli yedeğin geri yüklenmesini düzelt
+- [x] Bağımsız inceleme, dar ekran görünümü, tam test
+- [x] CHANGELOG ve arşiv kaydı
+
+**İnceleme:** iki açıdan bağımsız inceleme (arayüz, veri akışı) kod düzeltmesi gerektiren kusur bulmadı. İnhalerli yedeğin reddedildiği, form listesinin kopyaları taranırken ortaya çıktı.
+
+- ⏳ **Açık:** fotoğraf tanımada yapay zekânın döndürdüğü form doğrulanmıyor; telefonda görülmedi.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_11-35_form-secici-sase-fitil-flaster.md`](../archive/v2.5.1_2026-12-27_11-35_form-secici-sase-fitil-flaster.md)
+
 ## ✅ 2026-12-27 İlaç tanıma veri tabanı güncellemesi
 
 - [x] 22.12.2026 TİTCK listesini indir, denetle
@@ -13,7 +26,7 @@
 
 **İnceleme:** 203 yeni ilaç tanınıyor; 7.804 ortak aktif ilacın 3.129'unda doz, 1.530'unda form değişti. İnceleme, ilk düzeltmenin Firebase'den gelen tahmini formu da kesin saydığını yakaladı; kayıt artık kaynağını taşıyor.
 
-- ⏳ **Açık:** form seçicide saşe, fitil ve flaster yok; cihazda gerçek kutuyla deneme.
+- ⏳ **Açık:** cihazda gerçek kutuyla deneme.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-27_10-39_titck-ilac-veritabani-guncellemesi.md`](../archive/v2.5.1_2026-12-27_10-39_titck-ilac-veritabani-guncellemesi.md)
 
 ## ✅ 2026-12-27 E-reçetede uyarısız kalan ad hataları

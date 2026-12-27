@@ -53,6 +53,7 @@ import {
   getSeverityIcon,
 } from '../../services/drugInteraction';
 import { calculateMedicineTimes, getInstructionText } from '../../utils/timeCalculator';
+import { MEDICINE_FORM_OPTIONS } from '../../utils/medicineForms';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { getMenuColors, MENU } from '../../theme/menu';
 import { spacing } from '../../theme/tokens';
@@ -71,20 +72,6 @@ export interface EditableBatchItem extends BatchRecognizedMedicine {
   id: string;
   selected: boolean;
 }
-
-const FORM_OPTIONS: {
-  id: NonNullable<EditableBatchItem['form']>;
-  labelTr: string;
-  labelEn: string;
-  icon: string;
-}[] = [
-  { id: 'tablet', labelTr: 'Tablet', labelEn: 'Tablet', icon: 'tablet-portrait-outline' },
-  { id: 'capsule', labelTr: 'Kapsül', labelEn: 'Capsule', icon: 'medical-outline' },
-  { id: 'syrup', labelTr: 'Şurup', labelEn: 'Syrup', icon: 'flask-outline' },
-  { id: 'drops', labelTr: 'Damla', labelEn: 'Drops', icon: 'water-outline' },
-  { id: 'spray', labelTr: 'Sprey', labelEn: 'Spray', icon: 'cloud-outline' },
-  { id: 'injection', labelTr: 'İğne', labelEn: 'Injection', icon: 'eyedrop-outline' },
-];
 
 const INSTRUCTION_OPTIONS: {
   id: NonNullable<EditableBatchItem['instructions']>;
@@ -731,13 +718,13 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                         accessibilityRole="radiogroup"
                         accessibilityLabel={isTr ? 'İlaç formu' : 'Medicine form'}
                       >
-                        {FORM_OPTIONS.map(formOpt => (
+                        {MEDICINE_FORM_OPTIONS.map(formOpt => (
                           <Chip
-                            key={formOpt.id}
+                            key={formOpt.value}
                             label={isTr ? formOpt.labelTr : formOpt.labelEn}
                             role="radio"
-                            selected={(item.form || 'tablet') === formOpt.id}
-                            onPress={() => handleUpdateItem(item.id, 'form', formOpt.id)}
+                            selected={(item.form || 'tablet') === formOpt.value}
+                            onPress={() => handleUpdateItem(item.id, 'form', formOpt.value)}
                             icon={
                               <Ionicons
                                 name={formOpt.icon as never}

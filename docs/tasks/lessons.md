@@ -170,3 +170,10 @@
 **Sorun:** Katalogdaki doz ve form ekrana giderken addan yeniden tahmin ediliyor, "10/160/25 MG" kırpılıyor, "çiğneme" iğne oluyordu. İlk düzeltme her geçerli formu kesin saydı; bu kez de Firebase'in `other` yer tutucusu addaki "TABLET"i ezdi.
 
 **Pratik kural:** Bir değerin kesin mi tahmin mi olduğunu değerin kendisinden anlamaya çalışma; kaydın nereden geldiğini taşı (`fromCatalogue`). Kısa kalıpları kelime sınırıyla yaz ve yeni kuralı listenin tamamında eski/yeni farkına bakarak dene.
+
+---
+
+## 21. Tipteki Listeyi Elle Kopyalama (2026-12-27)
+**Sorun:** `MedicineForm` tipine `inhaler` eklenirken ekran seçicileri ve yedek şeması ayrı ayrı elle yazılmış listelerdi. Seçicide form eksik kaldı; şemada eksik kalan tek form, inhaler kullananın bütün yedeğini reddettirdi. Hiçbir araç uyarmadı.
+
+**Pratik kural:** Bir birleşim tipinin bütün değerlerini gezen liste `Record<Tip, …>` olsun; eksik değer `tsc` hatası verir. Zod şemasını ve testlerdeki beklenen listeyi de oradan türet. Yeni değer eklerken `git grep "'<var olan değer>'"` ile kopyaları ara.

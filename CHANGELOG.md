@@ -7,6 +7,13 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Added (2026-12-27 form seçici, yayınlanmadı)
+- İlaç ekleme formunda saşe/toz, flaster ve fitil seçilebiliyor. Toplu fotoğraf ekranı da aynı 12 formu gösteriyor; eskiden krem, inhaler, saşe, flaster, fitil ve "Diğer" orada yoktu.
+
+### Fixed (2026-12-27 yedek, yayınlanmadı)
+- İnhaler kayıtlı kullanıcının yedeği geri yüklenmiyordu: doğrulama listesinde inhaler olmadığı için yedeğin tamamı reddediliyordu.
+- Elle seçilen flasterin doz metni "1 bant" yerine "1 flaster" yazılıyor.
+
 ### Changed (2026-12-27 ilaç tanıma veri tabanı, yayınlanmadı)
 - Gömülü ilaç listesi 25.08.2026'dan 22.12.2026 TİTCK listesine güncellendi: 203 yeni ilaç, 181 pasife geçen, 41 yeniden aktif olan; toplam 18.291 ürün. Eski kutular tanınmaya devam eder.
 - Liste tek komutla yenilenir: `node scripts/importTITCK.js --download`. Eksik ya da biçimi değişmiş liste mevcut veri tabanının üzerine yazılmaz.

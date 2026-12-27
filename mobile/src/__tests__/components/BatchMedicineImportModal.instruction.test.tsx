@@ -85,6 +85,32 @@ const openWithPhoto = async (instructions?: string) => {
   return utils;
 };
 
+describe('BatchMedicineImportModal — ilaç formu', () => {
+  beforeEach(() => mockAddMedicine.mockClear());
+
+  it.each([
+    ['cream', 'Krem'],
+    ['inhaler', 'İnhaler'],
+    ['powder', 'Saşe / Toz'],
+    ['patch', 'Flaster'],
+    ['suppository', 'Fitil'],
+    ['other', 'Diğer'],
+  ])('fotoğraftan okunan %s formu seçili görünür ve öyle kaydedilir', async (form, label) => {
+    mockRecognize.mockResolvedValue({
+      success: true,
+      medicines: [{ name: 'Betmiga', dosage: '50 mg', frequency: 1, form }],
+    });
+    const utils = render(<BatchMedicineImportModal visible={true} onClose={jest.fn()} />);
+    fireEvent.press(utils.getByText('Galeriden fotoğraf seç'));
+    await waitFor(() => expect(utils.getByDisplayValue('Betmiga')).toBeTruthy());
+
+    expect(utils.getByLabelText(label).props.accessibilityState.checked).toBe(true);
+    fireEvent.press(utils.getByText(/Seçili ilaçları kaydet/));
+    await waitFor(() => expect(mockAddMedicine).toHaveBeenCalledTimes(1));
+    expect(mockAddMedicine.mock.calls[0][0].form).toBe(form);
+  });
+});
+
 describe('BatchMedicineImportModal — kullanım talimatı', () => {
   beforeEach(() => mockAddMedicine.mockClear());
 

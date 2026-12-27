@@ -53,6 +53,7 @@ import { darkColors, lightColors } from '../../contexts/ThemeContext';
 import type { ThemeColors } from '../../contexts/ThemeContext';
 import { compositeOver, contrastRatio } from '../../theme/contrast';
 import { getMenuColors } from '../../theme/menu';
+import { MEDICINE_FORM_OPTIONS } from '../../utils/medicineForms';
 import { ACCENT_LIST, derivePrimaryTokens } from '../../theme/palettes';
 import { hexAlpha, inkOnComposite, inkOnTint } from '../../theme/primaryTint';
 import { ReminderTimes } from '../../components/addMedicine/ReminderTimes';
@@ -126,39 +127,15 @@ describe.each(THEMES)('İlaç ekle saat çipleri (%s tema)', (_name, colors) => 
   });
 });
 
-// DosageInput.FORM_OPTIONS ile aynı sıra (kaynağı dışa açık değil).
-const FORM_LABELS = [
-  'Tablet',
-  'Kapsül',
-  'Şurup',
-  'Damla',
-  'İğne',
-  'Krem',
-  'Sprey',
-  'İnhaler',
-  'Diğer',
-];
-const FORM_VALUES = [
-  'tablet',
-  'capsule',
-  'syrup',
-  'drops',
-  'injection',
-  'cream',
-  'spray',
-  'inhaler',
-  'other',
-] as const;
-
 // "Dolu Göz": form hücreleri tek vurgu rengini kullanır (öğe başına sabit hex yok).
 describe.each(THEMES)('İlaç formu düğmeleri (%s tema)', (_name, colors, isDark) => {
   beforeEach(() => {
     mockIsDark = isDark;
   });
 
-  it.each(FORM_VALUES.map((v, i) => [v, i] as const))(
+  it.each(MEDICINE_FORM_OPTIONS.map((form, i) => [form.value, form.labelTr, i] as const))(
     '%s seçili: etiket seçili zeminde, göz içindeki ikon dolgusunda, pasif ikonlar kartta AA',
-    (value, index) => {
+    (value, label, index) => {
       const { getByText, UNSAFE_getAllByType } = render(
         <DosageInput
           dosageAmount="1"
@@ -171,10 +148,10 @@ describe.each(THEMES)('İlaç formu düğmeleri (%s tema)', (_name, colors, isDa
         />
       );
       const icons = UNSAFE_getAllByType('Ionicons' as unknown as React.ComponentType);
-      expect(icons).toHaveLength(9);
+      expect(icons).toHaveLength(MEDICINE_FORM_OPTIONS.length);
 
       const menu = getMenuColors(colors);
-      const labelColor = flat(getByText(FORM_LABELS[index]).props.style).color as string;
+      const labelColor = flat(getByText(label).props.style).color as string;
       expect(ratio(labelColor, menu.selectedSurface)).toBeGreaterThanOrEqual(AA);
       // Seçili hücrenin ikonu dolu gözün içinde: grafik nesne eşiği 3:1 (WCAG 1.4.11), göz
       // dolgusuna karşı ölçülür. Palet türevi tam eşik menuContrast.test.ts'de.

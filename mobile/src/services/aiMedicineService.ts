@@ -19,7 +19,7 @@ import {
   buildMedicationPromptList,
 } from './aiMedicineHelpers';
 import { MedicineInstructionSchema } from '../utils/syncDataValidator';
-import type { MedicineInstruction } from '../types';
+import type { MedicineForm, MedicineInstruction } from '../types';
 
 const log = createScopedLogger('AIMedicineService');
 
@@ -304,17 +304,7 @@ ${INSTRUCTION_PROMPT_RULE}`;
 export interface BatchRecognizedMedicine {
   name: string;
   dosage: string;
-  form?:
-    | 'tablet'
-    | 'capsule'
-    | 'syrup'
-    | 'injection'
-    | 'drops'
-    | 'cream'
-    | 'spray'
-    | 'inhaler'
-    | 'patch'
-    | 'other';
+  form?: MedicineForm;
   frequency?: number;
   instructions?: MedicineInstruction;
   isCritical?: boolean;
