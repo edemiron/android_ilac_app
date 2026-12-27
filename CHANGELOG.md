@@ -7,6 +7,15 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Changed (2026-12-27 ilaç tanıma veri tabanı, yayınlanmadı)
+- Gömülü ilaç listesi 25.08.2026'dan 22.12.2026 TİTCK listesine güncellendi: 203 yeni ilaç, 181 pasife geçen, 41 yeniden aktif olan; toplam 18.291 ürün. Eski kutular tanınmaya devam eder.
+- Liste tek komutla yenilenir: `node scripts/importTITCK.js --download`. Eksik ya da biçimi değişmiş liste mevcut veri tabanının üzerine yazılmaz.
+
+### Fixed (2026-12-27 barkod ve aramadan gelen doz ve form, yayınlanmadı)
+- Barkoddan ya da aramadan eklenen ilacın dozu birçok üründe eksik ya da yanlıştı: `%1` "1 G", `1.200.000 IU` "200.000 IU", `500 MG/5 ML` "500 MG" görünüyordu. Doz artık kutudaki gibi, bütün etkenleriyle yazılır.
+- Çiğneme tableti "İğne", Dropia "Damla", Keppra şurup "İğne", cilde sürülen çözelti "Şurup" sayılmıyor.
+- İğne ucunun kalınlığı (`31G`) doz olarak yazılmıyor.
+
 ### Fixed (2026-12-27, yayınlanmadı)
 - E-reçetede dozu yazmayan ilaç yanındaki ilaçla uyarısız birleşmiyor: ayrılabiliyorsa ayrılıyor, ayrılamıyorsa kullanıcıya soruluyor.
 - E-reçetede tireli ilaç adı ("DE-NOL") kesilmiyor; "ilaçlarınızı … kullanınız" cümlesi ve virgülden sonraki kısa not ("INR kontrolü") ilaç sanılmıyor.

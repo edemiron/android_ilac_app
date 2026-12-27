@@ -1,194 +1,304 @@
 /**
- * TİTCK Excel dosyasından optimize edilmiş offline JSON veri tabanı üreten script.
- * Hem Aktif (7,944), hem Yeni Eklenenler, hem de Pasif (10,155) ilaçları kapsar (~18,100 ilaç).
+ * TİTCK Excel listesini uygulamaya gömülü çevrimdışı ilaç veri tabanına dönüştürür.
+ * Aktif ve pasif ürünlerin ikisini de yazar: evdeki eski kutular da tanınmalı.
+ *
  * Çıktı: mobile/src/assets/data/titck_medicines.json
+ * Komut satırından kullanım: scripts/importTITCK.js
  */
 
 const XLSX = require('xlsx');
-const path = require('path');
 const fs = require('fs');
 
-function normalizeHeader(str) {
+const ACTIVE_SHEET = 'AKTİF ÜRÜNLER LİSTESİ';
+const PASSIVE_SHEET = 'PASİF ÜRÜNLER LİSTESİ';
+
+// Yeni listede bir durumun ürün sayısı eskisinin bu oranının altına inerse liste eksik sayılır.
+const MIN_COUNT_RATIO = 0.9;
+
+/** Büyük harf, aksansız: "Şurup (İnfüzyon)" → "SURUP (INFUZYON)" */
+function normalizeTurkish(str) {
   return (str || '')
-    .replace(/İ/g, 'i')
-    .replace(/I/g, 'ı')
-    .toLowerCase()
-    .replace(/[\r\n]+/g, ' ')
+    .replace(/[ıİ]/g, 'I')
+    .toUpperCase()
+    .replace(/İ/g, 'I')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
-function normalizeTurkish(str) {
-  return (str || '')
-    .replace(/İ/g, 'i').replace(/I/g, 'i').replace(/ı/g, 'i')
-    .replace(/Ğ/g, 'g').replace(/ğ/g, 'g')
-    .replace(/Ü/g, 'u').replace(/ü/g, 'u')
-    .replace(/Ş/g, 's').replace(/ş/g, 's')
-    .replace(/Ö/g, 'o').replace(/ö/g, 'o')
-    .replace(/Ç/g, 'c').replace(/ç/g, 'c')
-    .toUpperCase();
-}
+// ============ FORM ============
 
-const formRules = [
-  { form: 'tablet', keywords: ['TABLET', 'TAB', 'DRAJE'] },
-  { form: 'capsule', keywords: ['KAPSUL', 'CAPSULE'] },
-  { form: 'injection', keywords: ['ENJEKS', 'ENJEKT', 'AMPUL', 'FLAKON', 'SERUM', 'INFUZYON', 'IY'] },
-  { form: 'syrup', keywords: ['SURUP', 'SUSPANS', 'COZELTI', 'SOLUSYON', 'ELIKSIR'] },
-  { form: 'drops', keywords: ['DAMLA', 'KOLIR'] },
-  { form: 'cream', keywords: ['KREM', 'POMAD', 'MERHEM', 'JEL', 'GEL', 'LOSYON'] },
-  { form: 'spray', keywords: ['SPREY', 'AEROSOL'] },
-  { form: 'inhaler', keywords: ['INHAL', 'DISCUS', 'AEROLIZER', 'RESPIMAT', 'TURBUHALER'] },
-  { form: 'powder', keywords: ['TOZ', 'SASE', 'GRANUL'] },
-  { form: 'suppository', keywords: ['FITIL', 'SUPOZITUAR', 'OVUL'] },
-  { form: 'patch', keywords: ['PATCH', 'BANT', 'FLASTER', 'TTS'] },
+/** Damar, kas ya da cilt altı yolu adda açıkça yazıyor */
+const INJECTED =
+  /NJEK(?!TOR)|\bENJ\b|INFUZ|PERFUZ|\bINF\b|\bI\.?[VM]\b|\bS\.?C\b|SUBKUTAN|INTRA(VEN|MUSK|VIT|KAM|OK|ART|TEK|DERM)/;
+/** Tek başına yol bildirmeyen kap: nebül çözeltisi flakonda, ağızdan alınan şurup enjektörle satılır */
+const INJECTION_CONTAINER =
+  /ENJEKTOR|AMPUL|\bAMP\b|FLAKON|\bFLK\b|\bVIAL|SIRINGA|KARTUS|KARPUL|PENFILL|\bKALEM/;
+const LIQUID =
+  /SURU[PB]|SUSPANS|COZELTI|SOLUSYON|\bSOL\b|\bSUSP?\b|\bCOZ\b|EMULSIYON|ELIKSIR|LIKI[TD]/;
+
+/**
+ * Sıra önemli: özgül form önce gelir ("INHALASYON ICIN TOZ ICEREN KAPSUL" inhalerdir).
+ * `atc`, adında yalnız "COZELTI" yazan ürünün nereye uygulandığını ayırt eder.
+ */
+const FORM_RULES = [
+  // İğne ucu, ölçüm çubuğu, cihaz ve hastanede soluk borusuna verilen sürfaktan
+  { form: 'other', test: (n, atc) => /^(V07AY|R07AA)/.test(atc) },
+  {
+    form: 'inhaler',
+    test: n => /INHAL|\bINH\b|NEBUL|DISKUS|DISCUS|TURBUHALER/.test(n) && !INJECTED.test(n),
+  },
+  // Dornaz alfa (R05CB13) ampulde satılır ama yalnız nebülizatörle alınır
+  {
+    form: 'inhaler',
+    test: (n, atc) => atc === 'R05CB13' || (atc.startsWith('R03') && /AEROSOL|SPREY/.test(n)),
+  },
+  { form: 'drops', test: n => /\bDAMLA(SI|LARI)?\b|\bKOLIR/.test(n) },
+  { form: 'spray', test: n => /SPREY|SPRAY|AEROSOL/.test(n) },
+  { form: 'suppository', test: n => /SUPP?OZIT|\bSUPP?\b|FITIL|\bOVUL/.test(n) },
+  { form: 'patch', test: n => /FLASTER|\bPATCH\b|\bBANDI\b/.test(n) },
+  { form: 'tablet', test: n => /TABL?ET|\bTAB\b|\bF?TB\b|DRAJE|\bPASTIL|\bKASE\b/.test(n) },
+  { form: 'capsule', test: n => /KAPSUL|\bKAPS?\b|PELLET/.test(n) },
+  { form: 'cream', test: n => /\bKREM|MERHEM|\bPOMA[DT]|\bJELI?\b|EMULSIYOJEL|LOSYON/.test(n) },
+  { form: 'powder', test: n => /\bSASE|\bPOSET/.test(n) },
+  { form: 'injection', test: n => INJECTED.test(n) || /\bDEPO-/.test(n) },
+  { form: 'drops', test: (n, atc) => /^S0[123]/.test(atc) && LIQUID.test(n) },
+  {
+    form: 'syrup',
+    test: (n, atc) => /\bORAL\b/.test(n) && (LIQUID.test(n) || atc.startsWith('J07')),
+  },
+  { form: 'injection', test: n => INJECTION_CONTAINER.test(n) },
+  // Ağızdan da damardan da verilmeyen sıvılar: lavman, diyaliz, yıkama, gargara, cilt testi, fibrin, uçucu anestezik
+  {
+    form: 'other',
+    test: (n, atc) =>
+      /REKTAL|LAVMAN|ENEMA|DIYALIZ|IRR?IGAS|GARGARA/.test(n) ||
+      /^(B05[CDZ]|B02BC|N01AB|V04|V07)/.test(atc),
+  },
+  // Serum, kontrast madde, insülin ve aşı adında çoğu zaman uygulama yolu yazmaz
+  { form: 'injection', test: (n, atc) => /^(B05|V08[AC]|A10A|J07)/.test(atc) },
+  {
+    form: 'cream',
+    test: (n, atc) => (/^(D|P03A)/.test(atc) || /TOPIKAL|HARICEN/.test(n)) && LIQUID.test(n),
+  },
+  { form: 'syrup', test: n => LIQUID.test(n) },
+  { form: 'powder', test: n => /\bTOZU?\b|GRANUL/.test(n) },
+  { form: 'drops', test: (n, atc) => atc.startsWith('S01') },
 ];
 
-function detectForm(name) {
-  const norm = normalizeTurkish(name);
-  for (const r of formRules) {
-    for (const kw of r.keywords) {
-      if (norm.includes(kw)) return r.form;
-    }
-  }
-  return 'other';
+function detectForm(name, atcCode) {
+  const normalizedName = normalizeTurkish(name);
+  const atc = atcCode || '';
+  const rule = FORM_RULES.find(r => r.test(normalizedName, atc));
+  return rule ? rule.form : 'other';
 }
 
-function extractDosage(name) {
-  if (!name) return '';
-  const dosageMatch = name.match(/(\d+[.,]?\d*)\s*(MG\/ML|MCG\/ML|MG|MCG|ML|GR|G|IU|ÜNİTE|IU\/ML|MG\/G|MCG\/DOZ|MG\/DOZ)/i);
-  if (dosageMatch) {
-    return (dosageMatch[1] + ' ' + dosageMatch[2].toUpperCase()).trim();
-  }
-  return '';
+// ============ DOZ ============
+
+const NUM = String.raw`\d+(?:[.,]\d+)*`;
+// MG ve MCG'nin ardına boşluk konmadan sonraki kelime yazılabiliyor ("200 MGYUMUSAK")
+const UNIT = String.raw`(?:MGI(?![A-Z])|MC?G|(?:(?:ANTI-XA )?(?:IU|I\.U\.?)|[MK]IU|TSU|SBU|[MT]U|IR|HEPD|MIKROGRAM|GR(?:AM)?|G|ML|CC|MIKROMOL|MMOL|MEQ|[KMG]BQ|U(?:NITE)?)(?![A-Z]))`;
+const PER = String.raw`(?:${NUM} ?)?(?:ML|MCL|CC|LT?|GR?|DOZ|SAAT|SA|GUN)(?![A-Z])`;
+// "10/160/25 MG", "500 MG/5 ML", "50 MCG/SAAT"
+const AMOUNT = String.raw`(?:${NUM} ?/ ?)*${NUM} ?${UNIT}(?: ?/ ?(?:(?:${NUM} ?/ ?)*${NUM} ?${UNIT}|${PER}))*`;
+// "%0,5", "%0,15/0,12"; "40 %5" yazımındaki 40 yüzde değildir. Ayracı düşmüş "%05" bir üründe
+// %0,5, bir başkasında %0,05 demektir: tahmin edilmez.
+const PERCENT = String.raw`% ?(?!0\d)${NUM}(?: ?/ ?${NUM}(?![\d.,]| ?${UNIT}))*|${NUM} ?%(?! ?\d|[A-Z])`;
+const DOSAGE = new RegExp(
+  String.raw`(?<!\d[.,]?)(?:${PERCENT}|${AMOUNT})(?:(?: ?[+/-] ?| VE )(?:${PERCENT}|${AMOUNT}))*`,
+  'g'
+);
+
+/** Listedeki yazım farkları ve hataları; düzeltilmezse doz eksik ya da yanlış okunur */
+const DOSAGE_SPELLINGS = [
+  [/\u039CC?(?=[GL]\b)/g, 'MC'], // büyük harfe çevrilmiş "µg", "µcg", "µL"
+  [/(\d) 1U\b/g, '$1 IU'],
+  [/\/\//g, '/'],
+  [/(\d)[/-](?=IU\b)/g, '$1 '], // "100/IU/ML", "10000-IU"
+  [/%(?= ?[\d.,]+ ?MG ?\/ ?ML)/g, ''], // "%0,1 MG/ML" derişimdir, yüzde değil
+  [/(?<= )(\d+)-(?=\d+ ?MG\b)/g, '$1/'], // "1200-400 MG"
+  [/(MG) \d+ ?\+ ?(?=[\d.,]+ ?MG\b)/g, '$1 + '], // "0,5 MG 11 + 1 MG 42 TABLET"
+  [/(\/ML) (?=[\d.,]+ ?MG\/ML)/g, '$1 + '],
+];
+
+function normalizeDosageText(name) {
+  return DOSAGE_SPELLINGS.reduce(
+    (text, [pattern, replacement]) => text.replace(pattern, replacement),
+    normalizeTurkish(name)
+  );
 }
+
+function formatDosage(raw) {
+  return raw
+    .replace(/(?<=[A-Z]) ?- ?(?=[\d%])| ?\/ ?/g, '/')
+    .replace(/ ?\+ ?/g, ' + ')
+    .replace(/% /g, '%')
+    .replace(/(\d)(?=[A-Z])/g, '$1 ')
+    .replace(/I\.U\.?/g, 'IU')
+    .replace(/MIKROGRAM/g, 'MCG')
+    .replace(/\bMCL\b/g, 'µL')
+    .replace(/\bGR(AM)?\b/g, 'G')
+    .replace(/\bUNITE\b/g, 'ÜNİTE')
+    .replace(/\bGUN\b/g, 'GÜN');
+}
+
+/**
+ * Addaki doz ifadesini kutuda yazdığı bütünlükte okur: birleşik ilacın bütün etkenleri,
+ * derişimin paydası ve yüzde korunur. "30 G" gibi ambalaj miktarı ancak başka doz yoksa döner.
+ */
+function extractDosage(name, atcCode) {
+  // İğne ucundaki "31G" kalınlıktır, gram değil
+  if ((atcCode || '').startsWith('V07AY')) return '';
+
+  const found = normalizeDosageText(name).match(DOSAGE) || [];
+  const isTopical = detectForm(name, atcCode) === 'cream';
+  const isPackageSize = dosage =>
+    /^[\d., /]+(ML|CC)$/.test(dosage) || (isTopical && /^[\d., /]+G(R|RAM)?$/.test(dosage));
+  const dosage = found.find(d => !isPackageSize(d));
+  if (dosage) return formatDosage(dosage);
+  return found.length > 0 ? formatDosage(found[0].replace(/^.*\//, '').trim()) : '';
+}
+
+// ============ EXCEL ============
 
 function cleanBarcode(raw) {
   if (!raw) return null;
   let str = raw.toString().trim();
-  if (str.includes('E+') || str.includes('e+')) {
+  if (/e\+/i.test(str)) {
     str = Number(str).toFixed(0);
   }
-  str = str.replace(/\D/g, '');
-  if (str.length === 0) return null;
-  return str;
+  return str.replace(/\D/g, '') || null;
 }
 
-function parseSheetRows(sheet, statusLabel = 'Aktif') {
-  if (!sheet) return [];
-  const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+const COLUMNS = {
+  name: 'ILAC ADI',
+  barcode: 'BARKOD',
+  atcCode: 'ATC KODU',
+  genericName: 'ATC ADI',
+  manufacturer: 'FIRMA ADI',
+  prescriptionType: 'RECETE TURU',
+};
 
-  let headerIndex = -1;
-  for (let i = 0; i < Math.min(10, rawRows.length); i++) {
-    const row = rawRows[i];
-    if (!row) continue;
-    const s = row.map(c => (c || '').toString().toLowerCase()).join(' ');
-    if (s.includes('ilac') || s.includes('ilaç') || s.includes('barkod')) {
-      headerIndex = i;
-      break;
+/** Hücredeki satır sonu ve çift boşluk aramada adı bölüyor; boş hücre bazen "NULL" yazıyor. */
+function cleanText(value) {
+  const text = String(value ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return /^null$/i.test(text) ? '' : text;
+}
+
+function buildRecord(
+  { barcode, name, genericName, atcCode, manufacturer, prescriptionType },
+  status
+) {
+  return {
+    barcode,
+    name,
+    genericName: genericName || undefined,
+    atcCode: atcCode || undefined,
+    dosage: extractDosage(name, atcCode) || undefined,
+    form: detectForm(name, atcCode),
+    manufacturer: manufacturer || 'Bilinmiyor',
+    prescriptionType: prescriptionType || undefined,
+    status,
+  };
+}
+
+function parseSheet(workbook, sheetName, status) {
+  const sheet = workbook.Sheets[sheetName];
+  if (!sheet) throw new Error(`Excel içinde "${sheetName}" sayfası yok; liste biçimi değişmiş.`);
+
+  const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+  const headerIndex = rows.findIndex(row =>
+    row.some(c => normalizeTurkish(String(c)) === COLUMNS.name)
+  );
+  const headers = Array.from(rows[headerIndex] || [], c => normalizeTurkish(String(c ?? '')));
+  const columnIndex = {};
+  for (const [field, header] of Object.entries(COLUMNS)) {
+    columnIndex[field] = headers.indexOf(header);
+    if (columnIndex[field] === -1) {
+      const label = { name: 'İlaç Adı', barcode: 'Barkod' }[field] || header;
+      throw new Error(`"${sheetName}" sayfasında "${label}" sütunu yok; liste biçimi değişmiş.`);
     }
   }
 
-  if (headerIndex === -1) return [];
+  const records = [];
+  for (const row of rows.slice(headerIndex + 1)) {
+    const fields = {};
+    for (const [field, index] of Object.entries(columnIndex)) {
+      fields[field] = cleanText(row[index]);
+    }
+    // Bir hücrede aynı kod iki kez yazılabiliyor
+    fields.atcCode = fields.atcCode.split(' ')[0];
+    fields.barcode = cleanBarcode(row[columnIndex.barcode]);
+    if (fields.name && fields.barcode) records.push(buildRecord(fields, status));
+  }
+  return records;
+}
 
-  const headers = rawRows[headerIndex].map(normalizeHeader);
-  const colIndices = {
-    name: headers.findIndex(h => h.includes('ilac') || h.includes('ilaç') || h.includes('urun') || h.includes('ürün')),
-    barcode: headers.findIndex(h => h.includes('barkod') || h.includes('barcode')),
-    atcCode: headers.findIndex(h => h.includes('atc') && h.includes('kod')),
-    genericName: headers.findIndex(h => (h.includes('atc') && (h.includes('ad') || h.includes('adı'))) || h.includes('etkin') || h.includes('etken')),
-    manufacturer: headers.findIndex(h => h.includes('firma') || h.includes('üretici') || h.includes('uretici')),
-    prescription: headers.findIndex(h => h.includes('recete') || h.includes('reçete')),
+// ============ ÜRETİM ============
+
+const countByStatus = (medicines, status) =>
+  Object.values(medicines).filter(m => (m.status === 'Pasif' ? 'Pasif' : 'Aktif') === status)
+    .length;
+
+function assertNotTruncated(previous, next) {
+  for (const status of ['Aktif', 'Pasif']) {
+    const before = countByStatus(previous, status);
+    const after = countByStatus(next, status);
+    if (after < before * MIN_COUNT_RATIO) {
+      throw new Error(
+        `${status} ürün sayısı beklenmedik biçimde düştü (${before} → ${after}); veri tabanı yazılmadı.`
+      );
+    }
+  }
+}
+
+function buildReport(previous, next, keptMissing) {
+  const isPassive = m => m.status === 'Pasif';
+  const shared = Object.keys(next).filter(b => previous[b] && !keptMissing.includes(b));
+  return {
+    active: countByStatus(next, 'Aktif'),
+    passive: countByStatus(next, 'Pasif'),
+    added: Object.keys(next).filter(b => !previous[b]),
+    becamePassive: shared.filter(b => !isPassive(previous[b]) && isPassive(next[b])),
+    becameActive: shared.filter(b => isPassive(previous[b]) && !isPassive(next[b])),
+    renamed: shared.filter(b => cleanText(previous[b].name) !== next[b].name),
+    keptMissing,
   };
-
-  const list = [];
-
-  for (let i = headerIndex + 1; i < rawRows.length; i++) {
-    const row = rawRows[i];
-    if (!row || !row[colIndices.name]) continue;
-
-    const rawName = (row[colIndices.name] || '').toString().trim();
-    if (!rawName) continue;
-
-    const barcode = cleanBarcode(row[colIndices.barcode]);
-    if (!barcode) continue;
-
-    const genericName = colIndices.genericName >= 0 && row[colIndices.genericName] ? row[colIndices.genericName].toString().trim() : '';
-    const atcCode = colIndices.atcCode >= 0 && row[colIndices.atcCode] ? row[colIndices.atcCode].toString().trim() : '';
-    const manufacturer = colIndices.manufacturer >= 0 && row[colIndices.manufacturer] ? row[colIndices.manufacturer].toString().trim() : 'Bilinmiyor';
-    const prescriptionType = colIndices.prescription >= 0 && row[colIndices.prescription] ? row[colIndices.prescription].toString().trim() : '';
-    const dosage = extractDosage(rawName);
-    const form = detectForm(rawName);
-
-    list.push({
-      barcode,
-      name: rawName,
-      genericName: genericName || undefined,
-      atcCode: atcCode || undefined,
-      dosage: dosage || undefined,
-      form,
-      manufacturer,
-      prescriptionType: prescriptionType || undefined,
-      status: statusLabel,
-    });
-  }
-
-  return list;
 }
 
-function generateTITCKData(excelFilePath, outputFilePath) {
-  console.log(`Excel okunuyor: ${excelFilePath}`);
-  const wb = XLSX.readFile(excelFilePath);
+/**
+ * Excel'i okur, denetler ve JSON'u yazar. Liste eksik ya da biçimi değişmişse hata verir;
+ * bu durumda mevcut JSON'a dokunulmaz.
+ */
+function generateTITCKData(excelFilePath, outputFilePath, { dryRun = false } = {}) {
+  const workbook = XLSX.readFile(excelFilePath);
+  const previous = fs.existsSync(outputFilePath)
+    ? JSON.parse(fs.readFileSync(outputFilePath, 'utf8'))
+    : {};
 
-  const medicineMap = {};
+  // Aktif sonra gelir: iki sayfada da olan ürün aktiftir
+  const medicines = {};
+  for (const record of [
+    ...parseSheet(workbook, PASSIVE_SHEET, 'Pasif'),
+    ...parseSheet(workbook, ACTIVE_SHEET, 'Aktif'),
+  ]) {
+    medicines[record.barcode] = record;
+  }
+  assertNotTruncated(previous, medicines);
 
-  // 1. Önce Pasif İlaçları Ekle (Eski ambalajlar, yedek olarak)
-  const passiveSheet = wb.Sheets['PASİF ÜRÜNLER LİSTESİ'];
-  if (passiveSheet) {
-    const passiveList = parseSheetRows(passiveSheet, 'Pasif');
-    passiveList.forEach(m => {
-      medicineMap[m.barcode] = m;
-    });
-    console.log(`Pasif sayfasından ${passiveList.length} ilaç yüklendi.`);
+  // Listeden tümüyle çıkan ürünün kutusu hâlâ evde olabilir
+  const keptMissing = Object.keys(previous).filter(barcode => !medicines[barcode]);
+  for (const barcode of keptMissing) {
+    medicines[barcode] = buildRecord(previous[barcode], 'Pasif');
   }
 
-  // 2. Sonra Aktif İlaçları Ekle (Üzerine yazar, aktif öncelikli)
-  const activeSheet = wb.Sheets['AKTİF ÜRÜNLER LİSTESİ'] || wb.Sheets[wb.SheetNames[0]];
-  if (activeSheet) {
-    const activeList = parseSheetRows(activeSheet, 'Aktif');
-    activeList.forEach(m => {
-      medicineMap[m.barcode] = m;
-    });
-    console.log(`Aktif sayfasından ${activeList.length} ilaç yüklendi.`);
+  if (!dryRun) {
+    fs.writeFileSync(outputFilePath, JSON.stringify(medicines, null, 2) + '\n');
   }
-
-  // 3. Yeni Eklenenleri Ekle
-  const newSheet = wb.Sheets['LİSTEYE YENİ EKLENEN ÜRÜNLER'];
-  if (newSheet) {
-    const newList = parseSheetRows(newSheet, 'Yeni');
-    newList.forEach(m => {
-      medicineMap[m.barcode] = m;
-    });
-    console.log(`Yeni Eklenenler sayfasından ${newList.length} ilaç yüklendi.`);
-  }
-
-  const outDir = path.dirname(outputFilePath);
-  if (!fs.existsSync(outDir)) {
-    fs.mkdirSync(outDir, { recursive: true });
-  }
-
-  fs.writeFileSync(outputFilePath, JSON.stringify(medicineMap));
-  const stats = fs.statSync(outputFilePath);
-
-  console.log(`\n✅ ${outputFilePath} başarıyla oluşturuldu.`);
-  console.log(`📦 Toplam Benzersiz İlaç Sayısı: ${Object.keys(medicineMap).length}`);
-  console.log(`📊 Dosya Boyutu: ${(stats.size / 1024 / 1024).toFixed(2)} MB (${stats.size} bytes)\n`);
-
-  return { uniqueBarcodes: Object.keys(medicineMap).length, fileSize: stats.size };
-}
-
-if (require.main === module) {
-  const excelPath = path.join(__dirname, 'data', 'titck_ilac_listesi.xlsx');
-  const outPath = path.join(__dirname, '..', 'src', 'assets', 'data', 'titck_medicines.json');
-  generateTITCKData(excelPath, outPath);
+  return buildReport(previous, medicines, keptMissing);
 }
 
 module.exports = { generateTITCKData, detectForm, extractDosage, cleanBarcode };

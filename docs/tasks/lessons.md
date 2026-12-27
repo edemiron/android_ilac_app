@@ -163,3 +163,10 @@
 **Sorun:** E-reçete ayrıştırıcısında elle yazılan 380 test geçerken yeni bir kural yüzlerce gerçek adı sessizce birleştiriyor, bir başkası `ALDACTONE`'u fiil sanıp siliyordu.
 
 **Pratik kural:** İlaç adı tanıyan ya da eleyen her kuralı `titck_medicines.json` ile eski ve yeni kodda karşılaştır; "sessiz hata" sayısı artıyorsa kural yanlıştır. Metinden bir şey silen kuralda ön ek (`al\w*`) değil tam sözcük kullan.
+
+---
+
+## 20. Ayrıştırılmış Değeri Yeniden Tahmin Etme, Kaynağını Taşı (2026-12-27)
+**Sorun:** Katalogdaki doz ve form ekrana giderken addan yeniden tahmin ediliyor, "10/160/25 MG" kırpılıyor, "çiğneme" iğne oluyordu. İlk düzeltme her geçerli formu kesin saydı; bu kez de Firebase'in `other` yer tutucusu addaki "TABLET"i ezdi.
+
+**Pratik kural:** Bir değerin kesin mi tahmin mi olduğunu değerin kendisinden anlamaya çalışma; kaydın nereden geldiğini taşı (`fromCatalogue`). Kısa kalıpları kelime sınırıyla yaz ve yeni kuralı listenin tamamında eski/yeni farkına bakarak dene.

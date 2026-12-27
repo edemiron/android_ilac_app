@@ -352,6 +352,7 @@ export function useAddMedicine() {
       name: item.name,
       rawDosage: item.dosage,
       titckForm: item.form,
+      fromCatalogue: item.fromCatalogue,
       genericName: item.genericName,
       atcCode: item.atcCode,
       manufacturer: item.manufacturer,

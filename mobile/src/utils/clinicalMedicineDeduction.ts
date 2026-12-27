@@ -18,6 +18,11 @@ export interface DeduceMedicineInput {
   atcCode?: string;
   genericName?: string;
   manufacturer?: string;
+  /**
+   * Kayıt gömülü TİTCK kataloğundan geldi: form ve doz listeden, ATC koduyla birlikte
+   * çıkarılmıştır ve kesindir. Diğer kaynakların form ve dozu yalnız ipucudur.
+   */
+  fromCatalogue?: boolean;
 }
 
 export interface DeduceMedicineResult {
@@ -67,7 +72,7 @@ export function deduceMedicineForm(name?: string, titckForm?: string): MedicineF
   // Önem sırası: Damla ve Sprey, Şurup ve Süspansiyondan önce kontrol edilir
   if (
     textToScan.includes('damla') ||
-    textToScan.includes('drop') ||
+    /\bdrops?\b/.test(textToScan) ||
     textToScan.includes('oftalmik') ||
     textToScan.includes('goz damlasi') ||
     textToScan.includes('kulak damlasi')
@@ -101,7 +106,7 @@ export function deduceMedicineForm(name?: string, titckForm?: string): MedicineF
     textToScan.includes('enjeksiyon') ||
     textToScan.includes('ampul') ||
     textToScan.includes('flakon') ||
-    textToScan.includes('igne') ||
+    /\bigne/.test(textToScan) ||
     textToScan.includes('enjektor') ||
     textToScan.includes('infuzyon') ||
     textToScan.includes('iv/im') ||
@@ -195,7 +200,8 @@ export function deduceMedicineForm(name?: string, titckForm?: string): MedicineF
 export function deduceDosage(
   name?: string,
   rawDosage?: string,
-  form: MedicineForm = 'tablet'
+  form: MedicineForm = 'tablet',
+  fromCatalogue = false
 ): { dosage: string; dosageAmount: string } {
   const combined = `${rawDosage || ''} ${name || ''}`;
 
@@ -203,7 +209,8 @@ export function deduceDosage(
   // "5 gün" 5 gram değildir.
   const dosagePattern =
     /(?:%[0-9.,]+(?:\s*\+\s*%?[0-9.,]+)?|[0-9.,]+%(?:\s*\+\s*[0-9.,]+%)?|\d+(?:[.,]\d+)?\s*(?:mg\/5\s*ml|mg\/ml|mcg|µg|mg|g(?![uü]n)|ml|iu|u\/ml)(?:\s*\+\s*\d+(?:[.,]\d+)?\s*(?:mg|mcg|ml))?)/i;
-  const match = combined.match(dosagePattern);
+  // Katalogdaki dozu yeniden taramak onu kırpar ("10/160/25 MG"); boşsa adda da doz yoktur.
+  const match = fromCatalogue ? null : combined.match(dosagePattern);
 
   let detectedDosage = '';
   if (match) {
@@ -498,8 +505,16 @@ export function deduceFrequencyAndInstruction(
  * Barkod veya ilaç adı girdisinden form, dozaj, sıklık ve saatleri tek seferde çıkaran ana fonksiyon
  */
 export function deduceMedicineDetails(input: DeduceMedicineInput): DeduceMedicineResult {
-  const form = deduceMedicineForm(input.name, input.titckForm);
-  const { dosage, dosageAmount } = deduceDosage(input.name, input.rawDosage, form);
+  const form =
+    input.fromCatalogue && input.titckForm
+      ? (input.titckForm as MedicineForm)
+      : deduceMedicineForm(input.name, input.titckForm);
+  const { dosage, dosageAmount } = deduceDosage(
+    input.name,
+    input.rawDosage,
+    form,
+    input.fromCatalogue
+  );
   const { frequency, instruction, reason } = deduceFrequencyAndInstruction(
     input.name,
     input.atcCode,
