@@ -7,8 +7,12 @@
  */
 
 import React from 'react';
-import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Camera } from 'react-native-vision-camera';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { HeaderIconButton } from '../components/common/HeaderIconButton';
+import { useLanguage } from '../contexts/LanguageContext';
 
 import {
   ScanOverlay,
@@ -51,6 +55,9 @@ export default function BarcodeScannerScreen({ onScan }: BarcodeScannerScreenPro
     resetScanner,
     closeResultModal,
   } = useBarcodeScannerController({ onScan });
+  const { language } = useLanguage();
+  // Kapat düğmesi çentik/durum çubuğunun altında kalır (sabit üst boşluk yerine güvenli alan).
+  const insets = useSafeAreaInsets();
 
   // 1. İzin yükleniyor
   if (hasPermission === null) {
@@ -97,9 +104,12 @@ export default function BarcodeScannerScreen({ onScan }: BarcodeScannerScreenPro
       />
 
       {/* Kapat Butonu */}
-      <TouchableOpacity style={scannerStyles.backButton} onPress={handleGoBack}>
-        <Text style={scannerStyles.backButtonText}>X</Text>
-      </TouchableOpacity>
+      <HeaderIconButton
+        icon="close"
+        onPress={handleGoBack}
+        accessibilityLabel={language === 'tr' ? 'Kapat' : 'Close'}
+        style={[styles.closeButton, { top: insets.top + 8 }]}
+      />
 
       {/* Alt Butonlar (Tekrar Tara / Ana Sayfa) */}
       {shouldShowBottomButtons && (
@@ -123,6 +133,10 @@ export default function BarcodeScannerScreen({ onScan }: BarcodeScannerScreenPro
 }
 
 const styles = StyleSheet.create({
+  closeButton: {
+    position: 'absolute',
+    left: 12,
+  },
   errorContainer: {
     flex: 1,
     backgroundColor: '#000',

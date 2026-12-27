@@ -21,6 +21,11 @@ import { isLogOnLocalDate } from '../../../domain/doseLog';
 import { useResponsiveLayout } from '../../../hooks/useResponsiveLayout';
 import { useLargeFontScale } from '../../../hooks/useLargeFontScale';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
+import { getMenuColors } from '../../../theme/menu';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
+import { HeaderIconButton } from '../../../components/common/HeaderIconButton';
+import { ModalSheet } from '../../../components/common/ModalSheet';
+import { DayEye } from './DayEye';
 
 interface MonthCalendarViewProps {
   medicines: Medicine[];
@@ -55,6 +60,7 @@ export function MonthCalendarView({
   const largeFont = useLargeFontScale();
   const dateLocale = language === 'tr' ? tr : enUS;
   const isTr = language === 'tr';
+  const menu = getMenuColors(colors);
 
   const [currentMonth, setCurrentMonth] = useState<Date>(new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -156,31 +162,21 @@ export function MonthCalendarView({
 
   const renderCalendarHeader = () => (
     <View style={styles.header}>
-      <TouchableOpacity
+      <HeaderIconButton
+        icon="chevron-back"
         onPress={handlePrevMonth}
-        style={styles.navButton}
-        accessibilityRole="button"
-        accessibilityLabel="Önceki ay"
-      >
-        <View style={[styles.navButtonCircle, { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }]}>
-          <Ionicons name="chevron-back" size={18} color={colors.text} />
-        </View>
-      </TouchableOpacity>
+        accessibilityLabel={isTr ? 'Önceki ay' : 'Previous month'}
+      />
 
       <Text style={[styles.monthTitle, { color: colors.text }]}>
         {format(currentMonth, 'MMMM yyyy', { locale: dateLocale })}
       </Text>
 
-      <TouchableOpacity
+      <HeaderIconButton
+        icon="chevron-forward"
         onPress={handleNextMonth}
-        style={styles.navButton}
-        accessibilityRole="button"
-        accessibilityLabel="Sonraki ay"
-      >
-        <View style={[styles.navButtonCircle, { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }]}>
-          <Ionicons name="chevron-forward" size={18} color={colors.text} />
-        </View>
-      </TouchableOpacity>
+        accessibilityLabel={isTr ? 'Sonraki ay' : 'Next month'}
+      />
     </View>
   );
 
@@ -210,39 +206,40 @@ export function MonthCalendarView({
         const isFullSuccess = stats && stats.total > 0 && stats.taken === stats.total;
         const hasMissed = stats && stats.missed > 0;
 
+        // Durum noktası renkle birlikte etikette de söylenir (renk tek ipucu olmasın).
+        const statusLabel = isFullSuccess
+          ? isTr
+            ? 'tüm dozlar alındı'
+            : 'all doses taken'
+          : hasMissed
+            ? isTr
+              ? 'kaçırılan doz var'
+              : 'missed doses'
+            : hasData
+              ? isTr
+                ? 'bazı dozlar alınmadı'
+                : 'some doses not taken'
+              : '';
+        const dayLabel = [
+          format(day, 'd MMMM EEEE', { locale: dateLocale }),
+          isTodayDay ? (isTr ? 'bugün' : 'today') : '',
+          statusLabel,
+        ]
+          .filter(Boolean)
+          .join(', ');
+
         return (
           <TouchableOpacity
             key={dayStr}
             onPress={() => setSelectedDate(day)}
-            style={[
-              styles.dayCell,
-              isSelected && {
-                backgroundColor: colors.primary,
-                borderRadius: 10,
-              },
-              isTodayDay &&
-                !isSelected && {
-                  borderColor: colors.primary,
-                  borderWidth: 1.5,
-                  borderRadius: 10,
-                },
-            ]}
+            style={styles.dayCell}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isSelected }}
+            accessibilityLabel={dayLabel}
           >
-            <Text
-              style={[
-                styles.dayNumber,
-                {
-                  color: isSelected
-                    ? colors.textOnPrimary
-                    : isTodayDay
-                      ? colors.primaryText
-                      : colors.text,
-                  fontWeight: isSelected || isTodayDay ? '700' : '500',
-                },
-              ]}
-            >
-              {format(day, 'd')}
-            </Text>
+            {/* Seçili gün dolu göz, bugün boş halka; sayı gözün içinde */}
+            <DayEye label={format(day, 'd')} selected={isSelected} ring={isTodayDay} />
 
             <View
               style={[
@@ -250,13 +247,12 @@ export function MonthCalendarView({
                 hasData
                   ? {
                       backgroundColor: isFullSuccess
-                        ? '#10B981'
+                        ? colors.success
                         : hasMissed
-                          ? '#EF4444'
-                          : '#F59E0B',
+                          ? colors.error
+                          : colors.warning,
                     }
                   : { backgroundColor: 'transparent' },
-                isSelected && hasData && { backgroundColor: colors.textOnPrimary },
               ]}
             />
           </TouchableOpacity>
@@ -288,8 +284,8 @@ export function MonthCalendarView({
           style={[
             styles.doseCard,
             {
-              backgroundColor: isDark ? '#0F172A' : '#F8FAFC',
-              borderColor: isDark ? '#334155' : '#E2E8F0',
+              backgroundColor: colors.surfaceContainerLow,
+              borderColor: menu.hairline,
             },
           ]}
         >
@@ -316,7 +312,7 @@ export function MonthCalendarView({
             )}
             {dose.skipReason && (
               <Text style={[styles.skipReasonText, { color: colors.warningText }]}>
-                ⚠️ {isTr ? 'Atlama Nedeni: ' : 'Skip: '}
+                ⚠️ {isTr ? 'Atlama nedeni: ' : 'Skip: '}
                 {dose.skipReasonNote
                   ? `${dose.skipReason}: ${dose.skipReasonNote}`
                   : dose.skipReason}
@@ -364,21 +360,33 @@ export function MonthCalendarView({
                 },
               ]}
             >
+              <Ionicons
+                name={
+                  isTaken
+                    ? 'checkmark'
+                    : isSkipped
+                      ? 'remove-circle-outline'
+                      : isMissed
+                        ? 'close'
+                        : 'time-outline'
+                }
+                size={14}
+              />{' '}
               {isTaken
                 ? isTr
-                  ? '✓ Alındı'
-                  : '✓ Taken'
+                  ? 'Alındı'
+                  : 'Taken'
                 : isSkipped
                   ? isTr
-                    ? '⊘ Atlandı'
-                    : '⊘ Skipped'
+                    ? 'Atlandı'
+                    : 'Skipped'
                   : isMissed
                     ? isTr
-                      ? '✗ Kaçırıldı'
-                      : '✗ Missed'
+                      ? 'Kaçırıldı'
+                      : 'Missed'
                     : isTr
-                      ? '⏳ Bekliyor'
-                      : '⏳ Pending'}
+                      ? 'Bekliyor'
+                      : 'Pending'}
             </Text>
           </View>
         </View>
@@ -393,8 +401,8 @@ export function MonthCalendarView({
           styles.container,
           styles.tabletSplitContainer,
           {
-            backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
-            borderColor: isDark ? '#334155' : '#E2E8F0',
+            backgroundColor: menu.groupSurface,
+            borderColor: menu.hairline,
           },
         ]}
       >
@@ -408,18 +416,18 @@ export function MonthCalendarView({
           style={[
             styles.tabletDetailColumn,
             {
-              backgroundColor: isDark ? '#0F172A' : '#F8FAFC',
-              borderColor: isDark ? '#334155' : '#E2E8F0',
+              backgroundColor: colors.surfaceContainerLow,
+              borderColor: menu.hairline,
             },
           ]}
         >
           <View style={styles.tabletDetailHeader}>
             <Text style={[styles.summaryDateText, { color: colors.text }]}>
-              📅 {format(selectedDate, 'd MMMM yyyy, EEEE', { locale: dateLocale })}
+              {format(selectedDate, 'd MMMM yyyy, EEEE', { locale: dateLocale })}
             </Text>
             <Text style={[styles.summarySubtitleText, { color: colors.textSecondary }]}>
               {selectedDayDoses.length > 0
-                ? `${selectedDayDoses.length} ${isTr ? 'Doz Planlandı' : 'Doses Scheduled'}`
+                ? `${selectedDayDoses.length} ${isTr ? 'doz planlandı' : 'doses scheduled'}`
                 : isTr
                   ? 'Planlanmış doz yok'
                   : 'No scheduled doses'}
@@ -435,7 +443,8 @@ export function MonthCalendarView({
                     ]}
                   >
                     <Text style={[styles.miniPillText, { color: colors.successText }]}>
-                      ✓ {takenCount} {isTr ? 'Alındı' : 'Taken'}
+                      <Ionicons name="checkmark" size={14} /> {takenCount}{' '}
+                      {isTr ? 'Alındı' : 'Taken'}
                     </Text>
                   </View>
                 )}
@@ -450,7 +459,8 @@ export function MonthCalendarView({
                     ]}
                   >
                     <Text style={[styles.miniPillText, { color: isDark ? '#38BDF8' : '#0369A1' }]}>
-                      ⏳ {pendingCount} {isTr ? 'Bekliyor' : 'Pending'}
+                      <Ionicons name="time-outline" size={14} /> {pendingCount}{' '}
+                      {isTr ? 'Bekliyor' : 'Pending'}
                     </Text>
                   </View>
                 )}
@@ -462,7 +472,8 @@ export function MonthCalendarView({
                     ]}
                   >
                     <Text style={[styles.miniPillText, { color: colors.warningText }]}>
-                      ⊘ {skippedCount} {isTr ? 'Atlandı' : 'Skipped'}
+                      <Ionicons name="remove-circle-outline" size={14} /> {skippedCount}{' '}
+                      {isTr ? 'Atlandı' : 'Skipped'}
                     </Text>
                   </View>
                 )}
@@ -474,7 +485,8 @@ export function MonthCalendarView({
                     ]}
                   >
                     <Text style={[styles.miniPillText, { color: colors.error }]}>
-                      ✗ {missedCount} {isTr ? 'Kaçırıldı' : 'Missed'}
+                      <Ionicons name="close" size={14} /> {missedCount}{' '}
+                      {isTr ? 'Kaçırıldı' : 'Missed'}
                     </Text>
                   </View>
                 )}
@@ -493,8 +505,8 @@ export function MonthCalendarView({
       style={[
         styles.container,
         {
-          backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
-          borderColor: isDark ? '#334155' : '#E2E8F0',
+          backgroundColor: menu.groupSurface,
+          borderColor: menu.hairline,
         },
       ]}
     >
@@ -506,19 +518,19 @@ export function MonthCalendarView({
         style={[
           styles.summaryCard,
           {
-            backgroundColor: isDark ? '#0F172A' : '#F8FAFC',
-            borderColor: isDark ? '#334155' : '#E2E8F0',
+            backgroundColor: colors.surfaceContainerLow,
+            borderColor: menu.hairline,
           },
         ]}
       >
         <View style={[styles.summaryTopRow, largeFont && styles.summaryTopRowStacked]}>
           <View style={largeFont ? undefined : { flex: 1 }}>
             <Text style={[styles.summaryDateText, { color: colors.text }]}>
-              📅 {format(selectedDate, 'd MMMM yyyy, EEEE', { locale: dateLocale })}
+              {format(selectedDate, 'd MMMM yyyy, EEEE', { locale: dateLocale })}
             </Text>
             <Text style={[styles.summarySubtitleText, { color: colors.textSecondary }]}>
               {selectedDayDoses.length > 0
-                ? `${selectedDayDoses.length} ${isTr ? 'Doz Planlandı' : 'Doses Scheduled'}`
+                ? `${selectedDayDoses.length} ${isTr ? 'doz planlandı' : 'doses scheduled'}`
                 : isTr
                   ? 'Planlanmış doz yok'
                   : 'No scheduled doses'}
@@ -526,20 +538,14 @@ export function MonthCalendarView({
           </View>
 
           {selectedDayDoses.length > 0 && (
-            <TouchableOpacity
+            <ClinicalButton
+              title={isTr ? 'Dozları gör' : 'View doses'}
+              icon="chevron-forward"
+              iconPosition="right"
+              size="sm"
               onPress={() => setDoseModalVisible(true)}
-              style={[
-                styles.inspectButton,
-                largeFont && styles.inspectButtonStacked,
-                { backgroundColor: colors.primary },
-              ]}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.inspectButtonText, { color: colors.textOnPrimary }]}>
-                {isTr ? 'Dozları Gör' : 'View Doses'}
-              </Text>
-              <Ionicons name="chevron-forward" size={14} color={colors.textOnPrimary} />
-            </TouchableOpacity>
+              style={largeFont ? styles.inspectButtonStacked : undefined}
+            />
           )}
         </View>
 
@@ -587,7 +593,7 @@ export function MonthCalendarView({
                 ]}
               >
                 <Text style={[styles.miniPillText, { color: colors.successText }]}>
-                  ✓ {takenCount} {isTr ? 'Alındı' : 'Taken'}
+                  <Ionicons name="checkmark" size={14} /> {takenCount} {isTr ? 'Alındı' : 'Taken'}
                 </Text>
               </View>
             )}
@@ -602,7 +608,8 @@ export function MonthCalendarView({
                 ]}
               >
                 <Text style={[styles.miniPillText, { color: isDark ? '#38BDF8' : '#0369A1' }]}>
-                  ⏳ {pendingCount} {isTr ? 'Bekliyor' : 'Pending'}
+                  <Ionicons name="time-outline" size={14} /> {pendingCount}{' '}
+                  {isTr ? 'Bekliyor' : 'Pending'}
                 </Text>
               </View>
             )}
@@ -614,7 +621,8 @@ export function MonthCalendarView({
                 ]}
               >
                 <Text style={[styles.miniPillText, { color: colors.warningText }]}>
-                  ⊘ {skippedCount} {isTr ? 'Atlandı' : 'Skipped'}
+                  <Ionicons name="remove-circle-outline" size={14} /> {skippedCount}{' '}
+                  {isTr ? 'Atlandı' : 'Skipped'}
                 </Text>
               </View>
             )}
@@ -626,7 +634,7 @@ export function MonthCalendarView({
                 ]}
               >
                 <Text style={[styles.miniPillText, { color: colors.error }]}>
-                  ✗ {missedCount} {isTr ? 'Kaçırıldı' : 'Missed'}
+                  <Ionicons name="close" size={14} /> {missedCount} {isTr ? 'Kaçırıldı' : 'Missed'}
                 </Text>
               </View>
             )}
@@ -634,162 +642,19 @@ export function MonthCalendarView({
         )}
       </View>
 
-      {doseModalVisible && (
-        <View
-          style={[
-            StyleSheet.absoluteFillObject,
-            {
-              backgroundColor: 'rgba(0, 0, 0, 0.65)',
-              zIndex: 999,
-              justifyContent: 'flex-end',
-              margin: -16,
-              borderRadius: 16,
-            },
-          ]}
-        >
-          <View
-            style={[
-              styles.modalSheet,
-              {
-                backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
-                borderColor: isDark ? '#334155' : '#CBD5E1',
-              },
-            ]}
-          >
-            <View style={styles.modalHeaderRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.modalTitle, { color: colors.text }]}>
-                  📅 {format(selectedDate, 'd MMMM yyyy', { locale: dateLocale })}
-                </Text>
-                <Text style={[styles.modalSubtitle, { color: colors.textSecondary }]}>
-                  {selectedDayDoses.length} {isTr ? 'İlaç Dozu' : 'Medication Doses'}
-                </Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => setDoseModalVisible(false)}
-                style={[styles.closeButton, { backgroundColor: isDark ? '#334155' : '#E2E8F0' }]}
-                accessibilityRole="button"
-                accessibilityLabel="Kapat"
-              >
-                <Ionicons name="close" size={20} color={colors.text} />
-              </TouchableOpacity>
-            </View>
-
-            <View style={{ maxHeight: 340 }}>
-              {selectedDayDoses.map((dose, index) => {
-                const isTaken = dose.status === 'taken';
-                const isSkipped = dose.status === 'skipped';
-                const isMissed = dose.status === 'missed';
-
-                return (
-                  <View
-                    key={`${dose.medicine.id}_${dose.time}_${index}`}
-                    style={[
-                      styles.doseCard,
-                      {
-                        backgroundColor: isDark ? '#0F172A' : '#F8FAFC',
-                        borderColor: isDark ? '#334155' : '#E2E8F0',
-                      },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.medicineColorIndicator,
-                        { backgroundColor: dose.medicine.color || colors.primary },
-                      ]}
-                    />
-
-                    <View style={styles.doseInfo}>
-                      <Text
-                        style={[styles.doseMedicineName, { color: colors.text }]}
-                        numberOfLines={1}
-                      >
-                        {dose.medicine.name}
-                      </Text>
-                      <Text style={[styles.doseDetailsText, { color: colors.textSecondary }]}>
-                        {dose.medicine.dosage || ''} · ⏰ {dose.time}
-                      </Text>
-                      {dose.snoozeCount > 0 && (
-                        <Text style={[styles.snoozeNoteText, { color: colors.textMuted }]}>
-                          {isTr
-                            ? `${dose.snoozeCount} kez ertelendi`
-                            : `Snoozed ${dose.snoozeCount} time${dose.snoozeCount > 1 ? 's' : ''}`}
-                        </Text>
-                      )}
-                      {dose.skipReason && (
-                        <Text style={[styles.skipReasonText, { color: colors.warningText }]}>
-                          ⚠️ {isTr ? 'Atlama Nedeni: ' : 'Skip: '}
-                          {dose.skipReasonNote
-                            ? `${dose.skipReason}: ${dose.skipReasonNote}`
-                            : dose.skipReason}
-                        </Text>
-                      )}
-                    </View>
-
-                    <View
-                      style={[
-                        styles.statusBadge,
-                        {
-                          backgroundColor: isTaken
-                            ? 'rgba(16, 185, 129, 0.18)'
-                            : isSkipped
-                              ? 'rgba(245, 158, 11, 0.18)'
-                              : isMissed
-                                ? 'rgba(239, 68, 68, 0.18)'
-                                : isDark
-                                  ? 'rgba(56, 189, 248, 0.15)'
-                                  : '#EFF6FF',
-                          borderColor: isTaken
-                            ? '#10B981'
-                            : isSkipped
-                              ? '#F59E0B'
-                              : isMissed
-                                ? '#EF4444'
-                                : '#38BDF8',
-                          borderWidth: 1,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.statusText,
-                          {
-                            color: isTaken
-                              ? '#10B981'
-                              : isSkipped
-                                ? '#F59E0B'
-                                : isMissed
-                                  ? colors.error
-                                  : isDark
-                                    ? '#38BDF8'
-                                    : '#0284C7',
-                          },
-                        ]}
-                      >
-                        {isTaken
-                          ? isTr
-                            ? '✓ Alındı'
-                            : '✓ Taken'
-                          : isSkipped
-                            ? isTr
-                              ? '⊘ Atlandı'
-                              : '⊘ Skipped'
-                            : isMissed
-                              ? isTr
-                                ? '✗ Kaçırıldı'
-                                : '✗ Missed'
-                              : isTr
-                                ? '⏳ Bekliyor'
-                                : '⏳ Pending'}
-                      </Text>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        </View>
-      )}
+      {/* Doz listesi: ortak alt sayfa (geri tuşu ve odak yönetimi ModalSheet'te) */}
+      <ModalSheet
+        visible={doseModalVisible}
+        title={format(selectedDate, 'd MMMM yyyy', { locale: dateLocale })}
+        onClose={() => setDoseModalVisible(false)}
+        closeLabel={isTr ? 'Kapat' : 'Close'}
+        scrollable
+      >
+        <Text style={[styles.modalSubtitle, { color: menu.secondaryText }]}>
+          {selectedDayDoses.length} {isTr ? 'ilaç dozu' : 'medication doses'}
+        </Text>
+        {renderDoseCards()}
+      </ModalSheet>
     </View>
   );
 }
@@ -810,20 +675,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 12,
   },
-  // Dokunma alanı 48x48 (şeffaf); görünen daire 32x32 kalır.
-  navButton: {
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  navButtonCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   monthTitle: {
     fontSize: 16,
     fontWeight: '700',
@@ -834,12 +685,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     marginBottom: 8,
   },
-  weekdayText: {
-    minWidth: 36,
-    textAlign: 'center',
-    fontSize: BADGE_FONT_SIZE,
-    fontWeight: '600',
-  },
   calendarGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -849,26 +694,13 @@ const styles = StyleSheet.create({
     height: MIN_TOUCH_TARGET,
     marginVertical: 2,
   },
+  // Dokunma hücresi 48dp; içindeki göz 36dp, altında durum noktası.
   dayCell: {
     width: '14.28%',
     height: MIN_TOUCH_TARGET,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 10,
     marginVertical: 2,
-  },
-  selectedDayCell: {
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
-  },
-  todayCell: {
-    borderWidth: 1.5,
-  },
-  dayNumber: {
-    fontSize: MIN_FONT_SIZE,
   },
   dotIndicator: {
     width: 5,
@@ -910,20 +742,6 @@ const styles = StyleSheet.create({
     fontSize: MIN_FONT_SIZE,
     marginTop: 2,
   },
-  inspectButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: MIN_TOUCH_TARGET,
-    gap: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 10,
-  },
-  inspectButtonText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
-  },
   pillsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -943,41 +761,9 @@ const styles = StyleSheet.create({
     fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
-  modalSheet: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    borderWidth: 1,
-    padding: 16,
-    paddingBottom: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 10,
-  },
-  modalHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-    paddingBottom: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(150, 150, 150, 0.2)',
-  },
-  modalTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
   modalSubtitle: {
     fontSize: MIN_FONT_SIZE,
     marginTop: 2,
-  },
-  closeButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   doseCard: {
     flexDirection: 'row',

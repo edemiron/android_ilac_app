@@ -1,5 +1,5 @@
 /**
- * ScreenHeader — geri dugmesi 48x48 seffaf dokunma kabi (gorsel 38x38 ic View'de).
+ * ScreenHeader — geri dugmesi 48x48 seffaf dokunma kabi (gorsel 40x40 koseli kutu ic View'de).
  */
 
 import React from 'react';
@@ -17,6 +17,10 @@ jest.mock('react-native', () => ({
   },
 }));
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+jest.mock('../../../contexts/ThemeContext', () => {
+  const actual = jest.requireActual('../../../contexts/ThemeContext');
+  return { ...actual, useTheme: () => ({ colors: actual.lightColors, isDark: false }) };
+});
 // Kolay Mod kancasi: ScreenHeader -> ThemedText zinciri store'u bu react-native mock'unda yuklemesin
 jest.mock('../../../hooks/useSeniorMode', () => ({ useSeniorMode: jest.fn(() => false) }));
 

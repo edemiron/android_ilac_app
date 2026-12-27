@@ -25,7 +25,8 @@ export interface DeduceMedicineResult {
   dosage: string;
   dosageAmount: string;
   frequency: number;
-  instruction: MedicineInstruction;
+  /** Hiçbir klinik kural eşleşmediyse tanımsız: talimat bilinmiyordur. */
+  instruction?: MedicineInstruction;
   autoTimes: string[];
   detectedReason?: string;
   badgeText?: string;
@@ -199,8 +200,9 @@ export function deduceDosage(
   const combined = `${rawDosage || ''} ${name || ''}`;
 
   // Yaygın dozaj kalıpları (ör: %1,4 + %0,6, 500 mg, 1000 mg, 120 mg/5 ml, 25 mcg, %0.1, %2, 100 u/ml)
+  // "5 gün" 5 gram değildir.
   const dosagePattern =
-    /(?:%[0-9.,]+(?:\s*\+\s*%?[0-9.,]+)?|[0-9.,]+%(?:\s*\+\s*[0-9.,]+%)?|\d+(?:[.,]\d+)?\s*(?:mg\/5\s*ml|mg\/ml|mcg|µg|mg|g|ml|iu|u\/ml)(?:\s*\+\s*\d+(?:[.,]\d+)?\s*(?:mg|mcg|ml))?)/i;
+    /(?:%[0-9.,]+(?:\s*\+\s*%?[0-9.,]+)?|[0-9.,]+%(?:\s*\+\s*[0-9.,]+%)?|\d+(?:[.,]\d+)?\s*(?:mg\/5\s*ml|mg\/ml|mcg|µg|mg|g(?![uü]n)|ml|iu|u\/ml)(?:\s*\+\s*\d+(?:[.,]\d+)?\s*(?:mg|mcg|ml))?)/i;
   const match = combined.match(dosagePattern);
 
   let detectedDosage = '';
@@ -229,9 +231,10 @@ export function deduceDosage(
   // Dozaj metni boşsa varsayılan biçim
   if (!detectedDosage) {
     if (form === 'drops') {
-      detectedDosage = normCombined.includes('flakon') || normCombined.includes('tek doz')
-        ? '1 flakon'
-        : `${dosageAmount} damla`;
+      detectedDosage =
+        normCombined.includes('flakon') || normCombined.includes('tek doz')
+          ? '1 flakon'
+          : `${dosageAmount} damla`;
     } else {
       detectedDosage = `${dosageAmount} ${form === 'tablet' ? 'tablet' : form === 'capsule' ? 'kapsül' : 'doz'}`;
     }
@@ -243,6 +246,25 @@ export function deduceDosage(
   };
 }
 
+/** Ticari addaki doz sıklığı kısaltmaları: yalnız günde kaç kez alınacağını söyler. */
+const DOSE_FREQUENCY_MARKERS: { pattern: RegExp; frequency: number; reason: string }[] = [
+  {
+    pattern: /\bbid\b|\bb\.i\.d\.?\b/i,
+    frequency: 2,
+    reason: 'BID Belirteci (Günde 2 Kez 12 Saatte Bir)',
+  },
+  {
+    pattern: /\btid\b|\bt\.i\.d\.?\b/i,
+    frequency: 3,
+    reason: 'TID Belirteci (Günde 3 Kez 8 Saatte Bir)',
+  },
+  {
+    pattern: /\bqid\b|\bq\.i\.d\.?\b/i,
+    frequency: 4,
+    reason: 'QID Belirteci (Günde 4 Kez 6 Saatte Bir)',
+  },
+];
+
 /**
  * İlaç adı, ATC kodu ve etken madde üzerinden klinik sıklık (frequency) ve kullanım talimatını (instruction) belirler
  */
@@ -251,34 +273,23 @@ export function deduceFrequencyAndInstruction(
   atcCode?: string,
   genericName?: string,
   form: MedicineForm = 'tablet'
-): { frequency: number; instruction: MedicineInstruction; reason: string } {
+): { frequency: number; instruction?: MedicineInstruction; reason: string } {
   const normName = normalizeDeductionText(name);
   const normGeneric = normalizeDeductionText(genericName);
   const normAtc = (atcCode || '').toUpperCase().trim();
 
   // 1. İlaç Adındaki Belirgin Farmakolojik Kısaltmalar
-  if (/\bbid\b|\bb\.i\.d\.?\b/i.test(name || '')) {
-    return {
-      frequency: 2,
-      instruction: 'after_meal',
-      reason: 'BID Belirteci (Günde 2 Kez 12 Saatte Bir)',
-    };
-  }
-
-  if (/\btid\b|\bt\.i\.d\.?\b/i.test(name || '')) {
-    return {
-      frequency: 3,
-      instruction: 'after_meal',
-      reason: 'TID Belirteci (Günde 3 Kez 8 Saatte Bir)',
-    };
-  }
-
-  if (/\bqid\b|\bq\.i\.d\.?\b/i.test(name || '')) {
-    return {
-      frequency: 4,
-      instruction: 'any_time',
-      reason: 'QID Belirteci (Günde 4 Kez 6 Saatte Bir)',
-    };
+  // Sıklık kısaltmadan, aç/tok bilgisi (varsa) ilacın kendi kuralından gelir.
+  const marker = DOSE_FREQUENCY_MARKERS.find(m => m.pattern.test(name || ''));
+  if (marker) {
+    const nameWithoutMarker = (name || '').replace(marker.pattern, ' ');
+    const { instruction } = deduceFrequencyAndInstruction(
+      nameWithoutMarker,
+      atcCode,
+      genericName,
+      form
+    );
+    return { frequency: marker.frequency, instruction, reason: marker.reason };
   }
 
   if (
@@ -476,11 +487,10 @@ export function deduceFrequencyAndInstruction(
     };
   }
 
-  // 4. Genel Güvenli Klinik Fallback
+  // 4. Eşleşen kural yok: talimat uydurulmaz
   return {
     frequency: 1,
-    instruction: 'after_meal',
-    reason: 'Standart Günlük Kullanım (Günde 1 Kez Tok Karnına)',
+    reason: 'Standart Günlük Kullanım (Günde 1 Kez)',
   };
 }
 
@@ -525,8 +535,8 @@ export function deduceMedicineDetails(input: DeduceMedicineInput): DeduceMedicin
   };
 
   const formLabel = formLabels[form] || 'Tablet';
-  const instructionLabel = instructionLabels[instruction] || 'Tok';
-  const badgeText = `✨ Barkoddan otomatik tanımlandı: ${formLabel} • ${dosage} • Günde ${frequency}x (${instructionLabel})`;
+  const instructionSuffix = instruction ? ` (${instructionLabels[instruction]})` : '';
+  const badgeText = `✨ Barkoddan otomatik tanımlandı: ${formLabel} • ${dosage} • Günde ${frequency}x${instructionSuffix}`;
 
   return {
     form,

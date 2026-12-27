@@ -1,26 +1,35 @@
 /**
- * Chip — Sprint 102.7 (Clinical Clarity)
+ * Chip — filtre, dönem ve kısa değer seçimi ("Dolu Göz" menü dili).
  *
- * CC spec: Days of week pattern.
- * - Unselected: surface + outlineVariant border, text on-surface
- * - Selected: primary background + textOnPrimary
+ * - Göz yeri baştan ayrılmıştır (seçili değilken boş halka), böylece seçince çipin genişliği
+ *   değişmez ve satır zıplamaz.
+ * - `labelInEye`: çipin kendisi gözdür, seçilince tümü dolar. Yalnız haftanın günleri gibi yedisi
+ *   bir satıra sığması gereken kısa etiketlerde; etiketin uzunluğuna bakılıp kendiliğinden
+ *   seçilmez, yoksa aynı grupta "3x" ile "Özel" ayrı çizilir.
  */
 
 import React from 'react';
 import { View, Text, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { MotiPressable } from './MotiPressable';
+import { SelectionEye } from './SelectionEye';
 import { useTheme } from '../../contexts/ThemeContext';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { getMenuColors, MENU } from '../../theme/menu';
+import { spacing } from '../../theme/tokens';
 
-// Küçük çip etiketi: kısa çip metni için 12sp izinli.
-const CHIP_LABEL_FONT_SIZE_SM = 12;
-
-interface ChipProps {
+export interface ChipProps {
   label: string;
   selected: boolean;
   onPress: () => void;
+  /** Etiketin solunda ek görsel (renk örneği gibi). */
   icon?: React.ReactNode;
-  size?: 'sm' | 'md';
   disabled?: boolean;
+  /** Etiket gözün içine yazılır (takvim günü gibi). */
+  labelInEye?: boolean;
+  /** Tek seçim grubunda `radio`, çoklu seçimde `checkbox`; filtrede `button`. */
+  role?: 'button' | 'radio' | 'checkbox';
+  accessibilityLabel?: string;
+  testID?: string;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -29,11 +38,25 @@ export function Chip({
   selected,
   onPress,
   icon,
-  size = 'md',
   disabled = false,
+  labelInEye = false,
+  role = 'button',
+  accessibilityLabel,
+  testID,
   style,
 }: ChipProps) {
   const { colors } = useTheme();
+  const menu = getMenuColors(colors);
+
+  const surface = labelInEye
+    ? {
+        backgroundColor: selected ? menu.eyeFill : menu.groupSurface,
+        borderColor: selected ? menu.eyeFill : menu.outline,
+      }
+    : {
+        backgroundColor: selected ? menu.selectedSurface : menu.groupSurface,
+        borderColor: selected ? menu.selectedSurface : menu.outline,
+      };
 
   return (
     <MotiPressable
@@ -41,26 +64,22 @@ export function Chip({
       disabled={disabled}
       onPressHaptic="selection"
       scaleTo={0.97}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected, disabled }}
-      style={[styles.chip, selected ? styles.chipSelected : styles.chipUnselected, style]}
+      accessibilityRole={role}
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={
+        role === 'button' ? { selected, disabled } : { checked: selected, disabled }
+      }
+      testID={testID}
+      style={[styles.touch, disabled && styles.disabled, style]}
     >
-      <View
-        style={[
-          styles.fill,
-          size === 'sm' ? styles.fill_sm : styles.fill_md,
-          selected
-            ? { backgroundColor: colors.primary, borderColor: colors.primary }
-            : { backgroundColor: colors.surface, borderColor: colors.outlineVariant },
-        ]}
-      >
+      <View style={[styles.fill, labelInEye ? styles.fillEye : styles.fillLong, surface]}>
+        {labelInEye ? null : <SelectionEye selected={selected} size={MENU.eye.sm} />}
         {icon}
         <Text
           style={[
             styles.label,
-            size === 'sm' ? styles.label_sm : styles.label_md,
-            { color: selected ? colors.textOnPrimary : colors.text },
+            { color: selected && labelInEye ? menu.onEye : menu.label },
+            selected && styles.labelSelected,
           ]}
         >
           {label}
@@ -70,24 +89,42 @@ export function Chip({
   );
 }
 
+const VISUAL_HEIGHT = 44;
+
 const styles = StyleSheet.create({
-  chip: {
-    borderRadius: 999, // pill
+  touch: {
+    minHeight: MIN_TOUCH_TARGET,
+    minWidth: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
+  },
+  disabled: {
+    opacity: 0.5,
   },
   fill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
+    justifyContent: 'center',
+    gap: spacing.sm,
+    minHeight: VISUAL_HEIGHT,
+    borderRadius: VISUAL_HEIGHT / 2,
     borderWidth: 1,
+    paddingVertical: spacing.xs,
   },
-  fill_sm: { paddingVertical: 4 },
-  fill_md: { paddingVertical: 8 },
-  chipSelected: {},
-  chipUnselected: {},
+  fillLong: {
+    paddingLeft: spacing.md,
+    paddingRight: spacing.lg,
+  },
+  fillEye: {
+    minWidth: VISUAL_HEIGHT,
+    paddingHorizontal: spacing.sm,
+  },
   label: {
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '500',
+    flexShrink: 1,
   },
-  label_sm: { fontSize: CHIP_LABEL_FONT_SIZE_SM },
-  label_md: { fontSize: 14 },
+  labelSelected: {
+    fontWeight: '700',
+  },
 });

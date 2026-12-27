@@ -7,15 +7,11 @@
  */
 
 import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  ActivityIndicator,
-  TouchableOpacity,
-} from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { ScreenHeader } from '../components/common/ScreenHeader';
+import { SegmentTabs } from '../components/common/SegmentTabs';
 
 // Alt Bileşenler (Modular UI)
 import { ActiveMedicinesCard } from './InteractionsScreen/components/ActiveMedicinesCard';
@@ -26,14 +22,10 @@ import { AIClinicalShieldCard } from './InteractionsScreen/components/AIClinical
 
 // Presenter Hook
 import { useInteractionsController } from './InteractionsScreen/hooks/useInteractionsController';
-import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../theme/a11y';
-import { pickOnColor } from '../theme/contrast';
-
-/** "AI Kalkan" sekmesi zemini (mor); yazı rengi zeminden hesaplanır (beyaz ~6:1). */
-const AI_TAB_BG = '#8A2BE2';
-const AI_TAB_INK = pickOnColor(AI_TAB_BG);
+import { MIN_FONT_SIZE } from '../theme/a11y';
 
 export default function InteractionsScreen() {
+  const navigation = useNavigation();
   const {
     colors,
     language,
@@ -62,78 +54,42 @@ export default function InteractionsScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* 1. Başlık */}
-        <View style={styles.header}>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>
-            {isTr ? 'Klinik Etkileşim Kalkanı' : 'Clinical Interaction Shield'}
-          </Text>
-          <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
-            {isTr
+        <ScreenHeader
+          showBack
+          onBack={() => navigation.goBack()}
+          backLabel={isTr ? 'Geri' : 'Back'}
+          title={t('interaction_title')}
+          subtitle={
+            isTr
               ? `${activeMedicines.length} aktif ilaç farmakolojik olarak denetleniyor`
-              : `${activeMedicines.length} active medicines being analyzed`}
-          </Text>
-        </View>
+              : `${activeMedicines.length} active medicines being analyzed`
+          }
+        />
 
         {/* 2. Aktif İlaçlar Listesi */}
         <ActiveMedicinesCard activeMedicines={activeMedicines} colors={colors} />
 
-        {/* 3. Segment Tab Bar */}
-        <View style={[styles.tabBarContainer, { backgroundColor: colors.card }]}>
-          <TouchableOpacity
-            style={[
-              styles.tabItem,
-              activeTab === 'drugs' && [styles.activeTabItem, { backgroundColor: colors.primary }],
-            ]}
-            onPress={() => setActiveTab('drugs')}
-            activeOpacity={0.8}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                { color: activeTab === 'drugs' ? colors.textOnPrimary : colors.textSecondary },
-              ]}
-            >
-              💊 {isTr ? 'İlaç - İlaç' : 'Drug-Drug'}
-              {result?.interactions?.length ? ` (${result.interactions.length})` : ''}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.tabItem,
-              activeTab === 'food' && [styles.activeTabItem, { backgroundColor: colors.primary }],
-            ]}
-            onPress={() => setActiveTab('food')}
-            activeOpacity={0.8}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                { color: activeTab === 'food' ? colors.textOnPrimary : colors.textSecondary },
-              ]}
-            >
-              🍎 {isTr ? 'Gıda & Alkol' : 'Food & Drink'}
-              {foodInteractions.length ? ` (${foodInteractions.length})` : ''}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.tabItem,
-              activeTab === 'ai' && [styles.activeTabItem, { backgroundColor: AI_TAB_BG }],
-            ]}
-            onPress={() => setActiveTab('ai')}
-            activeOpacity={0.8}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                { color: activeTab === 'ai' ? AI_TAB_INK : colors.textSecondary },
-              ]}
-            >
-              🤖 {isTr ? 'AI Kalkan' : 'AI Shield'}
-            </Text>
-          </TouchableOpacity>
-        </View>
+        {/* 3. Görünüm seçici: ilaç-ilaç / gıda ve alkol / AI kalkan */}
+        <SegmentTabs<'drugs' | 'food' | 'ai'>
+          style={styles.tabBar}
+          items={[
+            {
+              key: 'drugs',
+              label: isTr ? 'İlaç-ilaç' : 'Drug-drug',
+              icon: 'medical',
+              count: result?.interactions?.length || undefined,
+            },
+            {
+              key: 'food',
+              label: isTr ? 'Gıda ve alkol' : 'Food and drink',
+              icon: 'restaurant',
+              count: foodInteractions.length || undefined,
+            },
+            { key: 'ai', label: isTr ? 'AI kalkan' : 'AI shield', icon: 'sparkles' },
+          ]}
+          value={activeTab}
+          onChange={setActiveTab}
+        />
 
         {/* 4. Tab İçerikleri */}
         {isLoading ? (
@@ -201,46 +157,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    padding: 20,
-    paddingTop: 16,
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-  },
-  headerSubtitle: {
-    fontSize: 14,
-    marginTop: 4,
-  },
-  tabBarContainer: {
-    flexDirection: 'row',
+  tabBar: {
     marginHorizontal: 20,
     marginBottom: 16,
-    padding: 4,
-    borderRadius: 14,
-  },
-  tabItem: {
-    flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 4,
-    minHeight: MIN_TOUCH_TARGET,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 10,
-  },
-  activeTabItem: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 2,
-  },
-  tabText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
-    textAlign: 'center',
-    flexShrink: 1,
   },
   loadingContainer: {
     padding: 40,

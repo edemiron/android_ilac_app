@@ -3,7 +3,7 @@
  */
 
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { render, fireEvent, waitFor } from '@testing-library/react-native';
 
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({
@@ -26,6 +26,10 @@ jest.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
   useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }),
 }));
+
+jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+// ScreenHeader -> ThemedText zinciri Kolay Mod mağazasını (native modül) yüklemesin.
+jest.mock('../../hooks/useSeniorMode', () => ({ useSeniorMode: jest.fn(() => false) }));
 
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
@@ -98,5 +102,25 @@ describe('PermissionsScreen', () => {
     // Async mock cagrilmali (useEffect icinde)
     await new Promise(resolve => setTimeout(resolve, 50));
     expect(checkAllPermissions).toHaveBeenCalled();
+  });
+
+  it('izinler tamamken satırlar "İzin verildi" der ve Devam et / Şimdilik atla onComplete çağırır', async () => {
+    const { findByText, getByLabelText, getAllByText } = render(
+      <PermissionsScreen onComplete={mockOnComplete} />
+    );
+    await findByText('Sistem izinleri');
+    expect(getAllByText('İzin verildi').length).toBeGreaterThanOrEqual(3);
+
+    const next = getByLabelText('Devam et');
+    expect(next.props.accessibilityState.disabled).toBe(false);
+    fireEvent.press(next);
+    fireEvent.press(getByLabelText('Şimdilik atla'));
+    expect(mockOnComplete).toHaveBeenCalledTimes(2);
+  });
+
+  it('başlıkta geri düğmesi geri gidilebiliyorsa Geri Dön etiketiyle görünür', async () => {
+    const { findByLabelText } = render(<PermissionsScreen onComplete={mockOnComplete} />);
+    expect(await findByLabelText('Geri Dön')).toBeTruthy();
+    await waitFor(() => expect(mockOnComplete).not.toHaveBeenCalled());
   });
 });

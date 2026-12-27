@@ -22,6 +22,22 @@ jest.mock('react-native', () => ({
   },
 }));
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+
+// ClinicalButton ortak bileşendir (kendi testi var): burada sözleşmesi taklit edilir —
+// görünen başlık erişilebilirlik etiketidir, dokunma kutusu en az 48dp.
+jest.mock('../../../components/common/ClinicalButton', () => ({
+  ClinicalButton: (p: { title: string; onPress: () => void; style?: object }) =>
+    require('react').createElement(
+      'TouchableOpacity',
+      {
+        accessibilityRole: 'button',
+        accessibilityLabel: p.title,
+        onPress: p.onPress,
+        style: Object.assign({ minHeight: 48 }, p.style),
+      },
+      require('react').createElement('Text', null, p.title)
+    ),
+}));
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: 'LinearGradient' }));
 jest.mock('../../../components/common/CircularProgress', () => ({
   CircularProgress: 'CircularProgress',
@@ -74,7 +90,7 @@ describe('MedicineBreakdownList basligi', () => {
     const r = render(
       <MedicineBreakdownList medicines={medicines} colors={colors} isDark={false} language="tr" />
     );
-    const title = r.getByText('İLAÇ BAZLI DİSİPLİN ANALİZİ');
+    const title = r.getByText('İlaç bazlı uyum');
     expect(flat(title.props.style).flexShrink).toBe(1);
     const group = title.parent!;
     expect(flat(group.props.style).flexShrink).toBe(1);
@@ -120,7 +136,7 @@ describe('VitalCorrelationCard olcum izgarasi', () => {
     const header = (r: ReturnType<typeof render>) =>
       r.getByText('Vital Bulgular & Korelasyon').parent!.parent!.parent!;
     const button = (r: ReturnType<typeof render>) =>
-      r.getByText('Ölçüm Ekle').parent as unknown as { props: { style: unknown } };
+      r.getByText('Ölçüm ekle').parent as unknown as { props: { style: unknown } };
 
     it('normal yazida satir + sarmali kalir, dugme sag tarafta', () => {
       const r = renderCard();
@@ -155,8 +171,6 @@ describe('VitalCorrelationCard olcum izgarasi', () => {
       expect(b.maxWidth).toBe('100%');
       // 48dp dokunma hedefi korunur
       expect(b.minHeight).toBeGreaterThanOrEqual(48);
-      // Dugme metni kuculebilir
-      expect(flat(r.getByText('Ölçüm Ekle').props.style).flexShrink).toBe(1);
     });
   });
 });

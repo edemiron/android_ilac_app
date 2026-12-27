@@ -16,14 +16,8 @@
  *    düzeni içinde yer aldığı durumlar için alt yapı.
  */
 import React from 'react';
-import {
-  Switch,
-  TouchableOpacity,
-  View,
-  type StyleProp,
-  type SwitchProps,
-  type ViewStyle,
-} from 'react-native';
+import { TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native';
+import { MenuSwitch } from './MenuSwitch';
 
 export interface TogglePressableProps {
   value: boolean;
@@ -82,33 +76,15 @@ export function InertControl({ children }: { children: React.ReactNode }) {
   );
 }
 
-export interface ToggleRowProps
-  extends
-    Pick<SwitchProps, 'trackColor' | 'thumbColor' | 'ios_backgroundColor'>,
-    Omit<TogglePressableProps, 'children'> {
-  /** Satırın Switch'ten önceki içeriği (ikon + metin). */
-  children: React.ReactNode;
-}
+export type ToggleRowProps = TogglePressableProps;
 
-/** Satır içeriği + sondaki Switch; tüm satır Switch'i çevirir. */
-export function ToggleRow({
-  children,
-  trackColor,
-  thumbColor,
-  ios_backgroundColor,
-  ...pressable
-}: ToggleRowProps) {
+/** Satır içeriği (ikon + metin) + sondaki anahtar; tüm satır anahtarı çevirir. */
+export function ToggleRow({ children, ...pressable }: ToggleRowProps) {
   return (
     <TogglePressable {...pressable}>
       {children}
       <InertControl>
-        <Switch
-          value={pressable.value}
-          disabled={pressable.disabled}
-          trackColor={trackColor}
-          thumbColor={thumbColor}
-          ios_backgroundColor={ios_backgroundColor}
-        />
+        <MenuSwitch value={pressable.value} disabled={pressable.disabled} />
       </InertControl>
     </TogglePressable>
   );

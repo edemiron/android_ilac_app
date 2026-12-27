@@ -3,12 +3,16 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useHaptics } from '../../../hooks/useHaptics';
 import { ThemeColors } from '../../../contexts/ThemeContext';
-import { withAlpha } from '../../../utils/colors';
-import { primaryInkOnTint } from '../../../theme/primaryTint';
+import { getMenuColors, MENU } from '../../../theme/menu';
 import { TodayReminder } from '../types';
 
-/** "Aktif" rozetinin primary ton opaklığı. */
-const ACTIVE_BADGE_ALPHA = 0.15;
+/** Dilim ikonu: menüde emoji yerine çıplak, tek ton ikon. */
+const SLOT_ICONS: Record<TimeSlotGroupData['key'], string> = {
+  morning: 'sunny-outline',
+  noon: 'partly-sunny-outline',
+  evening: 'cloudy-night-outline',
+  night: 'moon-outline',
+};
 
 export interface TimeSlotGroupData {
   key: 'morning' | 'noon' | 'evening' | 'night';
@@ -22,7 +26,6 @@ interface TimeSlotGridProps {
   activeSlotKey: string;
   onSelectSlot: (slotKey: 'morning' | 'noon' | 'evening' | 'night') => void;
   colors: ThemeColors;
-  isDark: boolean;
   language: string;
 }
 
@@ -31,17 +34,11 @@ export const TimeSlotGrid: React.FC<TimeSlotGridProps> = ({
   activeSlotKey,
   onSelectSlot,
   colors,
-  isDark,
   language,
 }) => {
   const haptics = useHaptics();
-
-  // "Aktif" rozeti: primary tonlu zeminde yazı AA (4,5:1) olacak şekilde türetilir.
-  const activeBadgeInk = primaryInkOnTint(
-    colors,
-    ACTIVE_BADGE_ALPHA,
-    isDark ? '#1E293B' : '#FFFFFF'
-  );
+  const menu = getMenuColors(colors);
+  const isTr = language === 'tr';
 
   const handlePress = (slotKey: 'morning' | 'noon' | 'evening' | 'night') => {
     haptics.trigger('selection');
@@ -51,11 +48,11 @@ export const TimeSlotGrid: React.FC<TimeSlotGridProps> = ({
   return (
     <View style={styles.container}>
       <View style={styles.headerRow}>
-        <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
-          {language === 'tr' ? 'Zaman Dilimleri' : 'Time Slots'}
+        <Text style={[styles.sectionTitle, { color: menu.label }]} accessibilityRole="header">
+          {isTr ? 'Zaman dilimleri' : 'Time slots'}
         </Text>
-        <Text style={[styles.sectionHint, { color: colors.textMuted }]}>
-          {language === 'tr' ? 'Detay için dokun' : 'Tap for details'}
+        <Text style={[styles.sectionHint, { color: menu.secondaryText }]}>
+          {isTr ? 'Detay için dokun' : 'Tap for details'}
         </Text>
       </View>
 
@@ -66,92 +63,77 @@ export const TimeSlotGrid: React.FC<TimeSlotGridProps> = ({
           const isComplete = total > 0 && taken === total;
           const isActive = slot.key === activeSlotKey;
           const isEmpty = total === 0;
+          const showActive = isActive && !isComplete;
+
+          const countText = isEmpty
+            ? isTr
+              ? 'İlaç yok'
+              : 'No meds'
+            : `${total} ${isTr ? 'ilaç' : 'meds'}`;
+          const progressText = isEmpty
+            ? ''
+            : isComplete
+              ? isTr
+                ? 'Tamamlandı'
+                : 'Complete'
+              : `${taken}/${total} ${isTr ? 'alındı' : 'taken'}`;
+          const activeText = isTr ? 'Aktif' : 'Active';
 
           return (
             <TouchableOpacity
               key={slot.key}
               style={[
                 styles.slotCard,
-                {
-                  backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
-                  borderColor: isComplete
-                    ? '#10B981'
-                    : isActive
-                      ? colors.primary
-                      : isDark
-                        ? '#334155'
-                        : '#E2E8F0',
-                  borderWidth: isActive || isComplete ? 1.5 : 1,
-                },
+                { backgroundColor: menu.groupSurface, borderColor: menu.hairline },
               ]}
               onPress={() => handlePress(slot.key)}
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={[
+                slot.label,
+                showActive ? activeText : '',
+                countText,
+                progressText,
+              ]
+                .filter(Boolean)
+                .join(', ')}
             >
-              {/* Top Row: Emoji + Title + Active/Done Pill */}
+              {/* Üst satır: ikon + ad + "Aktif" (şu anki dilim; seçim değil, durum yazısı) */}
               <View style={styles.cardTopRow}>
                 <View style={styles.slotTitleGroup}>
-                  <Text style={styles.slotEmoji}>{slot.emoji}</Text>
-                  <Text style={[styles.slotLabel, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
-                    {slot.label}
-                  </Text>
+                  <Ionicons name={SLOT_ICONS[slot.key]} size={20} color={menu.icon} />
+                  <Text style={[styles.slotLabel, { color: menu.label }]}>{slot.label}</Text>
                 </View>
 
-                {isActive && !isComplete && (
-                  <View
-                    style={[
-                      styles.activeBadge,
-                      { backgroundColor: withAlpha(colors.primary, ACTIVE_BADGE_ALPHA) },
-                    ]}
-                  >
-                    <Text style={[styles.activeBadgeText, { color: activeBadgeInk }]}>
-                      {language === 'tr' ? 'Aktif' : 'Active'}
-                    </Text>
-                  </View>
+                {showActive && (
+                  <Text style={[styles.activeText, { color: colors.primaryText }]}>
+                    {activeText}
+                  </Text>
                 )}
               </View>
 
-              {/* Bottom Row: Count + Status + Chevron */}
+              {/* Alt satır: sayı + durum + ok */}
               <View style={styles.cardBottomRow}>
-                <View>
-                  <Text style={[styles.slotCount, { color: colors.textSecondary }]}>
-                    {isEmpty
-                      ? language === 'tr'
-                        ? 'İlaç yok'
-                        : 'No meds'
-                      : `${total} ${language === 'tr' ? 'İlaç' : 'Meds'}`}
-                  </Text>
+                <View style={styles.counts}>
+                  <Text style={[styles.slotCount, { color: menu.secondaryText }]}>{countText}</Text>
                   {!isEmpty && (
-                    <Text
-                      style={[
-                        styles.progressText,
-                        {
-                          color: isComplete ? '#10B981' : isDark ? '#94A3B8' : '#64748B',
-                        },
-                      ]}
-                    >
-                      {isComplete
-                        ? language === 'tr'
-                          ? '✓ Tamamlandı'
-                          : '✓ Complete'
-                        : `${taken}/${total} ${language === 'tr' ? 'Alındı' : 'Taken'}`}
-                    </Text>
+                    <View style={styles.progressRow}>
+                      {isComplete && (
+                        <Ionicons name="checkmark-circle" size={16} color={colors.successText} />
+                      )}
+                      <Text
+                        style={[
+                          styles.progressText,
+                          { color: isComplete ? colors.successText : menu.secondaryText },
+                        ]}
+                      >
+                        {progressText}
+                      </Text>
+                    </View>
                   )}
                 </View>
 
-                <View
-                  style={[
-                    styles.chevronBox,
-                    {
-                      backgroundColor: isDark ? '#334155' : '#F1F5F9',
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name="chevron-forward"
-                    size={14}
-                    color={isDark ? '#94A3B8' : '#64748B'}
-                  />
-                </View>
+                <Ionicons name="chevron-forward" size={20} color={menu.icon} />
               </View>
             </TouchableOpacity>
           );
@@ -193,22 +175,17 @@ const styles = StyleSheet.create({
   },
   slotCard: {
     width: '48.4%',
-    borderRadius: 16,
-    overflow: 'hidden',
+    borderRadius: MENU.radius.tile,
+    borderWidth: 1,
     padding: 12,
     minHeight: 88,
     justifyContent: 'space-between',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
   },
   cardTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    // Büyük yazıda "Aktif" rozeti kart kenarında kesilmesin: başlığın altına sarsın.
+    // Büyük yazıda "Aktif" yazısı kart kenarında kesilmesin: başlığın altına sarsın.
     flexWrap: 'wrap',
     columnGap: 6,
     rowGap: 4,
@@ -219,20 +196,12 @@ const styles = StyleSheet.create({
     gap: 6,
     flexShrink: 1,
   },
-  slotEmoji: {
-    fontSize: 16,
-  },
   slotLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    letterSpacing: -0.2,
+    fontSize: 16,
+    fontWeight: '600',
+    flexShrink: 1,
   },
-  activeBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  activeBadgeText: {
+  activeText: {
     fontSize: 14,
     fontWeight: '700',
   },
@@ -242,20 +211,22 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 8,
   },
+  counts: {
+    flexShrink: 1,
+  },
   slotCount: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
+  },
+  progressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 1,
   },
   progressText: {
     fontSize: 14,
     fontWeight: '600',
-    marginTop: 1,
-  },
-  chevronBox: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexShrink: 1,
   },
 });

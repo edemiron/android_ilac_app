@@ -6,17 +6,8 @@
  * analiz ederek form alanlarını otomatik doldurur.
  */
 
-import React, { useState, useEffect, useRef } from 'react';
-import {
-  View,
-  Text,
-  Modal,
-  TouchableOpacity,
-  TextInput,
-  StyleSheet,
-  Animated,
-  ScrollView,
-} from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, TouchableOpacity, TextInput, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import {
   parseVoiceMedicinePrescription,
@@ -24,9 +15,10 @@ import {
 } from '../../utils/voiceMedicineParser';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import type { ThemeColors } from '../../contexts/ThemeContext';
-import { MIN_FONT_SIZE } from '../../theme/a11y';
-import { pickOnColor } from '../../theme/contrast';
-import { primaryTintInk } from '../../theme/primaryTint';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { getMenuColors, MENU } from '../../theme/menu';
+import { ClinicalButton } from '../common/ClinicalButton';
+import { ModalSheet } from '../common/ModalSheet';
 
 interface Props {
   visible: boolean;
@@ -46,32 +38,15 @@ export function VoiceAddMedicineModal({
   const isTr = language === 'tr';
   const [transcript, setTranscript] = useState('');
   const [parsedResult, setParsedResult] = useState<ParsedVoiceMedicine | null>(null);
-
-  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const menu = getMenuColors(colors);
 
   useEffect(() => {
     if (visible) {
       ReactNativeHapticFeedback.trigger('impactLight');
       setTranscript('');
       setParsedResult(null);
-
-      // Dalgalanma animasyonu
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulseAnim, {
-            toValue: 1.25,
-            duration: 800,
-            useNativeDriver: true,
-          }),
-          Animated.timing(pulseAnim, {
-            toValue: 1,
-            duration: 800,
-            useNativeDriver: true,
-          }),
-        ])
-      ).start();
     }
-  }, [visible, pulseAnim]);
+  }, [visible]);
 
   const handleProcessText = (text: string) => {
     setTranscript(text);
@@ -106,237 +81,144 @@ export function VoiceAddMedicineModal({
 
   if (!visible) return null;
 
-  // Düğme dolgusu etkin durumda birincil renk, pasif durumda kenarlık rengi: yazı/ikon
-  // rengi dolguya göre seçilir (sabit beyaz pasif dolguda okunmuyordu).
   const canApply = Boolean(parsedResult && parsedResult.name);
-  const applyBtnBackground = canApply ? colors.primary : colors.border;
-  const applyBtnTextColor = canApply ? colors.textOnPrimary : pickOnColor(colors.border);
+
+  // Algılanan alanlar: tek ton ikon + metin (renkli etiket ve emoji yok).
+  const detectedTags: { key: string; icon: string; text: string }[] = [];
+  if (parsedResult?.name) {
+    detectedTags.push({ key: 'name', icon: 'medical-outline', text: parsedResult.name });
+  }
+  if (parsedResult?.dosageAmount) {
+    detectedTags.push({
+      key: 'dose',
+      icon: 'scale-outline',
+      text: parsedResult.dosage ?? `${parsedResult.dosageAmount} mg`,
+    });
+  }
+  if (parsedResult?.frequency) {
+    detectedTags.push({
+      key: 'frequency',
+      icon: 'time-outline',
+      text: isTr ? `Günde ${parsedResult.frequency}x` : `${parsedResult.frequency}x daily`,
+    });
+  }
+  if (parsedResult?.instruction) {
+    detectedTags.push({
+      key: 'instruction',
+      icon: 'restaurant-outline',
+      text: parsedResult.instruction,
+    });
+  }
+  if (parsedResult?.durationDays) {
+    detectedTags.push({
+      key: 'duration',
+      icon: 'calendar-outline',
+      text: isTr
+        ? `${parsedResult.durationDays} gün kür`
+        : `${parsedResult.durationDays}-day course`,
+    });
+  }
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View
-          style={[styles.modalCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-        >
-          {/* Header */}
-          <View style={styles.header}>
-            {/*
-              v1.7.4 (Faz 0.6): "Sesli asistan" iddiası kaldırıldı.
-              Uygulamada konuşma tanıma kütüphanesi YOK; bu modalın tek girişi
-              her zaman metin kutusuydu. Mikrofon ikonu + pulse animasyonu +
-              "söyleyin" ifadesi kullanıcıya olmayan bir yetenek vaat ediyordu.
-              Özellik (doğal cümleyi ayrıştırma) gerçek ve değerli olduğu için
-              silinmedi; yalnızca dürüst şekilde adlandırıldı.
-            */}
-            <Text style={[styles.title, { color: colors.text }]}>
-              {isTr ? 'Cümleyle İlaç Ekle' : 'Add Medicine by Sentence'}
-            </Text>
-            <TouchableOpacity
-              onPress={onClose}
-              style={styles.closeIconBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Kapat"
-            >
-              <Ionicons name="close" size={24} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
+    <ModalSheet
+      visible={visible}
+      title={isTr ? 'Cümleyle ilaç ekle' : 'Add medicine by sentence'}
+      closeLabel={isTr ? 'Kapat' : 'Close'}
+      onClose={onClose}
+      scrollable
+      actions={
+        <ClinicalButton
+          title={isTr ? 'Forma otomatik aktar' : 'Auto-fill form'}
+          icon="checkmark"
+          fullWidth
+          disabled={!canApply}
+          onPress={handleApply}
+        />
+      }
+    >
+      {/*
+        v1.7.4 (Faz 0.6): "Sesli asistan" iddiası kaldırıldı.
+        Uygulamada konuşma tanıma kütüphanesi YOK; bu modalın tek girişi
+        her zaman metin kutusuydu. Mikrofon ikonu + pulse animasyonu +
+        "söyleyin" ifadesi kullanıcıya olmayan bir yetenek vaat ediyordu.
+        Özellik (doğal cümleyi ayrıştırma) gerçek ve değerli olduğu için
+        silinmedi; yalnızca dürüst şekilde adlandırıldı.
+      */}
+      <Text style={[styles.hint, { color: menu.secondaryText }]}>
+        {isTr
+          ? 'İlacınızı, dozunu ve kullanım şeklini doğal bir cümleyle yazın:'
+          : 'Type your medicine, dosage, and frequency naturally:'}
+      </Text>
 
-          <ScrollView showsVerticalScrollIndicator={false}>
-            {/* Mikrofon ikonu ve pulse animasyonu kaldırıldı (bkz. yukarıdaki not) */}
-            <View style={styles.micWrapper}>
-              <View style={[styles.micCenter, { backgroundColor: colors.primary }]}>
-                <Ionicons name="create-outline" size={36} color={colors.textOnPrimary} />
-              </View>
-            </View>
-
-            <Text style={[styles.hint, { color: colors.textSecondary }]}>
-              {isTr
-                ? 'İlacınızı, dozunu ve kullanım şeklini doğal bir cümleyle yazın:'
-                : 'Type your medicine, dosage, and frequency naturally:'}
-            </Text>
-
-            {/* Metin Giriş / Dinleme Alanı */}
-            <View
-              style={[
-                styles.inputBox,
-                { backgroundColor: colors.background, borderColor: colors.border },
-              ]}
-            >
-              <TextInput
-                style={[styles.input, { color: colors.text }]}
-                value={transcript}
-                onChangeText={handleProcessText}
-                placeholder={
-                  isTr
-                    ? 'Örn: Günde 2 kez tok karnına Parol 500'
-                    : 'e.g. 500mg Parol twice daily after meal'
-                }
-                placeholderTextColor={colors.placeholder}
-                multiline
-              />
-            </View>
-
-            {/* Ayrıştırılan Değerlerin Önizlemesi */}
-            {parsedResult && (parsedResult.name || parsedResult.frequency) ? (
-              <View
-                style={[
-                  styles.previewBox,
-                  { backgroundColor: colors.primary + '10', borderColor: colors.primary + '30' },
-                ]}
-              >
-                <Text style={[styles.previewTitle, { color: primaryTintInk(colors) }]}>
-                  {isTr ? '✓ Algılanan Reçete Bilgileri:' : '✓ Extracted Prescription Details:'}
-                </Text>
-                <View style={styles.tagWrap}>
-                  {parsedResult.name ? (
-                    <View style={[styles.tag, { backgroundColor: colors.card }]}>
-                      <Text style={[styles.tagText, { color: colors.text }]}>
-                        💊 {parsedResult.name}
-                      </Text>
-                    </View>
-                  ) : null}
-                  {parsedResult.dosageAmount ? (
-                    <View style={[styles.tag, { backgroundColor: colors.card }]}>
-                      <Text style={[styles.tagText, { color: colors.text }]}>
-                        ⚖️ {parsedResult.dosage ?? `${parsedResult.dosageAmount} mg`}
-                      </Text>
-                    </View>
-                  ) : null}
-                  {parsedResult.frequency ? (
-                    <View style={[styles.tag, { backgroundColor: colors.card }]}>
-                      <Text style={[styles.tagText, { color: colors.text }]}>
-                        ⏰ Günde {parsedResult.frequency}x
-                      </Text>
-                    </View>
-                  ) : null}
-                  {parsedResult.instruction ? (
-                    <View style={[styles.tag, { backgroundColor: colors.card }]}>
-                      <Text style={[styles.tagText, { color: colors.text }]}>
-                        🍽️ {parsedResult.instruction}
-                      </Text>
-                    </View>
-                  ) : null}
-                  {parsedResult.durationDays ? (
-                    <View style={[styles.tag, { backgroundColor: colors.card }]}>
-                      <Text style={[styles.tagText, { color: colors.text }]}>
-                        📅 {parsedResult.durationDays} Gün Kür
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-              </View>
-            ) : null}
-
-            {/* Örnek Cümle Çipleri */}
-            <Text style={[styles.sampleTitle, { color: colors.textSecondary }]}>
-              {isTr ? 'Veya hazır bir örneğe dokunun:' : 'Or tap a quick example:'}
-            </Text>
-            <View style={styles.sampleContainer}>
-              {samplePhrases.map((phrase, idx) => (
-                <TouchableOpacity
-                  key={idx}
-                  style={[
-                    styles.sampleChip,
-                    { backgroundColor: colors.background, borderColor: colors.border },
-                  ]}
-                  onPress={() => handleProcessText(phrase)}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons
-                    name="sparkles"
-                    size={14}
-                    color={colors.primary}
-                    style={{ marginRight: 6 }}
-                  />
-                  <Text style={[styles.sampleText, { color: colors.text }]}>{phrase}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </ScrollView>
-
-          {/* Aksiyon Butonları */}
-          <View style={styles.footer}>
-            <TouchableOpacity
-              style={[styles.applyBtn, { backgroundColor: applyBtnBackground }]}
-              disabled={!parsedResult || !parsedResult.name}
-              onPress={handleApply}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="checkmark"
-                size={20}
-                color={applyBtnTextColor}
-                style={{ marginRight: 6 }}
-              />
-              <Text style={[styles.applyBtnText, { color: applyBtnTextColor }]}>
-                {isTr ? 'Forma Otomatik Aktar' : 'Auto-fill Form'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+      {/* Metin giriş alanı */}
+      <View
+        style={[styles.inputBox, { backgroundColor: colors.background, borderColor: menu.outline }]}
+      >
+        <TextInput
+          style={[styles.input, { color: colors.text }]}
+          value={transcript}
+          onChangeText={handleProcessText}
+          placeholder={
+            isTr
+              ? 'Örn: Günde 2 kez tok karnına Parol 500'
+              : 'e.g. 500mg Parol twice daily after meal'
+          }
+          placeholderTextColor={colors.placeholder}
+          accessibilityLabel={isTr ? 'İlaç cümlesi' : 'Medicine sentence'}
+          multiline
+        />
       </View>
-    </Modal>
+
+      {/* Ayrıştırılan değerlerin önizlemesi */}
+      {parsedResult && (parsedResult.name || parsedResult.frequency) ? (
+        <View
+          style={[
+            styles.previewBox,
+            { backgroundColor: colors.background, borderColor: menu.hairline },
+          ]}
+        >
+          <Text style={[styles.previewTitle, { color: menu.label }]} accessibilityRole="header">
+            {isTr ? 'Algılanan reçete bilgileri' : 'Extracted prescription details'}
+          </Text>
+          {detectedTags.map(tag => (
+            <View key={tag.key} style={styles.tagRow}>
+              <Ionicons name={tag.icon as never} size={MENU.icon.glyph + 2} color={menu.icon} />
+              <Text style={[styles.tagText, { color: menu.label }]}>{tag.text}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {/* Örnek cümleler */}
+      <Text style={[styles.sampleTitle, { color: menu.secondaryText }]} accessibilityRole="header">
+        {isTr ? 'Veya hazır bir örneğe dokunun:' : 'Or tap a quick example:'}
+      </Text>
+      <View style={styles.sampleContainer}>
+        {samplePhrases.map((phrase, idx) => (
+          <TouchableOpacity
+            key={idx}
+            style={[styles.sampleChip, { borderColor: menu.hairline }]}
+            onPress={() => handleProcessText(phrase)}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+          >
+            <Ionicons name="sparkles-outline" size={MENU.icon.glyph + 2} color={menu.icon} />
+            <Text style={[styles.sampleText, { color: menu.label }]}>{phrase}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+    </ModalSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
-    justifyContent: 'flex-end',
-  },
-  modalCard: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    borderWidth: 1,
-    padding: 20,
-    maxHeight: '85%',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  closeIconBtn: {
-    padding: 4,
-  },
-  micWrapper: {
-    height: 90,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  pulseCircle: {
-    position: 'absolute',
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-  },
-  micCenter: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 5,
-  },
   hint: {
     fontSize: MIN_FONT_SIZE,
-    textAlign: 'center',
     marginBottom: 12,
     lineHeight: 20,
   },
   inputBox: {
-    borderRadius: 16,
+    borderRadius: MENU.radius.tile,
     borderWidth: 1,
     padding: 12,
     minHeight: 64,
@@ -348,30 +230,26 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   previewBox: {
-    borderRadius: 16,
+    borderRadius: MENU.radius.tile,
     borderWidth: 1,
     padding: 12,
     marginBottom: 14,
+    gap: 6,
   },
   previewTitle: {
     fontSize: MIN_FONT_SIZE,
     fontWeight: '700',
-    marginBottom: 8,
+    marginBottom: 2,
   },
-  tagWrap: {
+  tagRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  tag: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    elevation: 1,
+    alignItems: 'center',
+    gap: 8,
   },
   tagText: {
-    flexShrink: 1,
+    flex: 1,
     fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '600',
   },
   sampleTitle: {
@@ -381,34 +259,22 @@ const styles = StyleSheet.create({
   },
   sampleContainer: {
     gap: 8,
-    marginBottom: 16,
+    marginBottom: 4,
   },
   sampleChip: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 12,
+    minHeight: MIN_TOUCH_TARGET,
+    borderRadius: MENU.radius.action,
     borderWidth: 1,
   },
   sampleText: {
     fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '500',
     flex: 1,
-  },
-  footer: {
-    marginTop: 8,
-  },
-  applyBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 16,
-  },
-  applyBtnText: {
-    flexShrink: 1,
-    fontSize: 16,
-    fontWeight: '700',
   },
 });

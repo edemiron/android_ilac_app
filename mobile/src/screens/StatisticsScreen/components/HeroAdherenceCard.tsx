@@ -56,7 +56,7 @@ export function HeroAdherenceCard({
     gradeIcon = 'alert-circle';
     gradeColor = colors.error || '#EF4444';
   } else if (rate < 90) {
-    gradeText = isTr ? 'İyi Uyum Seviyesi' : 'Good Adherence';
+    gradeText = isTr ? 'İyi uyum seviyesi' : 'Good Adherence';
     gradeIcon = 'checkmark-circle';
     gradeColor = colors.warning || '#F59E0B';
   }

@@ -3,13 +3,15 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { MissedDoseEvaluation } from '../../utils/clinicalSafetyEngine';
-import { pickOnColor } from '../../theme/contrast';
-
-// Kapat düğmesi dolgusu; yazı rengi dolgudan türetilir (koyu lacivertte beyaz ~14:1).
-const CLOSE_BTN_BG = '#1E293B';
+import { useTheme } from '../../contexts/ThemeContext';
+import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { getMenuColors, MENU } from '../../theme/menu';
+import { spacing } from '../../theme/tokens';
+import { ClinicalButton } from './ClinicalButton';
+import { ModalSheet } from './ModalSheet';
 
 interface MissedDoseTriageModalProps {
   visible: boolean;
@@ -24,125 +26,60 @@ export function MissedDoseTriageModal({
   evaluation,
   language,
 }: MissedDoseTriageModalProps) {
-  // Uygulama geciken doz icin "al / atla" KARARI VERMEZ (bkz.
-  // clinicalSafetyEngine.evaluateMissedDoseAction). Bu yuzden pencere bir
-  // onay (yesil tik) ya da yasak (kirmizi unlem) gibi degil, notr bir
-  // bilgilendirme olarak cizilir.
-  const tone = {
-    iconBg: '#EFF6FF',
-    icon: '#1D4ED8',
-    tipBg: '#EFF6FF',
-    tipBorder: '#BFDBFE',
-    tipText: '#1E3A8A',
-  };
+  const { colors } = useTheme();
+  const menu = getMenuColors(colors);
+  const isTr = language === 'tr';
 
+  // Uygulama geciken doz için "al / atla" KARARI VERMEZ (bkz.
+  // clinicalSafetyEngine.evaluateMissedDoseAction). Bu yüzden pencere bir onay (yeşil tik) ya da
+  // yasak (kırmızı ünlem) gibi değil, nötr bir bilgilendirme olarak çizilir.
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View style={styles.card}>
-          <View style={styles.header}>
-            <View style={[styles.iconBox, { backgroundColor: tone.iconBg }]}>
-              <Ionicons name="information-circle" size={32} color={tone.icon} />
-            </View>
-            <Text style={styles.title}>
-              {language === 'tr' ? evaluation.titleTr : evaluation.titleEn}
-            </Text>
-          </View>
+    <ModalSheet
+      visible={visible}
+      title={isTr ? evaluation.titleTr : evaluation.titleEn}
+      closeLabel={isTr ? 'Kapat' : 'Close'}
+      onClose={onClose}
+      scrollable
+      actions={
+        <ClinicalButton
+          title={isTr ? 'Tamam, anladım' : 'Okay, understood'}
+          onPress={onClose}
+          fullWidth
+        />
+      }
+    >
+      <Text style={[styles.description, { color: menu.label }]}>
+        {isTr ? evaluation.descriptionTr : evaluation.descriptionEn}
+      </Text>
 
-          <Text style={styles.description}>
-            {language === 'tr' ? evaluation.descriptionTr : evaluation.descriptionEn}
-          </Text>
-
-          <View
-            style={[
-              styles.tipBox,
-              {
-                backgroundColor: tone.tipBg,
-                borderColor: tone.tipBorder,
-              },
-            ]}
-          >
-            <Text style={[styles.tipText, { color: tone.tipText }]}>
-              {language === 'tr' ? evaluation.safetyTipTr : evaluation.safetyTipEn}
-            </Text>
-          </View>
-
-          <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.8}>
-            <Text style={styles.closeBtnText}>
-              {language === 'tr' ? 'Tamam, Anladım' : 'Okay, Understood'}
-            </Text>
-          </TouchableOpacity>
-        </View>
+      <View style={[styles.tipBox, { backgroundColor: menu.tray, borderColor: menu.hairline }]}>
+        <Ionicons name="information-circle-outline" size={MENU.icon.row} color={menu.icon} />
+        <Text style={[styles.tipText, { color: menu.label }]}>
+          {isTr ? evaluation.safetyTipTr : evaluation.safetyTipEn}
+        </Text>
       </View>
-    </Modal>
+    </ModalSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.7)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  card: {
-    width: '100%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 22,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  header: {
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  iconBox: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#111827',
-    textAlign: 'center',
-  },
   description: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: '#4B5563',
-    textAlign: 'center',
-    marginBottom: 16,
+    fontSize: 16,
+    lineHeight: 24,
+    marginBottom: spacing.lg,
   },
   tipBox: {
-    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    borderRadius: MENU.radius.tile,
     borderWidth: 1,
-    padding: 12,
-    marginBottom: 18,
+    padding: spacing.md,
   },
   tipText: {
-    fontSize: 14,
+    flex: 1,
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '600',
-    textAlign: 'center',
-    lineHeight: 18,
-  },
-  closeBtn: {
-    backgroundColor: CLOSE_BTN_BG,
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  closeBtnText: {
-    color: pickOnColor(CLOSE_BTN_BG),
-    fontSize: 15,
-    fontWeight: '700',
   },
 });

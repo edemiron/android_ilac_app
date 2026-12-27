@@ -97,7 +97,11 @@ function getSingleDoseTime(
   const today = new Date();
   const baseDate = format(today, 'yyyy-MM-dd');
   const wakeUp = parse(`${baseDate} ${wakeUpTime}`, 'yyyy-MM-dd HH:mm', new Date());
-  const sleep = parse(`${baseDate} ${sleepTime}`, 'yyyy-MM-dd HH:mm', new Date());
+  let sleep = parse(`${baseDate} ${sleepTime}`, 'yyyy-MM-dd HH:mm', new Date());
+  // Yatış gece yarısını geçiyorsa ertesi gündür; yoksa "günün ortası" sabaha karşıya düşer.
+  if (sleep <= wakeUp) {
+    sleep = addMinutes(sleep, 24 * 60);
+  }
 
   switch (instruction) {
     case 'empty_stomach':

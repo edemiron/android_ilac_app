@@ -14,6 +14,22 @@ jest.mock('react-native', () => ({
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 
+// ClinicalButton ortak bileşendir (kendi testi var): burada sözleşmesi taklit edilir —
+// görünen başlık erişilebilirlik etiketidir, dokunma kutusu en az 48dp.
+jest.mock('../../components/common/ClinicalButton', () => ({
+  ClinicalButton: (p: { title: string; onPress: () => void; style?: object }) =>
+    require('react').createElement(
+      'TouchableOpacity',
+      {
+        accessibilityRole: 'button',
+        accessibilityLabel: p.title,
+        onPress: p.onPress,
+        style: Object.assign({ minHeight: 48 }, p.style),
+      },
+      require('react').createElement('Text', null, p.title)
+    ),
+}));
+
 import {
   VitalCorrelationCard,
   classifyBloodPressure,
@@ -64,7 +80,7 @@ describe('VitalCorrelationCard', () => {
     );
 
     expect(getByText('Vital Bulgular & Korelasyon')).toBeTruthy();
-    expect(getByText('Ölçüm Ekle')).toBeTruthy();
+    expect(getByText('Ölçüm ekle')).toBeTruthy();
     expect(getAllByText('Ölçüm Yok').length).toBeGreaterThan(0);
   });
 
@@ -116,7 +132,7 @@ describe('VitalCorrelationCard', () => {
       />
     );
 
-    const btn = getByLabelText('Yeni Ölçüm Ekle');
+    const btn = getByLabelText('Ölçüm ekle');
     fireEvent.press(btn);
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
@@ -140,7 +156,7 @@ describe('VitalCorrelationCard yerleşim sözleşmesi', () => {
     const root = toJSON() as { props: { style: unknown }; children: any[] };
     expect(flat(root.props.style).paddingHorizontal).toBe(16);
 
-    const btn = getByLabelText('Yeni Ölçüm Ekle');
+    const btn = getByLabelText('Ölçüm ekle');
     expect(flat(btn.props.style).minHeight).toBeGreaterThanOrEqual(48);
 
     const card = root.children[0] as { children: any[] };

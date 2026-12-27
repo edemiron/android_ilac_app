@@ -69,6 +69,39 @@ jest.mock('../../../contexts/ThemeContext', () => ({
   }),
 }));
 
+jest.mock('../../../components/common/ModalSheet', () => ({
+  ModalSheet: ({
+    visible,
+    title,
+    children,
+    actions,
+  }: {
+    visible: boolean;
+    title?: string;
+    children?: React.ReactNode;
+    actions?: React.ReactNode;
+  }) => {
+    const ReactLocal = require('react');
+    return visible
+      ? ReactLocal.createElement(
+          'View',
+          null,
+          ReactLocal.createElement('Text', null, title),
+          children,
+          actions
+        )
+      : null;
+  },
+}));
+jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+jest.mock('../../../components/common/MotiPressable', () => {
+  const ReactLocal = require('react');
+  return {
+    MotiPressable: (props: { children?: React.ReactNode; [k: string]: unknown }) =>
+      ReactLocal.createElement('MotiPressable', props, props.children),
+  };
+});
+
 jest.mock('../../../contexts/LanguageContext', () => ({
   useLanguage: () => ({ language: 'tr', setLanguage: jest.fn(), t: (k: string) => k }),
 }));
@@ -127,8 +160,8 @@ describe('WheelDatePicker & WheelDatePickerModal', () => {
         />
       );
 
-      expect(getByText('Doğum Tarihi Seçin')).toBeTruthy();
-      expect(getByLabelText('İptal')).toBeTruthy();
+      expect(getByText('Doğum tarihi seçin')).toBeTruthy();
+      expect(getByLabelText('Vazgeç')).toBeTruthy();
       expect(getByLabelText('Tamam')).toBeTruthy();
     });
 
@@ -145,7 +178,7 @@ describe('WheelDatePicker & WheelDatePickerModal', () => {
         />
       );
 
-      fireEvent.press(getByLabelText('İptal'));
+      fireEvent.press(getByLabelText('Vazgeç'));
       expect(onCancel).toHaveBeenCalledTimes(1);
       expect(onConfirm).not.toHaveBeenCalled();
     });

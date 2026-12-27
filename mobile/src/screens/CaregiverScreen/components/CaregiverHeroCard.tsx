@@ -60,11 +60,11 @@ export function CaregiverHeroCard({
           >
             {hasCaregivers
               ? isTr
-                ? 'AİLE KORUMA KALKANI AKTİF'
-                : 'FAMILY SHIELD ACTIVE'
+                ? 'Aile koruması açık'
+                : 'Family protection on'
               : isTr
-                ? 'KORUMA KALKANI BEKLEMEDE'
-                : 'SHIELD STANDBY'}
+                ? 'Aile koruması kapalı'
+                : 'Family protection off'}
           </Text>
         </View>
         <Ionicons
@@ -78,11 +78,11 @@ export function CaregiverHeroCard({
       <Text style={[styles.heroTitle, { color: colors.text }]}>
         {hasCaregivers
           ? isTr
-            ? `${caregiverCount} Yakınınız Sizi Takip Ediyor`
-            : `${caregiverCount} Loved Ones Are Following`
+            ? `${caregiverCount} yakınınız sizi takip ediyor`
+            : `${caregiverCount} loved ones are following`
           : isTr
-            ? 'Henüz Aile Üyesi Eklenmedi'
-            : 'No Family Members Added Yet'}
+            ? 'Henüz aile üyesi eklenmedi'
+            : 'No family members added yet'}
       </Text>
 
       <Text style={[styles.heroSubtitle, { color: colors.textSecondary }]}>

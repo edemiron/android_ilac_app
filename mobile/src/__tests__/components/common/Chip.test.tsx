@@ -39,11 +39,22 @@ jest.mock('../../../contexts/ThemeContext', () => ({
 }));
 
 import { Chip } from '../../../components/common/Chip';
+import { SelectionEye } from '../../../components/common/SelectionEye';
 
 describe('Chip', () => {
   it('renders label', () => {
     const { getByText } = render(<Chip label="Pzt" selected={false} onPress={() => {}} />);
     expect(getByText('Pzt')).toBeTruthy();
+  });
+
+  it('kısa etiket kendiliğinden ayrı biçim almaz: "3x" ile "Özel" aynı gözü taşır', () => {
+    const { UNSAFE_root } = render(<Chip label="3x" selected onPress={() => {}} />);
+    expect(UNSAFE_root.findAllByType(SelectionEye)).toHaveLength(1);
+  });
+
+  it('labelInEye: çipin kendisi gözdür, ayrıca göz çizilmez', () => {
+    const { UNSAFE_root } = render(<Chip label="Pzt" labelInEye selected onPress={() => {}} />);
+    expect(UNSAFE_root.findAllByType(SelectionEye)).toHaveLength(0);
   });
 
   it('calls onPress when tapped', () => {

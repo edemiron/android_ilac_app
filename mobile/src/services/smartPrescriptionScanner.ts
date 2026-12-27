@@ -11,7 +11,7 @@
 
 import { MedicineInstruction, FoodInteractionType } from '../types';
 import { maskPII } from './prescriptionPreprocessService';
-import { parseEReceteInput } from '../utils/ereceteParser';
+import { findInstructionInLine, parseEReceteInput } from '../utils/ereceteParser';
 import { matchAndVerifyDrug } from './prescriptionSafetyMatcher';
 import { checkScanQuota, consumeScanQuota } from './aiScanRateLimiter';
 import { createScopedLogger } from '../utils/logger';
@@ -24,7 +24,8 @@ export interface ScannedMedicineItem {
   officialName?: string;
   dosage: string;
   frequency: number;
-  instructions: MedicineInstruction;
+  /** Reçetede yazmıyorsa tanımsız kalır; tahminle doldurulmaz. */
+  instructions?: MedicineInstruction;
   durationDays?: number;
   confidenceScore: number;
   isTitckVerified: boolean;
@@ -54,7 +55,7 @@ JSON ÇIKTI ŞEMASI:
       "name": "İlaç Adı (örn: Parol 500mg)",
       "dosage": "Doz (örn: 1 tablet)",
       "frequency": 2, // Günde kaç kez (1, 2, 3, 4)
-      "instructions": "after_meal", // "before_meal", "after_meal", "with_meal", "empty_stomach", "before_sleep"
+      "instructions": null, // "before_meal", "after_meal", "with_meal", "empty_stomach", "before_sleep" veya null
       "durationDays": 5, // Tedavi süresi gün (varsa)
       "confidenceScore": 0.95 // 0.0 - 1.0 arası güven puanı
     }
@@ -64,7 +65,7 @@ JSON ÇIKTI ŞEMASI:
 
 KURALLAR:
 1. Sadece saf JSON dön, markdown backtick (\`\`\`json) ekleme.
-2. Aç/Tok talimatlarını 'before_meal', 'after_meal', 'with_meal', 'empty_stomach', 'before_sleep' standart kodlarıyla eşleştir.
+2. Aç/Tok talimatlarını 'before_meal', 'after_meal', 'with_meal', 'empty_stomach', 'before_sleep' standart kodlarıyla eşleştir. Metinde açıkça yazmıyorsa null dön; ilacın türüne bakarak TAHMİN ETME.
 3. Hasta adı veya T.C. Kimlik No gibi kişisel verileri JSON içine ASLA ekleme.`;
 
 /**
@@ -108,7 +109,7 @@ export async function processPrescriptionScan(
         officialName: match.matchedName,
         dosage: item.dosage || '1 tablet',
         frequency: item.frequency || 1,
-        instructions: item.instructions || 'after_meal',
+        instructions: item.instructions,
         durationDays: item.durationDays,
         // Doz kapsam dışı/belirsizse güven puanı düşer ve kullanıcıya doğrulama notu gösterilir.
         confidenceScore: item.needsDoseReview ? 0.6 : 0.98,
@@ -149,7 +150,7 @@ export async function processPrescriptionScan(
         officialName: match.matchedName,
         dosage: '1 tablet',
         frequency: 1,
-        instructions: 'after_meal',
+        instructions: findInstructionInLine(line),
         confidenceScore: match.confidenceScore,
         isTitckVerified: true,
         activeIngredients: match.activeIngredients,

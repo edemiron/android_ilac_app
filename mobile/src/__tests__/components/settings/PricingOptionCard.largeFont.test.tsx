@@ -21,6 +21,13 @@ jest.mock('react-native', () => ({
   useWindowDimensions: () => ({ width: 360, height: 800, scale: 3, fontScale: mockFontScale }),
 }));
 
+jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+// SelectionEye (ortak bileşen) tema bağlamını okur.
+jest.mock('../../../contexts/ThemeContext', () => {
+  const actual = jest.requireActual('../../../contexts/ThemeContext');
+  return { ...actual, useTheme: () => ({ colors: actual.lightColors, isDark: false }) };
+});
+
 import { PricingOptionCard } from '../../../screens/PremiumScreen/components/PricingOptionCard';
 import { createThemeMock } from '../../helpers/themeMock';
 

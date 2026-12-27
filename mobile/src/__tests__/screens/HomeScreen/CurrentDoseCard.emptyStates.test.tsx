@@ -16,6 +16,7 @@ jest.mock('react-native', () => ({
   ScrollView: 'ScrollView',
   KeyboardAvoidingView: 'KeyboardAvoidingView',
   Platform: { OS: 'android' },
+  useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }),
 }));
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('../../../hooks/useHaptics', () => ({

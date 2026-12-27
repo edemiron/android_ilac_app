@@ -7,11 +7,13 @@
  */
 
 import React from 'react';
-import { Text } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ListSection } from '../../../components/common/ListSection';
-import { ThemeColors } from '../../../contexts/ThemeContext';
+import { ThemeColors, useTheme } from '../../../contexts/ThemeContext';
+import { getMenuColors } from '../../../theme/menu';
 
 interface SectionProps {
+  /** Ionicons adı. */
   icon: string;
   title: string;
   children: React.ReactNode;
@@ -23,12 +25,15 @@ interface SectionProps {
   isDark?: boolean;
 }
 
-export const Section: React.FC<SectionProps> = ({ icon, title, children }) => (
-  <ListSection
-    variant="stats"
-    icon={<Text style={{ fontSize: 18 }}>{icon}</Text>}
-    title={title}
-  >
-    {children}
-  </ListSection>
-);
+export const Section: React.FC<SectionProps> = ({ icon, title, children }) => {
+  const menu = getMenuColors(useTheme().colors);
+  return (
+    <ListSection
+      variant="stats"
+      icon={<Ionicons name={icon as never} size={20} color={menu.icon} />}
+      title={title}
+    >
+      {children}
+    </ListSection>
+  );
+};

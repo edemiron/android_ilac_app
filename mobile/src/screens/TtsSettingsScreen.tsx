@@ -54,8 +54,8 @@ export default function TtsSettingsScreen() {
       style={[styles.container, { backgroundColor: colors.background }]}
       edges={['top', 'bottom']}
     >
-      {/* 1. Modern Klinik Üst Başlık & Geri Butonu */}
-      <TtsHeader onBack={handleGoBack} colors={colors} language={language} />
+      {/* 1. Başlık ve geri düğmesi */}
+      <TtsHeader onBack={handleGoBack} language={language} />
 
       <ScrollView
         style={[styles.container, { backgroundColor: colors.background }]}
@@ -66,7 +66,6 @@ export default function TtsSettingsScreen() {
         <TtsMainToggleCard
           ttsEnabled={ttsEnabled}
           onToggleTts={handleToggleTts}
-          colors={colors}
           language={language}
         />
 
@@ -81,7 +80,6 @@ export default function TtsSettingsScreen() {
               ttsVolume={ttsVolume}
               isTesting={isTesting}
               onTestVoice={handleTestVoice}
-              colors={colors}
               language={language}
             />
 
@@ -89,7 +87,6 @@ export default function TtsSettingsScreen() {
             <TtsSpeechRateCard
               ttsSpeechRate={ttsSpeechRate}
               onSelectSpeechRate={handleSpeechRateChange}
-              colors={colors}
               language={language}
             />
 
@@ -98,7 +95,6 @@ export default function TtsSettingsScreen() {
               voices={voices}
               selectedVoiceId={ttsVoiceId}
               onSelectVoice={handleSelectVoice}
-              colors={colors}
               language={language}
             />
 
@@ -106,7 +102,6 @@ export default function TtsSettingsScreen() {
             <TtsVolumeCard
               ttsVolume={ttsVolume}
               onVolumeChange={handleVolumeChange}
-              colors={colors}
               language={language}
             />
 
@@ -118,7 +113,6 @@ export default function TtsSettingsScreen() {
               onToggleSpeakDosage={handleToggleSpeakDosage}
               ttsSpeakInstructions={ttsSpeakInstructions}
               onToggleSpeakInstructions={handleToggleSpeakInstructions}
-              colors={colors}
               language={language}
             />
 
@@ -126,7 +120,6 @@ export default function TtsSettingsScreen() {
             <TtsRepeatCountCard
               ttsRepeatCount={ttsRepeatCount}
               onSelectRepeatCount={handleRepeatCountChange}
-              colors={colors}
               language={language}
             />
           </>

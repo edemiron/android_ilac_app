@@ -1,21 +1,8 @@
 /**
- * ModalSheet — Sprint 106.4 (Life360 arayüz kalıbı).
+ * ModalSheet — tüm geçici pencerelerin ortak kabuğu ("Dolu Göz" menü dili).
  *
- * Bottom-anchored slide-up modal — iOS grouped list action sheet pattern.
- * Replaces 3 centered dialog modals (BulkDelete, SingleDelete, Snooze) with
- * a single shared component instance.
- *
- * Differences vs CustomAlert:
- * - Bottom-anchored (Life360 action sheet) vs centered dialog
- * - Slide-up animation (sheet entry) vs fade
- * - radius.xl top corners, no bottom radius
- * - Optional drag handle for visual cue
- * - Children slot for arbitrary content (grid options, body text, etc.)
- *
- * Migration targets:
- * - CurrentDoseCard.tsx snoozeModal (Sprint 106.4)
- * - MedicinesScreen.tsx bulkDeleteModal (Sprint 107)
- * - MedicinesScreen.tsx singleDeleteModal (Sprint 107)
+ * Alttan açılır; başlık, kaydırılabilir gövde ve sabit alt eylem alanından oluşur. Ekranın
+ * en çok %88'ini kaplar: büyük yazıda içerik uzarsa gövde kayar, düğmeler ekranda kalır.
  */
 
 import React from 'react';
@@ -31,11 +18,11 @@ import {
   type StyleProp,
   type ViewStyle,
   KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
-import { radius } from '../../theme/tokens';
+import { layout } from '../../theme/tokens';
+import { getMenuColors, MENU } from '../../theme/menu';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export interface ModalSheetProps {
@@ -44,6 +31,13 @@ export interface ModalSheetProps {
   showHandle?: boolean;
   showCloseButton?: boolean;
   scrollable?: boolean;
+  /** Kapat düğmesinin ve arka planın ekran okuyucu etiketi. */
+  closeLabel?: string;
+  /**
+   * Arka plana dokunmak kapatır mı? Geri dönüşü olmayan işlem ya da yarım kalmış form
+   * taşıyan pencerede `false` verilir; kapatma yalnız düğmeler ve geri tuşuyla olur.
+   */
+  dismissOnBackdrop?: boolean;
   onClose: () => void;
   children?: React.ReactNode;
   actions?: React.ReactNode;
@@ -56,14 +50,17 @@ export function ModalSheet({
   showHandle = true,
   showCloseButton = true,
   scrollable = false,
+  closeLabel = 'Kapat',
+  dismissOnBackdrop = true,
   onClose,
   children,
   actions,
   style,
 }: ModalSheetProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
+  const menu = getMenuColors(colors);
   const insets = useSafeAreaInsets();
-  const bottomPadding = Math.max(insets.bottom, 20) + 24;
+  const bottomPadding = Math.max(insets.bottom, 12) + 12;
 
   return (
     <Modal
@@ -73,14 +70,13 @@ export function ModalSheet({
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      {/* statusBarTranslucent pencere klavyeyle küçülmez; boşluğu her iki platformda biz veririz. */}
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <Pressable
           style={[styles.overlay, { backgroundColor: 'rgba(0, 0, 0, 0.5)' }]}
-          onPress={onClose}
-          accessibilityLabel="Modal arka plan — kapatmak için dokun"
+          onPress={dismissOnBackdrop ? onClose : undefined}
+          accessible={dismissOnBackdrop}
+          accessibilityLabel={closeLabel}
         >
           {/*
            * Pressable inside Pressable: stops event propagation so taps on sheet
@@ -92,7 +88,6 @@ export function ModalSheet({
               styles.sheet,
               {
                 backgroundColor: colors.card,
-                borderColor: colors.border,
                 paddingBottom: bottomPadding,
               },
               style,
@@ -101,22 +96,22 @@ export function ModalSheet({
               /* no-op — prevents dismiss */
             }}
           >
-            {showHandle && (
-              <View
-                style={[styles.handle, { backgroundColor: isDark ? colors.textMuted : '#D1D5DB' }]}
-              />
-            )}
+            {showHandle && <View style={[styles.handle, { backgroundColor: menu.outline }]} />}
 
             {title && (
               <View style={styles.header}>
-                <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+                <Text
+                  style={[styles.title, { color: colors.text }]}
+                  numberOfLines={2}
+                  accessibilityRole="header"
+                >
                   {title}
                 </Text>
                 {showCloseButton && (
                   <TouchableOpacity
                     onPress={onClose}
                     style={styles.closeButton}
-                    accessibilityLabel="Kapat"
+                    accessibilityLabel={closeLabel}
                     accessibilityRole="button"
                   >
                     <Ionicons name="close" size={24} color={colors.textSecondary} />
@@ -130,7 +125,8 @@ export function ModalSheet({
               <ScrollView
                 style={styles.body}
                 contentContainerStyle={styles.bodyContent}
-                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                persistentScrollbar
               >
                 {children}
               </ScrollView>
@@ -164,13 +160,14 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
+    width: '100%',
+    maxWidth: layout.readableContentMaxWidth,
+    maxHeight: '88%',
+    alignSelf: 'center',
+    borderTopLeftRadius: MENU.radius.sheet,
+    borderTopRightRadius: MENU.radius.sheet,
     paddingHorizontal: 20,
     paddingTop: 12,
-    paddingBottom: 32,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: 0,
   },
   handle: {
     width: 36,
@@ -183,10 +180,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    gap: 16,
+    marginBottom: 12,
   },
   title: {
-    fontSize: 18,
+    fontSize: 20,
+    lineHeight: 26,
     fontWeight: '700',
     flex: 1,
   },

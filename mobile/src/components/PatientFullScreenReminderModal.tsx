@@ -5,7 +5,7 @@
  * - Bakıcının adı ve avatarı
  * - İlaç adı ve doz saati
  * - Bakıcının özel/hazır mesajı
- * - "✓ Şimdi Aldım" tek dokunuşla dozu alma ve bakıcıya bildirme butonu
+ * - "Şimdi aldım" tek dokunuşla dozu alma ve bakıcıya bildirme butonu
  */
 
 import React, { useState, useEffect } from 'react';
@@ -29,12 +29,15 @@ import { useMedicineStore } from '../stores/medicineStore';
 import { completeScheduledTime, parseScheduledTime } from '../domain/doseLog';
 import { resolveCaregiverDoseForPatient } from '../domain/caregiverLog';
 import { useHaptics } from '../hooks/useHaptics';
-import { AVATAR_INITIALS_TEXT_PROPS } from '../theme/a11y';
+import { AVATAR_INITIALS_TEXT_PROPS, MIN_TOUCH_TARGET } from '../theme/a11y';
+import { MENU } from '../theme/menu';
 import { pickOnColor } from '../theme/contrast';
 
 // 'Şimdi Aldım' dolgusu; üstündeki yazı/ikon dolgudan kontrastla türetilir (beyaz 3,74:1 kalıyordu).
 const TAKE_NOW_FILL = '#0D9488';
 const ON_TAKE_NOW = pickOnColor(TAKE_NOW_FILL);
+// İkincil düğme yazısı: sabit koyu kartta (#0F172A) 6,9:1; eski "Kapat" grisi (#64748B) 3,7:1 idi.
+const SECONDARY_INK = '#94A3B8';
 
 export function PatientFullScreenReminderModal() {
   const [reminderData, setReminderData] = useState<RemoteReminderData | null>(null);
@@ -234,33 +237,39 @@ export function PatientFullScreenReminderModal() {
 
           {/* Butonlar */}
           <View style={styles.actionButtonsCol}>
-            {/* Şimdi Aldım */}
+            {/* Şimdi aldım: birincil, dolgulu */}
             <TouchableOpacity
-              style={styles.takeNowButton}
+              style={[styles.actionButton, styles.takeNowButton]}
               onPress={handleTakeNow}
               activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Şimdi aldım"
             >
               <Ionicons name="checkmark-circle" size={20} color={ON_TAKE_NOW} />
-              <Text style={styles.takeNowButtonText}>✓ Şimdi Aldım</Text>
+              <Text style={styles.takeNowButtonText}>Şimdi aldım</Text>
             </TouchableOpacity>
 
-            {/* 10 Dk Sonra Alacağım */}
+            {/* 10 dk sonra alacağım: ikincil, çerçeveli */}
             <TouchableOpacity
-              style={styles.snoozeButton}
+              style={[styles.actionButton, styles.snoozeButton]}
               onPress={handleSnooze}
               activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel="10 dakika sonra alacağım"
             >
-              <Ionicons name="timer-outline" size={17} color="#94A3B8" />
-              <Text style={styles.snoozeButtonText}>10 Dk Sonra Alacağım</Text>
+              <Ionicons name="timer-outline" size={18} color={SECONDARY_INK} />
+              <Text style={styles.secondaryButtonText}>10 dk sonra alacağım</Text>
             </TouchableOpacity>
 
             {/* Kapat */}
             <TouchableOpacity
-              style={styles.closeButton}
+              style={styles.actionButton}
               onPress={handleDismiss}
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Kapat"
             >
-              <Text style={styles.closeButtonText}>Kapat</Text>
+              <Text style={styles.secondaryButtonText}>Kapat</Text>
             </TouchableOpacity>
           </View>
         </MotiView>
@@ -422,50 +431,36 @@ const styles = StyleSheet.create({
     width: '100%',
     gap: 8,
   },
-  takeNowButton: {
+  // Köşeli = eylem; üç düğme de en az 48dp, metin sarabilir.
+  actionButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: TAKE_NOW_FILL,
-    borderRadius: 16,
-    paddingVertical: 14,
+    minHeight: MIN_TOUCH_TARGET,
+    borderRadius: MENU.radius.action,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
     gap: 8,
-    shadowColor: '#0D9488',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    elevation: 6,
+  },
+  takeNowButton: {
+    backgroundColor: TAKE_NOW_FILL,
   },
   takeNowButtonText: {
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '700',
     color: ON_TAKE_NOW,
-    letterSpacing: 0.3,
+    flexShrink: 1,
+    textAlign: 'center',
   },
   snoozeButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#1E293B',
-    borderRadius: 14,
-    paddingVertical: 11,
-    gap: 6,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#475569',
   },
-  snoozeButtonText: {
-    fontSize: 14,
+  secondaryButtonText: {
+    fontSize: 16,
     fontWeight: '600',
-    color: '#94A3B8',
-  },
-  closeButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 6,
-  },
-  closeButtonText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#64748B',
+    color: SECONDARY_INK,
+    flexShrink: 1,
+    textAlign: 'center',
   },
 });

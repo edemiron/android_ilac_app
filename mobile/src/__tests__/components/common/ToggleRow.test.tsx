@@ -10,7 +10,17 @@ jest.mock('react-native', () => ({
   StyleSheet: { create: <T,>(styles: T): T => styles, flatten: <T,>(style: T): T => style },
 }));
 
+jest.mock('../../../contexts/ThemeContext', () => {
+  const actual = jest.requireActual('../../../contexts/ThemeContext');
+  return { ...actual, useTheme: () => ({ colors: actual.lightColors, isDark: false }) };
+});
+jest.mock('../../../contexts/LanguageContext', () => ({
+  useLanguage: () => ({ language: 'tr' }),
+}));
+
 import { Text, Switch } from 'react-native';
+import { lightColors } from '../../../contexts/ThemeContext';
+import { getSwitchColors } from '../../../theme/menu';
 import { ToggleRow, TogglePressable, InertControl } from '../../../components/common/ToggleRow';
 
 type Host = { type: unknown; props: Record<string, unknown> };
@@ -20,6 +30,14 @@ function findRow(getAll: (label: string, o: { includeHiddenElements: boolean }) 
   return getAll('Gizlilik', { includeHiddenElements: true }).find(
     el => el.type === 'TouchableOpacity'
   ) as Host;
+}
+
+/** Switch, MenuSwitch içinde durur; gizleme kabı (InertControl) üst atalardan biridir. */
+type TreeNode = { parent: TreeNode | null; props: Record<string, unknown> };
+function inertAncestor(node: TreeNode): TreeNode | null {
+  let current = node.parent;
+  while (current && current.props.pointerEvents !== 'none') current = current.parent;
+  return current;
 }
 
 describe('ToggleRow', () => {
@@ -75,28 +93,27 @@ describe('ToggleRow', () => {
         <Text>Gizlilik</Text>
       </ToggleRow>
     );
-    const wrapper = UNSAFE_getByType(Switch).parent;
+    const wrapper = inertAncestor(UNSAFE_getByType(Switch));
     expect(wrapper?.props.pointerEvents).toBe('none');
     expect(wrapper?.props.importantForAccessibility).toBe('no-hide-descendants');
     expect(wrapper?.props.accessibilityElementsHidden).toBe(true);
   });
 
-  it('Switch degeri ve renkleri value/props ile eslesir', () => {
-    const { UNSAFE_getByType } = render(
-      <ToggleRow
-        value
-        onValueChange={jest.fn()}
-        label="Gizlilik"
-        trackColor={{ false: '#ccc', true: '#0a0' }}
-        thumbColor="#fff"
-      >
+  it.each([
+    [true, 'Açık'],
+    [false, 'Kapalı'],
+  ])('deger %s: tek renk kumesi ve "%s" yazisi (durum yalniz renkle anlatilmaz)', (value, word) => {
+    const { UNSAFE_getByType, getByText } = render(
+      <ToggleRow value={value} onValueChange={jest.fn()} label="Gizlilik">
         <Text>Gizlilik</Text>
       </ToggleRow>
     );
     const sw = UNSAFE_getByType(Switch);
-    expect(sw.props.value).toBe(true);
-    expect(sw.props.trackColor).toEqual({ false: '#ccc', true: '#0a0' });
-    expect(sw.props.thumbColor).toBe('#fff');
+    expect(sw.props.value).toBe(value);
+    const { trackColor, thumbColor } = getSwitchColors(lightColors, value);
+    expect(sw.props.trackColor).toEqual(trackColor);
+    expect(sw.props.thumbColor).toBe(thumbColor);
+    expect(getByText(word, { includeHiddenElements: true })).toBeTruthy();
   });
 
   it('disabled iken satir pasif ve durumu disabled', () => {

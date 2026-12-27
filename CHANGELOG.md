@@ -7,6 +7,49 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Changed (2026-12-26 menülerin ortak dili "Dolu Göz", yayınlanmadı)
+- Alt gezinme, ayarlar, seçim ve eylem pencereleri, sekmeler, filtreler ve onaylar tek dille çiziliyor: seçili olan dolu göz, seçili olmayan boş halka. Şartname: `docs/design/DOLU_GOZ_MENU_DILI.md`, kaynak: `mobile/src/theme/menu.ts`.
+- Ayarlar görev adıyla gruplandı, en üste alarm durum kartı geldi ("Alarm izinleri tamam" / "Alarmda düzeltilecek şey var"; bildirim izni de denetlenir); satırlar şu anki değeri gösteriyor. Hiçbir ayar kaldırılmadı.
+- Ayar çekmeceleri ve ortadaki pencereler alttan açılan ortak pencereye (`ModalSheet`/`OptionSheet`) taşındı.
+- Menü metinleri cümle düzeninde; menülerdeki emoji ve renkli ikon kutuları kaldırıldı.
+
+### Fixed (2026-12-26, yayınlanmadı)
+- İlaçlarım'da "Stok az" filtresi, uyarı eşiği kaydedilmemiş ilaçları atlıyordu (sayaç gösteriyor, liste boş kalıyordu); filtre, sayaç ve ana ekran uyarısı artık aynı kuralı kullanıyor.
+- Duraklatılmış ilaç kartının yazıları soluklaşıp okunmaz oluyordu; artık yalnız renk şeridi ve avatar soluk.
+- Ekran okuyucu ilaç menüsü düğmesinde ilacın adını, toplu seçimde "Tümünü seç" ve "Seçili 3 ilacı sil" ifadelerini okuyor.
+- Alarm sesi listesinde geçerli varsayılan (%80) yoktu, hiçbir düzey seçili görünmüyordu.
+- Profil kartı giriş yapmamış kullanıcıya "bulut eşitlemesi açık" diyordu.
+- Profil fotoğrafındaki düzenleme rozeti işlevsizdi; artık hesap bilgilerini açıyor.
+- Kullanım talimatı olmayan ya da "Herhangi bir zaman" seçilmiş ilaç, Bugün ekranında ve bildirim merkezinde "Yemekten Sonra" diye gösteriliyordu; artık kayıtlı talimat yazıyor, talimat yoksa etiket çıkmıyor.
+- Bugün kartındaki "Ertele" düğmesi çok büyük yazıda kelime ortasından bölünüyordu; büyük yazıda (≥1.3) "Şimdi al" tam satır, diğer ikisi altında.
+- Doğum tarihi seçicideki yaş sabit bir güne (6 Eylül 2026) göre hesaplanıyordu; artık bugüne göre.
+- Alarm ayarlarındaki "Tam ekran alarm" anahtarı ekran okuyucuyla açılamıyordu; kendi penceresine de kondu. Sekme etiketleri artık sayıyı da okuyor ("Geçmiş, 34").
+
+### Fixed (2026-12-26 e-reçetede ilaçla aynı satırdaki başka metin, yayınlanmadı)
+- İlaçla aynı satırda "geçmiş olsun", "Reçete Türü:", "KIRMIZI REÇETE", reçete numarası ya da Mersis yazınca satırın tamamı atlanıyor, ilaç uyarısız kayboluyordu. Artık yalnız o ifade atlanır, ilaç dozuyla listelenir.
+- Reçete numarasıyla aynı satırda başlayan ilk ilaç da kaybolmaz.
+- İlaç adının nerede başladığı belli değilse (`SN. A*** B*** PAROL 500 MG 3x1`) ilaç düşürülmez, kullanıcıya sorulur.
+- Büyük harfle yazılan `GEÇMİŞ OLSUN` ve `ACİL ŞİFALAR DİLERİZ` ilaç diye listelenmez.
+
+### Fixed (2026-12-26 e-reçetede aynı satırdaki ikinci ilaç, yayınlanmadı)
+- Aynı satıra yazılan ikinci ilaç kayboluyordu: `PAROL 500 MG 3x1, MAJEZIK 100 MG 3x1` yalnız Parol'ü ekliyordu. Artık her ilaç kendi dozu ve talimatıyla listelenir.
+- Numaralı listede `İ`, `Ç`, `Ş` gibi harfle başlayan ilaç öncekinin adına yapışmaz: `1. PAROL (3x1) 2. İBURAMIN (3x1)` iki ilaçtır.
+- Gücü yazmayan ikinci ad (`PAROL 3x1, MAJEZIK 3x1`) da ayrılır, ama iki ilaç için de "birden fazla ilaç olabilir, kontrol edin" uyarısı çıkar.
+
+### Fixed (2026-12-26 e-reçetede günlük doz sayısı, yayınlanmadı)
+- E-reçete içe aktarma bazı yazımlarda günlük dozu sessizce 1'e düşürüyordu: `(3x1) (Tok)`, parantezsiz `günde 3 kez` ve ilaç adının alt satırındaki `3x1 Tok`. Üçü de doğru okunur; `8 saatte bir`, `günde üç kez`, `sabah gece`, günde 5–6 doz ve `(3 x 1) tok` da.
+- Doz yazmıyorsa, çelişkiliyse ya da aralıksa (`2-3 kez`) günde 1 yazılmaz; "dozu kontrol edin" uyarısı çıkar ve ilaç toplu eklemeye girmez.
+- Haftalık, aylık ya da gün aşırı ilaç her güne alarm kurmaz, kullanıcıya sorulur.
+- Ambalaj ve ölçü (`(2x10 TABLET)`, `(5x5 CM)`) doz, "5 gün" ilaç gücü sanılmaz. `aç veya tok` "aç karnına" kaydedilmez.
+
+### Fixed (2026-12-26 içe aktarmada talimat tahmini, yayınlanmadı)
+- E-reçete, toplu ekleme, fotoğraf ve reçete tarama yolları, talimatı yazmayan ilacı sessizce "tok karnına" kaydediyordu. Talimat artık boş kalır ve inceleme adımında "Belirtilmemiş" görünür; reçetede yazan talimat ("tok", "aç", "yatmadan" …) korunur ve ilaç adına göre tahmin onu ezmez.
+- AI fotoğraf istemleri yazmayan talimat için `null` ister; tanınmayan değer kaydedilmez. Barkod/otomatik tamamlama, hiçbir kurala uymayan ilaca "tok" önermez.
+- Ticari addaki BID/TID/QID yalnız günlük sıklığı belirler. Eskiden "tok" da yazdırıyor, mide koruyucu gibi aç karnına alınan ilaçların kuralını eziyordu.
+- Talimatsız, günde tek dozlu ilacın otomatik saati "tok" saati (09:30) yerine günün ortasıdır (15:30; 08:00–23:00 için). Yatış saati gece yarısını geçince bu saat sabaha karşıya (04:15) düşüyordu, düzeltildi.
+- PDF raporunda ham `any_time` yerine "Herhangi bir zaman" / "Any time" yazar.
+- Mevcut kayıtlar değiştirilmedi: hangilerinin gerçekten "tok karnına" olduğu bilinemez.
+
 ### Fixed (2026-12-21 istatistik dönemi, yayınlanmadı)
 - Sağlık Karnem başlığı ve ilaç bazlı analiz, bugün ileri saate planlı ama erken alınan dozları saymıyordu (%0 / 'kayıt yok'); dönem artık gün başı–gün sonuna hizalı, ilk günün sabah dozları da dahil.
 - Uyum Takvimi gün özeti büyük yazıda (≥1.3) yığılır; tarih artık dört satıra bölünmez.

@@ -18,7 +18,8 @@
  */
 
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { CurrentDoseCard } from '../../screens/HomeScreen/components/CurrentDoseCard';
@@ -33,6 +34,8 @@ import {
   EmptyState,
   type MiniChartDatum,
 } from '../common';
+import { MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { getMenuColors } from '../../theme/menu';
 import type { TodayReminder } from '../../screens/HomeScreen/types';
 import type { Medicine } from '../../types';
 
@@ -87,6 +90,7 @@ export function HomeScreenLayoutB({
   const [showPlan, setShowPlan] = useState(true);
 
   const tr = language === 'tr';
+  const menu = getMenuColors(colors);
 
   // Sprint 99: lowStockCount prop'u verilmediyse lowStockMedicines.length fallback
   const effectiveLowStockCount = lowStockCount ?? lowStockMedicines.length;
@@ -127,14 +131,14 @@ export function HomeScreenLayoutB({
       {/* Kart 5: 7-gün Mini Chart (korundu) */}
       {miniChartData.length > 0 && (
         <View style={[styles.card, { backgroundColor: colors.surfaceContainerLow, marginTop: 16 }]}>
-          <MiniChart data={miniChartData} title={tr ? 'Son 7 Gün' : 'Last 7 Days'} />
+          <MiniChart data={miniChartData} title={tr ? 'Son 7 gün' : 'Last 7 days'} />
         </View>
       )}
 
       {/* Kart 6: Şu An (CurrentDoseCard) — SectionHeader ile */}
       {reminder && (
         <View style={styles.section}>
-          <SectionHeader title={tr ? 'Şu An' : 'Now'} icon="⏰" />
+          <SectionHeader title={tr ? 'Şu an' : 'Now'} />
           <CurrentDoseCard
             key={`current-reminder-${reminder.reminderTime.id}`}
             reminder={reminder}
@@ -153,6 +157,7 @@ export function HomeScreenLayoutB({
         style={styles.planHeaderToggle}
         onPress={() => setShowPlan(!showPlan)}
         accessibilityRole="button"
+        accessibilityState={{ expanded: showPlan }}
         accessibilityLabel={
           showPlan
             ? tr
@@ -164,11 +169,15 @@ export function HomeScreenLayoutB({
         }
       >
         <SectionHeader
-          title={tr ? 'Bugünün Planı' : "Today's Plan"}
-          icon="📋"
+          title={tr ? 'Bugünün planı' : "Today's plan"}
           {...(onSeeAllMedicines ? { onSeeAll: onSeeAllMedicines } : {})}
         />
-        <Text style={[styles.chevron, { color: colors.textMuted }]}>{showPlan ? '▼' : '▶'}</Text>
+        <Ionicons
+          name={showPlan ? 'chevron-down' : 'chevron-forward'}
+          size={20}
+          color={menu.icon}
+          style={styles.chevron}
+        />
       </TouchableOpacity>
 
       {showPlan && reminders.length > 0 && (
@@ -200,7 +209,7 @@ export function HomeScreenLayoutB({
               ? 'Yeni ilaç ekleyerek başla. İlacını zamanında almanı hatırlatalım.'
               : 'Get started by adding a new medicine. We will remind you on time.'
           }
-          actionLabel={onAddPress ? `+ ${tr ? 'İlaç Ekle' : 'Add'}` : undefined}
+          actionLabel={onAddPress ? (tr ? 'İlaç ekle' : 'Add medicine') : undefined}
           onAction={onAddPress}
         />
       )}
@@ -241,9 +250,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 16,
     paddingRight: 16,
+    minHeight: MIN_TOUCH_TARGET,
   },
   chevron: {
-    fontSize: 14,
     marginLeft: 8,
   },
   adContainer: {

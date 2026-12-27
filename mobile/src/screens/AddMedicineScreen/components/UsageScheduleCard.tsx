@@ -27,7 +27,6 @@ interface UsageScheduleCardProps {
   previewTimes: Omit<ReminderTime, 'notificationId'>[];
   customTimes: string[];
   useCustomTimes: boolean;
-  selectedColor: string;
   wakeUpTime?: string;
   sleepTime?: string;
   timePickerState: TimePickerState;
@@ -55,7 +54,6 @@ export function UsageScheduleCard({
   previewTimes,
   customTimes,
   useCustomTimes,
-  selectedColor,
   wakeUpTime = '08:00',
   sleepTime = '23:00',
   timePickerState,
@@ -88,7 +86,6 @@ export function UsageScheduleCard({
         previewTimes={previewTimes}
         customTimes={customTimes}
         useCustomTimes={useCustomTimes}
-        selectedColor={selectedColor}
         wakeUpTime={wakeUpTime}
         sleepTime={sleepTime}
         timePickerState={timePickerState}

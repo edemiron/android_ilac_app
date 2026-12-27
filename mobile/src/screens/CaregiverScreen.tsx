@@ -110,8 +110,6 @@ export default function CaregiverScreen({ navigation }: CaregiverScreenProps) {
         onChangeTab={handleChangeTab}
         caregiverCount={(caregivers || []).length}
         patientCount={(patients || []).length}
-        colors={colors}
-        isDark={isDark}
         language={language}
       />
 
@@ -119,7 +117,6 @@ export default function CaregiverScreen({ navigation }: CaregiverScreenProps) {
       {isGuest && (
         <CaregiverGuestNotice
           colors={colors}
-          isDark={isDark}
           language={language}
           onGoogleSignIn={loginWithGoogleProvider}
           isGoogleAvailable={isGoogleAvailable}
@@ -154,8 +151,6 @@ export default function CaregiverScreen({ navigation }: CaregiverScreenProps) {
               onWhatsAppShare={handleWhatsAppShare}
               onNativeShare={handleNativeShare}
               onShowQR={handleShowQR}
-              colors={colors}
-              isDark={isDark}
               language={language}
             />
 
@@ -168,6 +163,7 @@ export default function CaregiverScreen({ navigation }: CaregiverScreenProps) {
               colors={colors}
               title={t.addCaregiver}
               placeholder={t.emailPlaceholder}
+              buttonLabel={t.inviteButton}
             />
 
             {/* 6. Bekleyen Davetler */}
@@ -177,7 +173,6 @@ export default function CaregiverScreen({ navigation }: CaregiverScreenProps) {
               onCancelInvite={handleCancelInvite}
               onShareInvite={handleShareInvite}
               colors={colors}
-              isDark={isDark}
               language={language}
               title={t.pendingInvitesTitle}
               expiresText={t.expires}
@@ -190,7 +185,6 @@ export default function CaregiverScreen({ navigation }: CaregiverScreenProps) {
               onRemoveCaregiver={handleRemoveCaregiver}
               onEditPermissions={handleEditPermissions}
               colors={colors}
-              isDark={isDark}
               t={t}
             />
           </>
@@ -207,7 +201,6 @@ export default function CaregiverScreen({ navigation }: CaregiverScreenProps) {
               onScanQR={handleScanQR}
               isLoading={isAcceptingCode}
               colors={colors}
-              isDark={isDark}
               language={language}
             />
 
@@ -217,7 +210,6 @@ export default function CaregiverScreen({ navigation }: CaregiverScreenProps) {
               isLoading={isLoading}
               onRemovePatient={handleRemovePatient}
               colors={colors}
-              isDark={isDark}
               language={language}
             />
           </>
@@ -233,7 +225,6 @@ export default function CaregiverScreen({ navigation }: CaregiverScreenProps) {
         onClose={handleClosePermissions}
         onSave={handleSavePermissions}
         colors={colors}
-        isDark={isDark}
         language={language}
       />
 

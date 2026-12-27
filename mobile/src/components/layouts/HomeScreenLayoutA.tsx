@@ -29,6 +29,9 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { CurrentDoseCard } from '../../screens/HomeScreen/components/CurrentDoseCard';
 import { TimelineItem } from '../../screens/HomeScreen/components/TimelineItem';
 import { CircularProgress } from '../common/CircularProgress';
+import { ClinicalButton } from '../common/ClinicalButton';
+import { MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { getMenuColors } from '../../theme/menu';
 import type { TodayReminder } from '../../screens/HomeScreen/types';
 
 interface LayoutAProps {
@@ -62,6 +65,7 @@ export function HomeScreenLayoutA({
   const { language } = useLanguage();
   const [showPlan, setShowPlan] = useState(true); // Sprint 79A: default expanded
   const tr = language === 'tr';
+  const menu = getMenuColors(colors);
 
   if (!reminder && reminders.length === 0) {
     return (
@@ -70,16 +74,11 @@ export function HomeScreenLayoutA({
           {tr ? 'Bugün için ilaç yok' : 'No medicine for today'}
         </Text>
         {onAddPress && (
-          <TouchableOpacity
-            style={[styles.addBtn, { backgroundColor: colors.primary }]}
+          <ClinicalButton
+            icon="add"
+            title={tr ? 'Yeni ilaç ekle' : 'Add new medicine'}
             onPress={onAddPress}
-            accessibilityRole="button"
-            accessibilityLabel={language === 'tr' ? 'Yeni ilaç ekle' : 'Add new medicine'}
-          >
-            <Text style={[styles.addBtnText, { color: colors.textOnPrimary }]}>
-              + {language === 'tr' ? 'İlaç Ekle' : 'Add'}
-            </Text>
-          </TouchableOpacity>
+          />
         )}
       </View>
     );
@@ -141,7 +140,7 @@ export function HomeScreenLayoutA({
 
       {/* Section 1: Şu Anki İlaç (Primary CTA) */}
       <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-        {tr ? 'Şu An' : 'Now'}
+        {tr ? 'Şu an' : 'Now'}
       </Text>
       {reminder ? (
         <CurrentDoseCard
@@ -170,21 +169,26 @@ export function HomeScreenLayoutA({
         </View>
       )}
 
-      {/* Section 2: Bugünün Planı (Collapsed by default) */}
+      {/* Section 2: Bugünün Planı (varsayılan açık) */}
       <TouchableOpacity
         style={styles.planHeader}
         onPress={() => setShowPlan(!showPlan)}
         accessibilityRole="button"
+        accessibilityState={{ expanded: showPlan }}
         accessibilityLabel={
           language === 'tr'
             ? `Bugünün planı ${showPlan ? 'gizle' : 'göster'}`
             : `${showPlan ? 'Hide' : 'Show'} today's plan`
         }
       >
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-          {language === 'tr' ? 'Bugünün Planı' : "Today's Plan"} ({reminders.length})
+        <Text style={[styles.planTitle, { color: colors.textSecondary }]}>
+          {language === 'tr' ? 'Bugünün planı' : "Today's plan"} ({reminders.length})
         </Text>
-        <Text style={[styles.chevron, { color: colors.textMuted }]}>{showPlan ? '▼' : '▶'}</Text>
+        <Ionicons
+          name={showPlan ? 'chevron-down' : 'chevron-forward'}
+          size={20}
+          color={menu.icon}
+        />
       </TouchableOpacity>
 
       {showPlan && (
@@ -217,8 +221,6 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14,
     fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
     paddingHorizontal: 16,
     paddingTop: 24,
     paddingBottom: 8,
@@ -297,10 +299,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 8,
-    minHeight: 44,
+    marginTop: 16,
+    minHeight: MIN_TOUCH_TARGET,
   },
-  chevron: {
+  planTitle: {
     fontSize: 14,
+    fontWeight: '600',
+    flexShrink: 1,
   },
   empty: {
     flex: 1,
@@ -311,13 +316,5 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 16,
     marginBottom: 16,
-  },
-  addBtn: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 24,
-  },
-  addBtnText: {
-    fontWeight: '600',
   },
 });

@@ -20,7 +20,15 @@ jest.mock('react-native', () => ({
   },
 }));
 
-jest.mock('react-native-vector-icons/MaterialCommunityIcons', () => 'MaterialCommunityIcons');
+jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+
+// Seçili durum çizimi (SelectionEye) tema bağlamını okur.
+jest.mock('../../../contexts/ThemeContext', () => ({
+  useTheme: () => ({
+    colors: new Proxy({}, { get: () => '#000000' }),
+    isDark: false,
+  }),
+}));
 
 jest.mock('../../../hooks/useResponsiveLayout', () => ({
   useResponsiveLayout: () => ({
@@ -99,6 +107,24 @@ describe('DosageInput', () => {
 
     fireEvent.press(getByText('Sprey'));
     expect(onFormChange).toHaveBeenCalledWith('spray');
+  });
+
+  it('seçili form radio olarak işaretlenir, diğerleri işaretsiz (dolu göz, renk tek başına değil)', () => {
+    const { getByLabelText, UNSAFE_getAllByProps } = render(
+      <DosageInput
+        dosageAmount="1"
+        medicineForm="capsule"
+        onAmountChange={jest.fn()}
+        onFormChange={jest.fn()}
+        label="Dozaj"
+        colors={mockColors}
+        language="tr"
+      />
+    );
+
+    expect(UNSAFE_getAllByProps({ accessibilityRole: 'radio' })).toHaveLength(9);
+    expect(getByLabelText('Kapsül').props.accessibilityState).toEqual({ checked: true });
+    expect(getByLabelText('Tablet').props.accessibilityState).toEqual({ checked: false });
   });
 
   it('tablet modunda (isTablet: true) dengeli izgara stili ile render edilir', () => {

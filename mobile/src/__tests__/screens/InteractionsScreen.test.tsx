@@ -3,7 +3,7 @@
  */
 
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 
 jest.mock('react-native', () => ({
   StyleSheet: {
@@ -17,6 +17,11 @@ jest.mock('react-native', () => ({
   TouchableOpacity: 'TouchableOpacity',
   ActivityIndicator: 'ActivityIndicator',
   useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }),
+}));
+
+const mockGoBack = jest.fn();
+jest.mock('@react-navigation/native', () => ({
+  useNavigation: () => ({ goBack: mockGoBack }),
 }));
 
 jest.mock('react-native-safe-area-context', () => ({
@@ -69,5 +74,12 @@ describe('InteractionsScreen', () => {
   it('renders ScrollView', () => {
     const { UNSAFE_root } = render(<InteractionsScreen />);
     expect(UNSAFE_root).toBeTruthy();
+  });
+
+  // Yerel yığın başlığı kapalı (App.tsx): geri dönüş bu düğmeyle.
+  it('başlıktaki geri düğmesi önceki ekrana döner', () => {
+    const { getByLabelText } = render(<InteractionsScreen />);
+    fireEvent.press(getByLabelText('Geri'));
+    expect(mockGoBack).toHaveBeenCalledTimes(1);
   });
 });

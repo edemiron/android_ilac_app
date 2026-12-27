@@ -138,12 +138,12 @@ describe('MedicineRow - Kolay Mod KAPALI (karakterizasyon)', () => {
     expect(title.props.numberOfLines).toBe(2);
   });
 
-  it('duraklatilmis ilacta baslik rengi textMuted', () => {
+  it('duraklatilmis ilacta baslik rengi textSecondary', () => {
     const { title } = renderRow({ isActive: false });
     expect(title.props.style).toEqual([
       { fontSize: 16, fontWeight: '700', letterSpacing: -0.2, flexShrink: 1, lineHeight: 21 },
       { color: '#0F172A' },
-      { color: '#94A3B8' },
+      { color: '#64748B' },
     ]);
   });
 
@@ -158,7 +158,7 @@ describe('MedicineRow - Kolay Mod KAPALI (karakterizasyon)', () => {
   it('davranis prop lari ve basma olaylari', () => {
     const { main, more, onPress, onShowActionMenu, medicine } = renderRow();
     expect(more.props.hitSlop).toEqual({ top: 14, bottom: 14, left: 14, right: 14 });
-    expect(more.props.accessibilityLabel).toBe('İlaç Seçenekleri');
+    expect(more.props.accessibilityLabel).toBe('Aspirin seçenekleri');
     expect(more.props.accessibilityRole).toBe('button');
     expect(main.props.activeOpacity).toBe(0.75);
     fireEvent.press(main);
@@ -206,15 +206,15 @@ describe('MedicineRow - Kolay Mod ACIK', () => {
     expect(s.color).toBe('#64748B');
   });
 
-  it('duraklatilmis ilacta baslik rengi textMuted kalir', () => {
+  it('duraklatilmis ilacta baslik rengi textSecondary kalir', () => {
     const { title } = renderRow({ isActive: false });
-    expect(flat(title.props.style).color).toBe('#94A3B8');
+    expect(flat(title.props.style).color).toBe('#64748B');
   });
 
   it('davranis prop lari ve basma olaylari kapali modla ayni', () => {
     const { main, more, onPress, onShowActionMenu, medicine } = renderRow();
     expect(more.props.hitSlop).toEqual({ top: 14, bottom: 14, left: 14, right: 14 });
-    expect(more.props.accessibilityLabel).toBe('İlaç Seçenekleri');
+    expect(more.props.accessibilityLabel).toBe('Aspirin seçenekleri');
     expect(main.props.activeOpacity).toBe(0.75);
     fireEvent.press(main);
     fireEvent.press(more);

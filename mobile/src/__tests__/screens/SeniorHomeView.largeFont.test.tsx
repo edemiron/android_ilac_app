@@ -114,7 +114,7 @@ describe('SeniorHomeView başlık satırı - büyük yazı', () => {
     const r = renderView();
     const sos = r.getByLabelText('Acil yardım, SOS');
     expect(flat(sos.props.style).minHeight).toBe(SENIOR_TOUCH_TARGET);
-    const standard = r.getByText('Standart Mod').parent;
+    const standard = r.getByText('Standart mod').parent;
     expect(flat(standard?.props.style).minHeight).toBe(SENIOR_TOUCH_TARGET);
   });
 });

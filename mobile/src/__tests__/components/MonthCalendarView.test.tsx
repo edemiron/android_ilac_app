@@ -1,5 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { render, fireEvent } from '@testing-library/react-native';
 import { MonthCalendarView } from '../../screens/StatisticsScreen/components/MonthCalendarView';
 import { Medicine, ReminderTime, MedicineLog } from '../../types';
 
@@ -11,6 +11,25 @@ jest.mock('react-native', () => ({
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+
+// Ortak menü bileşenleri: tema bağlamı ve alttan açılan sayfa kabuğu taklit edilir.
+jest.mock('../../contexts/ThemeContext', () => ({
+  useTheme: () => ({
+    colors: {
+      primary: '#0D9488',
+      primaryLight: '#CCFBF1',
+      text: '#0F172A',
+      textOnPrimary: '#FFFFFF',
+      textMuted: '#556579',
+      textSecondary: '#475569',
+    },
+    isDark: false,
+  }),
+}));
+jest.mock('../../components/common/ModalSheet', () => ({
+  ModalSheet: (p: { visible: boolean; title?: string; children?: React.ReactNode }) =>
+    p.visible ? require('react').createElement('ModalSheet', { title: p.title }, p.children) : null,
+}));
 
 import { ThemeColors } from '../../contexts/ThemeContext';
 
@@ -95,5 +114,45 @@ describe('MonthCalendarView', () => {
 
     // Initial render displays today's schedule
     expect(getByText('Parol 500mg')).toBeTruthy();
+  });
+
+  const renderCalendar = () =>
+    render(
+      <MonthCalendarView
+        medicines={mockMedicines}
+        reminderTimes={mockReminderTimes}
+        medicineLogs={mockMedicineLogs}
+        colors={mockColors}
+        isDark={false}
+      />
+    );
+
+  it('ay okları ortak başlık düğmesidir: rol ve etiket taşır', () => {
+    const { getByLabelText } = renderCalendar();
+    expect(getByLabelText('Önceki ay').props.accessibilityRole).toBe('button');
+    expect(getByLabelText('Sonraki ay').props.accessibilityRole).toBe('button');
+  });
+
+  it('seçili gün dolu göz: gün düğmesi seçili durumu söyler, gün seçilince seçim taşınır', () => {
+    const { UNSAFE_getAllByProps } = renderCalendar();
+    const days = () =>
+      UNSAFE_getAllByProps({ accessibilityRole: 'button' }).filter(
+        n => typeof n.type === 'string' && n.props.accessibilityState?.selected !== undefined
+      );
+    expect(days().filter(d => d.props.accessibilityState.selected)).toHaveLength(1);
+    const target = days().find(d => !d.props.accessibilityState.selected)!;
+    fireEvent.press(target);
+    const selected = days().filter(d => d.props.accessibilityState.selected);
+    expect(selected).toHaveLength(1);
+    expect(selected[0].props.accessibilityLabel).toBe(target.props.accessibilityLabel);
+  });
+
+  it('"Dozları gör" doz listesini ortak alt sayfada açar', () => {
+    const { getByText, queryByText, UNSAFE_queryByType } = renderCalendar();
+    expect(UNSAFE_queryByType('ModalSheet' as never)).toBeNull();
+    expect(queryByText('1 ilaç dozu')).toBeNull();
+    fireEvent.press(getByText('Dozları gör'));
+    expect(UNSAFE_queryByType('ModalSheet' as never)).not.toBeNull();
+    expect(getByText('1 ilaç dozu')).toBeTruthy();
   });
 });

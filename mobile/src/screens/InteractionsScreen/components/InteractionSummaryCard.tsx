@@ -4,6 +4,7 @@
 
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { InteractionCheckResult } from '../../../services/drugInteraction';
 import type { TranslationKey } from '../../../contexts/LanguageContext';
@@ -23,6 +24,8 @@ export function InteractionSummaryCard({ result, colors, t }: InteractionSummary
       : summary.tone === 'safe'
         ? colors.success
         : colors.warning;
+  // Amber yazı açık zeminde okunmaz; uyarı tonunda ikon ve metin metin renginde kalır.
+  const inkColor = summary.tone === 'caution' ? colors.text : toneColor;
 
   return (
     <View
@@ -34,13 +37,15 @@ export function InteractionSummaryCard({ result, colors, t }: InteractionSummary
         },
       ]}
     >
-      <Text style={styles.summaryIcon}>{summary.icon}</Text>
-      <Text
-        style={[
-          styles.summaryText,
-          { color: summary.tone === 'caution' ? colors.text : toneColor },
-        ]}
-      >
+      <Ionicons
+        name={summary.icon}
+        size={24}
+        color={inkColor}
+        style={styles.summaryIcon}
+        accessible={false}
+        importantForAccessibility="no"
+      />
+      <Text style={[styles.summaryText, { color: inkColor }]}>
         {summary.messageKey === 'interaction_found'
           ? t('interaction_found', { count: result.interactions?.length || 0 })
           : t(summary.messageKey)}
@@ -59,7 +64,6 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   summaryIcon: {
-    fontSize: 24,
     marginRight: 12,
   },
   summaryText: {

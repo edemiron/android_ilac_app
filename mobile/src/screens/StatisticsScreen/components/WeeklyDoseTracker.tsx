@@ -15,8 +15,10 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { DailyStatItem } from '../hooks/useStatisticsController';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';
-import { compositeOver, ensureContrast } from '../../../theme/contrast';
+import { compositeOver } from '../../../theme/contrast';
+import { getMenuColors, MENU } from '../../../theme/menu';
 import { inkOnComposite, primaryTintInk } from '../../../theme/primaryTint';
+import { DayEye } from './DayEye';
 
 // 7 sutunlu satirda 320dp'de bile sigmasi icin gun metinlerinin yazi olcegi tavani
 const DAY_TEXT_MAX_FONT_SCALE = 1.5;
@@ -58,15 +60,10 @@ export function WeeklyDoseTracker({
   const visibleDays = dailyStats.slice(-VISIBLE_DAY_COUNT);
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
 
-  // Secili gunun sutun zemini (isSelected) kapsulun altindaki yuzeyi acar/koyulastirir: yazilar
-  // hem duz kart hem secili sutun zemininde okunur olmali (secili 'PAZ' 4,27 / '0/3' 4,08 idi).
-  const selectedColumnBg = compositeOver(
-    isDark ? '#FFFFFF' : '#000000',
-    isDark ? 0.1 : 0.04,
-    colors.card
-  );
-  const pillSurfaces = [colors.card, selectedColumnBg];
-  const selectedNameInk = ensureContrast(colors.primaryText, selectedColumnBg);
+  // Seçili günün sütunu menü dilinin seçili zeminini (primaryLight) alır; kapsulun yazisi hem
+  // düz kart hem bu zemin üstünde okunur olmalı.
+  const menu = getMenuColors(colors);
+  const pillSurfaces = [colors.card, menu.selectedSurface];
 
   // Oran rozeti: durum rengi + '20' zemin, altinda secili gun detay seridi (kart ustune %4-5 ton).
   const detailBg = compositeOver(isDark ? '#FFFFFF' : '#0F172A', isDark ? 0.05 : 0.04, colors.card);
@@ -101,11 +98,11 @@ export function WeeklyDoseTracker({
               <Ionicons name="calendar-outline" size={16} color={primaryTintInk(colors)} />
             </View>
             <Text style={[styles.title, { color: colors.text }]}>
-              {isTr ? 'GÜNLÜK DOZ PERFORMANSI' : 'DAILY DOSE PERFORMANCE'}
+              {isTr ? 'Günlük doz performansı' : 'Daily dose performance'}
             </Text>
           </View>
           <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-            {isTr ? 'Son 7 Gün' : 'Last 7 Days'}
+            {isTr ? 'Son 7 gün' : 'Last 7 days'}
           </Text>
         </View>
 
@@ -189,18 +186,7 @@ export function WeeklyDoseTracker({
             return (
               <TouchableOpacity
                 key={item.date.toISOString()}
-                style={[
-                  styles.dayColumn,
-                  {
-                    backgroundColor: isSelected
-                      ? isDark
-                        ? 'rgba(255, 255, 255, 0.10)'
-                        : 'rgba(0, 0, 0, 0.04)'
-                      : 'transparent',
-                    borderColor: isSelected ? colors.primary : 'transparent',
-                    borderWidth: isSelected ? 1.5 : 0,
-                  },
-                ]}
+                style={[styles.dayColumn, isSelected && { backgroundColor: menu.selectedSurface }]}
                 onPress={() => setSelectedDayKey(item.date.toISOString())}
                 activeOpacity={0.7}
                 accessibilityRole="button"
@@ -210,7 +196,7 @@ export function WeeklyDoseTracker({
                 <Text
                   style={[
                     styles.dayNameText,
-                    { color: isSelected ? selectedNameInk : colors.textMuted },
+                    { color: isSelected ? menu.label : menu.secondaryText },
                   ]}
                   numberOfLines={1}
                   maxFontSizeMultiplier={DAY_TEXT_MAX_FONT_SCALE}
@@ -219,13 +205,10 @@ export function WeeklyDoseTracker({
                 >
                   {dayName}
                 </Text>
-                <Text
-                  style={[styles.dayNumberText, { color: colors.text }]}
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={DAY_TEXT_MAX_FONT_SCALE}
-                >
-                  {dayNumber}
-                </Text>
+                {/* Seçili gün dolu göz: gün sayısı gözün içinde */}
+                <View style={styles.dayEyeWrap}>
+                  <DayEye label={dayNumber} selected={isSelected} />
+                </View>
 
                 {/* Doz Kapsülü */}
                 <View
@@ -384,17 +367,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 8,
     paddingHorizontal: 2,
-    borderRadius: 14,
+    borderRadius: MENU.eye.day / 2,
   },
   dayNameText: {
     fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
-    textTransform: 'uppercase',
     marginBottom: 2,
   },
-  dayNumberText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
+  dayEyeWrap: {
     marginBottom: 8,
   },
   statusPill: {

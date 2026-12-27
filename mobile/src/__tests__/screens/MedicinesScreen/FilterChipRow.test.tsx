@@ -1,6 +1,6 @@
 /**
- * FilterChipRow — filtre cipleri radio olarak okunur; dokunma kabi >=48dp,
- * gorsel kapsul ic View'dedir.
+ * FilterChipRow — filtre cipleri ortak Chip ile cizilir, radio olarak okunur; sayi etikete
+ * yazilir ("Tümü 9"), ekran okuyucu etiketi "Tümü, 9" kalir.
  */
 
 import React from 'react';
@@ -18,19 +18,23 @@ jest.mock('react-native', () => ({
     flatten: (s: unknown) => s,
   },
 }));
-jest.mock('react-native-vector-icons/MaterialCommunityIcons', () => 'MaterialCommunityIcons');
+jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+jest.mock('../../../components/common/MotiPressable', () => {
+  const ReactLocal = require('react');
+  return {
+    MotiPressable: (props: { children?: React.ReactNode; [k: string]: unknown }) =>
+      ReactLocal.createElement('MotiPressable', props, props.children),
+  };
+});
+jest.mock('../../../contexts/ThemeContext', () => ({
+  useTheme: () => ({ colors: {}, isDark: false }),
+}));
 
 import { FilterChipRow } from '../../../screens/MedicinesScreen/components/FilterChipRow';
-import type { ThemeColors } from '../../../contexts/ThemeContext';
 
-const colors = {
-  primary: '#0D9488',
-  text: '#0F172A',
-  textMuted: '#64748B',
-  border: '#E2E8F0',
-  success: '#10B981',
-  error: '#EF4444',
-} as unknown as ThemeColors;
+// Sahte MotiPressable hem sarmalayici hem host dugum uretir; yalniz host dugumleri sayilir.
+const radiosOf = (r: ReturnType<typeof render>) =>
+  r.UNSAFE_root.findAllByType('MotiPressable' as never);
 
 const flat = (style: unknown): Record<string, unknown> =>
   Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
@@ -42,7 +46,6 @@ describe('FilterChipRow', () => {
       <FilterChipRow
         filterMode={filterMode}
         onSelectFilter={onSelectFilter}
-        colors={colors}
         language="tr"
         counts={{ all: 9, active: 7, inactive: 2, lowStock: 3 }}
       />
@@ -53,27 +56,37 @@ describe('FilterChipRow', () => {
   it('4 radio bulur ve grup radiogroup olarak isaretlenir', () => {
     const { r } = setup();
     expect(r.UNSAFE_queryAllByProps({ accessibilityRole: 'radiogroup' })).toHaveLength(1);
-    expect(r.UNSAFE_queryAllByProps({ accessibilityRole: 'radio' })).toHaveLength(4);
+    expect(radiosOf(r)).toHaveLength(4);
   });
 
   it('secili cip checked=true, digerleri false; etiket sayaci icerir', () => {
     const { r } = setup('lowStock');
-    const radios = r.UNSAFE_queryAllByProps({ accessibilityRole: 'radio' });
-    const checked = radios.filter(n => n.props.accessibilityState.checked);
+    const radios = radiosOf(r);
+    const checked = radios.filter(
+      (n: { props: { accessibilityState: { checked: boolean } } }) =>
+        n.props.accessibilityState.checked
+    );
     expect(checked).toHaveLength(1);
-    expect(checked[0].props.accessibilityLabel).toBe('Stok Az, 3');
+    expect(checked[0].props.accessibilityLabel).toBe('Stok az, 3');
     expect(radios[0].props.accessibilityLabel).toBe('Tümü, 9');
   });
 
   it('dokununca onSelectFilter(lowStock) cagrilir', () => {
     const { r, onSelectFilter } = setup();
-    fireEvent.press(r.getByLabelText('Stok Az, 3'));
+    fireEvent.press(r.getByLabelText('Stok az, 3'));
     expect(onSelectFilter).toHaveBeenCalledWith('lowStock');
+  });
+
+  it('sayi gorunen etikete yazilir, simge ya da ayri rozet yoktur', () => {
+    const { r } = setup();
+    expect(r.getByText('Tümü 9')).toBeTruthy();
+    expect(r.getByText('Stok az 3')).toBeTruthy();
+    expect(r.UNSAFE_queryAllByType('MaterialCommunityIcons' as never)).toHaveLength(0);
   });
 
   it('dokunma kabi en az 48dp yuksekliktedir', () => {
     const { r } = setup();
-    const radio = r.UNSAFE_queryAllByProps({ accessibilityRole: 'radio' })[0];
+    const radio = radiosOf(r)[0];
     expect(flat(radio.props.style).minHeight).toBeGreaterThanOrEqual(48);
   });
 });

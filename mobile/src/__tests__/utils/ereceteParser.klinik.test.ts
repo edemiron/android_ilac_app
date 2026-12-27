@@ -83,13 +83,13 @@ describe('sıklık — parantez kapısı katlanmış metin kullanır', () => {
 
 describe('NxM — M (tek seferdeki adet) korunur', () => {
   it.each([
-    ['1x2', 1, '2', '1x2 Tok'],
-    ['2x1', 2, '1', '2x1 Tok'],
+    ['1x2', 1, '2', '1x2'],
+    ['2x1', 2, '1', '2x1'],
     ['3x2 Tok', 3, '2', '3x2 Tok'],
-    ['Günde 1x1.0', 1, '1', '1x1 Tok'],
-    ['Günde 1x1.5', 1, '1.5', '1x1.5 Tok'],
-    ['2x0.5', 2, '0.5', '2x0.5 Tok'],
-    ['2×2', 2, '2', '2x2 Tok'],
+    ['Günde 1x1.0', 1, '1', '1x1'],
+    ['Günde 1x1.5', 1, '1.5', '1x1.5'],
+    ['2x0.5', 2, '0.5', '2x0.5'],
+    ['2×2', 2, '2', '2x2'],
   ])('parseDosageInstruction("%s")', (text, freq, amount, dosageText) => {
     const r = parseDosageInstruction(text);
     expect(r.frequency).toBe(freq);
@@ -108,7 +108,7 @@ describe('NxM — M (tek seferdeki adet) korunur', () => {
   ])('"%s" geçersiz/yok -> adet tanımsız, dozaj metni 1', text => {
     const r = parseDosageInstruction(text);
     expect(r.dosageAmount).toBeUndefined();
-    expect(r.dosageText).toMatch(/^\dx1 /);
+    expect(r.dosageText).toMatch(/^\dx1$/);
   });
 
   it('parseEReceteInput: "1x2" reçetesi dozda 2 adet olarak kaydedilir', () => {

@@ -9,6 +9,9 @@ jest.mock('react-native', () => ({
   TextInput: 'TextInput',
   ScrollView: 'ScrollView',
   Modal: 'Modal',
+  Pressable: 'Pressable',
+  KeyboardAvoidingView: 'KeyboardAvoidingView',
+  Platform: { OS: 'android', select: (objs: any) => objs.android ?? objs.default },
   StyleSheet: { create: <T,>(s: T): T => s, flatten: <T,>(s: T): T => s, hairlineWidth: 1 },
 }));
 
@@ -50,7 +53,7 @@ describe('SkipReasonModal', () => {
       />
     );
 
-    expect(getByText('İlacı Atlama Nedeni')).toBeTruthy();
+    expect(getByText('İlacı atlama nedeni')).toBeTruthy();
     expect(getByText('Parol 500mg')).toBeTruthy();
     expect(getByText('Yan etki yaptı / Rahatsız etti')).toBeTruthy();
   });
@@ -72,7 +75,7 @@ describe('SkipReasonModal', () => {
     fireEvent.press(getByText('İlacım bitti / Yanımda yok'));
 
     // Click confirm
-    fireEvent.press(getByText('Atla ve Kaydet'));
+    fireEvent.press(getByText('Atla ve kaydet'));
 
     expect(onConfirm).toHaveBeenCalledWith('out_of_stock', undefined);
   });
@@ -92,5 +95,22 @@ describe('SkipReasonModal', () => {
 
     fireEvent.press(getByText('Vazgeç'));
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('nedenler tek seçimli radyo satırıdır; seçili olan checked bildirir', () => {
+    const { getByLabelText } = render(
+      <SkipReasonModal visible={true} onConfirm={jest.fn()} onCancel={jest.fn()} />
+    );
+
+    const first = getByLabelText('Yan etki yaptı / Rahatsız etti');
+    const second = getByLabelText('İlacım bitti / Yanımda yok');
+    expect(first.props.accessibilityRole).toBe('radio');
+    expect(first.props.accessibilityState.checked).toBe(true);
+    expect(second.props.accessibilityState.checked).toBe(false);
+
+    fireEvent.press(second);
+    expect(getByLabelText('İlacım bitti / Yanımda yok').props.accessibilityState.checked).toBe(
+      true
+    );
   });
 });

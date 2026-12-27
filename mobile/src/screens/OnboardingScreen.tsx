@@ -52,7 +52,6 @@ export default function OnboardingScreen() {
           selectedOptionId={index === currentSlide ? selectedOptionId : null}
           onSelectOption={handleSelectOption}
           colors={colors}
-          isDark={isDark}
           language={language}
         />
       );
@@ -105,8 +104,8 @@ export default function OnboardingScreen() {
         isLast={isLast}
         onNext={handleNext}
         onSkip={handleSkip}
-        nextLabel={tr ? 'Devam Et →' : 'Continue →'}
-        startLabel={tr ? 'Kişisel Planımı Başlat 🚀' : 'Start My Plan 🚀'}
+        nextLabel={tr ? 'Devam et' : 'Continue'}
+        startLabel={tr ? 'Kişisel planımı başlat' : 'Start my plan'}
         skipLabel={tr ? 'Atla' : 'Skip'}
         showSkip={!isLast}
       />

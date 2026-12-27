@@ -85,7 +85,7 @@ describe('TimelineItem — Early Dose Confirmation & Styling', () => {
     jest.useRealTimers();
   });
 
-  it('renders "Erken Al" and requires confirmation for future doses', () => {
+  it('renders "Erken al" and requires confirmation for future doses', () => {
     const onTakeNow = jest.fn();
 
     const { getByText } = render(
@@ -97,13 +97,31 @@ describe('TimelineItem — Early Dose Confirmation & Styling', () => {
       />
     );
 
-    expect(getByText('Erken Al')).toBeTruthy();
+    expect(getByText('Erken al')).toBeTruthy();
 
-    fireEvent.press(getByText('Erken Al'));
-    expect(getByText('⚠️ Erken İlaç Alım Uyarısı')).toBeTruthy();
+    fireEvent.press(getByText('Erken al'));
+    expect(getByText('Erken ilaç alım uyarısı')).toBeTruthy();
     expect(onTakeNow).not.toHaveBeenCalled();
 
-    fireEvent.press(getByText('Evet, Erken Aldım'));
+    fireEvent.press(getByText('Evet, erken aldım'));
     expect(onTakeNow).toHaveBeenCalledTimes(1);
+  });
+
+  it('girilmemiş talimat için "yemekten sonra" uydurmaz', () => {
+    const ciz = (instructions?: 'any_time' | 'empty_stomach') =>
+      render(
+        <TimelineItem
+          reminder={{ ...mockReminder, medicine: { ...mockReminder.medicine, instructions } }}
+          colors={testColors}
+          language="tr"
+          onTakeNow={jest.fn()}
+        />
+      );
+
+    expect(ciz(undefined).queryByText(/yemekten sonra/i)).toBeNull();
+    const herhangi = ciz('any_time');
+    expect(herhangi.queryByText(/yemekten sonra/i)).toBeNull();
+    expect(herhangi.getByText('Herhangi bir zaman')).toBeTruthy();
+    expect(ciz('empty_stomach').getByText('Aç karnına')).toBeTruthy();
   });
 });

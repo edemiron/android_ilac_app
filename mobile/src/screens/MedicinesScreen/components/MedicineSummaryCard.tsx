@@ -21,6 +21,7 @@ import {
   seniorFontSize,
   seniorLineHeight,
 } from '../../../theme/a11y';
+import { MENU } from '../../../theme/menu';
 import { primaryTintInk } from '../../../theme/primaryTint';
 
 /** Metrik etiketi ve alt başlık tabanı (sp): 10sp'ten yükseltildi, gövde 14sp ThemedText'ten gelir. */
@@ -84,7 +85,7 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
             </View>
             <View style={styles.titleTextBlock}>
               <ThemedText variant="bodyLg" color={colors.text} style={styles.titleText}>
-                {tr ? 'İlaçlarım & Tedavi Özeti' : 'Medication Snapshot'}
+                {tr ? 'Tedavi özeti' : 'Medication snapshot'}
               </ThemedText>
               <ThemedText variant="bodyMd" color={colors.textSecondary} style={styles.subtitleText}>
                 {tr
@@ -103,7 +104,7 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
             onPress={onAddMedicine}
             activeOpacity={0.8}
             accessibilityRole="button"
-            accessibilityLabel={tr ? 'İlaç Ekle' : 'Add Medicine'}
+            accessibilityLabel={tr ? 'İlaç ekle' : 'Add medicine'}
           >
             <Ionicons name="add" size={18} color={colors.textOnPrimary} />
             <ThemedText variant="labelMd" color={colors.textOnPrimary} style={styles.addPillText}>
@@ -131,7 +132,7 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
               </ThemedText>
             </View>
             <ThemedText variant="labelSm" style={[styles.metricLabel, labelStyle]}>
-              {tr ? 'Aktif İlaç' : 'Active'}
+              {tr ? 'Aktif ilaç' : 'Active'}
             </ThemedText>
           </View>
 
@@ -157,14 +158,14 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
                 style={styles.metricValue}
               >
                 {lowStockCount > 0
-                  ? `${lowStockCount} ${tr ? 'Kritik' : 'Low'}`
+                  ? `${lowStockCount} ${tr ? 'kritik' : 'low'}`
                   : tr
                     ? 'Tam'
                     : 'OK'}
               </ThemedText>
             </View>
             <ThemedText variant="labelSm" style={[styles.metricLabel, labelStyle]}>
-              {tr ? 'Stok Durumu' : 'Stock'}
+              {tr ? 'Stok durumu' : 'Stock'}
             </ThemedText>
           </View>
 
@@ -185,7 +186,7 @@ export const MedicineSummaryCard: React.FC<MedicineSummaryCardProps> = ({
               </ThemedText>
             </View>
             <ThemedText variant="labelSm" style={[styles.metricLabel, labelStyle]}>
-              {tr ? 'Sıradaki Doz' : 'Next Dose'}
+              {tr ? 'Sıradaki doz' : 'Next dose'}
             </ThemedText>
           </View>
         </View>
@@ -242,18 +243,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    // Dokunma hedefi >= 48dp (Android kılavuzu); görsel kapsül aynı kutuda.
+    // Dokunma hedefi >= 48dp; köşeli = eylem (Dolu Göz).
     minHeight: MIN_TOUCH_TARGET,
     minWidth: MIN_TOUCH_TARGET,
     paddingVertical: 7,
     paddingHorizontal: 13,
-    borderRadius: 20,
+    borderRadius: MENU.radius.action,
     gap: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
-    elevation: 2,
   },
   addPillButtonSenior: {
     minHeight: SENIOR_TOUCH_TARGET,

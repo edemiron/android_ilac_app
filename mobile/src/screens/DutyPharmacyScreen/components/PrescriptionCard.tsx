@@ -5,19 +5,18 @@
  * bağlı ilaçlar ve en yakın nöbetçi eczaneye hızlı erişim sağlar.
  */
 
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
+import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
+import { HeaderIconButton } from '../../../components/common/HeaderIconButton';
 import { getPrescriptionStatus } from '../../../services/prescriptionService';
 import type { Prescription } from '../../../types/prescription';
 import type { Medicine } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
-import { pickOnColor } from '../../../theme/contrast';
-
-/** Sabit teal düğme dolgusu; yazı/ikon rengi kontrasta göre seçilir (beyaz 5,5:1). */
-const FIND_PHARMACY_BG = '#0F766E';
-const FIND_PHARMACY_FG = pickOnColor(FIND_PHARMACY_BG);
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { getMenuColors, MENU } from '../../../theme/menu';
 
 interface PrescriptionCardProps {
   item: Prescription;
@@ -26,7 +25,6 @@ interface PrescriptionCardProps {
   onEdit: (item: Prescription) => void;
   onDelete: (id: string) => void;
   colors: ThemeColors;
-  isDark: boolean;
   isTr: boolean;
 }
 
@@ -37,39 +35,23 @@ export function PrescriptionCard({
   onEdit,
   onDelete,
   colors,
-  isDark,
   isTr,
 }: PrescriptionCardProps) {
+  const menu = getMenuColors(colors);
+  const [deleteVisible, setDeleteVisible] = useState(false);
   const statusInfo = getPrescriptionStatus(item.expiryDate);
 
   const linkedMedicines = (item.medicineIds || [])
     .map(id => allMedicines.find(m => m.id === id))
     .filter((m): m is Medicine => !!m);
 
-  const confirmDelete = () => {
-    Alert.alert(
-      isTr ? 'Reçeteyi Sil' : 'Delete Prescription',
-      isTr
-        ? 'Bu reçeteyi ve hatırlatmalarını silmek istediğinize emin misiniz?'
-        : 'Are you sure you want to delete this prescription?',
-      [
-        { text: isTr ? 'Vazgeç' : 'Cancel', style: 'cancel' },
-        {
-          text: isTr ? 'Sil' : 'Delete',
-          style: 'destructive',
-          onPress: () => onDelete(item.id),
-        },
-      ]
-    );
-  };
-
   return (
     <View
       style={[
         styles.card,
         {
-          backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
-          borderColor: isDark ? '#334155' : '#E2E8F0',
+          backgroundColor: menu.groupSurface,
+          borderColor: menu.hairline,
         },
       ]}
     >
@@ -79,8 +61,8 @@ export function PrescriptionCard({
           <Text style={[styles.title, { color: colors.text }]}>{item.title}</Text>
           {item.prescriptionCode ? (
             <View style={styles.codeRow}>
-              <Ionicons name="barcode-outline" size={14} color={isDark ? '#38BDF8' : '#0284C7'} />
-              <Text style={[styles.codeText, { color: isDark ? '#38BDF8' : '#0284C7' }]}>
+              <Ionicons name="barcode-outline" size={14} color={menu.icon} />
+              <Text style={[styles.codeText, { color: menu.secondaryText }]}>
                 {item.prescriptionCode}
               </Text>
             </View>
@@ -125,16 +107,16 @@ export function PrescriptionCard({
       )}
 
       {/* Dates Row */}
-      <View style={styles.datesContainer}>
+      <View style={[styles.datesContainer, { backgroundColor: menu.tray }]}>
         <View style={styles.dateBlock}>
           <Text style={[styles.dateLabel, { color: colors.textMuted }]}>
-            {isTr ? 'Veriliş Tarihi' : 'Prescribed'}
+            {isTr ? 'Veriliş tarihi' : 'Prescribed'}
           </Text>
           <Text style={[styles.dateValue, { color: colors.text }]}>{item.prescribedDate}</Text>
         </View>
         <View style={styles.dateBlock}>
           <Text style={[styles.dateLabel, { color: colors.textMuted }]}>
-            {isTr ? 'Bitiş Tarihi' : 'Expires'}
+            {isTr ? 'Bitiş tarihi' : 'Expires'}
           </Text>
           <Text style={[styles.dateValue, { color: colors.text }]}>{item.expiryDate}</Text>
         </View>
@@ -144,21 +126,13 @@ export function PrescriptionCard({
       {linkedMedicines.length > 0 && (
         <View style={styles.medicinesSection}>
           <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
-            {isTr ? 'Reçetedeki İlaçlar:' : 'Prescribed Medicines:'}
+            {isTr ? 'Reçetedeki ilaçlar' : 'Prescribed medicines'}
           </Text>
           <View style={styles.medicinesWrap}>
             {linkedMedicines.map(med => (
-              <View
-                key={med.id}
-                style={[
-                  styles.medicineChip,
-                  {
-                    backgroundColor: isDark ? 'rgba(45, 212, 191, 0.15)' : '#CCFBF1',
-                  },
-                ]}
-              >
-                <Text style={[styles.medicineChipText, { color: isDark ? '#2DD4BF' : '#0F766E' }]}>
-                  💊 {med.name} {med.dosage ? `(${med.dosage})` : ''}
+              <View key={med.id} style={[styles.medicineChip, { backgroundColor: menu.tray }]}>
+                <Text style={[styles.medicineChipText, { color: menu.label }]}>
+                  {med.name} {med.dosage ? `(${med.dosage})` : ''}
                 </Text>
               </View>
             ))}
@@ -166,47 +140,44 @@ export function PrescriptionCard({
         </View>
       )}
 
-      {/* Action Buttons */}
+      {/* Eylemler: birincil köşeli düğme + ikon eylemleri */}
       <View style={styles.actionsRow}>
-        <TouchableOpacity
-          style={[styles.findPharmacyBtn, { backgroundColor: FIND_PHARMACY_BG }]}
+        <ClinicalButton
+          title={isTr ? 'Nöbetçi eczaneden al' : 'Find at pharmacy'}
           onPress={onFindPharmacy}
-          activeOpacity={0.8}
-        >
-          <Ionicons name="location" size={15} color={FIND_PHARMACY_FG} style={{ marginRight: 6 }} />
-          <Text style={[styles.findPharmacyText, { color: FIND_PHARMACY_FG }]}>
-            {isTr ? 'Nöbetçi Eczaneden Al' : 'Find at Pharmacy'}
-          </Text>
-        </TouchableOpacity>
+          icon="location"
+          style={styles.findPharmacyBtn}
+        />
 
         <View style={styles.secondaryActions}>
-          <TouchableOpacity
-            style={[
-              styles.iconBtn,
-              { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#F1F5F9' },
-            ]}
+          <HeaderIconButton
+            icon="create-outline"
             onPress={() => onEdit(item)}
-            activeOpacity={0.7}
-            accessibilityRole="button"
             accessibilityLabel="Reçeteyi düzenle"
-          >
-            <Ionicons name="pencil" size={16} color={colors.textSecondary} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.iconBtn,
-              { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.15)' : '#FEE2E2' },
-            ]}
-            onPress={confirmDelete}
-            activeOpacity={0.7}
-            accessibilityRole="button"
+          />
+          <HeaderIconButton
+            icon="trash-outline"
+            tone="danger"
+            onPress={() => setDeleteVisible(true)}
             accessibilityLabel="Reçeteyi sil"
-          >
-            <Ionicons name="trash-outline" size={16} color={colors.error} />
-          </TouchableOpacity>
+          />
         </View>
       </View>
+
+      <ConfirmDialog
+        visible={deleteVisible}
+        title={isTr ? 'Reçeteyi sil' : 'Delete prescription'}
+        message={
+          isTr
+            ? 'Bu reçeteyi ve hatırlatmalarını silmek istediğinize emin misiniz?'
+            : 'Are you sure you want to delete this prescription?'
+        }
+        confirmLabel={isTr ? 'Sil' : 'Delete'}
+        cancelLabel={isTr ? 'Vazgeç' : 'Cancel'}
+        destructive
+        onConfirm={() => onDelete(item.id)}
+        onClose={() => setDeleteVisible(false)}
+      />
     </View>
   );
 }
@@ -216,7 +187,7 @@ const BADGE_FONT_SIZE = 12;
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 20,
+    borderRadius: MENU.radius.group,
     borderWidth: 1,
     padding: 16,
     marginBottom: 14,
@@ -279,8 +250,7 @@ const styles = StyleSheet.create({
   datesContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(148, 163, 184, 0.08)',
-    borderRadius: 12,
+    borderRadius: MENU.radius.action,
     padding: 10,
     marginBottom: 10,
   },
@@ -325,28 +295,9 @@ const styles = StyleSheet.create({
   },
   findPharmacyBtn: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: MIN_TOUCH_TARGET,
-    paddingVertical: 10,
-    borderRadius: 12,
-  },
-  findPharmacyText: {
-    flexShrink: 1,
-    textAlign: 'center',
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
   },
   secondaryActions: {
     flexDirection: 'row',
     gap: 6,
-  },
-  iconBtn: {
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

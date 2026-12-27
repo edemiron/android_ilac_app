@@ -1,9 +1,8 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { MedicineInstruction } from '../../types';
 import { ThemeColors } from '../../contexts/ThemeContext';
-import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
-import { primaryTintInk } from '../../theme/primaryTint';
+import { Chip } from '../common/Chip';
 
 interface InstructionOption {
   value: MedicineInstruction;
@@ -24,22 +23,15 @@ export function InstructionSelector({ value, onSelect, options, label, colors }:
   return (
     <View style={styles.inputGroup}>
       <Text style={styles.label}>{label}</Text>
-      <View style={styles.instructionsContainer}>
+      <View style={styles.instructionsContainer} accessibilityRole="radiogroup">
         {options.map(opt => (
-          <TouchableOpacity
+          <Chip
             key={opt.value}
-            style={[
-              styles.instructionButton,
-              value === opt.value && styles.instructionButtonActive,
-            ]}
+            label={opt.label}
+            selected={value === opt.value}
+            role="radio"
             onPress={() => onSelect(opt.value)}
-          >
-            <Text
-              style={[styles.instructionText, value === opt.value && styles.instructionTextActive]}
-            >
-              {opt.label}
-            </Text>
-          </TouchableOpacity>
+          />
         ))}
       </View>
     </View>
@@ -61,30 +53,6 @@ const createStyles = (colors: ThemeColors) =>
     instructionsContainer: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: 10,
-    },
-    instructionButton: {
-      backgroundColor: colors.card,
-      borderRadius: 16,
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      // Gerçek kap >= 48dp.
-      minHeight: MIN_TOUCH_TARGET,
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    instructionButtonActive: {
-      backgroundColor: colors.primary + '15',
-      borderColor: colors.primary,
-      borderWidth: 1.5,
-    },
-    instructionText: {
-      fontSize: MIN_FONT_SIZE,
-      color: colors.textSecondary,
-    },
-    instructionTextActive: {
-      color: primaryTintInk(colors),
-      fontWeight: '600',
+      gap: 8,
     },
   });

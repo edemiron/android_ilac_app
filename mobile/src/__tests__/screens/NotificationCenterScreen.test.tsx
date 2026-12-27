@@ -8,7 +8,7 @@
  */
 
 import React from 'react';
-import { render, fireEvent, act } from '@testing-library/react-native';
+import { render, fireEvent, act, waitFor } from '@testing-library/react-native';
 
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
@@ -159,20 +159,20 @@ describe('NotificationCenterScreen', () => {
 
   it('renders without crashing and displays header title', () => {
     const { getByText } = render(<NotificationCenterScreen />);
-    expect(getByText('Bildirim & Hatırlatma Merkezi')).toBeTruthy();
+    expect(getByText('Bildirim merkezi')).toBeTruthy();
   });
 
   it('displays shield card with healthy status and permission badges', () => {
     const { getByText } = render(<NotificationCenterScreen />);
-    expect(getByText('Bildirim & Alarm Kalkanı Aktif')).toBeTruthy();
-    expect(getByText('Bildirim İzni')).toBeTruthy();
-    expect(getByText('Tam Zamanlı Alarm')).toBeTruthy();
-    expect(getByText('Pil Koruması')).toBeTruthy();
+    expect(getByText('Bildirim ve alarm kalkanı aktif')).toBeTruthy();
+    expect(getByText('Bildirim izni')).toBeTruthy();
+    expect(getByText('Tam zamanlı alarm')).toBeTruthy();
+    expect(getByText('Pil koruması')).toBeTruthy();
   });
 
   it('triggers test alarm schedule when test button is pressed', async () => {
     const { getByText } = render(<NotificationCenterScreen />);
-    const testButton = getByText('Canlı Test Bildirimi Gönder');
+    const testButton = getByText('Canlı test bildirimi gönder');
     await act(async () => {
       fireEvent.press(testButton);
     });
@@ -183,35 +183,60 @@ describe('NotificationCenterScreen', () => {
 
   it('renders quick settings navigation buttons', () => {
     const { getByText } = render(<NotificationCenterScreen />);
-    expect(getByText('Sesli Bildirimler (TTS)')).toBeTruthy();
-    expect(getByText('Alarm Melodisi & Ses Düzeyi')).toBeTruthy();
-    expect(getByText('Detaylı İzin & Teşhis Raporu')).toBeTruthy();
+    expect(getByText('Sesli bildirimler (TTS)')).toBeTruthy();
+    expect(getByText('Alarm melodisi ve ses düzeyi')).toBeTruthy();
+    expect(getByText('Detaylı izin ve teşhis raporu')).toBeTruthy();
   });
 
   it('navigates to TtsSettings when TTS quick row is pressed', () => {
     const { getByText } = render(<NotificationCenterScreen />);
-    const ttsRow = getByText('Sesli Bildirimler (TTS)');
+    const ttsRow = getByText('Sesli bildirimler (TTS)');
     fireEvent.press(ttsRow);
     expect(mockNavigate).toHaveBeenCalledWith('TtsSettings');
   });
 
   it('navigates to Permissions when permissions quick row is pressed', () => {
     const { getByText } = render(<NotificationCenterScreen />);
-    const permRow = getByText('Detaylı İzin & Teşhis Raporu');
+    const permRow = getByText('Detaylı izin ve teşhis raporu');
     fireEvent.press(permRow);
     expect(mockNavigate).toHaveBeenCalledWith('Permissions');
   });
 
   it('navigates to Main Settings when Alarm Melodisi quick row is pressed', () => {
     const { getByText } = render(<NotificationCenterScreen />);
-    const soundRow = getByText('Alarm Melodisi & Ses Düzeyi');
+    const soundRow = getByText('Alarm melodisi ve ses düzeyi');
     fireEvent.press(soundRow);
     expect(mockNavigate).toHaveBeenCalledWith('Main', { screen: 'Settings' });
   });
 
+  it('segment sekmeleri tab rolü ve seçili durumu taşır', () => {
+    const { UNSAFE_getAllByProps } = render(<NotificationCenterScreen />);
+    const tabs = UNSAFE_getAllByProps({ accessibilityRole: 'tab' });
+    expect(tabs).toHaveLength(2);
+    expect(tabs[0].props.accessibilityState).toEqual({ selected: true });
+    expect(tabs[1].props.accessibilityState).toEqual({ selected: false });
+  });
+
+  it('izin rozetleri durumu ekran okuyucuya metinle söyler', async () => {
+    const { UNSAFE_queryAllByProps } = render(<NotificationCenterScreen />);
+    // İzinler asenkron okunur; başlangıçta "eksik", okuma bitince "tamam".
+    await waitFor(() =>
+      expect(
+        UNSAFE_queryAllByProps({ accessibilityLabel: 'Bildirim izni: tamam' }).length
+      ).toBeGreaterThan(0)
+    );
+  });
+
+  it('izin ayarları başlık düğmesi izin ekranına gider', () => {
+    const { UNSAFE_getAllByProps } = render(<NotificationCenterScreen />);
+    const [button] = UNSAFE_getAllByProps({ accessibilityLabel: 'İzin ayarlarını aç' });
+    fireEvent.press(button);
+    expect(mockNavigate).toHaveBeenCalledWith('Permissions');
+  });
+
   it('switches between Feed and Upcoming tabs correctly', () => {
     const { getByText } = render(<NotificationCenterScreen />);
-    const upcomingTab = getByText(/Sıradaki Alarmlar/);
+    const upcomingTab = getByText(/^Sıradaki/);
     fireEvent.press(upcomingTab);
     expect(getByText('Aspirin')).toBeTruthy();
   });

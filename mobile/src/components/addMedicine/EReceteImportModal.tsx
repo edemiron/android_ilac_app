@@ -5,22 +5,8 @@
  * yapıştırma destekli ve SGK SMS metinlerini anında ayrıştıran modern modal.
  */
 
-import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Modal,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  Keyboard,
-  Platform,
-  Pressable,
-  KeyboardEvent,
-  Alert,
-  ActivityIndicator,
-} from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, Keyboard, Alert } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { parseEReceteInput } from '../../utils/ereceteParser';
@@ -31,10 +17,9 @@ import { MEDICINE_COLORS } from '../../constants';
 import { scheduleMedicineNotification } from '../../utils/notifications/schedule';
 import { checkInteractionLocal } from '../../services/drugInteraction';
 import { MIN_FONT_SIZE } from '../../theme/a11y';
-import { primaryTintInk } from '../../theme/primaryTint';
-
-/** Kısa rozet/çip metni için en küçük boyut (gövde metni MIN_FONT_SIZE'dır). */
-const BADGE_FONT_SIZE = 12;
+import { getMenuColors, MENU } from '../../theme/menu';
+import { ClinicalButton } from '../common/ClinicalButton';
+import { ModalSheet } from '../common/ModalSheet';
 
 const FORM_BADGES: Record<MedicineForm, { labelTr: string; labelEn: string; icon: string }> = {
   tablet: { labelTr: 'Tablet', labelEn: 'Tablet', icon: 'tablet-portrait-outline' },
@@ -73,7 +58,7 @@ function getInstructionLabel(ins?: MedicineInstruction, lang: 'tr' | 'en' = 'tr'
     case 'before_sleep':
       return lang === 'tr' ? 'Yatmadan' : 'Before Sleep';
     default:
-      return lang === 'tr' ? 'Tok' : 'After Meal';
+      return lang === 'tr' ? 'Talimat belirtilmemiş' : 'Instruction not specified';
   }
 }
 
@@ -100,30 +85,8 @@ export function EReceteImportModal({
 }: EReceteImportModalProps) {
   const [inputText, setInputText] = useState('');
   const [parsedData, setParsedData] = useState<EReceteData | null>(null);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-
-  useEffect(() => {
-    const onShow = (e: KeyboardEvent) => {
-      setKeyboardHeight(e.endCoordinates.height);
-    };
-    const onHide = () => {
-      setKeyboardHeight(0);
-    };
-
-    const showSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
-      onShow
-    );
-    const hideSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
-      onHide
-    );
-
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
+  // Klavye açılınca sayfa klavyenin üstüne çıkar (ModalSheet alt boşluğu).
+  const menu = getMenuColors(colors);
 
   const handleParse = () => {
     if (!inputText.trim()) return;
@@ -226,7 +189,7 @@ export function EReceteImportModal({
             dosageAmount: item.dosageAmount,
             form: item.form || 'tablet',
             frequency: item.frequency || 1,
-            instructions: item.instructions || 'after_meal',
+            instructions: item.instructions,
             color: allocatedColor,
             startDate: new Date().toISOString(),
             isCritical: false,
@@ -322,315 +285,174 @@ export function EReceteImportModal({
     onClose();
   };
 
-  return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={handleClose}
-      statusBarTranslucent
-    >
-      <View style={styles.overlay}>
-        <Pressable style={styles.backdrop} onPress={handleClose} />
+  const isTr = language === 'tr';
 
-        <View
+  return (
+    <ModalSheet
+      visible={visible}
+      title={isTr ? 'E-Reçete hızlı içe aktarma' : 'E-prescription quick import'}
+      closeLabel={isTr ? 'Kapat' : 'Close'}
+      onClose={handleClose}
+      scrollable
+    >
+      <View style={styles.scrollContent}>
+        <Text style={[styles.subtitle, { color: menu.secondaryText }]}>
+          {isTr
+            ? 'Doktorunuzdan gelen SMS metnini veya e-reçete kodunu yapıştırın:'
+            : 'Paste your prescription SMS text or e-prescription code:'}
+        </Text>
+        <ClinicalButton
+          title={isTr ? 'Panodan yapıştır' : 'Paste'}
+          variant="secondary"
+          size="sm"
+          icon="clipboard-outline"
+          onPress={handlePasteFromClipboard}
+          style={styles.pasteButton}
+        />
+
+        <TextInput
           style={[
-            styles.card,
+            styles.input,
             {
-              backgroundColor: colors.card,
-              borderColor: colors.border,
-              marginBottom: keyboardHeight > 0 ? keyboardHeight : 0,
+              backgroundColor: colors.background,
+              borderColor: menu.outline,
+              color: colors.text,
             },
           ]}
-        >
-          {/* Sürükleme Tutamacı */}
-          <View style={styles.dragHandle} />
+          placeholder={
+            isTr
+              ? 'Örn: Sn. Hasta, 9AB87C nolu reçeteniz: 1. PAROL 500 MG (3x1 Tok)...'
+              : 'e.g. Recipe 9AB87C: 1. PAROL 500 MG (3x1 After meal)...'
+          }
+          placeholderTextColor={colors.textSecondary}
+          multiline
+          numberOfLines={3}
+          value={inputText}
+          onChangeText={setInputText}
+        />
 
-          {/* Başlık ve Kapat Butonu */}
-          <View style={styles.header}>
-            <View style={styles.titleRow}>
-              <Text style={styles.headerIcon}>🇹🇷</Text>
-              <Text style={[styles.title, { color: colors.text }]}>
-                {language === 'tr' ? 'E-Reçete Hızlı İçe Aktarma' : 'E-Prescription Quick Import'}
+        <ClinicalButton
+          title={isTr ? 'Reçeteyi çözümle' : 'Parse prescription'}
+          icon="flash-outline"
+          fullWidth
+          onPress={handleParse}
+          style={styles.parseButton}
+        />
+
+        {/* Ayrıştırılan İlaçlar Listesi */}
+        {parsedData && (
+          <View style={styles.resultContainer}>
+            <View style={[styles.recipeBadge, { backgroundColor: menu.headerAction }]}>
+              <Text style={[styles.recipeBadgeText, { color: menu.label }]}>
+                {isTr ? 'Reçete no:' : 'Prescription #'} {parsedData.recipeNo}
               </Text>
             </View>
-            <TouchableOpacity
-              onPress={handleClose}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              accessibilityRole="button"
-              accessibilityLabel="Kapat"
-            >
-              <Ionicons name="close-circle" size={24} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
 
-          <ScrollView
-            style={styles.scrollBody}
-            contentContainerStyle={styles.scrollContent}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            <View style={styles.subtitleRow}>
-              <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-                {language === 'tr'
-                  ? 'Doktorunuzdan gelen SMS metnini veya E-Reçete kodunu yapıştırın:'
-                  : 'Paste your prescription SMS text or E-Prescription code:'}
+            {parsedData.medicines.length === 0 ? (
+              <Text style={[styles.emptyText, { color: menu.secondaryText }]}>
+                {isTr
+                  ? 'Reçete kodu algılandı. İlaç adını aratarak devam edebilirsiniz.'
+                  : 'Code detected. Search medicine name to continue.'}
               </Text>
-              <TouchableOpacity
-                style={[
-                  styles.pasteChip,
-                  { backgroundColor: colors.primary + '18', borderColor: colors.primary },
-                ]}
-                onPress={handlePasteFromClipboard}
-                activeOpacity={0.7}
-              >
-                <Ionicons
-                  name="clipboard-outline"
-                  size={14}
-                  color={primaryTintInk(colors)}
-                  style={{ marginRight: 4 }}
-                />
-                <Text style={[styles.pasteChipText, { color: primaryTintInk(colors) }]}>
-                  {language === 'tr' ? 'Panodan Yapıştır' : 'Paste'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  backgroundColor: colors.background,
-                  borderColor: colors.border,
-                  color: colors.text,
-                },
-              ]}
-              placeholder={
-                language === 'tr'
-                  ? 'Örn: Sn. Hasta, 9AB87C nolu reçeteniz: 1. PAROL 500 MG (3x1 Tok)...'
-                  : 'e.g. Recipe 9AB87C: 1. PAROL 500 MG (3x1 After meal)...'
-              }
-              placeholderTextColor={colors.textSecondary}
-              multiline
-              numberOfLines={3}
-              value={inputText}
-              onChangeText={setInputText}
-            />
-
-            <TouchableOpacity
-              style={[styles.parseButton, { backgroundColor: colors.primary }]}
-              onPress={handleParse}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="flash"
-                size={18}
-                color={colors.textOnPrimary}
-                style={{ marginRight: 6 }}
-              />
-              <Text style={[styles.parseButtonText, { color: colors.textOnPrimary }]}>
-                {language === 'tr' ? 'Reçeteyi Çözümle' : 'Parse Prescription'}
-              </Text>
-            </TouchableOpacity>
-
-            {/* Ayrıştırılan İlaçlar Listesi */}
-            {parsedData && (
-              <View style={styles.resultContainer}>
-                <View style={styles.recipeBadge}>
-                  <Text style={styles.recipeBadgeText}>
-                    📋 {language === 'tr' ? 'Reçete No:' : 'Prescription #'} {parsedData.recipeNo}
-                  </Text>
-                </View>
-
-                {parsedData.medicines.length === 0 ? (
-                  <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                    {language === 'tr'
-                      ? 'Reçete kodu algılandı. İlaç adını aratarak devam edebilirsiniz.'
-                      : 'Code detected. Search medicine name to continue.'}
-                  </Text>
-                ) : (
-                  <>
-                    {parsedData.medicines.map((med, idx) => {
-                      const badge = getFormBadge(med.form, language);
-                      const doseNote = med.needsDoseReview ? med.doseReviewNote : undefined;
-                      return (
-                        <TouchableOpacity
-                          key={idx}
-                          style={[
-                            styles.medItem,
-                            { backgroundColor: colors.background, borderColor: colors.border },
-                          ]}
-                          onPress={() => handleApply(med)}
-                          activeOpacity={0.7}
-                          accessibilityLabel={
-                            doseNote
-                              ? `${med.name}. ${med.dosage ? `${med.dosage}. ` : ''}${doseNote}`
-                              : undefined
-                          }
-                        >
-                          <View style={styles.medInfo}>
-                            <Text style={[styles.medName, { color: colors.text }]}>{med.name}</Text>
-                            <View style={styles.badgeRow}>
-                              <View
-                                style={[
-                                  styles.formBadge,
-                                  { backgroundColor: colors.primary + '18' },
-                                ]}
-                              >
-                                <Ionicons
-                                  name={badge.icon as any}
-                                  size={12}
-                                  color={primaryTintInk(colors)}
-                                  style={{ marginRight: 4 }}
-                                />
-                                <Text
-                                  style={[styles.formBadgeText, { color: primaryTintInk(colors) }]}
-                                >
-                                  {badge.label}
-                                </Text>
-                              </View>
-                              <Text style={[styles.medDosage, { color: colors.textSecondary }]}>
-                                {med.dosage ? `${med.dosage} • ` : ''}Günde {med.frequency} kez (
-                                {getInstructionLabel(med.instructions, language)})
-                              </Text>
-                            </View>
-                            {doseNote ? (
-                              <View style={styles.doseReviewRow}>
-                                <Ionicons
-                                  name="warning-outline"
-                                  size={14}
-                                  color="#FF9800"
-                                  style={{ marginRight: 4, marginTop: 1 }}
-                                />
-                                <Text style={[styles.doseReviewText, { color: colors.text }]}>
-                                  {doseNote}
-                                </Text>
-                              </View>
-                            ) : null}
-                          </View>
-                          <View style={[styles.applyChip, { backgroundColor: colors.primary }]}>
-                            <Text style={[styles.applyChipText, { color: colors.textOnPrimary }]}>
-                              {language === 'tr' ? 'Forma Ekle' : 'Add to Form'}
-                            </Text>
-                          </View>
-                        </TouchableOpacity>
-                      );
-                    })}
-
-                    {parsedData.medicines.length > 1 && (
-                      <TouchableOpacity
-                        style={[styles.batchAddButton, { backgroundColor: colors.primary }]}
-                        onPress={handleBatchAddAll}
-                        activeOpacity={0.8}
-                        disabled={isSaving}
-                      >
-                        {isSaving ? (
-                          <ActivityIndicator size="small" color={colors.textOnPrimary} />
-                        ) : (
-                          <>
+            ) : (
+              <>
+                {parsedData.medicines.map((med, idx) => {
+                  const badge = getFormBadge(med.form, language);
+                  const doseNote = med.needsDoseReview ? med.doseReviewNote : undefined;
+                  return (
+                    <TouchableOpacity
+                      key={idx}
+                      style={[
+                        styles.medItem,
+                        { backgroundColor: menu.groupSurface, borderColor: menu.hairline },
+                      ]}
+                      onPress={() => handleApply(med)}
+                      activeOpacity={0.7}
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        doseNote
+                          ? `${med.name}. ${med.dosage ? `${med.dosage}. ` : ''}${doseNote}`
+                          : undefined
+                      }
+                    >
+                      <View style={styles.medInfo}>
+                        <Text style={[styles.medName, { color: menu.label }]}>{med.name}</Text>
+                        <View style={styles.badgeRow}>
+                          <Ionicons
+                            name={badge.icon as never}
+                            size={MENU.icon.glyph}
+                            color={menu.icon}
+                          />
+                          <Text style={[styles.medDosage, { color: menu.secondaryText }]}>
+                            {badge.label}
+                            {' • '}
+                            {med.dosage ? `${med.dosage} • ` : ''}Günde {med.frequency} kez (
+                            {getInstructionLabel(med.instructions, language)})
+                          </Text>
+                        </View>
+                        {doseNote ? (
+                          <View style={styles.doseReviewRow}>
                             <Ionicons
-                              name="sparkles"
-                              size={18}
-                              color={colors.textOnPrimary}
-                              style={{ marginRight: 8 }}
+                              name="warning-outline"
+                              size={MENU.icon.glyph}
+                              color={colors.warningText}
+                              style={{ marginRight: 4, marginTop: 2 }}
                             />
-                            <Text
-                              style={[styles.batchAddButtonText, { color: colors.textOnPrimary }]}
-                            >
-                              {language === 'tr'
-                                ? `⚡ Reçetedeki Tüm İlaçları Toplu Ekle (${parsedData.medicines.length} İlaç)`
-                                : `⚡ Add All in Batch (${parsedData.medicines.length} Medicines)`}
+                            <Text style={[styles.doseReviewText, { color: menu.label }]}>
+                              {doseNote}
                             </Text>
-                          </>
-                        )}
-                      </TouchableOpacity>
-                    )}
-                  </>
+                          </View>
+                        ) : null}
+                      </View>
+                      {/* Satır sonu: tek ton eylem metni + ok (tüm satır dokunulabilir). */}
+                      <View style={styles.applyAction}>
+                        <Text style={[styles.applyActionText, { color: colors.primaryText }]}>
+                          {isTr ? 'Forma ekle' : 'Add to form'}
+                        </Text>
+                        <Ionicons name="chevron-forward" size={20} color={menu.icon} />
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+
+                {parsedData.medicines.length > 1 && (
+                  <ClinicalButton
+                    title={
+                      isTr
+                        ? `Reçetedeki tüm ilaçları toplu ekle (${parsedData.medicines.length} ilaç)`
+                        : `Add all in batch (${parsedData.medicines.length} medicines)`
+                    }
+                    icon="sparkles-outline"
+                    fullWidth
+                    loading={isSaving}
+                    onPress={handleBatchAddAll}
+                    style={styles.batchAddButton}
+                  />
                 )}
-              </View>
+              </>
             )}
-          </ScrollView>
-        </View>
+          </View>
+        )}
       </View>
-    </Modal>
+    </ModalSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-  },
-  card: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderWidth: 1,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: Platform.OS === 'ios' ? 24 : 16,
-    maxHeight: '85%',
-  },
-  dragHandle: {
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: 'rgba(156, 163, 175, 0.5)',
-    alignSelf: 'center',
-    marginBottom: 10,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  headerIcon: {
-    fontSize: 20,
-    marginRight: 8,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  scrollBody: {
-    maxHeight: 450,
-  },
   scrollContent: {
     paddingBottom: 10,
   },
-  subtitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
   subtitle: {
     fontSize: MIN_FONT_SIZE,
-    flex: 1,
-    marginRight: 8,
+    lineHeight: 20,
+    marginBottom: 8,
   },
-  pasteChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  pasteChipText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '600',
+  pasteButton: {
+    alignSelf: 'flex-start',
+    marginBottom: 12,
   },
   input: {
-    borderRadius: 12,
+    borderRadius: MENU.radius.tile,
     borderWidth: 1,
     padding: 12,
     fontSize: 14,
@@ -640,32 +462,21 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   parseButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 12,
     marginBottom: 12,
-  },
-  parseButtonText: {
-    fontWeight: '700',
-    fontSize: 14,
   },
   resultContainer: {
     marginTop: 4,
   },
   recipeBadge: {
-    backgroundColor: '#EFF6FF',
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: MENU.radius.action,
     alignSelf: 'flex-start',
     marginBottom: 8,
   },
   recipeBadgeText: {
-    color: '#1D4ED8',
     fontWeight: '600',
-    fontSize: BADGE_FONT_SIZE,
+    fontSize: MIN_FONT_SIZE,
   },
   emptyText: {
     fontSize: MIN_FONT_SIZE,
@@ -676,32 +487,37 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     padding: 12,
-    borderRadius: 12,
+    minHeight: MENU.row.sheet,
+    borderRadius: MENU.radius.action,
     borderWidth: 1,
     marginBottom: 8,
   },
   medInfo: {
     flex: 1,
-    marginRight: 8,
   },
   medName: {
-    fontSize: 14,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: '700',
     marginBottom: 2,
   },
   medDosage: {
+    flex: 1,
     fontSize: MIN_FONT_SIZE,
-    fontWeight: '600',
+    lineHeight: 20,
   },
-  applyChip: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 8,
+  applyAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
   },
-  applyChipText: {
+  applyActionText: {
+    flexShrink: 1,
     fontWeight: '700',
     fontSize: MIN_FONT_SIZE,
+    textAlign: 'right',
   },
   doseReviewRow: {
     flexDirection: 'row',
@@ -711,43 +527,17 @@ const styles = StyleSheet.create({
   doseReviewText: {
     flex: 1,
     fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
     fontWeight: '600',
   },
   badgeRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
+    alignItems: 'flex-start',
     marginTop: 4,
     gap: 6,
   },
-  formBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 2,
-    paddingHorizontal: 6,
-    borderRadius: 6,
-  },
-  formBadgeText: {
-    fontSize: BADGE_FONT_SIZE,
-    fontWeight: '700',
-  },
   batchAddButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 14,
     marginTop: 10,
     marginBottom: 16,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-  },
-  batchAddButtonText: {
-    flexShrink: 1,
-    fontWeight: '700',
-    fontSize: 14,
   },
 });

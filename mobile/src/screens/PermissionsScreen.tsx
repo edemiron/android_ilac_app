@@ -17,6 +17,7 @@ import { PermissionItemRow } from './PermissionsScreen/components/PermissionItem
 import { PermissionsInfoBox } from './PermissionsScreen/components/PermissionsInfoBox';
 import { PermissionsActionButtons } from './PermissionsScreen/components/PermissionsActionButtons';
 import { OEMShieldCard } from './PermissionsScreen/components/OEMShieldCard';
+import { SettingsSection } from '../components/settings/SettingsSection';
 
 // Presenter Hook
 import { usePermissionsController } from './PermissionsScreen/hooks/usePermissionsController';
@@ -29,7 +30,6 @@ export default function PermissionsScreen({ onComplete }: PermissionsScreenProps
   const navigation = useNavigation<any>();
   const {
     colors,
-    isDark,
     language,
     permissions,
     oemShieldStatus,
@@ -44,7 +44,6 @@ export default function PermissionsScreen({ onComplete }: PermissionsScreenProps
     handleRequestBatteryOptimization,
     handleOpenNotificationSettings,
     handleOpenFullScreenIntentSettings,
-    handleOpenPowerManagerSettings,
     handleOpenOEMSetting,
     handleStartAlarmTest,
   } = usePermissionsController();
@@ -72,9 +71,8 @@ export default function PermissionsScreen({ onComplete }: PermissionsScreenProps
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* 1. Başlık & Açıklama */}
+        {/* 1. Başlık ve açıklama */}
         <PermissionsHeader
-          colors={colors}
           language={language}
           onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
         />
@@ -84,8 +82,6 @@ export default function PermissionsScreen({ onComplete }: PermissionsScreenProps
           <OEMShieldCard
             oemShieldStatus={oemShieldStatus}
             oemGuide={oemGuide}
-            colors={colors}
-            isDark={isDark}
             language={language}
             isTestingAlarm={isTestingAlarm}
             testAlarmScheduled={testAlarmScheduled}
@@ -95,11 +91,10 @@ export default function PermissionsScreen({ onComplete }: PermissionsScreenProps
         )}
 
         {/* 3. Temel Sistem İzinleri Listesi Konteyneri */}
-        <View style={[styles.permissionsContainer, { backgroundColor: colors.card }]}>
+        <SettingsSection title={language === 'tr' ? 'Sistem izinleri' : 'System permissions'}>
           {/* Bildirim İzni */}
           <PermissionItemRow
             iconName="notifications-outline"
-            iconColor={permissions?.notifications ? '#10B981' : '#EF4444'}
             title={language === 'tr' ? 'Bildirimler' : 'Notifications'}
             description={
               language === 'tr'
@@ -107,27 +102,26 @@ export default function PermissionsScreen({ onComplete }: PermissionsScreenProps
                 : "To alert you when it's time for medication"
             }
             isGranted={Boolean(permissions?.notifications)}
-            actionText={language === 'tr' ? 'İzin Ver' : 'Allow'}
+            actionText={language === 'tr' ? 'İzin ver' : 'Allow'}
             onPressAction={handleRequestNotifications}
             disabled={isRequesting}
-            colors={colors}
+            language={language}
           />
 
           {/* Kesin Alarm İzni (Android 12+) */}
           {Platform.OS === 'android' && (
             <PermissionItemRow
               iconName="alarm-outline"
-              iconColor={permissions?.exactAlarm ? '#10B981' : '#F59E0B'}
-              title={language === 'tr' ? 'Kesin Alarm' : 'Exact Alarm'}
+              title={language === 'tr' ? 'Kesin alarm' : 'Exact alarm'}
               description={
                 language === 'tr'
                   ? 'Alarmların tam zamanında çalması için'
                   : 'For alarms to trigger at exact times'
               }
               isGranted={Boolean(permissions?.exactAlarm)}
-              actionText={language === 'tr' ? 'Ayarla' : 'Set'}
+              actionText={language === 'tr' ? 'Kesin alarmı ayarla' : 'Set exact alarm'}
               onPressAction={handleRequestExactAlarm}
-              colors={colors}
+              language={language}
             />
           )}
 
@@ -135,17 +129,16 @@ export default function PermissionsScreen({ onComplete }: PermissionsScreenProps
           {Platform.OS === 'android' && Platform.Version >= 34 && (
             <PermissionItemRow
               iconName="expand-outline"
-              iconColor={permissions?.fullScreenIntent ? '#10B981' : '#EF4444'}
-              title={language === 'tr' ? 'Tam Ekran Bildirim' : 'Full Screen Notifications'}
+              title={language === 'tr' ? 'Tam ekran bildirim' : 'Full screen notifications'}
               description={
                 language === 'tr'
                   ? 'İlaç saatinde tam ekran alarm göstermek için (kritik)'
                   : 'To show full screen alarm at medication time (critical)'
               }
               isGranted={Boolean(permissions?.fullScreenIntent)}
-              actionText={language === 'tr' ? 'Ayarla' : 'Set'}
+              actionText={language === 'tr' ? 'Tam ekranı ayarla' : 'Set full screen'}
               onPressAction={handleOpenFullScreenIntentSettings}
-              colors={colors}
+              language={language}
             />
           )}
 
@@ -153,46 +146,43 @@ export default function PermissionsScreen({ onComplete }: PermissionsScreenProps
           {Platform.OS === 'android' && (
             <PermissionItemRow
               iconName="battery-charging-outline"
-              iconColor={permissions?.batteryOptimization ? '#10B981' : '#EF4444'}
-              title={language === 'tr' ? 'Pil Optimizasyonu' : 'Battery Optimization'}
+              title={language === 'tr' ? 'Pil optimizasyonu' : 'Battery optimization'}
               description={
                 language === 'tr'
-                  ? 'Arka planda alarm çalması için KRİTİK (kapalı olmalı)'
+                  ? 'Arka planda alarm çalması için kritik (kapalı olmalı)'
                   : 'CRITICAL for background alarms (must be disabled)'
               }
               isGranted={Boolean(permissions?.batteryOptimization)}
-              actionText={language === 'tr' ? 'Ayarla' : 'Set'}
+              actionText={language === 'tr' ? 'Pil ayarını düzenle' : 'Set battery'}
               onPressAction={handleRequestBatteryOptimization}
-              colors={colors}
+              language={language}
             />
           )}
 
           {/* Bildirim Kanalı Ayarları */}
           <PermissionItemRow
             iconName="settings-outline"
-            iconColor="#3B82F6"
-            title={language === 'tr' ? 'Bildirim Ayarları' : 'Notification Settings'}
+            title={language === 'tr' ? 'Bildirim ayarları' : 'Notification settings'}
             description={
               language === 'tr'
                 ? 'Sessiz modda bile ses çalması için "İlaç Alarmları" kanalını kontrol edin'
                 : 'Check "Medicine Alarms" channel to play sound even in silent mode'
             }
             isGranted={false}
-            actionText={language === 'tr' ? 'Aç' : 'Open'}
+            actionText={language === 'tr' ? 'Ayarları aç' : 'Open settings'}
             onPressAction={handleOpenNotificationSettings}
             isOptional
-            colors={colors}
+            language={language}
           />
-        </View>
+        </SettingsSection>
 
-        {/* 4. Bilgilendirme Kutusu */}
-        <PermissionsInfoBox colors={colors} language={language} />
+        {/* 4. Bilgilendirme notu */}
+        <PermissionsInfoBox language={language} />
 
         {/* 5. Devam Et & Şimdilik Atla Butonları */}
         <PermissionsActionButtons
           allPermissionsGranted={allPermissionsGranted}
           onComplete={handleCompleteOrBack}
-          colors={colors}
           language={language}
         />
       </ScrollView>
@@ -210,11 +200,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   scrollContent: {
-    padding: 24,
-  },
-  permissionsContainer: {
-    borderRadius: 16,
-    overflow: 'hidden',
-    marginBottom: 16,
+    paddingBottom: 24,
   },
 });

@@ -30,6 +30,15 @@ jest.mock('react-native', () => ({
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 
+// Chip dokunma bileşeni reanimated'a bağlı: testte düz host bileşeni.
+jest.mock('../../components/common/MotiPressable', () => {
+  const ReactLocal = require('react');
+  return {
+    MotiPressable: (props: { children?: React.ReactNode; [k: string]: unknown }) =>
+      ReactLocal.createElement('MotiPressable', props, props.children),
+  };
+});
+
 import { BatchMedicineImportModal } from '../../components/common/BatchMedicineImportModal';
 import { checkDrugInteractions } from '../../services/drugInteraction';
 import { scheduleMedicineNotification } from '../../utils/notifications';
@@ -40,9 +49,7 @@ const mockGetMedicineById = jest.fn();
 
 const mockStoreState = {
   settings: { wakeUpTime: '08:00', sleepTime: '23:00', fullScreenAlarmEnabled: true },
-  medicines: [
-    { id: 'existing-1', name: 'Coraspin', isActive: true, color: '#4ECDC4' },
-  ],
+  medicines: [{ id: 'existing-1', name: 'Coraspin', isActive: true, color: '#4ECDC4' }],
   addMedicine: mockAddMedicine,
   getReminderTimesForMedicine: mockGetReminderTimes,
   getMedicineById: mockGetMedicineById,
@@ -123,30 +130,58 @@ describe('BatchMedicineImportModal — Klinik Güvenlik & Çoklu Ekleme', () => 
       <BatchMedicineImportModal visible={true} onClose={jest.fn()} />
     );
 
-    const openFormBtn = getByText('⚡ Hızlı Toplu Giriş Formunu Aç');
+    const openFormBtn = getByText('Hızlı toplu giriş formunu aç');
     fireEvent.press(openFormBtn);
 
-    expect(getByText('Tespit Edilen İlaçlar (1)')).toBeTruthy();
+    expect(getByText('Tespit edilen ilaçlar (1)')).toBeTruthy();
     expect(getByPlaceholderText('Örn: Parol')).toBeTruthy();
   });
 
   it('2. Form (Şurup, Kapsül vb.) ve Kullanım Talimatı (Aç/Tok) seçilebilir', async () => {
-    const { getByText } = render(
-      <BatchMedicineImportModal visible={true} onClose={jest.fn()} />
-    );
+    const { getByText } = render(<BatchMedicineImportModal visible={true} onClose={jest.fn()} />);
 
-    fireEvent.press(getByText('⚡ Hızlı Toplu Giriş Formunu Aç'));
+    fireEvent.press(getByText('Hızlı toplu giriş formunu aç'));
 
     // Şurup çipine bas
     const syrupChip = getByText('Şurup');
     fireEvent.press(syrupChip);
 
     // Aç karnına çipine bas
-    const beforeMealChip = getByText('Aç Karnına');
+    const beforeMealChip = getByText('Aç karnına');
     fireEvent.press(beforeMealChip);
 
     expect(syrupChip).toBeTruthy();
     expect(beforeMealChip).toBeTruthy();
+  });
+
+  it('2b. Seçenekler Chip radio olarak çizilir: form/talimat/doz tek seçim, ilaç seçimi checkbox', () => {
+    const { getByText, getByLabelText, UNSAFE_queryAllByProps } = render(
+      <BatchMedicineImportModal visible={true} onClose={jest.fn()} />
+    );
+    fireEvent.press(getByText('Hızlı toplu giriş formunu aç'));
+
+    // Günde kaç doz, ilaç formu, kullanım zamanı: üç radiogroup
+    expect(
+      UNSAFE_queryAllByProps({ accessibilityRole: 'radiogroup' }).length
+    ).toBeGreaterThanOrEqual(3);
+
+    // Varsayılanlar: 1x ve Tablet seçili; kullanım zamanı bilinmediği için boş
+    expect(getByLabelText('Günde 1 doz').props.accessibilityState.checked).toBe(true);
+    expect(getByLabelText('Tablet').props.accessibilityState.checked).toBe(true);
+    expect(getByLabelText('Tok karnına').props.accessibilityState.checked).toBe(false);
+    fireEvent.press(getByLabelText('Tok karnına'));
+    expect(getByLabelText('Tok karnına').props.accessibilityState.checked).toBe(true);
+
+    fireEvent.press(getByLabelText('Günde 3 doz'));
+    expect(getByLabelText('Günde 3 doz').props.accessibilityState.checked).toBe(true);
+    expect(getByLabelText('Günde 1 doz').props.accessibilityState.checked).toBe(false);
+
+    // Kaydedilecek ilaç seçimi çoklu seçim (checkbox) ve başta seçili
+    const pick = getByLabelText('1. ilacı kaydet');
+    expect(pick.props.accessibilityRole).toBe('checkbox');
+    expect(pick.props.accessibilityState.checked).toBe(true);
+    fireEvent.press(pick);
+    expect(getByLabelText('1. ilacı kaydet').props.accessibilityState.checked).toBe(false);
   });
 
   it('3. Mükerrer ilaç tespiti: mevcut kayıtlı ilaç girildiğinde rozet gösterilir', () => {
@@ -154,7 +189,7 @@ describe('BatchMedicineImportModal — Klinik Güvenlik & Çoklu Ekleme', () => 
       <BatchMedicineImportModal visible={true} onClose={jest.fn()} />
     );
 
-    fireEvent.press(getByText('⚡ Hızlı Toplu Giriş Formunu Aç'));
+    fireEvent.press(getByText('Hızlı toplu giriş formunu aç'));
 
     // İlaç adını mevcut depoda kayıtlı olan 'Coraspin' yap
     const nameInput = getByPlaceholderText('Örn: Parol');
@@ -185,7 +220,7 @@ describe('BatchMedicineImportModal — Klinik Güvenlik & Çoklu Ekleme', () => 
       <BatchMedicineImportModal visible={true} onClose={jest.fn()} />
     );
 
-    fireEvent.press(getByText('⚡ Hızlı Toplu Giriş Formunu Aç'));
+    fireEvent.press(getByText('Hızlı toplu giriş formunu aç'));
 
     const nameInput = getByPlaceholderText('Örn: Parol');
     fireEvent.changeText(nameInput, 'Aspirin');
@@ -198,13 +233,15 @@ describe('BatchMedicineImportModal — Klinik Güvenlik & Çoklu Ekleme', () => 
   });
 
   it('5. Planlanan alarm saatleri önizleme hapında doğru gösterilir', () => {
-    const { getByText } = render(
-      <BatchMedicineImportModal visible={true} onClose={jest.fn()} />
-    );
+    const { getByText } = render(<BatchMedicineImportModal visible={true} onClose={jest.fn()} />);
 
-    fireEvent.press(getByText('⚡ Hızlı Toplu Giriş Formunu Aç'));
+    fireEvent.press(getByText('Hızlı toplu giriş formunu aç'));
+
+    // Talimat seçilmedi: tek doz günün ortasına (08:00–23:00) önerilir
+    expect(getByText('15:30')).toBeTruthy();
 
     // calculateMedicineTimes tok karnına (after_meal) için 09:30 hesaplar
+    fireEvent.press(getByText('Tok karnına'));
     expect(getByText('09:30')).toBeTruthy();
 
     // 2x butonuna bas
@@ -220,19 +257,15 @@ describe('BatchMedicineImportModal — Klinik Güvenlik & Çoklu Ekleme', () => 
     const mockOnClose = jest.fn();
 
     const { getByText, getByPlaceholderText } = render(
-      <BatchMedicineImportModal
-        visible={true}
-        onClose={mockOnClose}
-        onSuccess={mockOnSuccess}
-      />
+      <BatchMedicineImportModal visible={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />
     );
 
     // 1. İlacı ekle
-    fireEvent.press(getByText('⚡ Hızlı Toplu Giriş Formunu Aç'));
+    fireEvent.press(getByText('Hızlı toplu giriş formunu aç'));
     fireEvent.changeText(getByPlaceholderText('Örn: Parol'), 'Parol');
 
     // Kaydet butonuna bas
-    const saveBtn = getByText(/Seçili İlaçları Kaydet/i);
+    const saveBtn = getByText(/Seçili ilaçları kaydet/i);
     fireEvent.press(saveBtn);
 
     await waitFor(() => {
@@ -242,7 +275,7 @@ describe('BatchMedicineImportModal — Klinik Güvenlik & Çoklu Ekleme', () => 
           dosage: '1 tablet',
           form: 'tablet',
           frequency: 1,
-          instructions: 'after_meal',
+          instructions: undefined,
         })
       );
       expect(scheduleMedicineNotification).toHaveBeenCalled();

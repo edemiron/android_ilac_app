@@ -54,19 +54,19 @@ const tr = {
   medicines_times_per_day: 'günde {count} kez',
 
   // İlaç ekleme/düzenleme
-  add_medicine_title: 'Yeni İlaç Ekle',
-  edit_medicine_title: 'İlacı Düzenle',
-  medicine_name: 'İlaç Adı',
+  add_medicine_title: 'Yeni ilaç ekle',
+  edit_medicine_title: 'İlacı düzenle',
+  medicine_name: 'İlaç adı',
   medicine_name_placeholder: 'Örn: Aspirin',
   medicine_dosage: 'Doz',
   medicine_dosage_placeholder: 'Örn: 500mg, 1 tablet',
-  medicine_frequency: 'Günlük Kullanım',
+  medicine_frequency: 'Günde kaç kez',
   medicine_frequency_times: '{count} kez',
-  medicine_instruction: 'Kullanım Talimatı',
+  medicine_instruction: 'Kullanım talimatı',
   medicine_color: 'Renk',
   medicine_start_date: 'Başlangıç Tarihi',
   medicine_end_date: 'Bitiş Tarihi (Opsiyonel)',
-  medicine_reminder_times: 'Hatırlatma Zamanları',
+  medicine_reminder_times: 'Hatırlatma saatleri',
   medicine_scan_barcode: 'Barkod Tara',
 
   // Kullanım talimatları
@@ -84,8 +84,8 @@ const tr = {
   settings_appearance: 'Görünüm',
   settings_about: 'Hakkında',
 
-  settings_wake_time: 'Uyanma Saati',
-  settings_sleep_time: 'Uyku Saati',
+  settings_wake_time: 'Uyanma saati',
+  settings_sleep_time: 'Uyku saati',
   settings_language: 'Dil',
   settings_theme: 'Tema',
   settings_theme_light: 'Açık',
@@ -136,7 +136,7 @@ const tr = {
   prospectus_title: 'Prospektüs',
 
   // İlaç etkileşimi
-  interaction_title: 'İlaç Etkileşimleri',
+  interaction_title: 'İlaç etkileşimleri',
   interaction_checking: 'Kontrol ediliyor...',
   interaction_none: 'Etkileşim bulunamadı',
   interaction_none_limited:
@@ -157,7 +157,7 @@ const tr = {
   stock_refill_reminder: 'Yenileme hatırlatıcısı',
 
   // Son kullanma tarihi
-  expiry_title: 'Son Kullanma Tarihi',
+  expiry_title: 'Son kullanma tarihi',
   expiry_date: 'Tarih',
   expiry_date_placeholder: 'Tarih seçin',
   expiry_reminder: 'Hatırlatma',
@@ -193,7 +193,7 @@ const tr = {
 
   // Özel frequency
   custom: 'Özel',
-  custom_frequency_title: 'Özel Saat Sayısı',
+  custom_frequency_title: 'Özel sıklık',
   custom_frequency_placeholder: 'Sayı girin (7-24)',
   frequency_range_error: '1-24 arası bir sayı girin',
 };
@@ -245,19 +245,19 @@ const en: typeof tr = {
   medicines_times_per_day: '{count} times/day',
 
   // Add/Edit medicine
-  add_medicine_title: 'Add New Medicine',
-  edit_medicine_title: 'Edit Medicine',
-  medicine_name: 'Medicine Name',
+  add_medicine_title: 'Add new medicine',
+  edit_medicine_title: 'Edit medicine',
+  medicine_name: 'Medicine name',
   medicine_name_placeholder: 'E.g., Aspirin',
   medicine_dosage: 'Dosage',
   medicine_dosage_placeholder: 'E.g., 500mg, 1 tablet',
-  medicine_frequency: 'Daily Frequency',
+  medicine_frequency: 'How many times a day',
   medicine_frequency_times: '{count} times',
   medicine_instruction: 'Instructions',
   medicine_color: 'Color',
   medicine_start_date: 'Start Date',
   medicine_end_date: 'End Date (Optional)',
-  medicine_reminder_times: 'Reminder Times',
+  medicine_reminder_times: 'Reminder times',
   medicine_scan_barcode: 'Scan Barcode',
 
   // Instructions
@@ -275,8 +275,8 @@ const en: typeof tr = {
   settings_appearance: 'Appearance',
   settings_about: 'About',
 
-  settings_wake_time: 'Wake Up Time',
-  settings_sleep_time: 'Sleep Time',
+  settings_wake_time: 'Wake-up time',
+  settings_sleep_time: 'Sleep time',
   settings_language: 'Language',
   settings_theme: 'Theme',
   settings_theme_light: 'Light',
@@ -327,7 +327,7 @@ const en: typeof tr = {
   prospectus_title: 'Prospectus',
 
   // Drug interactions
-  interaction_title: 'Drug Interactions',
+  interaction_title: 'Drug interactions',
   interaction_checking: 'Checking...',
   interaction_none: 'No interactions found',
   interaction_none_limited:
@@ -348,7 +348,7 @@ const en: typeof tr = {
   stock_refill_reminder: 'Refill reminder',
 
   // Expiry date
-  expiry_title: 'Expiry Date',
+  expiry_title: 'Expiry date',
   expiry_date: 'Date',
   expiry_date_placeholder: 'Select date',
   expiry_reminder: 'Reminder',
@@ -384,7 +384,7 @@ const en: typeof tr = {
 
   // Custom frequency
   custom: 'Custom',
-  custom_frequency_title: 'Custom Frequency',
+  custom_frequency_title: 'Custom frequency',
   custom_frequency_placeholder: 'Enter number (7-24)',
   frequency_range_error: 'Enter a number between 1-24',
 };

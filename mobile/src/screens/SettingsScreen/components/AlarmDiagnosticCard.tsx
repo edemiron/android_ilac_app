@@ -1,8 +1,8 @@
 /**
- * AlarmDiagnosticCard.tsx — Canlı Sistem, Zamanlama & Alarm Teşhis Paneli
+ * AlarmDiagnosticCard.tsx — alarm durum kartı.
  *
- * Kullanıcının alarmların ve bildirimlerin arka planda tam zamanında çalışıp çalışmayacağını
- * tek ekranda görmesini, 14 günlük projeksiyonu incelemesini ve 5 saniyelik test alarmı kurmasını sağlar.
+ * Başlık yalnız bildiğini söyler ("Alarm izinleri tamam" / "Alarmda düzeltilecek şey var"): alarmın
+ * gerçekten çaldığını ancak test alarmı gösterir. Altında izinler liste satırı olarak, 14 günlük plan özeti ve kilit ekranı test alarmı durur.
  */
 
 import React, { useState } from 'react';
@@ -16,26 +16,25 @@ import {
   Alert,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { lightColors, darkColors, type ThemeColors } from '../../../contexts/ThemeContext';
+import { SettingRow } from '../../../components/settings';
+import { Chip } from '../../../components/common/Chip';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
+import { useTheme, type ThemeColors } from '../../../contexts/ThemeContext';
 import { useMedicineStore } from '../../../stores/medicineStore';
+import { openNotificationSettings } from '../../../utils/notifications/permissions';
 import { getRollingHorizonSummary } from '../../../utils/notifications/rollingHorizonScheduler';
 import { TEST_ALARM_DURATIONS, type TestAlarmStep } from '../../../utils/notifications/testAlarm';
 import { useOemShieldStatus } from '../../../hooks/useOemShieldStatus';
 import { useLockScreenAlarmTest } from '../../../hooks/useLockScreenAlarmTest';
 import { useAlert } from '../../../contexts/AlertContext';
 import { formatTimeDisplay } from '../../../utils/timeCalculator';
-import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
-import {
-  MIN_TEXT_CONTRAST,
-  compositeOver,
-  ensureContrast,
-  pickOnColor,
-} from '../../../theme/contrast';
+import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { getMenuColors, MENU } from '../../../theme/menu';
+import { spacing } from '../../../theme/tokens';
 import type { Medicine, ReminderTime } from '../../../types';
 
 interface AlarmDiagnosticCardProps {
   language: string;
-  isDark: boolean;
   colors?: ThemeColors;
   medicines?: Medicine[];
   reminderTimes?: ReminderTime[];
@@ -70,21 +69,15 @@ function readMedicineStoreSnapshot(): {
 
 export function AlarmDiagnosticCard({
   language,
-  isDark,
   colors: propColors,
   medicines: propMedicines,
   reminderTimes: propReminderTimes,
   onBatteryPress,
 }: AlarmDiagnosticCardProps) {
   const isTr = language === 'tr';
-  const fallbackColors = (isDark ? darkColors : lightColors) || {
-    card: '#FFFFFF',
-    text: '#0F172A',
-    textSecondary: '#64748B',
-    primary: '#0D9488',
-    border: '#E2E8F0',
-  };
-  const colors = propColors || fallbackColors;
+  const theme = useTheme();
+  const colors = propColors || theme.colors;
+  const menu = getMenuColors(colors);
   const alertContext = useAlert();
   const showInfo = alertContext?.showInfo ?? (() => {});
   const showError = alertContext?.showError ?? (() => {});
@@ -122,41 +115,30 @@ export function AlarmDiagnosticCard({
   const fullScreenIntentGranted = isShieldResolved
     ? (shieldStatus?.fullScreenIntent ?? null)
     : null;
+  const notificationsOff = isShieldResolved && shieldStatus?.notifications === false;
   const isXiaomi = isShieldResolved && shieldStatus?.oem === 'xiaomi';
   const showLockScreenPermissionRow =
     isShieldResolved && (isXiaomi || fullScreenIntentGranted === false);
 
-  // Rozet yazısı, yarı saydam tonun kartla karışmış GÖRÜNEN zemininde AA (4,5:1) olacak
-  // şekilde türetilir (eski sabit yeşil/turuncu yazı açık temada AA altındaydı).
-  const badgeTone = (granted: boolean | null) => {
-    const tone =
-      granted === null
-        ? {
-            base: isDark ? '#94A3B8' : '#64748B',
-            alpha: isDark ? 0.12 : 0.08,
-            ink: colors.textMuted,
-          }
-        : granted
-          ? { base: '#10B981', alpha: isDark ? 0.12 : 0.08, ink: colors.successText }
-          : { base: '#F59E0B', alpha: isDark ? 0.15 : 0.1, ink: colors.warningText };
-    const rgb = tone.base
-      .slice(1)
-      .match(/../g)!
-      .map(h => parseInt(h, 16))
-      .join(', ');
-    const surfaces = [colors.card, colors.background];
-    return {
-      bg: `rgba(${rgb}, ${tone.alpha})`,
-      fg: surfaces.reduce(
-        (ink, surface) =>
-          ensureContrast(ink, compositeOver(tone.base, tone.alpha, surface), MIN_TEXT_CONTRAST),
-        tone.ink
-      ),
-    };
-  };
-
-  const exactAlarmToneColors = badgeTone(exactAlarmGranted);
-  const batteryToneColors = badgeTone(batteryIgnored);
+  // Sonuç cümlesi: bilinen bir izin kapalıysa "düzeltilecek şey var"; veri gelmeden hüküm verilmez.
+  const hasProblem =
+    notificationsOff ||
+    exactAlarmGranted === false ||
+    batteryIgnored === false ||
+    fullScreenIntentGranted === false;
+  const headline = !isShieldResolved
+    ? isTr
+      ? 'Alarm durumu kontrol ediliyor…'
+      : 'Checking alarm status…'
+    : hasProblem
+      ? isTr
+        ? 'Alarmda düzeltilecek şey var'
+        : 'The alarm needs attention'
+      : isTr
+        ? 'Alarm izinleri tamam'
+        : 'Alarm permissions are set';
+  const checking = isTr ? 'Kontrol ediliyor…' : 'Checking…';
+  const on = isTr ? 'Açık' : 'On';
 
   // 14 günlük kayar ufuk özeti
   const summary = getRollingHorizonSummary(medicines, reminderTimes);
@@ -170,7 +152,7 @@ export function AlarmDiagnosticCard({
       }
     } catch (_e) {
       showError(
-        isTr ? 'Ayar Açılamadı' : 'Could Not Open Settings',
+        isTr ? 'Ayar açılamadı' : 'Could not open settings',
         isTr
           ? 'Lütfen Ayarlar > Uygulamalar > İlaç Hatırlatıcı > Diğer İzinler menüsünden Kilit Ekranında Göster iznini açın.'
           : 'Please open Show on Lock Screen permission from App Info.'
@@ -178,16 +160,21 @@ export function AlarmDiagnosticCard({
     }
   };
 
+  const handleOpenNotificationSettings = async () => {
+    notifyShieldSettingsOpened();
+    await openNotificationSettings();
+  };
+
   const handleOpenLockScreenPermission = () => {
     Alert.alert(
-      isTr ? 'Xiaomi / Kilit Ekranı İzni' : 'Lock Screen Permission',
+      isTr ? 'Kilit ekranı izni' : 'Lock screen permission',
       isTr
-        ? 'Açılan sistem ayarları sayfasında:\n\n1️⃣ "Diğer İzinler" bölümüne dokunun.\n2️⃣ "Kilit ekranında göster" ve "Arka planda açılır pencereler" izinlerini etkinleştirin.\n\nBöylece telefonunuz kilitliyken alarmlarınız güvenle tam ekran çalacaktır.'
-        : 'In the system settings page:\n\n1️⃣ Tap "Other Permissions".\n2️⃣ Enable "Show on Lock Screen" and "Display pop-up windows while running in the background".',
+        ? 'Açılan sistem ayarları sayfasında:\n\n1. "Diğer İzinler" bölümüne dokunun.\n2. "Kilit ekranında göster" ve "Arka planda açılır pencereler" izinlerini etkinleştirin.\n\nBöylece telefonunuz kilitliyken alarmlarınız güvenle tam ekran çalacaktır.'
+        : 'In the system settings page:\n\n1. Tap "Other Permissions".\n2. Enable "Show on Lock Screen" and "Display pop-up windows while running in the background".',
       [
         { text: isTr ? 'Vazgeç' : 'Cancel', style: 'cancel' },
         {
-          text: isTr ? 'Ayarları Aç' : 'Open Settings',
+          text: isTr ? 'Ayarları aç' : 'Open settings',
           onPress: proceedToLockScreenPermission,
         },
       ]
@@ -202,7 +189,7 @@ export function AlarmDiagnosticCard({
 
     if (result.ok) {
       showInfo(
-        isTr ? '⏰ Test Alarmı Kuruldu' : '⏰ Test Alarm Armed',
+        isTr ? 'Test alarmı kuruldu' : 'Test alarm armed',
         isTr
           ? `${selectedSeconds} saniye sonra çalacak. Şimdi güç tuşuyla ekranı kilitleyin.`
           : `Fires in ${selectedSeconds} seconds. Lock your screen with the power button now.`
@@ -225,50 +212,24 @@ export function AlarmDiagnosticCard({
       }
     })();
 
-    showError(isTr ? 'Test Başlatılamadı' : 'Test Could Not Start', reasonText);
+    showError(isTr ? 'Test başlatılamadı' : 'Test could not start', reasonText);
   };
 
   const stepTone = (status: TestAlarmStep['status']) => {
-    if (status === 'ok') return { icon: 'checkmark-circle', color: '#10B981' };
-    if (status === 'warn') return { icon: 'alert-circle', color: '#F59E0B' };
+    if (status === 'ok') return { icon: 'checkmark-circle', color: colors.successText };
+    if (status === 'warn') return { icon: 'alert-circle', color: colors.warningText };
     return { icon: 'close-circle', color: colors.error };
   };
 
-  // Test düğmesi dolgusu duruma göre değişir (Yeşil #10B981 / Teal 700 / Teal 600);
-  // üstündeki yazı/ikon hesaplanmış kontrastla seçilir (beyaz Yeşil'de 2,5:1, Teal 600'de 3,7:1 kalırdı).
-  const testButtonFill = alarmTest.isArmed ? '#10B981' : isDark ? '#0F766E' : '#0D9488';
-  const onTestButton = pickOnColor(testButtonFill);
+  const secondsLabel = (sec: number) => `${sec} ${isTr ? 'sn' : 's'}`;
+  const armedSeconds = alarmTest.seconds ?? selectedSeconds;
 
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: isDark ? 'rgba(15, 23, 42, 0.75)' : '#FFFFFF',
-          borderColor: isDark ? 'rgba(45, 212, 191, 0.25)' : 'rgba(13, 148, 136, 0.2)',
-        },
-      ]}
-    >
-      {/* Kart Başlığı */}
+    <View style={[styles.card, { backgroundColor: menu.groupSurface, borderColor: menu.hairline }]}>
       <View style={styles.header}>
-        <View style={styles.headerTitleRow}>
-          <View
-            style={[
-              styles.iconWrapper,
-              { backgroundColor: isDark ? 'rgba(45, 212, 191, 0.15)' : 'rgba(13, 148, 136, 0.1)' },
-            ]}
-          >
-            <Ionicons name="shield-checkmark" size={18} color={isDark ? '#2DD4BF' : '#0D9488'} />
-          </View>
-          <View style={styles.headerTextCol}>
-            <Text style={[styles.title, { color: colors.text }]}>
-              {isTr ? 'Canlı Alarm & Sistem Teşhisi' : 'Live Alarm & System Diagnostics'}
-            </Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              {isTr ? 'Zamanlama motoru ve Doze koruma kalkanı' : 'Timing engine & Doze mode guard'}
-            </Text>
-          </View>
-        </View>
+        <Text style={[styles.title, { color: menu.label }]} accessibilityRole="header">
+          {headline}
+        </Text>
 
         <TouchableOpacity
           onPress={() => {
@@ -281,279 +242,206 @@ export function AlarmDiagnosticCard({
           {isRefreshing ? (
             <ActivityIndicator size="small" color={colors.primary} />
           ) : (
-            <Ionicons name="sync" size={18} color={colors.textSecondary} />
+            <Ionicons name="sync" size={MENU.icon.header} color={menu.icon} />
           )}
         </TouchableOpacity>
       </View>
 
-      {/* Durum Rozetleri Grid */}
-      <View style={styles.badgeGrid}>
-        {/* Tam Zamanlı (Kesin) Alarm İzni — gerçek cihaz durumundan okunur */}
-        <View style={[styles.badge, { backgroundColor: exactAlarmToneColors.bg }]}>
-          <Ionicons
-            name={exactAlarmGranted === false ? 'warning' : 'alarm'}
-            size={14}
-            color={exactAlarmToneColors.fg}
-          />
-          <Text style={[styles.badgeText, { color: exactAlarmToneColors.fg }]}>
-            {exactAlarmGranted === null
-              ? isTr
-                ? 'Kesin Alarm: Kontrol ediliyor…'
-                : 'Exact Alarm: Checking…'
-              : exactAlarmGranted
-                ? isTr
-                  ? 'Kesin Alarm İzni: Açık'
-                  : 'Exact Alarm: Allowed'
-                : isTr
-                  ? 'Kesin Alarm İzni: Kapalı'
-                  : 'Exact Alarm: Disabled'}
-          </Text>
-        </View>
+      {/* İzinler: ad + şimdiki durum; kapalıysa ne yapılacağı. */}
+      {notificationsOff && (
+        <SettingRow
+          icon="notifications-off"
+          label={isTr ? 'Bildirim izni' : 'Notification permission'}
+          description={
+            isTr
+              ? 'Kapalı. İlaç hatırlatmaları görünmez; açmak için dokunun.'
+              : 'Off. Medicine reminders will not appear; tap to turn on.'
+          }
+          onPress={() => {
+            void handleOpenNotificationSettings();
+          }}
+          showChevron
+        />
+      )}
+      <SettingRow
+        icon="alarm"
+        label={isTr ? 'Tam zamanında alarm izni' : 'Exact alarm permission'}
+        description={
+          exactAlarmGranted === null
+            ? checking
+            : exactAlarmGranted
+              ? on
+              : isTr
+                ? 'Kapalı. Alarm tam saatinde çalmayabilir; telefon ayarlarından izin verin.'
+                : 'Off. The alarm may not ring on time; allow it in the phone settings.'
+        }
+      />
 
-        {/* Pil Koruma Durumu */}
-        <TouchableOpacity
-          style={[styles.badge, { backgroundColor: batteryToneColors.bg }]}
-          onPress={onBatteryPress}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-        >
-          <Ionicons
-            name={
-              batteryIgnored === null
-                ? 'battery-half'
-                : batteryIgnored
-                  ? 'battery-charging'
-                  : 'warning'
-            }
-            size={14}
-            color={batteryToneColors.fg}
-          />
-          <Text style={[styles.badgeText, { color: batteryToneColors.fg }]}>
-            {batteryIgnored === null
-              ? isTr
-                ? 'Pil Muafiyeti: Kontrol ediliyor…'
-                : 'Battery: Checking…'
-              : batteryIgnored
-                ? isTr
-                  ? 'Pil Muafiyeti: Verildi'
-                  : 'Battery: Whitelisted'
-                : isTr
-                  ? 'Pil Koruması: Kontrol Et'
-                  : 'Battery: Needs Check'}
-          </Text>
-        </TouchableOpacity>
-      </View>
+      <SettingRow
+        icon="battery-half"
+        label={isTr ? 'Pil kısıtlamasından muafiyet' : 'Battery restriction exemption'}
+        description={
+          batteryIgnored === null
+            ? checking
+            : batteryIgnored
+              ? on
+              : isTr
+                ? 'Kapalı. Alarm gecikebilir; düzeltmek için dokunun.'
+                : 'Off. Alarms may be late; tap to fix.'
+        }
+        onPress={onBatteryPress}
+        showChevron
+      />
 
-      {/* Xiaomi / Android 14 Kilit Ekranı & Tam Ekran İzni Rozeti */}
+      {/* Xiaomi / Android 14 kilit ekranı ve tam ekran izni */}
       {showLockScreenPermissionRow && (
-        <TouchableOpacity
-          style={[
-            styles.lockscreenBadgeRow,
-            {
-              backgroundColor: isDark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(37, 99, 235, 0.08)',
-              borderColor: isDark ? 'rgba(96, 165, 250, 0.3)' : 'rgba(37, 99, 235, 0.2)',
-            },
-          ]}
+        <SettingRow
+          icon="lock-open"
+          label={isTr ? 'Kilit ekranında gösterme izni' : 'Show on lock screen permission'}
+          description={
+            fullScreenIntentGranted === false
+              ? isTr
+                ? 'Kapalı. Sistem ayarlarını açmak için dokunun.'
+                : 'Off. Tap to open system settings.'
+              : isTr
+                ? 'Telefon ayarından kontrol edin; açmak için dokunun.'
+                : 'Check it in the phone settings; tap to open.'
+          }
           onPress={handleOpenLockScreenPermission}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityHint={isTr ? 'Sistem ayarlarını açar' : 'Opens system settings'}
-        >
-          <Ionicons name="lock-open" size={15} color={isDark ? '#60A5FA' : '#2563EB'} />
-          <Text style={[styles.lockscreenBadgeText, { color: isDark ? '#93C5FD' : '#1D4ED8' }]}>
-            {isTr ? 'Kilit Ekranında Gösterme İznini Aç' : 'Enable Show on Lock Screen'}
-          </Text>
-        </TouchableOpacity>
+          showChevron
+        />
       )}
 
-      {/* 14 Günlük Projeksiyon & Sonraki Doz Detayı */}
-      <View
-        style={[
-          styles.summaryBox,
-          {
-            backgroundColor: isDark ? 'rgba(30, 41, 59, 0.6)' : 'rgba(241, 245, 249, 0.8)',
-            borderColor: isDark ? 'rgba(51, 65, 85, 0.8)' : 'rgba(226, 232, 240, 0.8)',
-          },
-        ]}
-      >
+      <View style={[styles.inset, { borderTopColor: menu.hairline }]}>
+        {/* 14 günlük plan ve sonraki alarm */}
         <View style={styles.summaryRow}>
           <View style={styles.summaryStat}>
-            <Text style={[styles.statNumber, { color: isDark ? '#2DD4BF' : '#0D9488' }]}>
+            <Text style={[styles.statNumber, { color: menu.label }]}>
               {summary.totalPlannedDoses}
             </Text>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-              {isTr ? '14 Günlük Planlanan Doz' : '14-Day Projected Doses'}
+            <Text style={[styles.statLabel, { color: menu.secondaryText }]}>
+              {isTr ? '14 günde planlanan doz' : 'Doses planned in 14 days'}
             </Text>
           </View>
 
-          <View style={styles.divider} />
-
           <View style={styles.summaryStat}>
-            <Text style={[styles.statNumber, { color: colors.text }]}>
+            <Text style={[styles.statNumber, { color: menu.label }]}>
               {summary.activeMedicinesCount}
             </Text>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-              {isTr ? 'Aktif İlaç' : 'Active Meds'}
+            <Text style={[styles.statLabel, { color: menu.secondaryText }]}>
+              {isTr ? 'Etkin ilaç' : 'Active medicines'}
             </Text>
           </View>
         </View>
 
-        {summary.nextDose ? (
-          <View style={styles.nextDoseRow}>
-            <Ionicons name="time" size={13} color={colors.primary} />
-            <Text style={[styles.nextDoseText, { color: colors.text }]}>
-              {isTr ? 'Sonraki Alarm:' : 'Next Alarm:'}{' '}
-              <Text style={{ fontWeight: '700' }}>
+        <Text style={[styles.nextDoseText, { color: menu.secondaryText }]}>
+          {summary.nextDose ? (
+            <>
+              {isTr ? 'Sonraki alarm:' : 'Next alarm:'}{' '}
+              <Text style={[styles.nextDoseValue, { color: menu.label }]}>
                 {formatTimeDisplay(summary.nextDose.time)} — {summary.nextDose.medicineName}
               </Text>
-            </Text>
-          </View>
-        ) : (
-          <View style={styles.nextDoseRow}>
-            <Ionicons name="checkmark-circle" size={13} color="#10B981" />
-            <Text style={[styles.nextDoseText, { color: colors.textSecondary }]}>
-              {isTr ? 'Bugün için bekleyen başka doz yok' : 'No more pending doses today'}
-            </Text>
+            </>
+          ) : isTr ? (
+            'Bugün için bekleyen başka doz yok'
+          ) : (
+            'No more pending doses today'
+          )}
+        </Text>
+      </View>
+
+      <View style={[styles.inset, { borderTopColor: menu.hairline }]}>
+        {/* Kilit ekranı alarm testi — süre seçimi + tek düğme + adım adım sonuç */}
+        <Text style={[styles.groupLabel, { color: menu.label }]}>
+          {isTr ? 'Test alarmı ne zaman çalsın?' : 'When should the test alarm ring?'}
+        </Text>
+        <View
+          style={styles.durationRow}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={isTr ? 'Test süresi' : 'Test delay'}
+        >
+          {TEST_ALARM_DURATIONS.map(sec => (
+            <Chip
+              key={sec}
+              role="radio"
+              label={secondsLabel(sec)}
+              accessibilityLabel={isTr ? `${sec} saniye sonra` : `In ${sec} seconds`}
+              selected={selectedSeconds === sec}
+              onPress={() => setSelectedSeconds(sec)}
+              disabled={alarmTest.isBusy}
+            />
+          ))}
+        </View>
+
+        <ClinicalButton
+          title={
+            alarmTest.isRunning
+              ? isTr
+                ? 'İzinler kontrol ediliyor…'
+                : 'Checking permissions…'
+              : alarmTest.isArmed
+                ? isTr
+                  ? `Kuruldu, ${secondsLabel(armedSeconds)} içinde çalacak. Ekranı kilitleyin.`
+                  : `Armed, rings in ${secondsLabel(armedSeconds)}. Lock your screen.`
+                : isTr
+                  ? `${selectedSeconds} saniye sonra test alarmı çal`
+                  : `Ring a test alarm in ${selectedSeconds} seconds`
+          }
+          icon={alarmTest.isArmed ? 'checkmark-circle-outline' : 'flash-outline'}
+          onPress={handleTestAlarm}
+          disabled={alarmTest.isBusy}
+          textStyle={styles.testButtonText}
+        />
+
+        {/* Adım adım sonuç çıktısı */}
+        {alarmTest.lastResult && (
+          <View style={styles.stepsBox}>
+            {alarmTest.lastResult.steps.map(step => {
+              const tone = stepTone(step.status);
+              return (
+                <View key={step.id} style={styles.stepRow}>
+                  <Ionicons name={tone.icon} size={MENU.icon.glyph + 4} color={tone.color} />
+                  <View style={styles.stepTextCol}>
+                    <Text style={[styles.stepTitle, { color: menu.label }]}>{step.title}</Text>
+                    {step.detail ? (
+                      <Text style={[styles.stepDetail, { color: menu.secondaryText }]}>
+                        {step.detail}
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
+              );
+            })}
           </View>
         )}
       </View>
-
-      {/* Kilit Ekranı Alarm Testi — süre seçimi + tek buton + adım adım sonuç */}
-      <View style={styles.durationRow}>
-        <Text style={[styles.durationLabel, { color: colors.textSecondary }]}>
-          {isTr ? 'Süre' : 'Delay'}
-        </Text>
-        {TEST_ALARM_DURATIONS.map(sec => {
-          const isSelected = selectedSeconds === sec;
-          return (
-            <TouchableOpacity
-              key={sec}
-              style={[
-                styles.durationChip,
-                {
-                  backgroundColor: isSelected
-                    ? isDark
-                      ? 'rgba(45, 212, 191, 0.22)'
-                      : 'rgba(13, 148, 136, 0.14)'
-                    : isDark
-                      ? 'rgba(148, 163, 184, 0.10)'
-                      : 'rgba(100, 116, 139, 0.07)',
-                  borderColor: isSelected ? (isDark ? '#2DD4BF' : '#0D9488') : 'transparent',
-                },
-              ]}
-              onPress={() => setSelectedSeconds(sec)}
-              disabled={alarmTest.isBusy}
-              activeOpacity={0.8}
-            >
-              <Text
-                style={[
-                  styles.durationChipText,
-                  {
-                    color: isSelected ? (isDark ? '#2DD4BF' : '#0F766E') : colors.textSecondary,
-                  },
-                ]}
-              >
-                {sec} sn
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-
-      <TouchableOpacity
-        style={[
-          styles.testButton,
-          {
-            backgroundColor: testButtonFill,
-            opacity: alarmTest.isRunning ? 0.7 : 1,
-          },
-        ]}
-        onPress={handleTestAlarm}
-        disabled={alarmTest.isBusy}
-        activeOpacity={0.8}
-      >
-        <Ionicons
-          name={alarmTest.isArmed ? 'checkmark-circle' : 'flash'}
-          size={15}
-          color={onTestButton}
-        />
-        <Text style={[styles.testButtonText, { color: onTestButton }]}>
-          {alarmTest.isRunning
-            ? isTr
-              ? 'İzinler kontrol ediliyor…'
-              : 'Checking permissions…'
-            : alarmTest.isArmed
-              ? isTr
-                ? `Kuruldu — ${alarmTest.seconds ?? selectedSeconds} sn içinde çalacak, ekranı kilitleyin`
-                : `Armed — fires in ${alarmTest.seconds ?? selectedSeconds}s, lock your screen`
-              : isTr
-                ? `${selectedSeconds} Saniye Sonra Test Alarmı Çal`
-                : `Fire Test Alarm in ${selectedSeconds}s`}
-        </Text>
-      </TouchableOpacity>
-
-      {/* Adım adım sonuç çıktısı */}
-      {alarmTest.lastResult && (
-        <View
-          style={[
-            styles.stepsBox,
-            {
-              backgroundColor: isDark ? 'rgba(30, 41, 59, 0.6)' : 'rgba(241, 245, 249, 0.8)',
-              borderColor: isDark ? 'rgba(51, 65, 85, 0.8)' : 'rgba(226, 232, 240, 0.9)',
-            },
-          ]}
-        >
-          {alarmTest.lastResult.steps.map(step => {
-            const tone = stepTone(step.status);
-            return (
-              <View key={step.id} style={styles.stepRow}>
-                <Ionicons name={tone.icon} size={14} color={tone.color} />
-                <View style={styles.stepTextCol}>
-                  <Text style={[styles.stepTitle, { color: colors.text }]}>{step.title}</Text>
-                  {step.detail ? (
-                    <Text style={[styles.stepDetail, { color: colors.textSecondary }]}>
-                      {step.detail}
-                    </Text>
-                  ) : null}
-                </View>
-              </View>
-            );
-          })}
-        </View>
-      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    marginHorizontal: 16,
-    marginVertical: 10,
-    borderRadius: 20,
-    borderWidth: 1.2,
-    padding: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 3,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.xl,
+    borderRadius: MENU.radius.group,
+    borderWidth: 1,
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
-  headerTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexShrink: 1,
-    gap: 10,
+  title: {
+    flex: 1,
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '700',
   },
-  headerTextCol: {
-    flexShrink: 1,
-  },
-  // 48dp dokunma kabi; negatif margin basligi ve kart yuksekligini eskisi gibi tutar
+  // 48dp dokunma kabi; negatif margin basligi kartin kenarina hizali tutar
   refreshButton: {
     width: 48,
     height: 48,
@@ -561,172 +449,70 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     margin: -12,
   },
-  iconWrapper: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
+  inset: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderTopWidth: 1,
+    gap: spacing.sm,
   },
-  title: {
-    fontSize: 14,
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+  },
+  // Esit genislikli sutunlar: uzun etiketler (buyuk yazida) komsusuna tasmaz, sarilir.
+  summaryStat: {
+    flex: 1,
+  },
+  statNumber: {
+    fontSize: 20,
+    lineHeight: 26,
     fontWeight: '700',
-    letterSpacing: -0.2,
   },
-  subtitle: {
+  statLabel: {
     fontSize: MIN_FONT_SIZE,
-    marginTop: 1,
+    lineHeight: 20,
+  },
+  nextDoseText: {
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
+  },
+  nextDoseValue: {
+    fontWeight: '700',
+  },
+  groupLabel: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
   },
   durationRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
     flexWrap: 'wrap',
-    marginTop: 14,
-    marginBottom: 8,
+    gap: spacing.sm,
   },
-  durationLabel: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
-    marginRight: 2,
-  },
-  durationChip: {
-    minHeight: MIN_TOUCH_TARGET,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1.2,
-  },
-  durationChipText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
+  // Uzun başlık düğmenin içinde sarar (büyük yazıda taşmaz).
+  testButtonText: {
+    flexShrink: 1,
   },
   stepsBox: {
-    marginTop: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    gap: 8,
+    marginTop: spacing.xs,
+    gap: spacing.sm,
   },
   stepRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 8,
+    gap: spacing.sm,
   },
   stepTextCol: {
     flex: 1,
   },
   stepTitle: {
     fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
+    lineHeight: 20,
+    fontWeight: '600',
   },
   stepDetail: {
     fontSize: MIN_FONT_SIZE,
     lineHeight: 20,
-    marginTop: 1,
-  },
-  badgeGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 12,
-  },
-  badge: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 140,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    minHeight: 48,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-    borderRadius: 8,
-  },
-  badgeText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
-    flexShrink: 1,
-  },
-  lockscreenBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    marginBottom: 12,
-  },
-  lockscreenBadgeText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
-    flexShrink: 1,
-  },
-  summaryBox: {
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 12,
-    marginBottom: 12,
-  },
-  summaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    marginBottom: 8,
-  },
-  // Esit genislikli sutunlar: uzun etiketler (buyuk yazida) komsusuna tasmaz, sarilir.
-  summaryStat: {
-    flex: 1,
-    alignItems: 'center',
-    paddingHorizontal: 4,
-  },
-  statNumber: {
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  statLabel: {
-    fontSize: MIN_FONT_SIZE,
-    marginTop: 2,
-    textAlign: 'center',
-  },
-  divider: {
-    width: 1,
-    alignSelf: 'stretch',
-    minHeight: 24,
-    backgroundColor: 'rgba(150, 150, 150, 0.2)',
-  },
-  nextDoseRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingTop: 6,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(150, 150, 150, 0.2)',
-  },
-  nextDoseText: {
-    fontSize: MIN_FONT_SIZE,
-    flexShrink: 1,
-  },
-  testButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    minHeight: MIN_TOUCH_TARGET,
-    paddingVertical: 10,
-    borderRadius: 12,
-  },
-  testButtonText: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '700',
-    flexShrink: 1,
-    textAlign: 'center',
   },
 });

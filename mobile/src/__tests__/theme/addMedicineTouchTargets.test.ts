@@ -34,15 +34,31 @@ function numberOf(block: string, prop: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-// [dosya, stil anahtarı, hangi özellikler >= 48 olmalı]
+// Seçim çipleri ve düğmeler ortak bileşenlerdir; 48dp tabanı onların stilinden gelir
+// (common/Chip.touch ve common/ClinicalButton.baseButton: touchTargetSizes.test.ts kilitler).
+const CHIP_USERS = [
+  'components/addMedicine/FrequencySelector.tsx', // 1x-6x ve Özel
+  'components/addMedicine/InstructionSelector.tsx',
+  'components/addMedicine/ScheduleSelector.tsx', // takvim türü, günler, hazır aralık/döngü/bitiş
+  'components/addMedicine/ColorPicker.tsx', // kategori
+  'components/addMedicine/AdvancedSettingsSection.tsx', // titreşim deseni
+  'components/addMedicine/StockSection.tsx', // stok birimi
+  'components/addMedicine/ExpirySection.tsx', // SKT hatırlatma süresi
+];
+const BUTTON_USERS = [
+  'components/addMedicine/FormButtons.tsx', // İptal / Kaydet
+  'components/addMedicine/FrequencySelector.tsx', // özel sıklık sayfası
+  'components/addMedicine/EReceteImportModal.tsx',
+  'components/addMedicine/VoiceAddMedicineModal.tsx',
+  'components/addMedicine/MedicineAddedCelebrationModal.tsx', // Harika, paylaş
+  'components/addMedicine/ImagePickerSection.tsx',
+  'screens/AddMedicineScreen/components/BasicInfoCard.tsx', // TİTCK bağlantısı
+];
+
+// [dosya, stil anahtarı]: elle kalan düğmeler gerçek kapta >= 48dp
 const HEIGHT_TARGETS: [string, string][] = [
-  ['components/addMedicine/FrequencySelector.tsx', 'frequencyButton'], // 1x-6x ve Özel
-  ['components/addMedicine/InstructionSelector.tsx', 'instructionButton'],
   ['components/addMedicine/ReminderTimes.tsx', 'addTimeChip'], // + Ekle
-  ['components/addMedicine/ColorPicker.tsx', 'categoryChip'],
-  ['components/addMedicine/AdvancedSettingsSection.tsx', 'chip'], // titreşim çipleri
-  ['components/addMedicine/MedicineAddedCelebrationModal.tsx', 'confirmBtn'], // Harika
-  ['components/addMedicine/MedicineAddedCelebrationModal.tsx', 'shareBtn'],
+  ['components/addMedicine/ReminderTimes.tsx', 'editTimesTarget'], // Düzenle bağlantısı
 ];
 
 describe('İlaç Ekle dokunma hedefleri >= 48dp (gerçek kap)', () => {
@@ -52,18 +68,31 @@ describe('İlaç Ekle dokunma hedefleri >= 48dp (gerçek kap)', () => {
     expect(height as number).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
   });
 
-  it('FrequencySelector: minWidth >= 48 (1x-6x)', () => {
-    const width = numberOf(
-      styleBlock(read('components/addMedicine/FrequencySelector.tsx'), 'frequencyButton'),
-      'minWidth'
+  it.each(CHIP_USERS)('%s seçim çiplerini ortak Chip ile çizer', file => {
+    expect(read(file)).toContain('<Chip');
+  });
+
+  it.each(BUTTON_USERS)('%s düğmeleri ortak ClinicalButton ile çizer', file => {
+    expect(read(file)).toContain('<ClinicalButton');
+  });
+
+  it('ortak Chip ve ClinicalButton 48dp tabanını taşır', () => {
+    const chip = numberOf(styleBlock(read('components/common/Chip.tsx'), 'touch'), 'minHeight');
+    const button = numberOf(
+      styleBlock(read('components/common/ClinicalButton.tsx'), 'baseButton'),
+      'minHeight'
     );
-    expect(width as number).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+    expect(chip as number).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+    expect(button as number).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
   });
 
   it.each([
     ['components/addMedicine/ColorPicker.tsx', 'colorTarget'], // renk noktası kabı
     ['components/addMedicine/MedicineNameInput.tsx', 'clearBtn'], // Yazıyı temizle
     ['components/addMedicine/StockSection.tsx', 'thresholdBtn'], // Uyarı eşiği +/-
+    ['components/addMedicine/StockSection.tsx', 'stepBtn'], // Stok adedi -10/-1/+1/+10
+    ['components/addMedicine/ExpirySection.tsx', 'clearButton'], // SKT temizle
+    ['components/addMedicine/MedicinePhotoChip.tsx', 'removeBtn'], // Kutu fotoğrafını sil
   ])('%s → %s genişlik ve yükseklik >= 48', (file, key) => {
     const block = styleBlock(read(file), key);
     expect(numberOf(block, 'width') as number).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);

@@ -1,25 +1,29 @@
 /**
- * PermissionsInfoBox — Bilgilendirme ve Güvenlik Kutusu
+ * PermissionsInfoBox — Bilgilendirme notu ("Dolu Göz" menü dili)
+ *
+ * Renkli kutu yok: tek tonlu ikon ve ikincil renkte yazı.
  */
 
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { withAlpha, ALPHA } from '../../../utils/colors';
-import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { useTheme } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';
-import { primaryTintInk } from '../../../theme/primaryTint';
+import { getMenuColors, MENU } from '../../../theme/menu';
+import { spacing } from '../../../theme/tokens';
 
 interface PermissionsInfoBoxProps {
-  colors: ThemeColors;
   language: string;
 }
 
-export function PermissionsInfoBox({ colors, language }: PermissionsInfoBoxProps) {
+export function PermissionsInfoBox({ language }: PermissionsInfoBoxProps) {
+  const { colors } = useTheme();
+  const menu = getMenuColors(colors);
+
   return (
-    <View style={[styles.infoBox, { backgroundColor: withAlpha(colors.primary, ALPHA.tint) }]}>
-      <Ionicons name="information-circle" size={20} color={primaryTintInk(colors)} />
-      <Text style={[styles.infoText, { color: colors.textSecondary }]}>
+    <View style={styles.infoBox}>
+      <Ionicons name="information-circle-outline" size={MENU.icon.row} color={menu.icon} />
+      <Text style={[styles.infoText, { color: menu.secondaryText }]}>
         {language === 'tr'
           ? 'Bu izinler sadece ilaç hatırlatmaları için kullanılır. Verileriniz güvende.'
           : 'These permissions are only used for medication reminders. Your data is safe.'}
@@ -32,14 +36,13 @@ const styles = StyleSheet.create({
   infoBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 24,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.lg,
+    gap: spacing.md,
   },
   infoText: {
     flex: 1,
     fontSize: MIN_FONT_SIZE,
-    marginLeft: 12,
     lineHeight: 20,
   },
 });

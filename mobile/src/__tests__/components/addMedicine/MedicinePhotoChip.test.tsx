@@ -1,7 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
-
-const mockAlert = jest.fn();
+import { render, fireEvent } from '@testing-library/react-native';
 
 jest.mock('react-native', () => ({
   View: 'View',
@@ -9,11 +7,22 @@ jest.mock('react-native', () => ({
   Image: 'Image',
   TouchableOpacity: 'TouchableOpacity',
   Modal: ({ children, visible }: any) => (visible ? children : null),
-  Alert: { alert: (...args: any[]) => mockAlert(...args) },
+  Pressable: 'Pressable',
+  ScrollView: 'ScrollView',
+  KeyboardAvoidingView: 'KeyboardAvoidingView',
+  Platform: { OS: 'android' },
   StyleSheet: { create: <T,>(s: T): T => s, flatten: <T,>(s: T): T => s, hairlineWidth: 1 },
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+
+// Silme onayı ortak ConfirmDialog'dur (ModalSheet + ClinicalButton): tema bağlamını okur.
+jest.mock('../../../contexts/ThemeContext', () => ({
+  useTheme: () => ({
+    colors: new Proxy({}, { get: () => '#000000' }),
+    isDark: false,
+  }),
+}));
 jest.mock('react-native-haptic-feedback', () => ({
   trigger: jest.fn(),
 }));
@@ -32,10 +41,6 @@ const mockColors = {
 } as unknown as ThemeColors;
 
 describe('MedicinePhotoChip', () => {
-  beforeEach(() => {
-    mockAlert.mockClear();
-  });
-
   it('renders correctly when imageUri is provided', () => {
     const onRemove = jest.fn();
     const { getByText } = render(
@@ -47,7 +52,7 @@ describe('MedicinePhotoChip', () => {
       />
     );
 
-    expect(getByText('Kutu Fotoğrafı Eklendi')).toBeTruthy();
+    expect(getByText('Kutu fotoğrafı eklendi')).toBeTruthy();
     expect(getByText('Büyütmek için dokunun')).toBeTruthy();
   });
 
@@ -62,6 +67,47 @@ describe('MedicinePhotoChip', () => {
       />
     );
 
-    expect(queryByText('Kutu Fotoğrafı Eklendi')).toBeNull();
+    expect(queryByText('Kutu fotoğrafı eklendi')).toBeNull();
+  });
+
+  describe('silme onayı (sistem Alert yerine ConfirmDialog)', () => {
+    const setup = () => {
+      const onRemove = jest.fn();
+      const utils = render(
+        <MedicinePhotoChip
+          imageUri="file:///path/to/box.jpg"
+          onRemovePhoto={onRemove}
+          colors={mockColors}
+          language="tr"
+        />
+      );
+      return { ...utils, onRemove };
+    };
+
+    it('sil düğmesi doğrudan silmez; onay penceresini açar', () => {
+      const { getByLabelText, queryByText, onRemove } = setup();
+      expect(queryByText('Kaldır')).toBeNull();
+
+      fireEvent.press(getByLabelText('Fotoğrafı sil'));
+
+      expect(onRemove).not.toHaveBeenCalled();
+      expect(queryByText('Kaldır')).toBeTruthy();
+      expect(queryByText('Vazgeç')).toBeTruthy();
+    });
+
+    it('Kaldır onaylanınca fotoğraf silinir', () => {
+      const { getByLabelText, getByText, onRemove } = setup();
+      fireEvent.press(getByLabelText('Fotoğrafı sil'));
+      fireEvent.press(getByText('Kaldır'));
+      expect(onRemove).toHaveBeenCalledTimes(1);
+    });
+
+    it('Vazgeç fotoğrafı silmez ve pencereyi kapatır', () => {
+      const { getByLabelText, getByText, queryByText, onRemove } = setup();
+      fireEvent.press(getByLabelText('Fotoğrafı sil'));
+      fireEvent.press(getByText('Vazgeç'));
+      expect(onRemove).not.toHaveBeenCalled();
+      expect(queryByText('Kaldır')).toBeNull();
+    });
   });
 });

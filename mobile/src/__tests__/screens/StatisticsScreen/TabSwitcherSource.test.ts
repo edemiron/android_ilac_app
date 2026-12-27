@@ -1,5 +1,7 @@
 /**
- * StatisticsScreen sekme anahtarı — %200 yazı ölçeğinde "Sağlık Karnem" sıkışmaz.
+ * StatisticsScreen sekme anahtarı — "Dolu Göz" menü dili: ortak SegmentTabs kullanılır.
+ * Büyük yazıda etiketin sarması SegmentTabs'ın işidir (sabit yükseklik yok, etiket 2 satıra
+ * kadar sarar); ekranda elle yazılmış sekme düğmesi ve sabit renk kalmamalıdır.
  * Ekranın tamamını render etmek ağır mock gerektirdiği için kaynak sözleşmesi olarak doğrulanır.
  */
 
@@ -7,31 +9,37 @@
 import fs from 'fs';
 import path from 'path';
 
-const source = fs.readFileSync(
-  path.join(__dirname, '..', '..', '..', 'screens', 'StatisticsScreen.tsx'),
-  'utf8'
-);
+const source = fs
+  .readFileSync(path.join(__dirname, '..', '..', '..', 'screens', 'StatisticsScreen.tsx'), 'utf8')
+  .replace(/\r\n/g, '\n');
 
-describe('StatisticsScreen sekme anahtarı (büyük yazı)', () => {
-  it('useLargeFontScale kullanılır', () => {
-    expect(source).toMatch(/import \{ useLargeFontScale \} from '..\/hooks\/useLargeFontScale'/);
-    expect(source).toMatch(/const largeFont = useLargeFontScale\(\)/);
+describe('StatisticsScreen sekme anahtarı (SegmentTabs)', () => {
+  it('iki görünüm ortak SegmentTabs ile seçilir', () => {
+    expect(source).toMatch(/import \{ SegmentTabs \} from '..\/components\/common\/SegmentTabs'/);
+    expect(source).toMatch(/key: 'overview'/);
+    expect(source).toMatch(/key: 'calendar'/);
+    expect(source).toMatch(/value=\{activeStatsTab\}/);
+    expect(source).toMatch(/onChange=\{setActiveStatsTab\}/);
   });
 
-  it('iki sekme de büyük yazıda yığılmış stile geçer', () => {
-    const matches = source.match(/largeFont && styles\.tabButtonStacked/g) ?? [];
-    expect(matches).toHaveLength(2);
+  it('elle yazılmış sekme düğmesi ve sabit renk kalmadı', () => {
+    expect(source).not.toMatch(/accessibilityRole="tab"/);
+    expect(source).not.toMatch(/tabButton/);
+    expect(source).not.toMatch(/rgba\(30, 41, 59/);
+    expect(source).not.toMatch(/#F1F5F9/);
   });
 
-  it('yığılmış sekme ikon üstte/metin altta sütundur; 48dp hedef taban stilde korunur', () => {
-    expect(source).toMatch(/tabButtonStacked: \{\s*flexDirection: 'column'/);
-    expect(source).toMatch(/tabButton: \{[^}]*minHeight: 48/s);
+  it('dönem seçici segment değil çiptir: ekranda ikinci segment yok', () => {
+    expect((source.match(/<SegmentTabs/g) ?? []).length).toBe(1);
   });
 
-  it('sekme metni küçülebilir ve sabit genişlik yok', () => {
-    const block = /tabButtonText: \{([^}]*)\}/s.exec(source)?.[1] ?? '';
-    expect(block).toMatch(/flexShrink: 1/);
-    expect(block).toMatch(/minWidth: 0/);
-    expect(block).not.toMatch(/\bwidth:/);
+  it('kök sekme başlığında geri düğmesi yok', () => {
+    expect(source).not.toMatch(/showBack/);
+  });
+
+  it('rapor süresi seçimi OptionSheet ile yapılır (7, 30, 90 gün)', () => {
+    expect(source).toMatch(/<OptionSheet/);
+    expect(source).toMatch(/REPORT_DAYS = \[7, 30, 90\] as const/);
+    expect(source).toMatch(/onSelect=\{handleGeneratePDF\}/);
   });
 });

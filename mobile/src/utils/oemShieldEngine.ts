@@ -188,7 +188,7 @@ export function getOEMGuide(oem: OEMType, language: string = 'tr'): OEMShieldGui
             description: isTr
               ? 'Uygulama Bilgisi > Pil bölümünde "Kısıtlanmamış (Unrestricted)" seçeneğini işaretleyin.'
               : 'Go to App Info > Battery and select "Unrestricted".',
-            actionText: isTr ? 'Pil Ayarını Aç' : 'Open Battery Settings',
+            actionText: isTr ? 'Pil ayarını aç' : 'Open battery settings',
             actionType: 'battery',
             isCritical: true,
           },
@@ -201,7 +201,7 @@ export function getOEMGuide(oem: OEMType, language: string = 'tr'): OEMShieldGui
             description: isTr
               ? 'Cihaz Bakımı > Pil > Arka Plan Kullanım Sınırları altındaki "Asla Uyutulmayanlar" listesine İlaç Hatırlatıcı\'yı ekleyin.'
               : 'Add Medicine Reminder to "Never sleeping apps" in Device Care > Battery.',
-            actionText: isTr ? 'Cihaz Bakımını Aç' : 'Open Device Care',
+            actionText: isTr ? 'Cihaz bakımını aç' : 'Open device care',
             actionType: 'autostart',
             isCritical: true,
           },
@@ -223,7 +223,7 @@ export function getOEMGuide(oem: OEMType, language: string = 'tr'): OEMShieldGui
             description: isTr
               ? 'Güvenlik > İzinler > "Otomatik Başlatma" iznini AÇIK konuma getirin.'
               : 'Enable "Auto-start" in Security > Permissions.',
-            actionText: isTr ? 'Otomatik Başlatmayı Aç' : 'Open Auto-start',
+            actionText: isTr ? 'Otomatik başlatmayı aç' : 'Open auto-start',
             actionType: 'autostart',
             isCritical: true,
           },
@@ -234,7 +234,7 @@ export function getOEMGuide(oem: OEMType, language: string = 'tr'): OEMShieldGui
             description: isTr
               ? 'Pil Tasarrufu menüsünde "Kısıtlama Yok (No Restrictions)" modunu seçin.'
               : 'Select "No Restrictions" under Battery Saver settings.',
-            actionText: isTr ? 'Pil Tasarrufunu Ayarla' : 'Set Battery Saver',
+            actionText: isTr ? 'Pil tasarrufunu ayarla' : 'Set battery saver',
             actionType: 'battery',
             isCritical: true,
           },
@@ -245,7 +245,7 @@ export function getOEMGuide(oem: OEMType, language: string = 'tr'): OEMShieldGui
             description: isTr
               ? 'Kilit ekranında alarmın tam ekran açılması için "Arka planda açılır pencere göster" iznini verin.'
               : 'Allow "Display pop-up windows while running in the background".',
-            actionText: isTr ? 'Açılır Pencere İznini Aç' : 'Open Pop-up Permission',
+            actionText: isTr ? 'Açılır pencere iznini aç' : 'Open pop-up permission',
             actionType: 'popup',
             isCritical: true,
           },
@@ -267,7 +267,7 @@ export function getOEMGuide(oem: OEMType, language: string = 'tr'): OEMShieldGui
             description: isTr
               ? 'Ayarlar > Pil > Uygulama Başlatma bölümünde "Otomatik Yönet"i kapatıp "Elle Yönet" altındaki 3 izni (Otomatik başlatma, İkincil başlatma, Arka planda çalışma) AÇIN.'
               : 'In Battery > App Launch, disable "Manage automatically" and enable all 3 manual switches.',
-            actionText: isTr ? 'Uygulama Başlatmayı Aç' : 'Open App Launch',
+            actionText: isTr ? 'Uygulama başlatmayı aç' : 'Open app launch',
             actionType: 'autostart',
             isCritical: true,
           },
@@ -289,7 +289,7 @@ export function getOEMGuide(oem: OEMType, language: string = 'tr'): OEMShieldGui
             description: isTr
               ? 'Güvenlik Merkezi > İzinler > "Otomatik Başlatma" ve "Arka Plan Etkinliği"ne izin verin.'
               : 'Allow Auto-launch and Background Activity in Security Center.',
-            actionText: isTr ? 'Otomatik Başlatmayı Aç' : 'Open Auto-launch',
+            actionText: isTr ? 'Otomatik başlatmayı aç' : 'Open auto-launch',
             actionType: 'autostart',
             isCritical: true,
           },
@@ -300,7 +300,7 @@ export function getOEMGuide(oem: OEMType, language: string = 'tr'): OEMShieldGui
             description: isTr
               ? 'Pil ayarlarında "Optimize Etme" seçeneğini belirleyin.'
               : 'Select "Don\'t optimize" in Battery optimization.',
-            actionText: isTr ? 'Pil Ayarlarını Aç' : 'Open Battery Settings',
+            actionText: isTr ? 'Pil ayarlarını aç' : 'Open battery settings',
             actionType: 'battery',
             isCritical: true,
           },
@@ -322,7 +322,7 @@ export function getOEMGuide(oem: OEMType, language: string = 'tr'): OEMShieldGui
             description: isTr
               ? 'Pil > "Yüksek arka plan güç tüketimi" listesinde İlaç Hatırlatıcı\'yı aktif edin.'
               : 'Allow high background power consumption in Battery settings.',
-            actionText: isTr ? 'Güç Tüketimini Aç' : 'Open Power Settings',
+            actionText: isTr ? 'Güç tüketimini aç' : 'Open power settings',
             actionType: 'autostart',
             isCritical: true,
           },
@@ -344,7 +344,7 @@ export function getOEMGuide(oem: OEMType, language: string = 'tr'): OEMShieldGui
             description: isTr
               ? 'Pil Optimizasyonu > Gelişmiş Optimizasyon seçeneklerini kapatın.'
               : 'Disable Deep Optimization and Sleep Standby optimization.',
-            actionText: isTr ? 'Pil Ayarlarını Aç' : 'Open Battery Settings',
+            actionText: isTr ? 'Pil ayarlarını aç' : 'Open battery settings',
             actionType: 'battery',
             isCritical: true,
           },
@@ -366,7 +366,7 @@ export function getOEMGuide(oem: OEMType, language: string = 'tr'): OEMShieldGui
             description: isTr
               ? 'Uygulama Bilgisi > Pil bölümünde "Sınırsız" modunu seçin.'
               : 'Select "Unrestricted" in App Info > Battery.',
-            actionText: isTr ? 'Pil Ayarını Aç' : 'Open Battery Settings',
+            actionText: isTr ? 'Pil ayarını aç' : 'Open battery settings',
             actionType: 'battery',
             isCritical: true,
           },

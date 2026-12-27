@@ -1,17 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  Modal,
-  TouchableOpacity,
-  StyleSheet,
-  TouchableWithoutFeedback,
-} from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { WheelTimePicker } from './WheelTimePicker';
-import { useTheme } from '../../contexts/ThemeContext';
+import { Chip } from './Chip';
+import { ClinicalButton } from './ClinicalButton';
+import { ModalSheet } from './ModalSheet';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { spacing } from '../../theme/tokens';
 
-import { MIN_FONT_SIZE } from '../../theme/a11y';
 export interface WheelTimePickerModalProps {
   visible: boolean;
   initialTime?: string | Date; // 'HH:mm' veya Date
@@ -27,7 +22,6 @@ export const WheelTimePickerModal: React.FC<WheelTimePickerModalProps> = ({
   onConfirm,
   onCancel,
 }) => {
-  const { colors, isDark } = useTheme();
   const { language } = useLanguage();
   const isTr = language === 'tr';
 
@@ -75,154 +69,60 @@ export const WheelTimePickerModal: React.FC<WheelTimePickerModalProps> = ({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <TouchableWithoutFeedback onPress={onCancel}>
-        <View style={styles.backdrop}>
-          <TouchableWithoutFeedback onPress={e => e.stopPropagation()}>
-            <View
-              style={[
-                styles.sheetContainer,
-                {
-                  backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
-                  borderColor: isDark ? '#334155' : '#E2E8F0',
-                },
-              ]}
-            >
-              {/* Modal Header */}
-              <View style={styles.header}>
-                <TouchableOpacity
-                  onPress={onCancel}
-                  style={styles.headerButton}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  <Text style={[styles.cancelText, { color: isDark ? '#94A3B8' : '#64748B' }]}>
-                    {isTr ? 'İptal' : 'Cancel'}
-                  </Text>
-                </TouchableOpacity>
-
-                <Text style={[styles.titleText, { color: colors.text }]}>
-                  {title || (isTr ? 'Saat Seçin' : 'Select Time')}
-                </Text>
-
-                <TouchableOpacity
-                  onPress={handleDone}
-                  style={styles.headerButton}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  <Text style={[styles.confirmText, { color: colors.primary }]}>
-                    {isTr ? 'Tamam' : 'Done'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-
-              {/* Hızlı Dakika Seçim Butonları */}
-              <View style={styles.quickPillsRow}>
-                {[0, 15, 30, 45].map(min => {
-                  const isSelected = selectedMinutes === min;
-                  return (
-                    <TouchableOpacity
-                      key={min}
-                      style={[
-                        styles.quickPill,
-                        {
-                          backgroundColor: isSelected
-                            ? colors.primary
-                            : isDark
-                              ? '#334155'
-                              : '#F1F5F9',
-                        },
-                      ]}
-                      onPress={() => handleSetExactMinute(min)}
-                      activeOpacity={0.7}
-                    >
-                      <Text
-                        style={[
-                          styles.quickPillText,
-                          {
-                            color: isSelected
-                              ? colors.textOnPrimary
-                              : isDark
-                                ? '#E2E8F0'
-                                : '#475569',
-                            fontWeight: isSelected ? '700' : '500',
-                          },
-                        ]}
-                      >
-                        :{min.toString().padStart(2, '0')}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
-              {/* Wheel Picker */}
-              <WheelTimePicker value={selectedTime} onChange={handleTimeChange} />
-            </View>
-          </TouchableWithoutFeedback>
+    <ModalSheet
+      visible={visible}
+      title={title || (isTr ? 'Saat seçin' : 'Select time')}
+      closeLabel={isTr ? 'Kapat' : 'Close'}
+      onClose={onCancel}
+      actions={
+        <View style={styles.actions}>
+          <ClinicalButton
+            title={isTr ? 'Vazgeç' : 'Cancel'}
+            onPress={onCancel}
+            variant="secondary"
+            style={styles.button}
+          />
+          <ClinicalButton
+            title={isTr ? 'Tamam' : 'Done'}
+            onPress={handleDone}
+            style={styles.button}
+          />
         </View>
-      </TouchableWithoutFeedback>
-    </Modal>
+      }
+    >
+      {/* Hızlı dakika seçimi: tek seçimli kısa değer çipleri */}
+      <View style={styles.quickPillsRow} accessibilityRole="radiogroup">
+        {[0, 15, 30, 45].map(min => (
+          <Chip
+            key={min}
+            label={`:${min.toString().padStart(2, '0')}`}
+            accessibilityLabel={isTr ? `${min} dakika` : `${min} minutes`}
+            selected={selectedMinutes === min}
+            onPress={() => handleSetExactMinute(min)}
+            role="radio"
+          />
+        ))}
+      </View>
+
+      {/* Tekerlek: saat ve dakika */}
+      <WheelTimePicker value={selectedTime} onChange={handleTimeChange} />
+    </ModalSheet>
   );
 };
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
-  },
-  sheetContainer: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderTopWidth: 1,
-    paddingTop: 16,
-    paddingBottom: 36,
-    paddingHorizontal: 20,
-    elevation: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(150, 150, 150, 0.2)',
-  },
-  headerButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-  },
-  cancelText: {
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  titleText: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  confirmText: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
   quickPillsRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 8,
-    marginTop: 12,
-    marginBottom: 4,
+    gap: spacing.sm,
+    marginBottom: spacing.xs,
   },
-  quickPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 16,
+  actions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
   },
-  quickPillText: {
-    fontSize: MIN_FONT_SIZE,
-    fontVariant: ['tabular-nums'],
+  button: {
+    flex: 1,
   },
 });

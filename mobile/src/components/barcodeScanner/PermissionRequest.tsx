@@ -1,5 +1,7 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, ActivityIndicator } from 'react-native';
+import { ClinicalButton } from '../common/ClinicalButton';
+import { useLanguage } from '../../contexts/LanguageContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { scannerStyles, permissionStyles } from './styles';
 import { PermissionRequestProps } from './types';
@@ -16,6 +18,7 @@ function isLoading(props: Props): props is LoadingStateProps {
 
 export function PermissionRequest(props: Props) {
   const { colors } = useTheme();
+  const { language } = useLanguage();
 
   if (isLoading(props)) {
     return (
@@ -30,12 +33,11 @@ export function PermissionRequest(props: Props) {
   return (
     <View style={[scannerStyles.container, { backgroundColor: colors.background }]}>
       <Text style={[permissionStyles.text, { color: colors.text }]}>{permissionText}</Text>
-      <TouchableOpacity
-        style={[permissionStyles.button, { backgroundColor: colors.primary }]}
+      <ClinicalButton
+        title={language === 'tr' ? 'İzin ver' : 'Allow'}
         onPress={onRequestPermission}
-      >
-        <Text style={[permissionStyles.buttonText, { color: colors.textOnPrimary }]}>Izin Ver</Text>
-      </TouchableOpacity>
+        style={permissionStyles.button}
+      />
     </View>
   );
 }

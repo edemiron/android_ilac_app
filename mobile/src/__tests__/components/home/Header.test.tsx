@@ -3,7 +3,7 @@
  *
  * Header:
  * - Top Bar: Avatar + Greeting + Bell icon
- * - Daily Progress Card: "Günlük İlerleme" + "X / Y Alındı" + %Progress Circular Gauge
+ * - Daily Progress Card: "Günlük ilerleme" + "X / Y Alındı" + %Progress Circular Gauge
  */
 
 import React from 'react';
@@ -85,8 +85,8 @@ describe('Header', () => {
       />
     );
     expect(getByText(/Günaydın/)).toBeTruthy();
-    expect(getByText('Günlük İlerleme')).toBeTruthy();
-    expect(getByText(/3 \/ 4.*Alındı/)).toBeTruthy();
+    expect(getByText('Günlük ilerleme')).toBeTruthy();
+    expect(getByText(/3 \/ 4.*alındı/)).toBeTruthy();
   });
 
   it('computes and displays progress percent correctly', () => {
@@ -154,7 +154,7 @@ describe('Header', () => {
       />
     );
 
-    const caregiverButton = getByLabelText('Bakıcı Takibi');
+    const caregiverButton = getByLabelText('Bakıcı takibi');
     expect(caregiverButton).toBeTruthy();
   });
 
@@ -173,7 +173,7 @@ describe('Header', () => {
     );
     const flat = (style: unknown): Record<string, unknown> =>
       Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
-    for (const label of ['Acil Durum SOS', 'Bakıcı Takibi', 'Bildirimler', 'Ayarlar']) {
+    for (const label of ['Acil durum SOS', 'Bakıcı takibi', 'Bildirimler', 'Ayarlar']) {
       const touch = getByLabelText(label);
       const style = flat(touch.props.style);
       expect(style.width).toBe(48);

@@ -56,7 +56,7 @@ const RAW_RED_INK = /(?<![A-Za-z])color(?:=\{?|: )\s*['"]#(?:EF4444|DC2626|F8717
 
 // Bu dosyalarda kırmızı metin/ikon artık yalnız `colors.error` (veya isDark'a göre tema token'ı).
 const MIGRATED_FILES = [
-  'screens/SettingsScreen/components/LogoutButton.tsx',
+  'screens/SettingsScreen/components/SessionSection.tsx',
   'screens/SettingsScreen/components/AccountDetailsModal.tsx',
   'screens/SettingsScreen/components/NotificationsSection.tsx',
   'screens/SettingsScreen/components/ProfileSection.tsx',
@@ -82,11 +82,7 @@ const MIGRATED_FILES = [
 // Bilerek sabit kalanlar: TEMADAN BAĞIMSIZ sabit açık zemin (#FEE2E2/#FEF2F2) ile eşli kırmızı (koyu
 // temada colors.error açık zeminde okunmaz) veya metin olmayan dekoratif palet sabiti.
 const FIXED_SURFACE_PAIRS: Record<string, number> = {
-  'components/common/EmergencySosModal.tsx': 2, // #FEE2E2 rozet + #FEF2F2 siren düğmesi (metin ternary'de)
-  'screens/CaregiverScreen/components/CaregiverPatientsList.tsx': 1, // izin hapı #FEE2E2
-  'screens/CaregiverScreen/components/PendingInvitesList.tsx': 1, // iptal düğmesi #FEE2E2
   'screens/StatisticsScreen/components/VitalCorrelationCard.tsx': 1, // evre paleti (stage2 ayrıca token)
-  'screens/SettingsScreen/components/NotificationsSection.tsx': 1, // ses seviyesi dekoratif ikon paleti
 };
 
 describe('kırmızı metin/ikon: sabit hex yok', () => {

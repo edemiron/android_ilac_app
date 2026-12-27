@@ -49,6 +49,39 @@ jest.mock('../../contexts/ThemeContext', () => ({
   }),
 }));
 
+jest.mock('../../components/common/ModalSheet', () => ({
+  ModalSheet: ({
+    visible,
+    title,
+    children,
+    actions,
+  }: {
+    visible: boolean;
+    title?: string;
+    children?: React.ReactNode;
+    actions?: React.ReactNode;
+  }) => {
+    const ReactLocal = require('react');
+    return visible
+      ? ReactLocal.createElement(
+          'View',
+          null,
+          ReactLocal.createElement('Text', null, title),
+          children,
+          actions
+        )
+      : null;
+  },
+}));
+jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+jest.mock('../../components/common/MotiPressable', () => {
+  const ReactLocal = require('react');
+  return {
+    MotiPressable: (props: { children?: React.ReactNode; [k: string]: unknown }) =>
+      ReactLocal.createElement('MotiPressable', props, props.children),
+  };
+});
+
 jest.mock('../../contexts/LanguageContext', () => ({
   useLanguage: () => ({
     language: 'tr',
@@ -81,9 +114,9 @@ describe('WheelTimePicker & WheelTimePickerModal', () => {
       />
     );
 
-    expect(getByText('İptal')).toBeTruthy();
+    expect(getByText('Vazgeç')).toBeTruthy();
     expect(getByText('Tamam')).toBeTruthy();
-    expect(getByText('Saat Seçin')).toBeTruthy();
+    expect(getByText('Saat seçin')).toBeTruthy();
 
     fireEvent.press(getByText('Tamam'));
     expect(mockOnConfirm).toHaveBeenCalledWith('11:58', 11, 58);

@@ -1,12 +1,15 @@
 /**
  * SelectionActionBar — Çoklu seçim modunda seçili öğeleri silme eylem çubuğu
+ *
+ * "Dolu Göz" dili: eylem köşeli düğmedir (`ClinicalButton`), yıkıcı eylem `danger`.
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { View, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { pickOnColor } from '../../../theme/contrast';
+import { getMenuColors } from '../../../theme/menu';
 
 interface SelectionActionBarProps {
   selectedCount: number;
@@ -21,27 +24,35 @@ export function SelectionActionBar({
   colors,
   language,
 }: SelectionActionBarProps) {
+  const insets = useSafeAreaInsets();
   if (selectedCount <= 0) return null;
 
-  // Dolgu colors.error (temaya göre değişir): yazı/ikon rengi kontrasta göre seçilir.
-  const onError = pickOnColor(colors.error);
+  const menu = getMenuColors(colors);
 
   return (
     <View
       style={[
         styles.selectionActionBar,
-        { backgroundColor: colors.card, borderTopColor: colors.divider },
+        {
+          backgroundColor: menu.groupSurface,
+          borderTopColor: menu.hairline,
+          // Mutlak konumlu çubuk üst SafeAreaView'in dolgusunu görmez: alt boşluğu kendisi ekler.
+          paddingBottom: Math.max(insets.bottom, 12) + 12,
+        },
       ]}
     >
-      <TouchableOpacity
-        style={[styles.deleteSelectedButton, { backgroundColor: colors.error }]}
+      <ClinicalButton
+        title={language === 'tr' ? `${selectedCount} ilacı sil` : `Delete ${selectedCount}`}
+        accessibilityLabel={
+          language === 'tr'
+            ? `Seçili ${selectedCount} ilacı sil`
+            : `Delete ${selectedCount} selected ${selectedCount === 1 ? 'medicine' : 'medicines'}`
+        }
         onPress={onDeleteSelected}
-      >
-        <Ionicons name="trash-outline" size={20} color={onError} />
-        <Text style={[styles.deleteSelectedText, { color: onError }]}>
-          {language === 'tr' ? `${selectedCount} İlacı Sil` : `Delete ${selectedCount}`}
-        </Text>
-      </TouchableOpacity>
+        variant="dangerOutline"
+        icon="trash-outline"
+        fullWidth
+      />
     </View>
   );
 }
@@ -53,21 +64,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    paddingBottom: 24,
+    paddingTop: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  deleteSelectedButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 12,
-    gap: 8,
-  },
-  deleteSelectedText: {
-    flexShrink: 1,
-    fontSize: 15,
-    fontWeight: '600',
   },
 });

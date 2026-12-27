@@ -5,7 +5,9 @@ import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/dat
 import { format, parse } from 'date-fns';
 import { tr, enUS } from 'date-fns/locale';
 import { ThemeColors } from '../../contexts/ThemeContext';
-import { MIN_FONT_SIZE } from '../../theme/a11y';
+import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
+import { getMenuColors, MENU } from '../../theme/menu';
+import { Chip } from '../common/Chip';
 
 interface ExpirySectionProps {
   expiryDate: string | null;
@@ -35,6 +37,7 @@ export function ExpirySection({
 }: ExpirySectionProps) {
   const [showDatePicker, setShowDatePicker] = useState(false);
   const styles = createStyles(colors);
+  const menu = getMenuColors(colors);
 
   const handleDateChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
     if (Platform.OS === 'android') {
@@ -84,7 +87,7 @@ export function ExpirySection({
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Ionicons name="calendar-outline" size={20} color={colors.primary} />
+          <Ionicons name="calendar-outline" size={MENU.icon.row} color={menu.icon} />
           <Text style={styles.label}>{label}</Text>
         </View>
         <Text style={[styles.optionalText, { color: colors.textMuted }]}>
@@ -98,9 +101,16 @@ export function ExpirySection({
           <TouchableOpacity
             style={[
               styles.dateButton,
-              { borderColor: colors.border, backgroundColor: colors.background },
-              expiryDate && { borderColor: colors.primary },
+              { borderColor: menu.outline, backgroundColor: colors.background },
             ]}
+            accessibilityRole="button"
+            accessibilityLabel={
+              expiryDate
+                ? `${label}: ${formatDisplayDate(expiryDate)}`
+                : language === 'tr'
+                  ? `${label}: tarih seçin`
+                  : `${label}: select date`
+            }
             onPress={() => setShowDatePicker(true)}
             activeOpacity={0.7}
           >
@@ -113,22 +123,18 @@ export function ExpirySection({
                 {language === 'tr' ? 'Tarih seçin' : 'Select date'}
               </Text>
             )}
-            <Ionicons
-              name="calendar"
-              size={20}
-              color={expiryDate ? colors.primary : colors.textMuted}
-            />
+            <Ionicons name="calendar-outline" size={MENU.icon.row} color={menu.icon} />
           </TouchableOpacity>
 
           {expiryDate && (
             <TouchableOpacity
-              style={[styles.clearButton, { backgroundColor: colors.error + '15' }]}
+              style={[styles.clearButton, { backgroundColor: menu.headerAction }]}
               onPress={handleClearDate}
               activeOpacity={0.7}
               accessibilityRole="button"
               accessibilityLabel="Son kullanma tarihini temizle"
             >
-              <Ionicons name="close" size={20} color={colors.error} />
+              <Ionicons name="close" size={20} color={menu.icon} />
             </TouchableOpacity>
           )}
         </View>
@@ -137,41 +143,21 @@ export function ExpirySection({
         {expiryDate && (
           <View style={styles.reminderSection}>
             <View style={styles.reminderHeader}>
-              <Ionicons
-                name="notifications-outline"
-                size={18}
-                color={colors.warning || '#F59E0B'}
-              />
+              <Ionicons name="notifications-outline" size={18} color={menu.icon} />
               <Text style={[styles.reminderLabel, { color: colors.textSecondary }]}>
                 {language === 'tr' ? 'Ne zaman hatırlat?' : 'When to remind?'}
               </Text>
             </View>
 
-            <View style={styles.reminderOptions}>
+            <View style={styles.reminderOptions} accessibilityRole="radiogroup">
               {REMINDER_OPTIONS.map(option => (
-                <TouchableOpacity
+                <Chip
                   key={option.value}
-                  style={[
-                    styles.reminderOption,
-                    { backgroundColor: colors.background, borderColor: colors.border },
-                    expiryReminderDays === option.value && {
-                      backgroundColor: colors.primary,
-                      borderColor: colors.primary,
-                    },
-                  ]}
+                  label={language === 'tr' ? option.labelTr : option.labelEn}
+                  selected={expiryReminderDays === option.value}
+                  role="radio"
                   onPress={() => onReminderDaysChange(option.value)}
-                  activeOpacity={0.7}
-                >
-                  <Text
-                    style={[
-                      styles.reminderOptionText,
-                      { color: colors.text },
-                      expiryReminderDays === option.value && { color: colors.textOnPrimary },
-                    ]}
-                  >
-                    {language === 'tr' ? option.labelTr : option.labelEn}
-                  </Text>
-                </TouchableOpacity>
+                />
               ))}
             </View>
 
@@ -205,7 +191,7 @@ const createStyles = (colors: ThemeColors) =>
     container: {
       marginTop: 20,
       backgroundColor: colors.surface,
-      borderRadius: 16,
+      borderRadius: MENU.radius.group,
       padding: 16,
     },
     header: {
@@ -221,8 +207,9 @@ const createStyles = (colors: ThemeColors) =>
     },
     label: {
       flexShrink: 1,
-      fontSize: 17,
-      fontWeight: '700',
+      fontSize: 16,
+      lineHeight: 22,
+      fontWeight: '600',
       color: colors.text,
     },
     optionalText: {
@@ -244,7 +231,8 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: 'space-between',
       paddingVertical: 14,
       paddingHorizontal: 16,
-      borderRadius: 16,
+      minHeight: MIN_TOUCH_TARGET,
+      borderRadius: MENU.radius.tile,
       borderWidth: 1,
     },
     dateText: {
@@ -257,16 +245,16 @@ const createStyles = (colors: ThemeColors) =>
     clearButton: {
       width: 48,
       height: 48,
-      borderRadius: 12,
+      borderRadius: MENU.radius.action,
       justifyContent: 'center',
       alignItems: 'center',
     },
     reminderSection: {
       backgroundColor: colors.background,
-      borderRadius: 16,
+      borderRadius: MENU.radius.tile,
       padding: 14,
       borderWidth: 1,
-      borderColor: colors.border,
+      borderColor: getMenuColors(colors).hairline,
     },
     reminderHeader: {
       flexDirection: 'row',
@@ -282,16 +270,6 @@ const createStyles = (colors: ThemeColors) =>
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: 8,
-    },
-    reminderOption: {
-      paddingVertical: 10,
-      paddingHorizontal: 16,
-      borderRadius: 16,
-      borderWidth: 1,
-    },
-    reminderOptionText: {
-      fontSize: 14,
-      fontWeight: '600',
     },
     reminderHint: {
       fontSize: MIN_FONT_SIZE,

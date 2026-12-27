@@ -71,6 +71,21 @@ Gecmis olsun.`;
     expect(result.medicines[0].warningNote ?? '').not.toContain('3x1');
   });
 
+  it('talimat yazmıyorsa boş kalır (kural tabanlı katman)', async () => {
+    const result = await processPrescriptionScan('1. BETMIGA 50 MG TABLET (Gunde 1x1.0)', false);
+    expect(result.layer).toBe('LAYER_1_RULE_BASED');
+    expect(result.medicines[0].instructions).toBeUndefined();
+  });
+
+  it.each([
+    ['AUGMENTIN', undefined],
+    ['AUGMENTIN recete tok karnina', 'after_meal'],
+  ])('ad eşleştirme katmanı: "%s" -> %p', async (text, expected) => {
+    const result = await processPrescriptionScan(text, false);
+    expect(result.layer).toBe('LAYER_1_5_FAST_LLM');
+    expect(result.medicines[0].instructions).toBe(expected);
+  });
+
   it('returns friendly error when daily quota is depleted', async () => {
     // Consume all 5 quota items
     for (let i = 0; i < 5; i++) {

@@ -3,16 +3,16 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { AvatarGroup } from '../../../components/common/AvatarGroup';
+import { HeaderIconButton } from '../../../components/common/HeaderIconButton';
 import type { CaregiverRelationship } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';
 import { primaryTintInk } from '../../../theme/primaryTint';
-
-// İzin çipi (kısa etiket) için en küçük yazı boyutu.
-const CHIP_FONT_SIZE = 12;
+import { getMenuColors, MENU } from '../../../theme/menu';
+import { useLargeFontScale } from '../../../hooks/useLargeFontScale';
 
 interface CaregiversListProps {
   caregivers: CaregiverRelationship[];
@@ -20,7 +20,6 @@ interface CaregiversListProps {
   onRemoveCaregiver: (relationshipId: string, name: string) => void;
   onEditPermissions?: (caregiver: CaregiverRelationship) => void;
   colors: ThemeColors;
-  isDark?: boolean;
   t: {
     caregiversTitle: string;
     unnamedCaregiver: string;
@@ -38,40 +37,30 @@ export function CaregiversList({
   onRemoveCaregiver,
   onEditPermissions,
   colors,
-  isDark = false,
   t,
 }: CaregiversListProps) {
+  const menu = getMenuColors(colors);
+  const largeFont = useLargeFontScale();
+
+  // İzin etiketleri salt bilgidir: tek ton, yalnız ikon ve ad (renk kodlaması yok).
   const renderPermissions = (relationship: CaregiverRelationship) => {
     const perms = [];
     if (relationship.canReceiveAlerts) {
-      perms.push({
-        label: t.receiveAlerts,
-        icon: 'notifications',
-        bg: '#FEE2E2',
-        color: '#DC2626',
-      });
+      perms.push({ label: t.receiveAlerts, icon: 'notifications-outline' });
     }
     if (relationship.canViewSchedule) {
-      perms.push({ label: t.viewSchedule, icon: 'calendar', bg: '#E0F2FE', color: '#0284C7' });
+      perms.push({ label: t.viewSchedule, icon: 'calendar-outline' });
     }
     if (relationship.canViewHistory) {
-      perms.push({ label: t.viewHistory, icon: 'analytics', bg: '#DCFCE7', color: '#16A34A' });
+      perms.push({ label: t.viewHistory, icon: 'analytics-outline' });
     }
 
     return (
       <View style={styles.permissionBadge}>
         {perms.map(p => (
-          <View
-            key={p.label}
-            style={[
-              styles.permissionTag,
-              { backgroundColor: isDark ? colors.inputBackground : p.bg },
-            ]}
-          >
-            <Ionicons name={p.icon as any} size={11} color={p.color} style={{ marginRight: 3 }} />
-            <Text style={[styles.permissionText, { color: isDark ? colors.text : p.color }]}>
-              {p.label}
-            </Text>
+          <View key={p.label} style={[styles.permissionTag, { backgroundColor: menu.tray }]}>
+            <Ionicons name={p.icon as never} size={14} color={menu.icon} />
+            <Text style={[styles.permissionText, { color: menu.label }]}>{p.label}</Text>
           </View>
         ))}
       </View>
@@ -148,7 +137,12 @@ export function CaregiversList({
               <View style={styles.caregiverItem}>
                 <View style={[styles.avatarContainer, { backgroundColor: colors.primary + '20' }]}>
                   <Ionicons name="person" size={22} color={primaryTintInk(colors)} />
-                  <View style={styles.onlineDot} />
+                  <View
+                    style={[
+                      styles.onlineDot,
+                      { backgroundColor: colors.success, borderColor: colors.card },
+                    ]}
+                  />
                 </View>
 
                 <View style={styles.caregiverInfo}>
@@ -168,30 +162,20 @@ export function CaregiversList({
                   {renderPermissions(caregiver)}
                 </View>
 
-                <View style={styles.actionsColumn}>
+                <View style={[styles.actionsColumn, largeFont && styles.actionsColumnLarge]}>
                   {onEditPermissions && (
-                    <TouchableOpacity
-                      style={[
-                        styles.editButton,
-                        { backgroundColor: isDark ? colors.inputBackground : '#F1F5F9' },
-                      ]}
+                    <HeaderIconButton
+                      icon="settings-outline"
                       onPress={() => onEditPermissions(caregiver)}
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      accessibilityRole="button"
                       accessibilityLabel="İzinleri düzenle"
-                    >
-                      <Ionicons name="settings-outline" size={18} color={colors.text} />
-                    </TouchableOpacity>
+                    />
                   )}
-                  <TouchableOpacity
-                    style={[styles.removeButton, { backgroundColor: '#FEE2E2' }]}
+                  <HeaderIconButton
+                    icon="trash-outline"
+                    tone="danger"
                     onPress={() => onRemoveCaregiver(caregiver.id, displayName)}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    accessibilityRole="button"
                     accessibilityLabel="Bakıcıyı kaldır"
-                  >
-                    <Ionicons name="trash-outline" size={18} color="#DC2626" />
-                  </TouchableOpacity>
+                  />
                 </View>
               </View>
             </View>
@@ -236,7 +220,7 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
   card: {
-    borderRadius: 18,
+    borderRadius: MENU.radius.group,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
@@ -247,6 +231,7 @@ const styles = StyleSheet.create({
   },
   caregiverItem: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
   },
   avatarContainer: {
@@ -261,9 +246,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#16A34A',
     borderWidth: 2,
-    borderColor: '#FFFFFF',
     position: 'absolute',
     bottom: -1,
     right: -1,
@@ -271,6 +254,7 @@ const styles = StyleSheet.create({
   caregiverInfo: {
     flex: 1,
     marginLeft: 12,
+    minWidth: 120,
   },
   nameRow: {
     flexDirection: 'row',
@@ -289,22 +273,14 @@ const styles = StyleSheet.create({
   actionsColumn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginLeft: 8,
+    marginLeft: 4,
   },
-  editButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  removeButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
+  // Büyük yazıda bilgi sütunu daralmasın: eylemler kartın alt satırında sağa dayanır.
+  actionsColumnLarge: {
+    width: '100%',
+    justifyContent: 'flex-end',
+    marginLeft: 0,
+    marginTop: 4,
   },
   permissionBadge: {
     flexDirection: 'row',
@@ -315,17 +291,18 @@ const styles = StyleSheet.create({
   permissionTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 7,
+    gap: 4,
+    paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 8,
+    borderRadius: MENU.radius.round,
   },
   permissionText: {
     flexShrink: 1,
-    fontSize: CHIP_FONT_SIZE,
+    fontSize: MIN_FONT_SIZE,
     fontWeight: '600',
   },
   emptyCard: {
-    borderRadius: 18,
+    borderRadius: MENU.radius.group,
     padding: 24,
     alignItems: 'center',
     borderWidth: 1,

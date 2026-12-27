@@ -1,6 +1,57 @@
 # Proje TODO ve Sprint Durumu
 
-**Son güncelleme:** 2026-12-20
+**Son güncelleme:** 2026-12-26
+
+## ✅ 2026-12-26 E-reçetede günlük doz sayısı sessizce 1'e düşmüyor
+
+Ayrıntı: [docs/archive/v2.5.1_2026-12-26_14-45_erecete-gunluk-doz-sayisi.md](../archive/v2.5.1_2026-12-26_14-45_erecete-gunluk-doz-sayisi.md)
+
+- ✅ `(3x1) (Tok)`, parantezsiz `günde 3 kez`, alt satırdaki doz ve benzer yazımlar okunur; okunamayan ya da her gün alınmayan ilaç kullanıcıya sorulur.
+- ✅ Aynı satırdaki ikinci ilaç kaybolmuyor (`PAROL 3x1, MAJEZIK 3x1`; `1. PAROL (3x1) 2. İBURAMIN (3x1)`): [arşiv kaydı](../archive/v2.5.1_2026-12-26_15-23_erecete-ayni-satirda-ikinci-ilac.md).
+- ✅ İlaçla aynı satırdaki `RECETE TURU:`, `GECMIS OLSUN`, `KIRMIZI RECETE` gibi metin ilacı düşürmüyor: [arşiv kaydı](../archive/v2.5.1_2026-12-26_16-48_erecete-baslik-metni-ilaci-dusurmesin.md).
+- ⏳ **Açık:** cihazda gerçek e-reçete SMS'iyle deneme.
+
+## ✅ 2026-12-26 İlaçlarım iyileştirmelerini (PR 7) yeni tasarıma uyarlama
+
+- [x] PR 7 dalını birleştir, üç dosyadaki çakışmayı yeni tasarıma göre çöz
+- [x] "Stok az" filtresini ve sayacını tek kurala bağla
+- [x] Testler (3 yeni konu), tam test, tip, lint, iki bağımsız inceleme
+
+**İnceleme:** etiketler, okunur duraklatılmış kart ve filtre düzeltmesi alındı; görünüm yeni tasarımdan. Emülatörde/telefonda görülmedi. Kayıt: [v2.5.1_2026-12-26_14-45_ilaclarim-pr7-uyarlamasi.md](../archive/v2.5.1_2026-12-26_14-45_ilaclarim-pr7-uyarlamasi.md)
+
+## ✅ 2026-12-26 Menülerin ortak dille yeniden tasarımı ("Dolu Göz")
+
+Dil şartnamesi: [docs/design/DOLU_GOZ_MENU_DILI.md](../design/DOLU_GOZ_MENU_DILI.md)
+
+- [x] Menü envanteri (135 yüzey) ve emülatörde "önce" görüntüleri
+- [x] Üç öneri: Fable "Blister", Astra "Doz Pusulası", Opus "Haftalık Kutu"; çapraz değerlendirme
+- [x] Ortak dil kararı: Blister temeli + Pusula'nın görev adlı grupları + Kutu'nun alarm durum kartı
+- [x] Ortak katman: `theme/menu.ts`, `SelectionEye`, `OptionRow`, `OptionSheet`, `HeaderIconButton`, `MenuSwitch`, `BottomTabBar`; `SegmentTabs`/`Chip`/`ActionSheetMenu`/`ConfirmDialog`/`ModalSheet`/`CustomAlert`/`SettingRow` uyarlandı
+- [x] Ekranların taşınması (7 paket)
+- [x] Tam test, tip, lint; çapraz kod incelemesi
+- [x] Emülatörde "sonra" görüntüleri (açık/koyu, 1.3/2.0 yazı, Kolay Mod, farklı vurgu)
+- [x] Görselli rapor, CHANGELOG, arşiv kaydı
+
+### İnceleme (2026-12-26)
+
+- **Sonuç:** "seçili" sekiz ayrı çizimden tek çizime indi; bütün menüler ortak katmanı kullanıyor. Hiçbir ayar kaldırılmadı.
+- **Eskiden kalma hatalar düzeltildi:** uydurma "Yemekten Sonra" etiketi, listede olmayan geçerli ses düzeyi, misafire "eşitleme açık", sabit güne göre yaş, büyük yazıda bölünen "Ertele".
+- **Yeni tasarımda çıkıp incelemede yakalananlar düzeltildi:** bildirim izni kapalıyken olumlu yazan alarm kartı, bazı formlarda çift klavye payı.
+- **Doğrulandı:** 337 test paketi / 4627 test geçti (69 atlandı, 0 başarısız); `tsc` temiz; lint 0 hata. Emülatörde açık/koyu tema, %130/%200 yazı, Kolay Mod ve iki farklı vurgu rengi gözle incelendi.
+- **Doğrulanmadı:** fiziksel cihaz, TalkBack, girişli bakıcı/hasta ayrıntısı, İngilizce görünüm.
+- **Açık:** güvenlik ekranındaki şifreleme ifadeleri (ürün/hukuk kararı); `CaregiverScreen.test.tsx` tek işçide bitince Jest süreci kapanmıyor (bu değişiklikten önce de öyleydi, `npm run test:caregiver` bekler).
+- Kayıt: [v2.5.1_2026-12-26_06-20_menu-dili-dolu-goz.md](../archive/v2.5.1_2026-12-26_06-20_menu-dili-dolu-goz.md), rapor: [rapor.html](../design/menu-yeniden-tasarim/rapor.html)
+
+## ✅ 2026-12-26 İçe aktarmada kullanım talimatı tahmini kaldırıldı
+
+Ayrıntı: [docs/archive/v2.5.1_2026-12-26_10-45_ice-aktarma-talimat-tahmini.md](../archive/v2.5.1_2026-12-26_10-45_ice-aktarma-talimat-tahmini.md)
+
+- ✅ Ayrıştırıcı, e-reçete/toplu ekleme modalları, AI fotoğraf, reçete tarayıcı, barkod ve store: talimat yazmıyorsa boş kalır.
+- ✅ PDF raporunda `any_time` Türkçe/İngilizce okunur; yatış gece yarısını geçince tek doz saati düzeltildi.
+- ✅ E-reçete ayrıştırıcısının günlük doz sayısını 1'e düşürmesi ayrı işte düzeltildi (üstteki bölüm).
+- ✅ Barkod çıkarımında BID/TID/QID yalnız sıklığı belirler; aç/tok ilacın kendi kuralından gelir.
+- ⏳ **Açık (ürün kararı):** barkod çıkarımındaki ilaç sınıfı kuralları (ör. ağrı kesici → tok) formda öneri olarak duruyor.
+- ⏳ **Açık:** inceleme ekranlarının emülatör kontrolü ve gerçek Gemini yanıtı.
 
 ## ✅ 2026-12-20 Açık işlerin kapatılması (ürün kararları + uygulama)
 

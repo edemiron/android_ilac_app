@@ -14,17 +14,22 @@ import type { TranslationKey } from '../../contexts/LanguageContext';
  */
 export function resolveInteractionSummary(result: InteractionCheckResult): {
   tone: 'danger' | 'safe' | 'caution';
+  /** Ionicons adı. */
   icon: string;
   messageKey: TranslationKey;
 } {
   if (result.hasInteractions) {
-    return { tone: 'danger', icon: '⚠️', messageKey: 'interaction_found' };
+    return { tone: 'danger', icon: 'warning-outline', messageKey: 'interaction_found' };
   }
   if (result.coverage === 'full') {
-    return { tone: 'safe', icon: '✅', messageKey: 'interaction_none' };
+    return { tone: 'safe', icon: 'checkmark-circle-outline', messageKey: 'interaction_none' };
   }
   if (result.coverage === 'failed') {
-    return { tone: 'caution', icon: '❔', messageKey: 'interaction_check_failed' };
+    return { tone: 'caution', icon: 'help-circle-outline', messageKey: 'interaction_check_failed' };
   }
-  return { tone: 'caution', icon: 'ℹ️', messageKey: 'interaction_none_limited' };
+  return {
+    tone: 'caution',
+    icon: 'information-circle-outline',
+    messageKey: 'interaction_none_limited',
+  };
 }

@@ -1,168 +1,87 @@
 /**
- * TtsRepeatCountCard — Tekrar Sayısı (1x, 2x, 3x) Kartı
+ * TtsRepeatCountCard — Tekrar sayısı ("Dolu Göz" menü dili)
+ *
+ * Üç kısa değer: ortak Chip, tek seçim (`radio`). Seçili sayının açıklaması çiplerin altında yazar.
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { View, Text, StyleSheet } from 'react-native';
+import { Chip } from '../../../components/common/Chip';
+import { SettingsSection } from '../../../components/settings/SettingsSection';
+import { useTheme } from '../../../contexts/ThemeContext';
 import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { getMenuColors } from '../../../theme/menu';
+import { spacing } from '../../../theme/tokens';
 
 interface TtsRepeatCountCardProps {
   ttsRepeatCount: number;
   onSelectRepeatCount: (count: number) => void;
-  colors: ThemeColors;
   language: string;
 }
+
+const REPEAT_OPTIONS = [
+  { count: 1, labelTr: '1 kez', labelEn: '1 time', subTr: 'Tek okuma', subEn: 'Once' },
+  { count: 2, labelTr: '2 kez', labelEn: '2 times', subTr: 'Aralıklı', subEn: 'Twice' },
+  { count: 3, labelTr: '3 kez', labelEn: '3 times', subTr: 'Garanti', subEn: 'Thrice' },
+];
 
 export function TtsRepeatCountCard({
   ttsRepeatCount,
   onSelectRepeatCount,
-  colors,
   language,
 }: TtsRepeatCountCardProps) {
+  const { colors } = useTheme();
+  const menu = getMenuColors(colors);
   const isTr = language === 'tr';
+  const current = REPEAT_OPTIONS.find(option => option.count === ttsRepeatCount);
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <View style={styles.cardHeader}>
-        <View style={[styles.iconBg, { backgroundColor: 'rgba(16, 185, 129, 0.12)' }]}>
-          <Text style={styles.iconText}>🔁</Text>
+    <SettingsSection
+      title={isTr ? 'Tekrar sayısı' : 'Repeat count'}
+      description={
+        isTr
+          ? 'Alarm kapanana kadar duyurunun kaç kez tekrarlanacağı'
+          : 'How many times the announcement repeats'
+      }
+    >
+      <View style={styles.body}>
+        <View
+          style={styles.chips}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={isTr ? 'Tekrar sayısı' : 'Repeat count'}
+        >
+          {REPEAT_OPTIONS.map(option => (
+            <Chip
+              key={option.count}
+              label={isTr ? option.labelTr : option.labelEn}
+              role="radio"
+              selected={ttsRepeatCount === option.count}
+              onPress={() => onSelectRepeatCount(option.count)}
+            />
+          ))}
         </View>
-        <View style={styles.headerTextContainer}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>
-            {isTr ? 'Tekrar Sayısı' : 'Repeat Count'}
+        {current ? (
+          <Text style={[styles.current, { color: menu.secondaryText }]}>
+            {isTr ? current.subTr : current.subEn}
           </Text>
-          <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>
-            {isTr
-              ? 'Alarm kapanana kadar duyurunun kaç kez tekrarlanacağı'
-              : 'How many times the announcement repeats'}
-          </Text>
-        </View>
+        ) : null}
       </View>
-
-      <View style={[styles.divider, { backgroundColor: colors.divider || 'rgba(0,0,0,0.06)' }]} />
-
-      <View style={styles.repeatContainer}>
-        {[
-          { count: 1, labelTr: '1 Kez', labelEn: '1 Time', subTr: 'Tek Okuma', subEn: 'Once' },
-          { count: 2, labelTr: '2 Kez', labelEn: '2 Times', subTr: 'Aralıklı', subEn: 'Twice' },
-          { count: 3, labelTr: '3 Kez', labelEn: '3 Times', subTr: 'Garanti', subEn: 'Thrice' },
-        ].map(item => {
-          const isActive = ttsRepeatCount === item.count;
-
-          return (
-            <TouchableOpacity
-              key={item.count}
-              style={[
-                styles.repeatButton,
-                {
-                  backgroundColor: isActive
-                    ? colors.primary
-                    : colors.surfaceContainerLow || colors.background,
-                  borderColor: isActive ? colors.primary : colors.border,
-                },
-              ]}
-              onPress={() => onSelectRepeatCount(item.count)}
-              activeOpacity={0.75}
-            >
-              <Text
-                style={[
-                  styles.repeatButtonText,
-                  {
-                    color: isActive ? colors.textOnPrimary : colors.text,
-                    fontWeight: isActive ? '700' : '600',
-                  },
-                ]}
-              >
-                {isTr ? item.labelTr : item.labelEn}
-              </Text>
-              <Text
-                style={[
-                  styles.repeatSubText,
-                  {
-                    color: isActive ? colors.textOnPrimary : colors.textSecondary,
-                  },
-                ]}
-              >
-                {isTr ? item.subTr : item.subEn}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-    </View>
+    </SettingsSection>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    marginHorizontal: 16,
-    marginBottom: 16,
-    borderRadius: 20,
-    padding: 18,
-    borderWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
+  body: {
+    padding: spacing.lg,
+    gap: spacing.sm,
   },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  iconBg: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 14,
-  },
-  iconText: {
-    fontSize: 22,
-  },
-  headerTextContainer: {
-    flex: 1,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-  },
-  cardSubtitle: {
-    fontSize: MIN_FONT_SIZE,
-    marginTop: 2,
-    lineHeight: 20,
-  },
-  divider: {
-    height: 1,
-    marginVertical: 14,
-  },
-  repeatContainer: {
+  chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: spacing.sm,
   },
-  repeatButton: {
-    flex: 1,
-    minWidth: 88,
-    minHeight: 52,
-    paddingVertical: 12,
-    paddingHorizontal: 4,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  repeatButtonText: {
+  current: {
     fontSize: MIN_FONT_SIZE,
-    letterSpacing: -0.2,
-    textAlign: 'center',
-  },
-  repeatSubText: {
-    fontSize: MIN_FONT_SIZE,
-    marginTop: 2,
-    textAlign: 'center',
+    lineHeight: 20,
   },
 });

@@ -17,13 +17,9 @@ import { ClinicalBadge } from '../../../components/common/ClinicalBadge';
 import { speakMedicineReminder, stopSpeaking } from '../../../utils/speech';
 import type { TodayReminder } from '../types';
 import { spacing, radius, layout } from '../../../theme/tokens';
-import { SENIOR_TOUCH_TARGET } from '../../../theme/a11y';
+import { SENIOR_MIN_FONT_SIZE, SENIOR_TOUCH_TARGET } from '../../../theme/a11y';
+import { getMenuColors, MENU } from '../../../theme/menu';
 import { useLargeFontScale } from '../../../hooks/useLargeFontScale';
-import { MIN_TEXT_CONTRAST, pickOnColor, readableOn } from '../../../theme/contrast';
-
-/** SOS düğmesi zemini (kırmızı); yazı/ikon zeminden hesaplanır (beyaz 4,83:1). */
-const SOS_PILL_BG = '#DC2626';
-const SOS_PILL_INK = pickOnColor(SOS_PILL_BG);
 import { getInstructionText } from '../../../utils/timeCalculator';
 
 export interface SeniorHomeViewProps {
@@ -49,15 +45,12 @@ export function SeniorHomeView({
   onNavigateToPharmacy,
   onSosPress,
 }: SeniorHomeViewProps) {
-  const { colors, isDark } = useTheme();
-  // Ikincil düğme zemini (Ertele / Atla / Sesli Dinle). Metin rengi AA (4,5:1)
-  // tutmuyorsa koyu/açık metne düşer; tutuyorsa tema rengi AYNEN kalır.
-  const chipSurface = isDark ? colors.surfaceContainer : '#F1F5F9';
-  const voiceIdleInk = readableOn(chipSurface, colors.primary, MIN_TEXT_CONTRAST);
-  // "Sesli Dinle" konuşurken zemin colors.secondary: yazı zeminden hesaplanır.
-  const speakingInk = pickOnColor(colors.secondary);
-  const skipInk = readableOn(chipSurface, colors.textSecondary, MIN_TEXT_CONTRAST);
+  const { colors } = useTheme();
+  const menu = getMenuColors(colors);
+  // İkincil düğmeler (Sesli dinle / Ertele / Atla / Standart mod) çerçevelidir.
+  const outlined = { borderColor: menu.outline };
   const { language } = useLanguage();
+  const isTr = language === 'tr';
   // Büyük yazıda (>=1.3x) başlık metni ile düğmeler yan yana sığmaz: düğmeler metnin altına iner.
   const largeFont = useLargeFontScale();
   const [isSpeakingDose, setIsSpeakingDose] = useState(false);
@@ -143,45 +136,33 @@ export function SeniorHomeView({
           {onSosPress && (
             <TouchableOpacity
               onPress={onSosPress}
-              style={[
-                styles.modeTogglePill,
-                styles.sosPill,
-                {
-                  backgroundColor: SOS_PILL_BG,
-                  borderColor: '#B91C1C',
-                },
-              ]}
+              style={[styles.topBarButton, outlined]}
               activeOpacity={0.75}
               accessibilityRole="button"
-              accessibilityLabel={language === 'tr' ? 'Acil yardım, SOS' : 'Emergency help, SOS'}
+              accessibilityLabel={isTr ? 'Acil yardım, SOS' : 'Emergency help, SOS'}
               accessibilityHint={
-                language === 'tr'
+                isTr
                   ? '112, yakınlara bildirim ve siren seçeneklerini açar'
                   : 'Opens 112, caregiver alert and siren options'
               }
             >
-              <Ionicons name="alert-circle" size={18} color={SOS_PILL_INK} />
-              <Text style={[styles.modeToggleText, { color: SOS_PILL_INK, fontWeight: '800' }]}>
+              <Ionicons name="alert-circle" size={22} color={menu.danger} />
+              <Text style={[styles.topBarButtonText, styles.sosText, { color: menu.danger }]}>
                 SOS
               </Text>
             </TouchableOpacity>
           )}
 
-          {/* Standart Moda Geçiş Hapı */}
+          {/* Standart moda geçiş */}
           <TouchableOpacity
             onPress={onToggleSeniorMode}
-            style={[
-              styles.modeTogglePill,
-              {
-                backgroundColor: isDark ? colors.surfaceContainer : '#E2E8F0',
-                borderColor: colors.border,
-              },
-            ]}
+            style={[styles.topBarButton, outlined]}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={isTr ? 'Standart moda geç' : 'Switch to standard mode'}
           >
-            <Ionicons name="sparkles" size={16} color={colors.primary} />
-            <Text style={[styles.modeToggleText, { color: colors.text }]}>
-              {language === 'tr' ? 'Standart Mod' : 'Standard'}
+            <Text style={[styles.topBarButtonText, { color: menu.label }]}>
+              {isTr ? 'Standart mod' : 'Standard mode'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -192,10 +173,7 @@ export function SeniorHomeView({
         <View
           style={[
             styles.heroDoseCard,
-            {
-              backgroundColor: colors.card,
-              borderColor: colors.primary,
-            },
+            { backgroundColor: menu.groupSurface, borderColor: menu.hairline },
           ]}
         >
           {/* Üst Kısım: Saat ve Sesli Dinle Butonu */}
@@ -207,29 +185,29 @@ export function SeniorHomeView({
               </Text>
             </View>
 
+            {/* Konuşurken düğme "seçili" görünmez; yazısı ve ikonu "durdur"a döner. */}
             <TouchableOpacity
               onPress={handleSpeakActiveDose}
-              style={[
-                styles.voiceButton,
-                {
-                  backgroundColor: isSpeakingDose ? colors.secondary : chipSurface,
-                  borderColor: colors.border,
-                },
-              ]}
+              style={[styles.voiceButton, outlined]}
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={
+                isSpeakingDose
+                  ? isTr
+                    ? 'Dinlemeyi durdur'
+                    : 'Stop listening'
+                  : isTr
+                    ? 'İlaç bilgisini sesli dinle'
+                    : 'Listen to medicine details'
+              }
             >
               <Ionicons
-                name={isSpeakingDose ? 'volume-high' : 'volume-medium-outline'}
-                size={22}
-                color={isSpeakingDose ? speakingInk : voiceIdleInk}
+                name={isSpeakingDose ? 'stop-circle-outline' : 'volume-medium-outline'}
+                size={MENU.icon.row}
+                color={menu.label}
               />
-              <Text
-                style={[
-                  styles.voiceButtonText,
-                  { color: isSpeakingDose ? speakingInk : voiceIdleInk },
-                ]}
-              >
-                {language === 'tr' ? 'Sesli Dinle' : 'Listen'}
+              <Text style={[styles.voiceButtonText, { color: menu.label }]}>
+                {isSpeakingDose ? (isTr ? 'Durdur' : 'Stop') : isTr ? 'Sesli dinle' : 'Listen'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -268,7 +246,7 @@ export function SeniorHomeView({
                 <>
                   <Ionicons name="checkmark-circle" size={28} color={colors.textOnPrimary} />
                   <Text style={[styles.giantTakeButtonText, { color: colors.textOnPrimary }]}>
-                    {language === 'tr' ? 'İLACI ALDIM' : 'I TOOK IT'}
+                    {isTr ? 'İlacı aldım' : 'I took it'}
                   </Text>
                 </>
               )}
@@ -277,21 +255,18 @@ export function SeniorHomeView({
             <View style={styles.secondaryActionsRow}>
               <TouchableOpacity
                 onPress={() => handleSnooze(activeReminder)}
-                style={[
-                  styles.secondaryActionButton,
-                  {
-                    backgroundColor: isDark ? colors.surfaceContainer : '#F1F5F9',
-                    borderColor: colors.border,
-                  },
-                ]}
+                style={[styles.secondaryActionButton, outlined]}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={isTr ? '15 dakika ertele' : 'Snooze 15 minutes'}
               >
-                <Ionicons name="alarm-outline" size={22} color={colors.text} />
-                <Text style={[styles.secondaryActionText, { color: colors.text }]}>
-                  {language === 'tr' ? '15 Dk Ertele' : 'Snooze 15m'}
+                <Ionicons name="alarm-outline" size={MENU.icon.row} color={menu.label} />
+                <Text style={[styles.secondaryActionText, { color: menu.label }]}>
+                  {isTr ? '15 dk ertele' : 'Snooze 15 min'}
                 </Text>
               </TouchableOpacity>
 
+              {/* Kırmızı yazı: atlama nedeni penceresini açar; dolgu yalnız oradaki son onayda. */}
               <TouchableOpacity
                 onPress={() =>
                   onSkipMedicine(
@@ -300,18 +275,18 @@ export function SeniorHomeView({
                     activeReminder.medicine.name
                   )
                 }
-                style={[
-                  styles.secondaryActionButton,
-                  {
-                    backgroundColor: isDark ? colors.surfaceContainer : '#F1F5F9',
-                    borderColor: colors.border,
-                  },
-                ]}
+                style={[styles.secondaryActionButton, outlined]}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={isTr ? 'Bu dozu atla' : 'Skip this dose'}
               >
-                <Ionicons name="close-circle-outline" size={22} color={skipInk} />
-                <Text style={[styles.secondaryActionText, { color: skipInk }]}>
-                  {language === 'tr' ? 'Atla' : 'Skip'}
+                <Ionicons
+                  name="play-skip-forward-outline"
+                  size={MENU.icon.row}
+                  color={menu.danger}
+                />
+                <Text style={[styles.secondaryActionText, { color: menu.danger }]}>
+                  {isTr ? 'Atla' : 'Skip'}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -319,21 +294,13 @@ export function SeniorHomeView({
         </View>
       ) : (
         /* 3. Tüm İlaçlar Alındıysa: Büyük Tebrik Kartı */
-        <View
-          style={[
-            styles.allDoneCard,
-            {
-              backgroundColor: isDark ? '#064E3B' : '#ECFDF5',
-              borderColor: '#10B981',
-            },
-          ]}
-        >
+        <View style={[styles.allDoneCard, { backgroundColor: colors.successContainer }]}>
           <Ionicons
             name={noneScheduledToday ? 'calendar-outline' : 'checkmark-done-circle'}
             size={56}
-            color="#10B981"
+            color={colors.onSuccessContainer}
           />
-          <Text style={[styles.allDoneTitle, { color: isDark ? '#A7F3D0' : '#065F46' }]}>
+          <Text style={[styles.allDoneTitle, { color: colors.onSuccessContainer }]}>
             {noneScheduledToday
               ? language === 'tr'
                 ? 'Bugün planlı ilacınız yok'
@@ -343,10 +310,10 @@ export function SeniorHomeView({
                   ? 'Bekleyen ilaç kalmadı'
                   : 'No pending medicines left'
                 : language === 'tr'
-                  ? 'Tebrikler! Bekleyen İlacınız Yok'
-                  : 'All Done for Now!'}
+                  ? 'Tebrikler! Bekleyen ilacınız yok'
+                  : 'All done for now!'}
           </Text>
-          <Text style={[styles.allDoneSubtitle, { color: isDark ? '#D1FAE5' : '#047857' }]}>
+          <Text style={[styles.allDoneSubtitle, { color: colors.onSuccessContainer }]}>
             {noneScheduledToday
               ? language === 'tr'
                 ? 'İlaç eklediğinizde hatırlatmalarınız burada görünür.'
@@ -368,23 +335,15 @@ export function SeniorHomeView({
 
       {/* 3.5. Stok Uyarısı ve Nöbetçi Eczane Kartı */}
       {lowStockMedicines && lowStockMedicines.length > 0 && (
-        <View
-          style={[
-            styles.stockAlertCard,
-            {
-              backgroundColor: isDark ? '#451A03' : '#FFFBEB',
-              borderColor: '#F59E0B',
-            },
-          ]}
-        >
+        <View style={[styles.stockAlertCard, { backgroundColor: colors.warningContainer }]}>
           <View style={styles.stockAlertHeader}>
-            <Ionicons name="warning-outline" size={24} color="#F59E0B" />
-            <Text style={[styles.stockAlertTitle, { color: isDark ? '#FDE68A' : '#92400E' }]}>
-              {language === 'tr' ? 'İlaç Stoğunuz Azaldı!' : 'Medication Running Low!'}
+            <Ionicons name="warning-outline" size={24} color={colors.onWarningContainer} />
+            <Text style={[styles.stockAlertTitle, { color: colors.onWarningContainer }]}>
+              {isTr ? 'İlaç stoğunuz azaldı' : 'Medication running low'}
             </Text>
           </View>
 
-          <Text style={[styles.stockAlertSubtitle, { color: isDark ? '#FEF3C7' : '#B45309' }]}>
+          <Text style={[styles.stockAlertSubtitle, { color: colors.onWarningContainer }]}>
             {lowStockMedicines
               .map(m => `${m.name} (${m.stockCount ?? 0} ${m.stockUnit || 'adet'})`)
               .join(', ')}
@@ -393,14 +352,17 @@ export function SeniorHomeView({
           {onNavigateToPharmacy && (
             <TouchableOpacity
               onPress={onNavigateToPharmacy}
-              style={[styles.pharmacyButton, { backgroundColor: '#F59E0B' }]}
+              style={[styles.pharmacyButton, { borderColor: colors.onWarningContainer }]}
               activeOpacity={0.8}
               accessibilityRole="button"
             >
-              {/* Amber (#F59E0B) üstünde beyaz 2,15:1 idi; koyu lacivert 8,3:1. */}
-              <Ionicons name="medkit" size={20} color="#0F172A" />
-              <Text style={styles.pharmacyButtonText}>
-                {language === 'tr' ? 'Nöbetçi Eczaneleri Bul' : 'Find On-Duty Pharmacies'}
+              <Ionicons
+                name="medkit-outline"
+                size={MENU.icon.row}
+                color={colors.onWarningContainer}
+              />
+              <Text style={[styles.pharmacyButtonText, { color: colors.onWarningContainer }]}>
+                {isTr ? 'Nöbetçi eczaneleri bul' : 'Find on-duty pharmacies'}
               </Text>
             </TouchableOpacity>
           )}
@@ -410,8 +372,8 @@ export function SeniorHomeView({
       {/* 4. Günün Diğer İlaçları Listesi */}
       {otherReminders.length > 0 && (
         <View style={styles.otherSection}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            {language === 'tr' ? 'Günün Diğer İlaçları' : "Today's Other Medicines"}
+          <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">
+            {isTr ? 'Günün diğer ilaçları' : "Today's other medicines"}
           </Text>
 
           {otherReminders.map(item => {
@@ -421,14 +383,11 @@ export function SeniorHomeView({
                 key={item.reminderTime.id}
                 style={[
                   styles.otherMedicineCard,
-                  {
-                    backgroundColor: colors.card,
-                    borderColor: colors.border,
-                  },
+                  { backgroundColor: menu.groupSurface, borderColor: menu.hairline },
                 ]}
               >
                 <View style={styles.otherCardLeft}>
-                  <Text style={[styles.otherTimeText, { color: colors.primary }]}>
+                  <Text style={[styles.otherTimeText, { color: colors.primaryText }]}>
                     {item.reminderTime.time}
                   </Text>
                   <View style={styles.otherInfo}>
@@ -469,9 +428,6 @@ export function SeniorHomeView({
 }
 
 const styles = StyleSheet.create({
-  sosPill: {
-    justifyContent: 'center',
-  },
   container: {
     flex: 1,
   },
@@ -487,6 +443,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.md,
     marginBottom: spacing.xl,
     paddingTop: spacing.sm,
   },
@@ -526,32 +483,30 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '700',
   },
-  modeTogglePill: {
+  // Köşeli = eylem. Kolay Mod'da üst bar düğmeleri en az 56dp (SENIOR_TOUCH_TARGET).
+  topBarButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     paddingVertical: 8,
     paddingHorizontal: 12,
-    borderRadius: radius.pill,
+    borderRadius: MENU.radius.action,
     borderWidth: 1,
     gap: 6,
-    // Kolay Mod'da "Standart Mod" ve SOS hapları en az 56dp (SENIOR_TOUCH_TARGET).
     minHeight: SENIOR_TOUCH_TARGET,
-    justifyContent: 'center',
   },
-  modeToggleText: {
-    fontSize: 14,
+  topBarButtonText: {
+    fontSize: SENIOR_MIN_FONT_SIZE,
     fontWeight: '600',
   },
+  sosText: {
+    fontWeight: '800',
+  },
   heroDoseCard: {
-    borderRadius: 20,
-    borderWidth: 2,
+    borderRadius: MENU.radius.group,
+    borderWidth: 1,
     padding: spacing.xl,
     marginBottom: spacing.xl,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 4,
   },
   cardHeaderRow: {
     flexDirection: 'row',
@@ -577,12 +532,12 @@ const styles = StyleSheet.create({
     minHeight: SENIOR_TOUCH_TARGET,
     paddingVertical: 8,
     paddingHorizontal: 12,
-    borderRadius: radius.md,
+    borderRadius: MENU.radius.action,
     borderWidth: 1,
     gap: 6,
   },
   voiceButtonText: {
-    fontSize: 14,
+    fontSize: SENIOR_MIN_FONT_SIZE,
     fontWeight: '600',
   },
   medicineInfoContainer: {
@@ -605,21 +560,15 @@ const styles = StyleSheet.create({
     minHeight: 64,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
-    borderRadius: 16,
+    borderRadius: MENU.radius.action,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    shadowColor: '#0D9488',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
   },
   giantTakeButtonText: {
     fontSize: 20,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    fontWeight: '700',
     flexShrink: 1,
     textAlign: 'center',
   },
@@ -632,7 +581,7 @@ const styles = StyleSheet.create({
     minHeight: SENIOR_TOUCH_TARGET,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.sm,
-    borderRadius: 14,
+    borderRadius: MENU.radius.action,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -646,8 +595,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   allDoneCard: {
-    borderRadius: 20,
-    borderWidth: 1.5,
+    borderRadius: MENU.radius.group,
     padding: spacing.xxl,
     alignItems: 'center',
     marginBottom: spacing.xl,
@@ -677,7 +625,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: spacing.lg,
-    borderRadius: 14,
+    borderRadius: MENU.radius.tile,
     borderWidth: 1,
     marginBottom: spacing.md,
   },
@@ -703,8 +651,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   stockAlertCard: {
-    borderRadius: 20,
-    borderWidth: 1.5,
+    borderRadius: MENU.radius.group,
     padding: spacing.xl,
     marginBottom: spacing.xl,
   },
@@ -728,14 +675,14 @@ const styles = StyleSheet.create({
     minHeight: SENIOR_TOUCH_TARGET,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
-    borderRadius: 14,
+    borderRadius: MENU.radius.action,
+    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
   pharmacyButtonText: {
-    color: '#0F172A',
     fontSize: 16,
     fontWeight: '700',
     flexShrink: 1,

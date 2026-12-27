@@ -26,6 +26,8 @@ import { tr, enUS } from 'date-fns/locale';
 import { ThemeColors } from '../../../contexts/ThemeContext';
 import { TranslationKey } from '../../../contexts/LanguageContext';
 import { Pill } from '../../../components/common/Pill';
+import { SelectionEye } from '../../../components/common/SelectionEye';
+import { getMenuColors, MENU } from '../../../theme/menu';
 import { Medicine } from '../../../types';
 import { useSeniorMode } from '../../../hooks/useSeniorMode';
 import {
@@ -111,6 +113,7 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
   const senior = useSeniorMode();
   const isTr = language === 'tr';
   const medColor = medicine.color || colors.primary || '#0D9488';
+  const menu = getMenuColors(colors);
 
   const handleLongPress = () => {
     if (onLongPressSelect) {
@@ -216,17 +219,13 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
         style,
         {
           backgroundColor: colors.card,
-          borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
+          borderColor: menu.hairline,
           shadowColor: isDark ? '#000000' : medColor,
           shadowOpacity: isDark ? 0.3 : 0.08,
           elevation: isDark ? 1 : 3,
         },
-        !medicine.isActive && { opacity: 0.65 },
-        isSelected && {
-          backgroundColor: `${colors.primary}12`,
-          borderColor: colors.primary,
-          borderWidth: 1.5,
-        },
+        // Seçili satır yalnız zemin alır; kenarlık kalınlaşmaz (seçimi göz anlatır).
+        isSelected && { backgroundColor: menu.selectedSurface },
       ]}
     >
       {/* Sol Renk Aksan Çubuğu */}
@@ -235,6 +234,7 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
           styles.accentBar,
           {
             backgroundColor: medicine.isActive ? medColor : colors.textMuted,
+            opacity: medicine.isActive ? 1 : 0.65,
           },
         ]}
       />
@@ -246,22 +246,25 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
           onPress={handlePress}
           onLongPress={handleLongPress}
           activeOpacity={0.75}
+          accessibilityRole={isSelectionMode ? 'checkbox' : 'button'}
+          accessibilityState={isSelectionMode ? { checked: !!isSelected } : undefined}
+          accessibilityHint={
+            onLongPressSelect
+              ? isTr
+                ? 'Birden çok ilaç seçmek için uzun bas'
+                : 'Long press to select several medicines'
+              : undefined
+          }
         >
-          {/* Çoklu Seçim Checkbox */}
+          {/* Çoklu seçim: satır başında dolu/boş göz */}
           {isSelectionMode && (
-            <View
-              style={[
-                styles.checkbox,
-                { borderColor: isSelected ? colors.primary : colors.border },
-                isSelected && { backgroundColor: colors.primary },
-              ]}
-            >
-              {isSelected && <Ionicons name="checkmark" size={14} color={colors.textOnPrimary} />}
+            <View style={styles.selectionEye}>
+              <SelectionEye selected={!!isSelected} />
             </View>
           )}
 
           {/* Squircle Form Avatar with Gradient */}
-          <View style={styles.avatarWrapper}>
+          <View style={[styles.avatarWrapper, !medicine.isActive && styles.inactiveAvatar]}>
             {medicine.imageUri ? (
               <Image source={{ uri: medicine.imageUri }} style={styles.avatarImage} />
             ) : (
@@ -306,7 +309,7 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
                   [
                     styles.medicineTitle,
                     { color: colors.text },
-                    !medicine.isActive && { color: colors.textMuted },
+                    !medicine.isActive && { color: colors.textSecondary },
                   ],
                   seniorStyles.medicineTitle,
                   senior
@@ -441,9 +444,9 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
           hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
           activeOpacity={0.6}
           accessibilityRole="button"
-          accessibilityLabel={isTr ? 'İlaç Seçenekleri' : 'Medicine Options'}
+          accessibilityLabel={isTr ? `${medicine.name} seçenekleri` : `${medicine.name} options`}
         >
-          <Ionicons name="ellipsis-vertical" size={20} color={colors.textMuted} />
+          <Ionicons name="ellipsis-vertical" size={MENU.icon.row} color={menu.icon} />
         </TouchableOpacity>
       </View>
     </View>
@@ -490,17 +493,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     marginLeft: 4,
   },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
-    justifyContent: 'center',
-    alignItems: 'center',
+  selectionEye: {
     marginRight: 10,
   },
   avatarWrapper: {
     marginRight: 13,
+  },
+  inactiveAvatar: {
+    opacity: 0.65,
   },
   avatarGradient: {
     width: 48,

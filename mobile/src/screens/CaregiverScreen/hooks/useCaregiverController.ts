@@ -69,15 +69,15 @@ export function useCaregiverController({ navigation }: UseCaregiverControllerPro
 
   const t = useMemo(
     () => ({
-      title: isTr ? 'Aile & Bakıcı Takibi' : 'Family & Caregiver Tracking',
+      title: isTr ? 'Aile ve bakıcı takibi' : 'Family and caregiver tracking',
       subtitle: isTr
         ? 'Sevdikleriniz ilaç takibinizi ve acil durumlarınızı güvenle izleyebilir'
         : 'Your loved ones can securely track your medication and emergencies',
-      addCaregiver: isTr ? 'E-posta ile Davet Gönder' : 'Invite via Email',
+      addCaregiver: isTr ? 'E-posta ile davet gönder' : 'Invite via email',
       emailPlaceholder: isTr ? 'Yakınınızın e-posta adresi...' : "Family member's email...",
-      inviteButton: isTr ? 'Davet Et' : 'Invite',
-      caregiversTitle: isTr ? 'Aktif Aile & Bakıcı Çemberim' : 'My Active Caregivers',
-      pendingInvitesTitle: isTr ? 'Bekleyen Davetler' : 'Pending Invites',
+      inviteButton: isTr ? 'Davet et' : 'Invite',
+      caregiversTitle: isTr ? 'Aktif aile ve bakıcı çemberim' : 'My active caregivers',
+      pendingInvitesTitle: isTr ? 'Bekleyen davetler' : 'Pending invites',
       noCaregivers: isTr ? 'Henüz aile üyesi veya bakıcı eklenmedi' : 'No caregivers added yet',
       noCaregiversSubtitle: isTr
         ? 'Yukarıdaki butonlarla yakınlarınıza WhatsApp veya QR kod ile davet göndererek koruma çemberinizi oluşturun.'
@@ -85,25 +85,25 @@ export function useCaregiverController({ navigation }: UseCaregiverControllerPro
       noInvites: isTr ? 'Bekleyen davetiniz yok' : 'No pending invites',
       viewSchedule: isTr ? 'Takvim' : 'Schedule',
       viewHistory: isTr ? 'Geçmiş' : 'History',
-      receiveAlerts: isTr ? 'Doz Uyarıları' : 'Dose Alerts',
+      receiveAlerts: isTr ? 'Doz uyarıları' : 'Dose alerts',
       remove: isTr ? 'Kaldır' : 'Remove',
       cancel: isTr ? 'İptal' : 'Cancel',
-      removeCaregiverTitle: isTr ? 'Bakıcıyı Kaldır' : 'Remove Caregiver',
+      removeCaregiverTitle: isTr ? 'Bakıcıyı kaldır' : 'Remove caregiver',
       removeCaregiverMessage: (name: string) =>
         isTr
           ? `${name} adlı yakınınızı aile koruma çemberinden kaldırmak istediğinize emin misiniz?`
           : `Are you sure you want to remove ${name} from your care circle?`,
-      removePatientTitle: isTr ? 'Takipten Ayrıl' : 'Stop Tracking',
+      removePatientTitle: isTr ? 'Takipten ayrıl' : 'Stop tracking',
       removePatientMessage: (name: string) =>
         isTr
           ? `${name} adlı yakınınızın ilaç takibinden ayrılmak istediğinize emin misiniz?`
           : `Are you sure you want to stop tracking medication for ${name}?`,
-      unnamedCaregiver: isTr ? 'Aile Üyesi / Bakıcı' : 'Family Member / Caregiver',
-      qrTitle: isTr ? 'Aile Davet Kodu & QR' : 'Family Invite Code & QR',
+      unnamedCaregiver: isTr ? 'Aile üyesi / bakıcı' : 'Family member / caregiver',
+      qrTitle: isTr ? 'Aile davet kodu ve QR' : 'Family invite code and QR',
       qrSubtitle: isTr
         ? 'Yakınınız İlaç Hatırlatıcı uygulamasında bu QR kodu taratarak çemberinize katılabilir.'
         : 'Your loved one can scan this QR code in the app to join your care circle.',
-      shareInvite: isTr ? 'Daveti Paylaş' : 'Share Invite',
+      shareInvite: isTr ? 'Daveti paylaş' : 'Share invite',
       shareOk: isTr ? 'Tamam' : 'OK',
       close: isTr ? 'Kapat' : 'Close',
       inviteSent: isTr ? 'Davet Oluşturuldu' : 'Invite Created',
@@ -113,7 +113,7 @@ export function useCaregiverController({ navigation }: UseCaregiverControllerPro
       pending: isTr ? 'Bekliyor' : 'Pending',
       statusActive: isTr ? 'Aktif' : 'Active',
       statusPending: isTr ? 'Bekliyor' : 'Pending',
-      editPermissions: isTr ? 'İzinleri Düzenle' : 'Edit Permissions',
+      editPermissions: isTr ? 'İzinleri düzenle' : 'Edit permissions',
       save: isTr ? 'Kaydet' : 'Save',
       permissionsSaved: isTr ? 'İzinler güncellendi' : 'Permissions updated',
       inviteCancelled: isTr ? 'Davet iptal edildi' : 'Invite cancelled',
@@ -354,7 +354,7 @@ export function useCaregiverController({ navigation }: UseCaregiverControllerPro
     const targetCode = inviteCode || currentInviteCode;
     if (!targetCode) return;
     const shareText = isTr
-      ? `İlaç Hatırlatıcı uygulamasında benim ilaç takibimi yapmak için davet kodum: ${targetCode}\n\nUygulamayı açıp 'Aile & Bakıcı Takibi' ekranından bu kodu girerek takibe başlayabilirsiniz.`
+      ? `İlaç Hatırlatıcı uygulamasında benim ilaç takibimi yapmak için davet kodum: ${targetCode}\n\nUygulamayı açıp 'Aile ve bakıcı takibi' ekranından bu kodu girerek takibe başlayabilirsiniz.`
       : `My invite code to follow my medications on Medicine Reminder: ${targetCode}`;
 
     showAlert({

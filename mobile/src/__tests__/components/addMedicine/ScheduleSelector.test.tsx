@@ -13,6 +13,21 @@ jest.mock('react-native', () => ({
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 
+// Seçim çipleri (common/Chip) tema bağlamını okur ve MotiPressable ile dokunulur.
+jest.mock('../../../contexts/ThemeContext', () => ({
+  useTheme: () => ({
+    colors: new Proxy({}, { get: () => '#000000' }),
+    isDark: false,
+  }),
+}));
+jest.mock('../../../components/common/MotiPressable', () => {
+  const ReactLocal = require('react');
+  return {
+    MotiPressable: (props: { children?: React.ReactNode; [k: string]: unknown }) =>
+      ReactLocal.createElement('MotiPressable', props, props.children),
+  };
+});
+
 jest.mock('../../../contexts/LanguageContext', () => ({
   useLanguage: () => ({
     language: 'tr',
@@ -52,10 +67,10 @@ describe('ScheduleSelector', () => {
       />
     );
 
-    expect(getByText('Her Gün')).toBeTruthy();
-    expect(getByText('Belirli Günler')).toBeTruthy();
+    expect(getByText('Her gün')).toBeTruthy();
+    expect(getByText('Belirli günler')).toBeTruthy();
     expect(getByText('Aralıklı')).toBeTruthy();
-    expect(getByText('Döngü (Kür)')).toBeTruthy();
+    expect(getByText('Döngü (kür)')).toBeTruthy();
   });
 
   it('triggers onScheduleTypeChange when tab is clicked', () => {
@@ -78,14 +93,41 @@ describe('ScheduleSelector', () => {
       />
     );
 
-    fireEvent.press(getByText('Belirli Günler'));
+    fireEvent.press(getByText('Belirli günler'));
     expect(onScheduleTypeChange).toHaveBeenCalledWith('specific_days');
+  });
+
+  it('takvim türü tek seçimdir: seçili olan radio + checked, diğerleri checked değil', () => {
+    const { getByLabelText } = render(
+      <ScheduleSelector
+        scheduleType="cycle"
+        specificDays={[1]}
+        intervalDays={2}
+        cycleDaysOn={21}
+        cycleDaysOff={7}
+        endDate={null}
+        onScheduleTypeChange={jest.fn()}
+        onSpecificDaysChange={jest.fn()}
+        onIntervalDaysChange={jest.fn()}
+        onCycleChange={jest.fn()}
+        onEndDateChange={jest.fn()}
+        colors={mockColors}
+      />
+    );
+
+    const cycle = getByLabelText('Döngü (kür)');
+    expect(cycle.props.accessibilityRole).toBe('radio');
+    expect(cycle.props.accessibilityState.checked).toBe(true);
+    expect(getByLabelText('Her gün').props.accessibilityState.checked).toBe(false);
+    // Döngü hazır seçimlerinden eşleşen seçili
+    expect(getByLabelText('21 gün al + 7 gün ara').props.accessibilityState.checked).toBe(true);
+    expect(getByLabelText('28 gün kesintisiz').props.accessibilityState.checked).toBe(false);
   });
 
   it('shows days of week selector when specific_days is selected', () => {
     const onSpecificDaysChange = jest.fn();
 
-    const { getByText } = render(
+    const { getByText, getByLabelText } = render(
       <ScheduleSelector
         scheduleType="specific_days"
         specificDays={[1, 3, 5]}
@@ -104,6 +146,10 @@ describe('ScheduleSelector', () => {
 
     expect(getByText('Pzt')).toBeTruthy();
     expect(getByText('Sal')).toBeTruthy();
+    // Çoklu seçim: günler checkbox olarak bildirilir
+    expect(getByLabelText('Pzt').props.accessibilityRole).toBe('checkbox');
+    expect(getByLabelText('Pzt').props.accessibilityState.checked).toBe(true);
+    expect(getByLabelText('Sal').props.accessibilityState.checked).toBe(false);
 
     fireEvent.press(getByText('Sal'));
     expect(onSpecificDaysChange).toHaveBeenCalledWith([1, 3, 5, 2]);
@@ -135,10 +181,10 @@ describe('ScheduleSelector', () => {
     });
 
     it.each([
-      ['5 Gün', '2026-01-14'],
-      ['7 Gün (Antibiyotik)', '2026-01-16'],
-      ['14 Gün', '2026-01-23'],
-      ['1 Ay', '2026-02-08'],
+      ['5 gün', '2026-01-14'],
+      ['7 gün (antibiyotik)', '2026-01-16'],
+      ['14 gün', '2026-01-23'],
+      ['1 ay', '2026-02-08'],
     ])(
       '"%s" -> bugün dahil tam süre kadar doz günü: endDate %s (yerel gün anahtarı)',
       (label, key) => {
@@ -149,36 +195,36 @@ describe('ScheduleSelector', () => {
       }
     );
 
-    it("seçili süre chip'i yalnızca tam eşleşen bitiş gününde vurgulanır", () => {
-      const { getByText } = renderWith(jest.fn(), '2026-01-16');
-      const style = (label: string) => JSON.stringify(getByText(label).parent?.props.style);
-      expect(style('7 Gün (Antibiyotik)')).toContain(mockColors.primary);
-      expect(style('5 Gün')).not.toContain('"backgroundColor":"#4ecdc4"');
+    // Seçili durum ekran okuyucuya `checked` olarak bildirilir (stil yapısına bağlı değil).
+    const isChecked = (utils: ReturnType<typeof renderWith>, label: string) =>
+      utils.getByLabelText(label).props.accessibilityState.checked;
+
+    it("seçili süre chip'i yalnızca tam eşleşen bitiş gününde seçilidir", () => {
+      const utils = renderWith(jest.fn(), '2026-01-16');
+      expect(isChecked(utils, '7 gün (antibiyotik)')).toBe(true);
+      expect(isChecked(utils, '5 gün')).toBe(false);
+      expect(isChecked(utils, 'Süresiz')).toBe(false);
     });
 
-    it('eski ISO kaydı (yerel 01:30) yine doğru çipi vurgular ve alt yazı göstermez', () => {
+    it('eski ISO kaydı (yerel 01:30) yine doğru çipi seçer ve alt yazı göstermez', () => {
       const legacyIso = new Date(2026, 0, 16, 1, 30).toISOString();
-      const { getByText, queryByText } = renderWith(jest.fn(), legacyIso);
-      const style = (label: string) => JSON.stringify(getByText(label).parent?.props.style);
-      expect(style('7 Gün (Antibiyotik)')).toContain(mockColors.primary);
-      expect(queryByText(/Bitiş:/)).toBeNull();
+      const utils = renderWith(jest.fn(), legacyIso);
+      expect(isChecked(utils, '7 gün (antibiyotik)')).toBe(true);
+      expect(utils.queryByText(/Bitiş:/)).toBeNull();
     });
 
     it('hiçbir çip eşleşmiyorsa mevcut bitiş tarihi alt yazıyla gösterilir', () => {
-      const { getByText } = renderWith(jest.fn(), '2026-02-19');
-      expect(getByText('Bitiş: 19.02.2026')).toBeTruthy();
-      const style = (label: string) => JSON.stringify(getByText(label).parent?.props.style);
-      for (const label of ['Süresiz', '5 Gün', '7 Gün (Antibiyotik)', '14 Gün', '1 Ay']) {
-        expect(style(label)).not.toContain('"backgroundColor":"#4ecdc4"');
+      const utils = renderWith(jest.fn(), '2026-02-19');
+      expect(utils.getByText('Bitiş: 19.02.2026')).toBeTruthy();
+      for (const label of ['Süresiz', '5 gün', '7 gün (antibiyotik)', '14 gün', '1 ay']) {
+        expect(isChecked(utils, label)).toBe(false);
       }
     });
 
     it("endDate null: 'Süresiz' seçili, alt yazı yok", () => {
-      const { getByText, queryByText } = renderWith(jest.fn(), null);
-      expect(JSON.stringify(getByText('Süresiz').parent?.props.style)).toContain(
-        mockColors.primary
-      );
-      expect(queryByText(/Bitiş:/)).toBeNull();
+      const utils = renderWith(jest.fn(), null);
+      expect(isChecked(utils, 'Süresiz')).toBe(true);
+      expect(utils.queryByText(/Bitiş:/)).toBeNull();
     });
 
     it('ayrıştırılamayan endDate alt yazı üretmez', () => {

@@ -9,25 +9,22 @@ import { EReceteData, EReceteItem, MedicineInstruction } from '../types';
 import { detectFoodInteractions } from './clinicalSafetyEngine';
 import { getLocalDateKey } from '../domain/doseLog';
 import { deduceMedicineDetails } from './clinicalMedicineDeduction';
-
-/**
- * Küçük harfe çevirip Türkçe aksanlı harfleri ASCII karşılıklarına katlar
- * ("ÖĞLE" ve "OGLE" aynı sonucu verir). `\b` tabanlı kelime sınırı için ASCII gerekir.
- */
-function foldTurkish(text: string): string {
-  return (text || '')
-    .replace(/İ/g, 'i')
-    .replace(/I/g, 'i')
-    .toLowerCase()
-    .replace(/ı/g, 'i')
-    .replace(/ö/g, 'o')
-    .replace(/ü/g, 'u')
-    .replace(/ş/g, 's')
-    .replace(/ğ/g, 'g')
-    .replace(/ç/g, 'c')
-    .replace(/\u0307/g, '')
-    .trim();
-}
+import {
+  findStatedAmounts,
+  foldTurkish,
+  isBedtimeInstruction,
+  normalizeInput,
+  readDailyDose,
+  StatedAmount,
+} from './ereceteDoseReader';
+import {
+  hasMedicineName,
+  INSTRUCTION_PHRASE_RE,
+  splitMedicines,
+  splitOutsideDose,
+  USAGE_START_RE,
+} from './ereceteLineSplitter';
+import { isNoticeName, mentionsMedicine, removeNotices } from './ereceteNotices';
 
 /**
  * Aç karnına kullanım ifadesi (katlanmış metin üzerinde): "ac", "ac karnina", "aclik",
@@ -37,128 +34,222 @@ function foldTurkish(text: string): string {
  */
 const EMPTY_STOMACH_RE = /\bac(?:lik(?:ta)?|ken)?\b/;
 
+/** Tok karnına kullanım ifadesi; kelime sınırı "ketokonazol", "tokoferol" gibi adları eler. */
+const FULL_STOMACH_RE = /\btok(?:ken)?\b/;
+
+/**
+ * Katlanmış metinde AÇIKÇA yazan kullanım talimatı; yazmıyorsa `undefined`.
+ * Eksik talimat tahminle doldurulmaz: hasta onu hekimin yazdığı talimat sanır.
+ */
+function findExplicitInstruction(normalized: string): MedicineInstruction | undefined {
+  if (isBedtimeInstruction(normalized)) return 'before_sleep';
+  // Buraya kalan "yatmadan önce" yalnız doz saatidir; "önce"si "yemekten önce" sanılmasın.
+  const text = normalized.replace(/\b(?:yatmadan|uyumadan)\s+once\b/g, ' ');
+  const isEmptyStomach = EMPTY_STOMACH_RE.test(text);
+  // "Aç veya tok", "sabah aç akşam tok": tek talimata indirgenemez, seçim kullanıcınındır.
+  if (isEmptyStomach && FULL_STOMACH_RE.test(text)) return undefined;
+  if (isEmptyStomach) return 'empty_stomach';
+  if (text.includes('once')) return 'before_meal';
+  if (/\byemekle\b/.test(text)) return 'with_meal';
+  if (FULL_STOMACH_RE.test(text) || /\byemek(?:ten|lerden)?\s+sonra/.test(text)) {
+    return 'after_meal';
+  }
+  return undefined;
+}
+
+/** İlaç adıyla aynı satırda yazan talimatı bulur ("PAROL 500 MG tok karnına"). */
+export function findInstructionInLine(line: string): MedicineInstruction | undefined {
+  const folded = foldTurkish(line);
+  const start = folded.search(INSTRUCTION_PHRASE_RE);
+  return start === -1 ? undefined : findExplicitInstruction(folded.slice(start));
+}
+
+const INSTRUCTION_SUFFIX: Record<MedicineInstruction, string> = {
+  empty_stomach: ' Aç',
+  before_meal: ' Yemekten Önce',
+  before_sleep: ' Yatmadan Önce',
+  with_meal: ' Yemekle',
+  after_meal: ' Tok',
+  any_time: '',
+};
+
 /** Tek seferde alınacak adet (NxM'deki M) için kabul edilen üst sınır; ötesi OCR gürültüsüdür. */
 const MAX_UNITS_PER_DOSE = 10;
+
+/**
+ * Doz metinden kesin okunamadı; kullanıcı doğrulamalıdır:
+ *  - frequency_out_of_range: günlük doz sayısı 1..6 dışında, sıklık varsayılan 1 kaldı
+ *  - frequency_unclear: günlük doz sayısı yazmıyor, çelişkili ya da aralık ("2-3 kez")
+ *  - not_daily: ilaç her gün alınmıyor ("haftada bir")
+ *  - units_out_of_range: M 0 ya da MAX_UNITS_PER_DOSE üstünde, miktar çıkarılamadı
+ */
+type DoseReviewReason =
+  | 'frequency_out_of_range'
+  | 'frequency_unclear'
+  | 'not_daily'
+  | 'units_out_of_range';
+
+const FREQUENCY_REVIEW_REASON = {
+  out_of_range: 'frequency_out_of_range',
+  unclear: 'frequency_unclear',
+  not_daily: 'not_daily',
+} as const;
+
+interface ParsedDosage {
+  /** Günlük doz sayısı; `doseReviewReason` sıklıkla ilgiliyse yalnız geçici değerdir. */
+  frequency: number;
+  /** Metinde açıkça yazan talimat; yazmıyorsa tanımsız. */
+  instructions?: MedicineInstruction;
+  dosageText: string;
+  /** NxM'deki M (tek seferde alınacak adet). Metinde geçerli bir NxM yoksa tanımsız. */
+  dosageAmount?: string;
+  /** Reçetedeki ham "NxM" ifadesi; kullanıcıya not gösterirken kullanılır. */
+  nxmText?: string;
+  /** NxM'deki M'nin (N geçerliyse) ham değeri; aralık dışı olsa da korunur. */
+  rawUnitsPerDose?: number;
+  /** NxM yoksa ayrıca yazılmış tek seferlik miktarlar ("günde 3 kez 2 tablet"). */
+  statedAmounts: StatedAmount[];
+  doseReviewReason?: DoseReviewReason;
+}
 
 /**
  * Tıbbi kullanım talimatı metninden (örn: "2x1 Tok", "1x1 Aç", "Günde 1x1.0", "Günde 3 defa")
  * sıklık (frequency) ve talimat (instructions) çıkarır.
  */
-export function parseDosageInstruction(text: string): {
-  frequency: number;
-  instructions: MedicineInstruction;
-  dosageText: string;
-  /** NxM'deki M (tek seferde alınacak adet). Metinde geçerli bir NxM yoksa tanımsız. */
-  dosageAmount?: string;
-  /** Reçetedeki ham "NxM" ifadesi (nxmMatch[0]); kullanıcıya not gösterirken kullanılır. */
-  nxmText?: string;
-  /** NxM'deki M'nin (N geçerliyse) ham değeri; aralık dışı olsa da korunur. */
-  rawUnitsPerDose?: number;
-  /**
-   * NxM sessizce varsayılana düşmüş demektir; kullanıcı dozu doğrulamalıdır:
-   *  - frequency_out_of_range: N 1..6 dışında, sıklık varsayılan 1 kaldı
-   *  - units_out_of_range: M 0 ya da MAX_UNITS_PER_DOSE üstünde, miktar çıkarılamadı
-   */
-  doseReviewReason?: 'frequency_out_of_range' | 'units_out_of_range';
-} {
-  const normalized = foldTurkish(text);
+export function parseDosageInstruction(text: string): ParsedDosage {
+  const normalized = foldTurkish(normalizeInput(text));
+  const { frequency, problem, nxm } = readDailyDose(normalized);
 
-  // 1. Sıklık tespiti (NxM veya NxM.0 formatı veya günde X kez)
-  //
-  // v1.7.1 KRİTİK ONARIM — koşul sırası düzeltildi. Eskiden
-  // `sabah && akşam` kontrolü, `sabah && öğle && akşam` kontrolünden ÖNCE
-  // geliyordu. Türkiye'de en yaygın reçete talimatı olan "sabah öğle akşam"
-  // ilk dala takılıyor ve günde **2** olarak ayrıştırılıyordu → hasta günde 3
-  // yerine 2 alarm alıyor, HER GÜN BİR DOZ KAÇIRIYORDU. ESLint bunu
-  // `no-dupe-else-if` ("bu dal asla çalışamaz") olarak işaretliyordu.
-  // Kural: daha ÖZEL koşul önce gelir.
-  //
-  // Metin ASCII'ye katlanmış (foldTurkish) karşılaştırılır: SMS/OCR çıktısı çoğu kez
-  // "SABAH OGLE AKSAM" gibi aksansızdır ve aksanlı aramalar bunu 1'e düşürüyordu.
-  let frequency = 1;
-  let dosageAmount: string | undefined;
-  let nxmText: string | undefined;
-  let rawUnitsPerDose: number | undefined;
-  let doseReviewReason: 'frequency_out_of_range' | 'units_out_of_range' | undefined;
-  const nxmMatch = normalized.match(/(\d+)\s*[x*×]\s*(\d+(?:\.\d+)?)/);
-  const hasMorning = /\bsabah/.test(normalized);
-  const hasNoon = /\bogle/.test(normalized);
-  const hasEvening = /\baksam/.test(normalized);
-  if (nxmMatch) {
-    nxmText = nxmMatch[0];
-    const timesPerDay = parseInt(nxmMatch[1], 10);
-    if (!isNaN(timesPerDay) && timesPerDay >= 1 && timesPerDay <= 6) {
-      frequency = timesPerDay;
-      // M yalnız N geçerliyse güvenilir (aksi hâlde metin OCR gürültüsüdür).
-      const unitsPerDose = Math.round(parseFloat(nxmMatch[2]) * 100) / 100;
-      rawUnitsPerDose = unitsPerDose;
-      if (unitsPerDose > 0 && unitsPerDose <= MAX_UNITS_PER_DOSE) {
-        dosageAmount = String(unitsPerDose);
-      } else {
-        // Sessizce klinik varsayılana düşme: çağıran taraf kullanıcıya doğrulatır.
-        doseReviewReason = 'units_out_of_range';
-      }
-    } else {
-      doseReviewReason = 'frequency_out_of_range';
-    }
-  } else if (hasMorning && hasNoon && hasEvening) {
-    frequency = 3;
-  } else if ((hasMorning && hasEvening) || (hasMorning && hasNoon) || (hasNoon && hasEvening)) {
-    frequency = 2;
-  } else if (
-    normalized.includes('gunde 2') ||
-    normalized.includes('2 kez') ||
-    normalized.includes('2 defa')
-  ) {
-    frequency = 2;
-  } else if (
-    normalized.includes('gunde 3') ||
-    normalized.includes('3 kez') ||
-    normalized.includes('3 defa')
-  ) {
-    frequency = 3;
-  } else if (
-    normalized.includes('gunde 4') ||
-    normalized.includes('4 kez') ||
-    normalized.includes('4 defa')
-  ) {
-    frequency = 4;
-  }
+  // M yalnız N geçerliyse güvenilir (aksi hâlde metin OCR gürültüsüdür).
+  const rawUnitsPerDose = problem === 'out_of_range' ? undefined : nxm?.unitsPerDose;
+  const dosageAmount =
+    rawUnitsPerDose !== undefined && rawUnitsPerDose > 0 && rawUnitsPerDose <= MAX_UNITS_PER_DOSE
+      ? String(rawUnitsPerDose)
+      : undefined;
 
-  // 2. Talimat tespiti (Yatmadan / Aç / Tok / Yemekle)
-  let instructions: MedicineInstruction = 'after_meal'; // Varsayılan tok
-  if (
-    normalized.includes('yatmadan') ||
-    normalized.includes('gece') ||
-    normalized.includes('uyumadan')
-  ) {
-    instructions = 'before_sleep';
-  } else if (EMPTY_STOMACH_RE.test(normalized)) {
-    instructions = 'empty_stomach';
-  } else if (normalized.includes('yemekten once') || normalized.includes('once')) {
-    instructions = 'before_meal';
-  } else if (normalized.includes('yemekle') || normalized.includes('birlikte')) {
-    instructions = 'with_meal';
-  } else if (normalized.includes('tok') || normalized.includes('yemekten sonra')) {
-    instructions = 'after_meal';
-  }
+  let doseReviewReason: DoseReviewReason | undefined;
+  if (problem) doseReviewReason = FREQUENCY_REVIEW_REASON[problem];
+  else if (nxm && dosageAmount === undefined) doseReviewReason = 'units_out_of_range';
+
+  const instructions = findExplicitInstruction(normalized);
 
   return {
     frequency,
     instructions,
     dosageAmount,
-    nxmText,
+    nxmText: nxm?.text,
     rawUnitsPerDose,
+    statedAmounts: nxm ? [] : findStatedAmounts(normalized),
     doseReviewReason,
-    dosageText: `${frequency}x${dosageAmount ?? '1'} ${
-      instructions === 'empty_stomach'
-        ? 'Aç'
-        : instructions === 'before_meal'
-          ? 'Yemekten Önce'
-          : instructions === 'before_sleep'
-            ? 'Yatmadan Önce'
-            : 'Tok'
+    dosageText: `${frequency}x${dosageAmount ?? '1'}${
+      instructions ? INSTRUCTION_SUFFIX[instructions] : ''
     }`,
+  };
+}
+
+/** Satır başındaki liste numarası ("1. PAROL"); "2.5 ml" ve "2-3 kez" numara değildir. */
+const LIST_NUMBER_RE = /^\s*\d+[.)-](?!\d)\s*/;
+/** Satır başındaki kutu miktarı ("2 ADET PAROL"). */
+const QUANTITY_RE = /^\d+\s*(?:adet|kutu|şişe|sise|paket|flakon)\s+/i;
+
+/**
+ * Satırı ilaç adı ve kullanım bilgisi olarak ayırır. Kullanım bilgisi birden çok parantezde
+ * ("(3x1) (Tok)") ya da parantezsiz ("günde 3 kez tok") yazılabilir; hepsi birlikte toplanır.
+ * Ambalaj parantezi ("(40 G TUP)") kullanım bilgisi değildir, ad tarafında kalır.
+ */
+function splitNameAndUsage(line: string): { name: string; usage: string } {
+  const usage: string[] = [];
+  const outsideParens = line
+    .replace(/\(([^)]+)\)/g, (paren: string, inner: string) => {
+      const folded = foldTurkish(inner);
+      if (!USAGE_START_RE.test(folded) && !EMPTY_STOMACH_RE.test(folded)) return paren;
+      usage.push(inner.trim());
+      return ' ';
+    })
+    .trim();
+
+  const start = foldTurkish(outsideParens).search(USAGE_START_RE);
+  if (start === -1) return { name: outsideParens, usage: usage.join(' ') };
+  usage.push(outsideParens.slice(start).trim());
+  return { name: outsideParens.slice(0, start), usage: usage.join(' ') };
+}
+
+/** Reçetedeki bir ilaç; adın altındaki satırlarda yazan bilgiler de buraya eklenir. */
+interface PrescriptionEntry {
+  name: string;
+  usage: string;
+  /** İlaca ait bütün metin (form ve güç çıkarımı için). */
+  text: string;
+  /** Satırdaki ilaçlar kesin ayrılamadıysa satırın kendisi; kullanıcı doğrulamalıdır. */
+  doubtfulLine?: string;
+}
+
+/** Yazan miktar, kaydedilecek miktarla aynı mı? Şurupta "1 ölçek" varsayılan 5 ml'dir. */
+function isRecordedAmount(stated: StatedAmount, form: string, dosageAmount: string): boolean {
+  if (form === 'syrup' && stated.unit !== 'ml') return stated.value === 1;
+  return stated.value === Number(dosageAmount);
+}
+
+function toEReceteItem({ name, usage, text, doubtfulLine }: PrescriptionEntry): EReceteItem {
+  const parsed = parseDosageInstruction(usage);
+  // `clinical.instruction` ve `clinical.frequency` (ada göre tahmin) bilerek kullanılmaz.
+  const clinical = deduceMedicineDetails({ name: `${text} ${name}` });
+
+  // NxM'deki M (tek seferdeki adet) reçetede açıkça yazılıdır ("1x2" = dozda 2 tablet).
+  // Sıvı/damla formlarında klinik çıkarım ölçü birimini (5 ml, 2 damla) belirler; M orada
+  // "adet" değil ölçek sayısı olduğundan yalnız sayılabilir formlarda esas alınır.
+  const form = clinical.form || 'tablet';
+  const isLiquid = form === 'syrup' || form === 'drops';
+  const explicitAmount = isLiquid ? undefined : parsed.dosageAmount;
+  const dosageAmount = explicitAmount ?? (clinical.dosageAmount || '1');
+  // Dozaj metni varsayılan ("1 tablet") ise adedi yansıt; güçlü bir dozaj ("500 mg") korunur.
+  const dosage =
+    explicitAmount !== undefined && /^1 (?:tablet|kapsül|doz)$/.test(clinical.dosage || '')
+      ? clinical.dosage.replace(/^1/, explicitAmount)
+      : clinical.dosage || parsed.dosageText;
+
+  // Doz kesin okunamadıysa sessiz varsayılan yerine kullanıcıya doğrulat.
+  const unrecordedAmount = parsed.statedAmounts.find(a => !isRecordedAmount(a, form, dosageAmount));
+  let doseReviewNote: string | undefined;
+  if (parsed.doseReviewReason === 'not_daily') {
+    doseReviewNote = `Reçetede "${usage}" yazıyor; bu ilaç her gün alınmıyor olabilir. Hangi günlerde ve günde kaç kez alınacağını kontrol edin.`;
+  } else if (
+    parsed.doseReviewReason === 'frequency_out_of_range' ||
+    parsed.doseReviewReason === 'frequency_unclear'
+  ) {
+    const quote =
+      parsed.doseReviewReason === 'frequency_out_of_range' ? (parsed.nxmText ?? usage) : usage;
+    doseReviewNote = `${
+      quote ? `Reçetedeki "${quote}" ifadesinden` : 'Reçeteden'
+    } günlük doz sayısı okunamadı; günde kaç kez alınacağını kontrol edin.`;
+  } else if (
+    isLiquid &&
+    parsed.rawUnitsPerDose !== undefined &&
+    (form === 'syrup'
+      ? parsed.rawUnitsPerDose !== 1
+      : String(parsed.rawUnitsPerDose) !== clinical.dosageAmount)
+  ) {
+    doseReviewNote = `Reçetede "${parsed.nxmText}" yazıyor; tek seferde alınacak miktarı (${
+      form === 'syrup' ? 'ml/ölçek' : 'damla'
+    }) kontrol edin.`;
+  } else if (!isLiquid && parsed.doseReviewReason === 'units_out_of_range') {
+    doseReviewNote = `Reçetede "${parsed.nxmText}" yazıyor; tek seferde kaç adet alınacağını kontrol edin.`;
+  } else if (unrecordedAmount) {
+    const quote = normalizeInput(usage).slice(unrecordedAmount.start, unrecordedAmount.end);
+    doseReviewNote = `Reçetede "${quote}" yazıyor; tek seferde alınacak miktarı kontrol edin.`;
+  } else if (doubtfulLine) {
+    doseReviewNote = `Reçetede "${doubtfulLine}" yazıyor; ilaç adı net değil ya da birden fazla ilaç olabilir. İlacı ve günlük doz sayısını kontrol edin.`;
+  }
+
+  return {
+    name,
+    dosage,
+    frequency: parsed.frequency,
+    instructions: parsed.instructions,
+    form,
+    dosageAmount,
+    activeIngredients: detectFoodInteractions(name).length > 0 ? [name] : [],
+    ...(doseReviewNote ? { needsDoseReview: true, doseReviewNote } : {}),
   };
 }
 
@@ -168,7 +259,7 @@ export function parseDosageInstruction(text: string): {
 export function parseEReceteInput(input: string): EReceteData | null {
   if (!input || input.trim().length === 0) return null;
 
-  const text = input.trim();
+  const text = normalizeInput(input);
 
   // 1. Durum: Sadece 5-9 haneli E-Reçete Kodu girilmişse (Örn: "AB12CD", "20W0T04" veya "9K8L7M")
   const singleCodeMatch = text.match(/^[A-Za-z0-9]{5,9}$/);
@@ -218,37 +309,17 @@ export function parseEReceteInput(input: string): EReceteData | null {
     }
   }
 
-  const medicines: EReceteItem[] = [];
-
   // Metni satırlara ve tire / noktalı virgül parçalarına ayır
   // Örn: "NUMARANIZ: 20W0T04 - ILACLARINIZ: 1 ADET ... - ACIL SIFALAR DILERIZ B002"
-  let segments: string[] = [];
-  const lines = text.split('\n');
-  for (const line of lines) {
-    const dashed = line.split(/\s+-\s+|\s*;\s*/);
-    segments.push(...dashed);
-  }
+  const segments = text
+    .split('\n')
+    .flatMap(line => splitOutsideDose(line, /\s+-\s+|\s*;\s*/g))
+    .flatMap(removeNotices);
 
   const candidateSegments: string[] = [];
   for (const seg of segments) {
     let trimmed = seg.trim();
     if (!trimmed) continue;
-
-    const lower = trimmed.toLowerCase();
-    if (
-      lower.includes('geçmiş olsun') ||
-      lower.includes('gecmis olsun') ||
-      lower.includes('acil şifalar') ||
-      lower.includes('acil sifalar') ||
-      lower.includes('dileriz') ||
-      lower.includes('mersis') ||
-      lower.match(/^[bB]\d{3}$/) ||
-      (lower.startsWith('sn.') && !lower.includes('adet')) ||
-      (lower.startsWith('numaranız') && !lower.includes('adet')) ||
-      (lower.startsWith('numaraniz') && !lower.includes('adet'))
-    ) {
-      continue;
-    }
 
     // "ILACLARINIZ:" veya "İLAÇLARINIZ:" ön ekini temizle
     trimmed = trimmed.replace(/^(?:ilaclariniz|ilaçlarınız|ilaçlar|ilaclar)[:\s]+/i, '').trim();
@@ -257,131 +328,62 @@ export function parseEReceteInput(input: string): EReceteData | null {
     // 1. Numaralandırılmış liste: "1. PAROL 2. MAJEZIK"
     // 2. Miktar bazlı liste (virgül veya yeni satır ile ayrılmış): ", 1 ADET NIMES... , 2 KUTU..."
     const splitRegex =
-      /(?=\b\d+[.)-]\s+[A-Za-z])|(?:,\s*|\n+)(?=\d+\s*(?:adet|kutu|şişe|sise|paket|flakon)\b)/i;
-    const items = trimmed.split(splitRegex);
+      /(?=\b\d+[.)-]\s+[A-Za-zÇĞİÖŞÜçğıöşü])|(?:,\s*|\n+)(?=\d+\s*(?:adet|kutu|şişe|sise|paket|flakon)\b)/gi;
+    const items = splitOutsideDose(trimmed, splitRegex);
     for (const sub of items) {
       if (sub.trim()) candidateSegments.push(sub.trim());
     }
   }
 
-  for (const seg of candidateSegments) {
-    let clean = seg.replace(/^\s*\d+[.)-]\s*/, '').trim();
-    // "2 ADET", "1 KUTU" gibi miktarları temizle
-    clean = clean.replace(/^\d+\s*(?:adet|kutu|şişe|sise|paket|flakon)\s+/i, '').trim();
+  const entries: PrescriptionEntry[] = [];
+  const medicineTexts = candidateSegments.flatMap(seg =>
+    splitMedicines(seg).map(({ text: part, isDoubtful }) => ({
+      line: part.replace(LIST_NUMBER_RE, '').trim(),
+      doubtfulLine: isDoubtful ? seg : undefined,
+    }))
+  );
+  for (const { line, doubtfulLine } of medicineTexts) {
+    const { name, usage } = splitNameAndUsage(line);
 
-    if (clean.length < 3) continue;
-
-    // Parantez içindeki kullanım dozajını bul: (Gunde 1x1.0), (3x1 Tok), (1x1 Aç)
-    // Not: (40 G TUP) veya (10 TABLET) ambalaj bilgisidir, kullanım talimatı değildir.
-    const allParens = [...clean.matchAll(/\(([^)]+)\)/g)];
-    let dosageDetail = '1x1 Tok';
-    let medName = clean;
-
-    const dosageParen = allParens.reverse().find(m => {
-      // parseDosageInstruction ASCII'ye katlanmış metinle çalışır; seçim kapısı da aynı
-      // metni kullanmalı, yoksa "(SABAH OGLE AKSAM)" / "(SABAH ÖĞLE AKŞAM)" ve "(2×1)" elenir.
-      const inner = foldTurkish(m[1]);
-      return (
-        /\b\d+\s*[x*×]\s*\d+/.test(inner) ||
-        /\b(?:sabah|ogle|aksam)/.test(inner) ||
-        EMPTY_STOMACH_RE.test(inner) ||
-        inner.includes('gunde') ||
-        inner.includes('tok') ||
-        inner.includes(' kez') ||
-        inner.includes(' defa') ||
-        inner.includes('yatmadan')
-      );
-    });
-
-    if (dosageParen) {
-      dosageDetail = dosageParen[1].trim();
-      medName = clean.replace(dosageParen[0], '').trim();
-    } else {
-      // "PAROL 500 MG 2x1 Tok" formatı
-      const dosageMatch = clean.match(/^(.*?)\s+(\d+\s*[xX*×]\s*\d+.*)$/);
-      if (dosageMatch) {
-        medName = dosageMatch[1].trim();
-        dosageDetail = dosageMatch[2].trim();
+    // Adı olmayan satır ("3x1 Tok", "500 MG TABLET") üstündeki ilaca aittir.
+    if (!hasMedicineName(name)) {
+      const owner = entries[entries.length - 1];
+      if (owner) {
+        // Doz satırının başındaki miktar ("10 ml günde 3 kez") da kullanım bilgisidir.
+        if (usage)
+          owner.usage = `${owner.usage} ${name.replace(/^[\s•*.,:;–-]+/, '')} ${usage}`.trim();
+        owner.text += ` ${line}`;
+        owner.doubtfulLine ??= doubtfulLine;
       }
+      continue;
     }
 
-    // Ambalaj parantezlerini temizle: "(40 G TUP)", "(10 TABLET)", "(28 KAPSUL)"
-    medName = medName
+    // Kutu miktarını ve ambalaj parantezlerini temizle: "(40 G TUP)", "(10 TABLET)", "(28 KAPSUL)"
+    const medName = name
+      .replace(QUANTITY_RE, '')
       .replace(
         /\s*\(\s*\d+\s*(?:tablet|kapsül|kapsul|g|gr|ml|tüp|tup|flakon|ampul|doz|saşe|sase)\b[^)]*\)/gi,
         ''
       )
-      .trim();
-
-    // İlaç adı temizleme
-    medName = medName
+      .trim()
       .replace(/^[-*•\d.)]+\s*/, '')
-      .replace(/\s{2,}/g, ' ')
-      .trim();
-    const lowerName = medName.toLowerCase();
-    if (
-      medName.length >= 3 &&
-      !lowerName.includes('reçete') &&
-      !lowerName.includes('recete') &&
-      !lowerName.includes('numaranız') &&
-      !lowerName.includes('numaraniz')
-    ) {
-      const parsed = parseDosageInstruction(dosageDetail);
-      const clinical = deduceMedicineDetails({ name: `${clean} ${medName}` });
-      const foldedDetail = foldTurkish(dosageDetail);
-      const hasExplicitFoodInSms =
-        /\btok|yemekten\s*once|yemekle/.test(foldedDetail) || EMPTY_STOMACH_RE.test(foldedDetail);
-      const finalInstruction = hasExplicitFoodInSms
-        ? parsed.instructions
-        : clinical.instruction || parsed.instructions;
-
-      // NxM'deki M (tek seferdeki adet) reçetede açıkça yazılıdır ("1x2" = dozda 2 tablet).
-      // Sıvı/damla formlarında klinik çıkarım ölçü birimini (5 ml, 2 damla) belirler; M orada
-      // "adet" değil ölçek sayısı olduğundan yalnız sayılabilir formlarda esas alınır.
-      const form = clinical.form || 'tablet';
-      const explicitAmount = form === 'syrup' || form === 'drops' ? undefined : parsed.dosageAmount;
-      const dosageAmount = explicitAmount ?? (clinical.dosageAmount || '1');
-      // Dozaj metni varsayılan ("1 tablet") ise adedi yansıt; güçlü bir dozaj ("500 mg") korunur.
-      const dosage =
-        explicitAmount !== undefined && /^1 (?:tablet|kapsül|doz)$/.test(clinical.dosage || '')
-          ? clinical.dosage.replace(/^1/, explicitAmount)
-          : clinical.dosage || parsed.dosageText;
-
-      // NxM değeri kapsam dışı ya da (sıvı formlarda) M tahmini belirsizse kullanıcıya doğrulat.
-      const isLiquid = form === 'syrup' || form === 'drops';
-      let doseReviewNote: string | undefined;
-      if (parsed.doseReviewReason === 'frequency_out_of_range') {
-        doseReviewNote = `Reçetedeki "${parsed.nxmText}" ifadesinden günlük doz sayısı okunamadı; günde kaç kez alınacağını kontrol edin.`;
-      } else if (
-        isLiquid &&
-        parsed.rawUnitsPerDose !== undefined &&
-        (form === 'syrup'
-          ? parsed.rawUnitsPerDose !== 1
-          : String(parsed.rawUnitsPerDose) !== clinical.dosageAmount)
-      ) {
-        doseReviewNote = `Reçetede "${parsed.nxmText}" yazıyor; tek seferde alınacak miktarı (${
-          form === 'syrup' ? 'ml/ölçek' : 'damla'
-        }) kontrol edin.`;
-      } else if (!isLiquid && parsed.doseReviewReason === 'units_out_of_range') {
-        doseReviewNote = `Reçetede "${parsed.nxmText}" yazıyor; tek seferde kaç adet alınacağını kontrol edin.`;
-      }
-
-      medicines.push({
-        name: medName,
-        dosage,
-        frequency: parsed.frequency || clinical.frequency || 1,
-        instructions: finalInstruction,
-        form,
-        dosageAmount,
-        activeIngredients: detectFoodInteractions(medName).length > 0 ? [medName] : [],
-        ...(doseReviewNote ? { needsDoseReview: true, doseReviewNote } : {}),
-      });
-    }
+      .replace(/[\s,:;(–-]+$/, '')
+      .replace(/\s{2,}/g, ' ');
+    if (medName.length < 3) continue;
+    // Başlık kalıntısı içeren ad ("SN. A*** PAROL 500 MG") düşürülmez, kullanıcıya sorulur.
+    const hasNotice = isNoticeName(medName);
+    if (hasNotice && !mentionsMedicine(line)) continue;
+    entries.push({
+      name: medName,
+      usage,
+      text: line.replace(QUANTITY_RE, ''),
+      doubtfulLine: doubtfulLine ?? (hasNotice ? line : undefined),
+    });
   }
 
   return {
     recipeNo,
     date: getLocalDateKey(new Date()),
-    medicines,
+    medicines: entries.map(toEReceteItem),
   };
 }
