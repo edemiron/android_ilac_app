@@ -353,7 +353,18 @@ class AlarmReceiver : BroadcastReceiver() {
             .addAction(0, "✅ İlacı Aldım", takePendingIntent)
             .addAction(0, "⏱️ 10 Dk Ertele", snoozePendingIntent)
 
-        NotificationManagerCompat.from(context).notify(notificationId, builder.build())
-        Log.d(TAG, "FullScreen notification posted with id: $notificationId")
+        // Bildirim izni kapaliysa sistem notify()'i sessizce dusurur; log "gonderildi"
+        // demesin. Ses servisi ve startActivity denemesi bundan bagimsiz calisir.
+        val compatManager = NotificationManagerCompat.from(context)
+        if (!compatManager.areNotificationsEnabled()) {
+            Log.w(TAG, "Bildirim izni kapali: tam ekran alarm bildirimi gosterilemedi (id=$notificationId)")
+            return
+        }
+        try {
+            compatManager.notify(notificationId, builder.build())
+            Log.d(TAG, "FullScreen notification posted with id: $notificationId")
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Tam ekran alarm bildirimi izin nedeniyle reddedildi", e)
+        }
     }
 }
