@@ -159,16 +159,23 @@
 
 **Pratik kural:** Talimat, doz ve süre gibi klinik alanlarda eksik değeri tahminle doldurma; ya kayıtlı değeri yaz (`getInstructionDisplay`) ya da hiç gösterme. `|| '<klinik metin>'` kalıbını incelemede ara.
 
+## 19. Sözcük Listesine Dayanan Kuralı Gerçek Adlarla Sına (2026-12-27)
+**Sorun:** E-reçete ayrıştırıcısında elle yazılan 380 test geçerken yeni bir kural yüzlerce gerçek adı sessizce birleştiriyor, bir başkası `ALDACTONE`'u fiil sanıp siliyordu.
+
+**Pratik kural:** İlaç adı tanıyan ya da eleyen her kuralı `titck_medicines.json` ile eski ve yeni kodda karşılaştır; "sessiz hata" sayısı artıyorsa kural yanlıştır. Metinden bir şey silen kuralda ön ek (`al\w*`) değil tam sözcük kullan. Kişi adı ile ilaç adı ayırt edilemiyorsa silme, kullanıcıya sor (`Hasta: PAROL`).
+
 ---
 
-## 19. Yayından Önce Canlıdaki Kodun Hangi Commit Olduğunu Bul (2026-12-24)
+---
+
+## 20. Yayından Önce Canlıdaki Kodun Hangi Commit Olduğunu Bul (2026-12-24)
 **Sorun:** Dört sunucu işlevi, farkın yalnız kanal adları olduğu varsayılarak yayınlandı; canlıda ise 2026-09-06 kodu vardı ve aradaki SOS/bakıcı değişiklikleri de incelenmeden canlıya gitti.
 
 **Pratik kural:** Farkı son commit ile değil, canlıdaki sürümle al. Yöntem: [yayın kaydı](../archive/v2.5.1_2026-12-24_12-24_sos-ve-bakici-islevleri-yayini.md).
 
 ---
 
-## 20. Tam Ekran Bildirimini Susturma, Görünmeden Devralma (2026-12-24)
+## 21. Tam Ekran Bildirimini Susturma, Görünmeden Devralma (2026-12-24)
 **Sorun:** Kilitli telefonda doz alarmı bazen kilidin arkasında kalıyordu. Taşıyıcı bildirimdeki `setSilent(true)` tam ekranı tamamen kapatıyordu; AlarmScreen de görünmeden bildirimleri iptal edip ses servisini durduruyordu. İlk teşhis yalnız zamanlamaya bakıp nedeni eksik buldu.
 
 **Pratik kural:** Tam ekran bildirimini susturmak için kanalı sessiz yap, `setSilent` kullanma. Ekran görünmeden (`useAlarmHandover`) native alarmın hiçbir parçasını kapatma. Tam ekran açılmıyorsa tahmin etme, SystemUI'nin kararını oku: `adb shell dumpsys activity service com.android.systemui/.SystemUIService NotifInterruptLog`.

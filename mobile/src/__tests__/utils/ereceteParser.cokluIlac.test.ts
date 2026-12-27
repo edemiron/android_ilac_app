@@ -164,9 +164,128 @@ describe('kullanım cümlesi ikinci ilaç sanılmaz', () => {
     expect(meds[0].needsDoseReview).toBe(true);
   });
 
-  it('tek ilacın etken maddeleri ("A 500 MG, B 65 MG 3x1") ayrılmaz', () => {
-    expect(medsOf('PARASETAMOL 500 MG, KAFEIN 65 MG TABLET 3x1')).toHaveLength(1);
+  it('birleşik gücün parçaları ("100 MG/ 8 MG") ayrılmaz', () => {
     expect(medsOf('NIMES COMBO 100 MG/ 8 MG 14 TABLET (Gunde 3x1.0)')).toHaveLength(1);
+  });
+});
+
+describe('dozu yazmayan ilaç başka ilaçla sessizce birleşmez', () => {
+  it.each([
+    ['PAROL 500 MG 3x1, MAJEZIK 100 MG, NEXIUM 40 MG 1x1'],
+    ['PAROL 500 MG 3x1 tok, MAJEZIK 100 MG ve NEXIUM 40 MG 1x1'],
+    ['PAROL 500 MG 3x1 MAJEZIK 100 MG NEXIUM 40 MG 1x1'],
+  ])('%s: satır ilaç listesiyse üçü de ayrılır, dozu belirsiz olanlar sorulur', text => {
+    expect(medsOf(text).map(m => [m.name, m.frequency, m.needsDoseReview ?? false])).toEqual([
+      ['PAROL 500 MG', 3, false],
+      ['MAJEZIK 100 MG', 1, true],
+      ['NEXIUM 40 MG', 1, true],
+    ]);
+  });
+
+  it('parantezdeki eşdeğer ad ve insülin birimi doğru okunur', () => {
+    expect(
+      medsOf(
+        'PAROL 500 MG 3x1, DORADO 50 MG 20 FTB (DIKLOTEVA 50 MG 20 FTB), LANTUS 100 U/ML KALEM 1x1'
+      ).map(m => m.name)
+    ).toEqual([
+      'PAROL 500 MG',
+      'DORADO 50 MG 20 FTB (DIKLOTEVA 50 MG 20 FTB)',
+      'LANTUS 100 U/ML KALEM',
+    ]);
+  });
+
+  it('hiçbirinin dozu yazmasa da ikinci ve üçüncü ilaç ayrı kalır', () => {
+    const meds = medsOf('PAROL 500 MG 3x1, MAJEZIK 100 MG, NEXIUM 40 MG');
+    expect(meds.map(m => m.name)).toEqual(['PAROL 500 MG', 'MAJEZIK 100 MG', 'NEXIUM 40 MG']);
+    expect(meds.slice(1).every(m => m.needsDoseReview)).toBe(true);
+  });
+
+  it.each([
+    ['PAROL 500 MG, MAJEZIK 100 MG 2x1'],
+    ['PAROL 500 MG ve MAJEZIK 100 MG 2x1'],
+    ['PAROL 500 MG + MAJEZIK 100 MG 2x1'],
+    ['PAROL 500 MG MAJEZIK 100 MG 2x1'],
+    ['PAROL ve MAJEZIK 100 MG 2x1'],
+    ['PAROL, MAJEZIK 2x1'],
+    ['PAROL 500 MG, IESPOR ENJEKSIYON ICIN TOZ FLAKON 2x1'],
+    ['PARASETAMOL 500 MG, KAFEIN 65 MG TABLET 3x1'],
+  ])('%s: iki ilaç da olabilir etken madde de; bölünmez, sorulur', text => {
+    const meds = medsOf(text);
+    expect(meds).toHaveLength(1);
+    expect(meds[0].needsDoseReview).toBe(true);
+    expect(meds[0].doseReviewNote).toContain('birden fazla ilaç');
+  });
+
+  it.each([
+    ['KLAMOKS BID 400 MG/57 MG FORTE 100 ML SUSPANSIYON (2x1)'],
+    ['BONMEGA 70 MG/2800 IU+1000 MG EFERVESAN TABLET (1x1)'],
+    ['GABATEVA 800 MG CENTIKLI TABLET (GABATEVA 800 MG 50 FTB) (3x1)'],
+    ['NAZOSTER %0.05 BURUN SPREYI, SUSPANSIYON (18 G) (2x1)'],
+    ['PAROL 500 MG, FILM KAPLI TABLET 3x1'],
+    ['KALSIYUM 600 MG + D3 400 IU 1x1'],
+    ['LANTUS SOLOSTAR 100 U/ML, KALEM 1x1'],
+    ['COUMADIN 5 MG, INR kontrolu 1x1'],
+    ['DOLOREX 50 MG, kas gevsetici 3x1'],
+    ['ZYRTEC 10 MG, alerji ilaci 1x1'],
+  ])('%s: güç, form ve ambalaj ikinci ilaç sayılmaz', text => {
+    const meds = medsOf(text);
+    expect(meds).toHaveLength(1);
+    expect(meds[0].doseReviewNote ?? '').not.toContain('birden fazla ilaç');
+  });
+});
+
+describe('ikinci ilacın adı eksilmez, uzun ad kaybolmaz', () => {
+  it.each([
+    ['DE-NOL 120 MG', 4],
+    ['ARA-CELL 1000 MG', 1],
+    ['CO-DIOVAN 160 MG', 1],
+  ])('tireli ad bütün kalır: %s', (name, frequency) => {
+    expect(summary(`PAROL 500 MG 3x1, ${name} ${frequency}x1`)).toEqual([
+      ['PAROL 500 MG', 3],
+      [name, frequency],
+    ]);
+  });
+
+  it('doz ya da talimattan sonraki tire ayırıcıdır', () => {
+    expect(summary('PAROL 500 MG 3x1-MAJEZIK 100 MG 2x1')).toEqual([
+      ['PAROL 500 MG', 3],
+      ['MAJEZIK 100 MG', 2],
+    ]);
+    expect(summary('PAROL 500 MG 3x1 tok-MAJEZIK 100 MG 2x1')).toEqual([
+      ['PAROL 500 MG', 3],
+      ['MAJEZIK 100 MG', 2],
+    ]);
+  });
+
+  it('gücü ve dozu yazmayan uzun ad, formu yazıyorsa ilaçtır; sorulur', () => {
+    const meds = medsOf('PAROL 500 MG 3x1, KETONEPHRO FILM KAPLI TABLET (100 TABLET)');
+    expect(meds.map(m => m.name)).toEqual(['PAROL 500 MG', 'KETONEPHRO FILM KAPLI TABLET']);
+    expect(meds.every(m => m.needsDoseReview)).toBe(true);
+  });
+});
+
+describe('virgülden sonraki kısa not ilaç sanılmaz', () => {
+  it.each([
+    ['COUMADIN 5 MG 1x1 akşam, INR kontrolü'],
+    ['EUTHYROX 100 MCG 1x1 aç karnına, TSH kontrolu'],
+    ['PAROL 500 MG 1x1, Ateş takibi'],
+    ['GLIFOR 1000 MG 1x1, Şeker ölçümü yapınız'],
+    ['AUGMENTIN 1000 MG 1x1, Raporlu'],
+    ['PAROL 500 MG 1x1, Eczane notu'],
+    ['PAROL 500 MG 1x1, ağrı kesici'],
+    ['CLEXANE 40 MG 1x1, deri altına'],
+  ])('%s', text => {
+    const meds = medsOf(text);
+    expect(meds).toHaveLength(1);
+    expect(meds[0].frequency).toBe(1);
+    expect(meds[0].needsDoseReview).toBeUndefined();
+  });
+
+  it('"kontrollü salımlı" not değil, ilacın formudur', () => {
+    expect(summary('PAROL 500 MG 3x1, SANELOC 25 MG KONTROLLU SALIMLI TABLET 1x1')).toEqual([
+      ['PAROL 500 MG', 3],
+      ['SANELOC 25 MG KONTROLLU SALIMLI TABLET', 1],
+    ]);
   });
 });
 

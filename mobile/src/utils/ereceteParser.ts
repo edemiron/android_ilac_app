@@ -20,6 +20,7 @@ import {
 import {
   hasMedicineName,
   INSTRUCTION_PHRASE_RE,
+  mayNameSeveralMedicines,
   splitMedicines,
   splitOutsideDose,
   USAGE_START_RE,
@@ -375,12 +376,13 @@ export function parseEReceteInput(input: string): EReceteData | null {
     if (medName.length < 3) continue;
     // Başlık kalıntısı içeren ad ("SN. A*** PAROL 500 MG") düşürülmez, kullanıcıya sorulur.
     const hasNotice = isNoticeName(medName);
+    const isUnclearName = hasNotice || mayNameSeveralMedicines(name);
     if (hasNotice && !mentionsMedicine(line)) continue;
     entries.push({
       name: medName,
       usage,
       text: line.replace(QUANTITY_RE, ''),
-      doubtfulLine: doubtfulLine ?? (hasNotice ? line : undefined),
+      doubtfulLine: doubtfulLine ?? (isUnclearName ? line : undefined),
     });
   }
 
