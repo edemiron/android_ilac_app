@@ -12,6 +12,8 @@ import { differenceInDays, differenceInCalendarDays, parseISO } from 'date-fns';
 import type { Medicine } from '../../types';
 import { type ExpiryStatus, type ExpiryResult, DEFAULT_REMINDER_DAYS } from './types';
 import type { ThemeColors } from '../../contexts/ThemeContext';
+import { resolveCanonicalIngredient } from '../../utils/clinicalSafetyEngine';
+import { foldTurkish } from '../../utils/ereceteDoseReader';
 
 /**
  * Medicine expiryDate + reminderDays ikilisine gore expiry status.
@@ -93,7 +95,12 @@ export function getMedicineFormIcon(medicine: Medicine): { lib: 'mci' | 'ion'; n
     return { lib: 'mci', name: 'bottle-tonic-outline' };
   if (text.includes('damla')) return { lib: 'mci', name: 'water-outline' };
   if (text.includes('iğne') || text.includes('enjeksiyon')) return { lib: 'mci', name: 'needle' };
-  if (text.includes('krem') || text.includes('merhem') || text.includes('pomad') || text.includes('jel'))
+  if (
+    text.includes('krem') ||
+    text.includes('merhem') ||
+    text.includes('pomad') ||
+    text.includes('jel')
+  )
     return { lib: 'mci', name: 'hand-back-right-outline' };
   if (text.includes('sprey')) return { lib: 'mci', name: 'spray' };
   if (text.includes('inhal') || text.includes('aerozol')) return { lib: 'mci', name: 'lungs' };
@@ -105,6 +112,21 @@ export function getMedicineFormIcon(medicine: Medicine): { lib: 'mci' | 'ion'; n
 // ============================================================================
 // Sprint 81: MedicineRow icin pure helper'lar (Sprint 82 ile buraya tasindi)
 // ============================================================================
+
+/**
+ * Arama: ad, kayıtlı etken madde ve addan tanınan yaygın etken madde ("parasetamol" → Parol).
+ * Türkçe harfler katlanır; "ibuprofen" yazınca "İbuprofen" de bulunur. Boş arama hepsini geçirir.
+ */
+export function matchesMedicineSearch(
+  medicine: Pick<Medicine, 'name' | 'activeIngredients'>,
+  query: string
+): boolean {
+  const q = foldTurkish(query);
+  if (!q) return true;
+  const { name, activeIngredients = [] } = medicine;
+  const canonical = resolveCanonicalIngredient(name, activeIngredients) ?? '';
+  return [name, ...activeIngredients, canonical].some(text => foldTurkish(text).includes(q));
+}
 
 /**
  * Sprint 81A: SKT icin kalan gun sayisina gore renk paleti.
@@ -125,10 +147,16 @@ export function getExpiryColor(
       return { bg: colors.error + '20', fg: colors.error };
     }
     if (days <= (reminderDays ?? DEFAULT_REMINDER_DAYS)) {
-      return { bg: (colors.warning || '#F59E0B') + '20', fg: colors.warning || '#F59E0B' };
+      return {
+        bg: (colors.warning || '#F59E0B') + '20',
+        fg: colors.warningText || colors.warning || '#F59E0B',
+      };
     }
     if (days <= 90) {
-      return { bg: (colors.success || '#10B981') + '15', fg: colors.success || '#10B981' };
+      return {
+        bg: (colors.success || '#10B981') + '15',
+        fg: colors.successText || colors.success || '#10B981',
+      };
     }
     return { bg: colors.textMuted + '15', fg: colors.textMuted };
   } catch {
@@ -156,7 +184,7 @@ export function getStockColor(
   if (stockCount <= t * 2) {
     return {
       bg: (colors.warning || '#F59E0B') + '20',
-      fg: colors.warning || '#F59E0B',
+      fg: colors.warningText || colors.warning || '#F59E0B',
       variant: 'low',
     };
   }
