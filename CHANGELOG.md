@@ -8,6 +8,7 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 
 ## [Unreleased]
 ### Fixed (2026-12-27, yayınlanmadı)
+- E-reçetede dozu yazmayan ilaç listesi ("PAROL, MAJEZIK. Geçmiş olsun") artık boş dönmüyor; ilaçlar ayrı ayrı listelenip kullanıcıya soruluyor.
 - E-reçetede dozu yazmayan ilaç yanındaki ilaçla uyarısız birleşmiyor: ayrılabiliyorsa ayrılıyor, ayrılamıyorsa kullanıcıya soruluyor.
 - E-reçetede tireli ilaç adı ("DE-NOL") kesilmiyor; "ilaçlarınızı … kullanınız" cümlesi ve virgülden sonraki kısa not ("INR kontrolü") ilaç sanılmıyor.
 
