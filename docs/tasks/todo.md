@@ -4,7 +4,7 @@
 
 ## ✅ 2026-12-27 Güvenlik ekranındaki yanlış şifreleme vaadi
 - ✅ "256-bit", "AES" ve "Uçtan uca şifreli" kaldırıldı; yerine kilidin gerçek davranışı yazıldı. Geri gelmesini `encryptionClaims.test.ts` engelliyor.
-- ⏳ **Açık (hukuk kararı):** gizlilik politikası ve mağaza metni de verinin "şifreli" ve "yalnızca cihazda" olduğunu söylüyor.
+- ⏳ **Açık (hukuk kararı):** gizlilik politikası ve mağaza metni koda göre yeniden yazıldı (taslak). Hukukçu onayı, rıza ekranı ve politika bağlantısı bekliyor: [`GIZLILIK_METNI_KOD_KANITI.md`](../legal/GIZLILIK_METNI_KOD_KANITI.md)
 - ⏳ **Açık:** `securityEnabled` buluttan geldiği için ikinci cihazda ekrandaki kilit durumu yanlış olabilir.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md`](../archive/v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md)
 
