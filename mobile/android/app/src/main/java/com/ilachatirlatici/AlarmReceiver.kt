@@ -142,6 +142,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 context,
                 medicineId,
                 reminderTimeId,
+                scheduledTime,
                 medicineName,
                 dosage,
                 soundName,
@@ -346,12 +347,18 @@ class AlarmReceiver : BroadcastReceiver() {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
-            .setSilent(true)
+            // setSilent(true) KULLANMA: AndroidX bunu grup susturmasına çevirir, SystemUI da
+            // tam ekranı hiç açmaz. Sessizlik kanaldan gelir (FSI_CHANNEL_ID).
             .setTimeoutAfter(FSI_TIMEOUT_MS)
             .setContentIntent(fullScreenPendingIntent)
             .setFullScreenIntent(fullScreenPendingIntent, true)
             .addAction(0, "✅ İlacı Aldım", takePendingIntent)
-            .addAction(0, "⏱️ 10 Dk Ertele", snoozePendingIntent)
+            .apply {
+                // Hak bittiyse düğme hiç gösterilmez.
+                if (SnoozeRights.canSnooze(context, reminderTimeId)) {
+                    addAction(0, "⏱️ 10 Dk Ertele", snoozePendingIntent)
+                }
+            }
 
         NotificationManagerCompat.from(context).notify(notificationId, builder.build())
         Log.d(TAG, "FullScreen notification posted with id: $notificationId")

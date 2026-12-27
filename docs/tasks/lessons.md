@@ -165,3 +165,10 @@
 **Sorun:** Dört sunucu işlevi, farkın yalnız kanal adları olduğu varsayılarak yayınlandı; canlıda ise 2026-09-06 kodu vardı ve aradaki SOS/bakıcı değişiklikleri de incelenmeden canlıya gitti.
 
 **Pratik kural:** Farkı son commit ile değil, canlıdaki sürümle al. Yöntem: [yayın kaydı](../archive/v2.5.1_2026-12-24_12-24_sos-ve-bakici-islevleri-yayini.md).
+
+---
+
+## 20. Tam Ekran Bildirimini Susturma, Görünmeden Devralma (2026-12-24)
+**Sorun:** Kilitli telefonda doz alarmı bazen kilidin arkasında kalıyordu. Taşıyıcı bildirimdeki `setSilent(true)` tam ekranı tamamen kapatıyordu; AlarmScreen de görünmeden bildirimleri iptal edip ses servisini durduruyordu. İlk teşhis yalnız zamanlamaya bakıp nedeni eksik buldu.
+
+**Pratik kural:** Tam ekran bildirimini susturmak için kanalı sessiz yap, `setSilent` kullanma. Ekran görünmeden (`useAlarmHandover`) native alarmın hiçbir parçasını kapatma. Tam ekran açılmıyorsa tahmin etme, SystemUI'nin kararını oku: `adb shell dumpsys activity service com.android.systemui/.SystemUIService NotifInterruptLog`.

@@ -49,7 +49,10 @@ import {
 // kendi kopyasi vardi ve `reminderTimeId || medicineId` OR'u yuzunden ilacin
 // herhangi bir dozu kaydedilince o gunun DIGER dozlarinin alarmi da
 // susturuluyordu (bkz. src/domain/doseLog.ts dosya basi).
-import { isDoseLogged, getLocalDateKey, isLogOnLocalDate } from './src/domain/doseLog';
+import { isLogOnLocalDate } from './src/domain/doseLog';
+import { buildHandledAlarmKey, resolveDoseLogTime } from './src/domain/alarmDose';
+import { getDoseSnoozeCount } from './src/stores/helpers/snoozes';
+import { hasRingingDoseBeenLogged, type AlarmNavigationData } from './src/utils/alarmNavigation';
 import { applyPendingNativeAlarmActions } from './src/utils/notifications/nativeAlarmActions';
 import {
   cancelWatchForTakenDose,
@@ -128,6 +131,9 @@ messaging().setBackgroundMessageHandler(async remoteMessage => {
           ? {
               id: 'default',
               launchActivity: 'default',
+              // Notifee tam ekran intent'ine bildirimi yalnız bu alan varsa ekler; yoksa native
+              // taraf SOS'u tanıyamaz ve ekran kilidin arkasında kalır.
+              mainComponent: 'main',
             }
           : undefined,
         category: isEmergency ? AndroidCategory.ALARM : AndroidCategory.REMINDER,
@@ -180,28 +186,23 @@ messaging().setBackgroundMessageHandler(async remoteMessage => {
 });
 
 // ============================================================
-// HELPER: Bugün bu doz zaten alınmış/atlanmış mı?
-//
-// ⚠️ v1.7.4 — KARAR MANTIĞI ARTIK `src/domain/doseLog.ts` İÇİNDE.
-// Burada iki hata vardı:
-//   1) `(reminderTimeId && ...) || (medicineId && ...)` — `medicineId` her
-//      logda dolu olduğu için ilacın sabah dozu alınınca akşam alarmı da
-//      "zaten alınmış" sayılıp arka planda iptal ediliyordu.
-//   2) `toISOString().split('T')[0]` UTC günü verir; TR (UTC+3) 00:00–03:00
-//      arası dozlar bir önceki güne düşüyordu.
+// HELPER: Çalan doz zaten alınmış/atlanmış mı?
+// Karar `src/domain/doseLog.ts`, dozun günü `src/domain/alarmDose.ts` içinde.
 // ============================================================
-async function isMedicineDoseAlreadyLogged(
-  medicineId?: string,
-  reminderTimeId?: string,
-  _scheduledTime?: string
-): Promise<boolean> {
-  if (!medicineId && !reminderTimeId) return false;
+async function isRingingDoseAlreadyLogged(data: AlarmNavigationData): Promise<boolean> {
+  if (!data.medicineId && !data.reminderTimeId) return false;
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEYS.MEDICINE_STORAGE);
     if (!raw) return false;
-    const parsed = JSON.parse(raw);
-    const logs = parsed?.state?.medicineLogs || [];
-    return isDoseLogged(logs, { reminderTimeId, medicineId });
+    const persisted = JSON.parse(raw)?.state;
+    return hasRingingDoseBeenLogged(
+      {
+        medicineLogs: persisted?.medicineLogs || [],
+        getReminderTimesForMedicine: () => persisted?.reminderTimes || [],
+      },
+      data,
+      new Date()
+    );
   } catch (_e) {
     return false;
   }
@@ -249,6 +250,17 @@ export async function isAlarmHandled(alarmKey: string): Promise<boolean> {
   return false;
 }
 
+/** Calan bildirimin dozu kac kez ertelendi? */
+async function getUsedSnoozeCount(ring: AlarmNavigationData): Promise<number> {
+  await ensureStoreHydrated();
+  const { reminderTimes, doseSnoozeCounts } = useMedicineStore.getState();
+  const doseTime = resolveDoseLogTime({
+    ...ring,
+    reminderTime: reminderTimes?.find(item => item.id === ring.reminderTimeId)?.time,
+  });
+  return getDoseSnoozeCount(doseSnoozeCounts, ring.reminderTimeId, doseTime, ring.snoozeCount);
+}
+
 // ============================================================
 // HELPER: Snooze ayarlarını AsyncStorage'dan oku
 // ============================================================
@@ -268,19 +280,6 @@ async function getSnoozeSettings(): Promise<{ snoozeDuration: number; maxSnoozeC
     /* ignore */
   }
   return { snoozeDuration: 5, maxSnoozeCount: 3 };
-}
-
-// ============================================================
-// HELPER: Alarm key oluştur (medicineId-reminderTimeId-tarih)
-// ============================================================
-function getAlarmKey(data: any): string {
-  const medId = data?.medicineId || 'unknown';
-  const remId = data?.reminderTimeId || 'unknown';
-  // ⚠️ v1.7.4 — YEREL gün. Eskiden UTC günü kullanılıyordu; App.tsx tarafı da
-  // UTC kullandığı için "aynı" görünüyordu ama TR'de gün sınırı 03:00'a
-  // kayıyordu. Artık iki taraf da src/domain/doseLog.ts'i kullanıyor.
-  const today = getLocalDateKey(new Date());
-  return `${medId}-${remId}-${today}`;
 }
 
 // ============================================================
@@ -360,15 +359,18 @@ async function ensureStoreHydrated(): Promise<void> {
 // kullanici "aldim" dedigini saniyor, uygulama dozu bekliyor gosteriyor.
 // Bu durum sessiz kalmamali.
 // ============================================================
-function reportIfDoseNotRecorded(status: 'taken' | 'skipped', reminderTimeId: string): void {
+function reportIfDoseNotRecorded(
+  status: 'taken' | 'skipped',
+  reminderTimeId: string,
+  logTime: string
+): void {
   try {
     const state = useMedicineStore.getState();
-    const today = getLocalDateKey(new Date());
     const recorded = (state.medicineLogs || []).some(
       entry =>
         entry.reminderTimeId === reminderTimeId &&
         entry.status === status &&
-        isLogOnLocalDate(entry, today)
+        isLogOnLocalDate(entry, logTime.slice(0, 10))
     );
     if (!recorded) {
       console.error(
@@ -428,7 +430,7 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
       const isTest =
         notification.data?.isTestAlarm === 'true' ||
         notification.data?.medicineId === 'test-medicine';
-      const key = getAlarmKey(notification.data);
+      const key = buildHandledAlarmKey(notification.data ?? {});
       const handled = !isTest && (await isAlarmHandled(key));
       if (handled) {
         console.log('[BG] SKIP: Alarm already handled:', key);
@@ -445,8 +447,9 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
       // KADEME 1: Bugün bu doz zaten alınmış/atlanmışsa ekranı uyandırma
       const medId = notification.data?.medicineId as string;
       const remId = notification.data?.reminderTimeId as string;
-      const schedTime = notification.data?.scheduledTime as string;
-      const alreadyLogged = !isTest && (await isMedicineDoseAlreadyLogged(medId, remId, schedTime));
+      const alreadyLogged =
+        !isTest &&
+        (await isRingingDoseAlreadyLogged(notification.data as unknown as AlarmNavigationData));
       if (alreadyLogged) {
         console.log('[BG] SKIP: Medicine dose already logged for today:', medId, remId);
         if (notification.id) {
@@ -490,6 +493,8 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
             medicineId: notification.data?.medicineId as string,
             reminderTimeId: notification.data?.reminderTimeId as string,
             scheduledTime: (notification.data?.scheduledTime as string) || new Date().toISOString(),
+            isSnooze: (notification.data?.isSnooze as string) || '',
+            snoozeId: (notification.data?.snoozeId as string) || '',
           });
           console.log('[BG] wakeAndOpenApp OK');
         } else {
@@ -511,7 +516,7 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
 
   // DISMISSED — Kullanıcı bildirimi kaydırarak kapattı
   if (type === EventType.DISMISSED && notification) {
-    const key = getAlarmKey(notification.data);
+    const key = buildHandledAlarmKey(notification.data ?? {});
     await markAlarmHandled(key);
     await cancelAlarmCompletely(notification);
     // Kaydirilarak kapatilan alarm zinciri KOPARMAMALI. (`cancelAlarmCompletely`
@@ -528,15 +533,23 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
     const data = notification.data;
     const medicineId = data?.medicineId as string;
     const reminderTimeId = data?.reminderTimeId as string;
-    const key = getAlarmKey(data);
+    const key = buildHandledAlarmKey(data ?? {});
 
     console.log('[BG] ACTION:', actionId, 'med:', medicineId, 'rem:', reminderTimeId, 'key:', key);
     // Production'da da gorunur iz (kimlik/isim YOK): hangi yolun calistigi
     // sahada ayirt edilebilsin.
     console.warn(`[BG] bildirim aksiyonu: ${actionId}`);
 
+    // Erteleme hakki bittiyse alarm asagida geri gosterilir: "islendi" isareti konursa geri
+    // gosterilen bildirim teslim edilir edilmez silinir ve doz sessizce kaybolur.
+    const usedSnoozeCount =
+      actionId === 'snooze' ? await getUsedSnoozeCount(data as unknown as AlarmNavigationData) : 0;
+    const snoozeSettings = actionId === 'snooze' ? await getSnoozeSettings() : null;
+    const isSnoozeLimitReached =
+      !!snoozeSettings && usedSnoozeCount >= snoozeSettings.maxSnoozeCount;
+
     // 1. Flag set et — foreground'da tekrar tetiklenmesin
-    await markAlarmHandled(key);
+    if (!isSnoozeLimitReached) await markAlarmHandled(key);
 
     // 2. Bildirimi tamamen iptal et
     await cancelAlarmCompletely(notification);
@@ -555,40 +568,36 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
 
     await ensureStoreHydrated();
 
+    // Kayıt, ertelemenin çaldığı ana değil dozun kendi gününe ve saatine yazılır.
+    const logTime = resolveDoseLogTime({
+      ...data,
+      reminderTime: useMedicineStore
+        .getState()
+        .reminderTimes?.find(item => item.id === reminderTimeId)?.time,
+    });
+
     if (actionId === 'take' || actionId === 'taken') {
       console.log('[BG] İlaç alındı:', medicineId);
       try {
-        useMedicineStore
-          .getState()
-          .logMedicineTaken(
-            reminderTimeId,
-            (data?.scheduledTime as string) || new Date().toISOString(),
-            medicineId
-          );
+        useMedicineStore.getState().logMedicineTaken(reminderTimeId, logTime, medicineId);
       } catch (e) {
         // Sessizce yutulmaz: bildirimden "Aldim" denen doz kaydedilemediyse
         // bunun logcat'te gorunmesi gerekir.
         console.error('[BG] logMedicineTaken hata verdi:', e);
       }
-      reportIfDoseNotRecorded('taken', reminderTimeId);
+      reportIfDoseNotRecorded('taken', reminderTimeId, logTime);
     } else if (actionId === 'skip') {
       console.log('[BG] İlaç atlandı:', medicineId);
       try {
-        useMedicineStore
-          .getState()
-          .logMedicineSkipped(
-            reminderTimeId,
-            (data?.scheduledTime as string) || new Date().toISOString(),
-            medicineId
-          );
+        useMedicineStore.getState().logMedicineSkipped(reminderTimeId, logTime, medicineId);
       } catch (_e) {
         /* ignore */
       }
     } else if (actionId === 'snooze') {
       console.log('[BG] Erteleniyor:', medicineId);
       try {
-        const { snoozeDuration, maxSnoozeCount } = await getSnoozeSettings();
-        const snoozeCount = parseInt((data?.snoozeCount as string) || '0', 10) + 1;
+        const { snoozeDuration, maxSnoozeCount } = snoozeSettings ?? (await getSnoozeSettings());
+        const snoozeCount = usedSnoozeCount + 1;
 
         // ⚠️ v1.7.7 — SESSIZ ATLAMA KALDIRILDI. N HAK = N ERTELEME.
         // ════════════════════════════════════════════════════════════════
@@ -607,8 +616,11 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
         // "Atlandi" KLINIK bir karardir; yalnizca kullanici acikca secerse
         // yazilir. Hak bitince yapilacak dogru is: alarmi GERI GOSTERMEK ve
         // karari kullaniciya birakmak.
-        if (snoozeCount > maxSnoozeCount) {
+        if (isSnoozeLimitReached) {
           console.log('[BG] Erteleme hakki bitti, alarm geri gosteriliyor:', medicineId);
+          // Zincir ONCE: `cancelAlarmCompletely` sonraki gunun tetikleyicisini de iptal etti ve
+          // yeniden kurmak ayni kimlikli, ekrandaki bildirimi siler.
+          await continueAlarmChain('bg-snooze-limit');
           try {
             await notifee.displayNotification({
               id: notification.id,
@@ -664,10 +676,7 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
               medicineId,
               reminderTimeId,
               scheduledTime: triggerTime.toISOString(),
-              originalScheduledTime:
-                (data?.originalScheduledTime as string) ||
-                (data?.scheduledTime as string) ||
-                new Date().toISOString(),
+              originalScheduledTime: logTime,
               isSnooze: 'true',
               snoozeId,
               snoozeCount: String(snoozeCount),
@@ -685,15 +694,7 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
         try {
           useMedicineStore
             .getState()
-            .createSnooze(
-              medicineId,
-              reminderTimeId,
-              (data?.originalScheduledTime as string) ||
-                (data?.scheduledTime as string) ||
-                new Date().toISOString(),
-              triggerTime,
-              notifId
-            );
+            .createSnooze(medicineId, reminderTimeId, logTime, triggerTime, notifId);
         } catch (_e) {
           /* ignore */
         }

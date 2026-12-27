@@ -10,7 +10,6 @@ import {
   getTimeString,
   nowISO,
   calculateAdherenceRate,
-  countActiveSnoozes,
   deactivateSnoozeById,
   findMedicineById,
   filterReminderTimesByMedicine,
@@ -40,7 +39,6 @@ describe('Sprint 34: Alt modul re-export compat', () => {
         isActive: true,
       },
     ];
-    expect(countActiveSnoozes(snoozes, 'm1', 'rt1', 't')).toBe(1);
     expect(deactivateSnoozeById(snoozes, 's1')[0].isActive).toBe(false);
   });
 

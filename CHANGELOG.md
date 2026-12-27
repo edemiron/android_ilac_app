@@ -7,6 +7,10 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Fixed (2026-12-27, yayınlanmadı)
+- Gece Modu'nda yinelenen geç bir dozun (ör. 23:59) bildirimine gece yarısından sonra, dozdan bir saatten uzun süre geçince dokunmak alarm ekranını açmıyordu. Artık 6 saate kadar açıyor ve dozu doğru güne yazıyor.
+- Alınmamış geç dozun kalıcı bildirimi gece yarısı kaybolmuyor; doz saatinden sonraki 2 saat boyunca gösteriliyor. İlacın o gün alınmayacağı günlerde kalıcı bildirim artık çıkmıyor.
+
 ### Changed (2026-12-26 menülerin ortak dili "Dolu Göz", yayınlanmadı)
 - Alt gezinme, ayarlar, seçim ve eylem pencereleri, sekmeler, filtreler ve onaylar tek dille çiziliyor: seçili olan dolu göz, seçili olmayan boş halka. Şartname: `docs/design/DOLU_GOZ_MENU_DILI.md`, kaynak: `mobile/src/theme/menu.ts`.
 - Ayarlar görev adıyla gruplandı, en üste alarm durum kartı geldi ("Alarm izinleri tamam" / "Alarmda düzeltilecek şey var"; bildirim izni de denetlenir); satırlar şu anki değeri gösteriyor. Hiçbir ayar kaldırılmadı.
@@ -49,6 +53,15 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - Talimatsız, günde tek dozlu ilacın otomatik saati "tok" saati (09:30) yerine günün ortasıdır (15:30; 08:00–23:00 için). Yatış saati gece yarısını geçince bu saat sabaha karşıya (04:15) düşüyordu, düzeltildi.
 - PDF raporunda ham `any_time` yerine "Herhangi bir zaman" / "Any time" yazar.
 - Mevcut kayıtlar değiştirilmedi: hangilerinin gerçekten "tok karnına" olduğu bilinemez.
+
+### Fixed (2026-12-25, yayınlanmadı)
+- Erteleme hakkı azalmıyor, uygulama kapalıyken ertelenen alarm her çalışında yeniden 3 hak veriyordu. Haklar artık doz başına sayılıyor; bitince alarm "Aldım" ya da "Atla" bekliyor, 3 dakika yanıtsız kalırsa doz kaçırıldı yazılıp ekran kapanıyor. Bildirimdeki "10 Dk Ertele" de haktan düşüyor ve hak bitince gösterilmiyor.
+- Gece yarısından hemen önceki bir dozun (ör. 23:59) alarmı saat 00:00'ı geçince ekranını açmıyordu. Artık açılıyor; "Aldım" ve "Atla" dozu doğru güne yazıyor, ertelemek o akşamki alarmı atlatmıyor.
+- Silinmiş bir ilacın ya da zaten kaydedilmiş bir dozun alarmı gelince uygulama kilitli telefonda görünür kalabiliyor, ses sürebiliyordu. Böyle bir alarm artık hemen kapanıyor; aynı anda çalan başka bir dozun ekranına ve sesine dokunmuyor.
+
+- Kilitli telefonda doz alarmı çalarken alarm ekranı bazen açılmıyor, uygulama kilidin arkasında kalıyordu. Ses servisi bildirimindeki "İlacı Aldım" ve "10 Dk Ertele" artık arka planda açılmış alarm ekranını da kapatıyor.
+- Bakıcı bildirimine dokunduktan sonra telefon yeniden kilitlense de uygulama kilit ekranının üstünde görünüyor ve ekranı açık tutuyordu. Kilit ekranı penceresini artık yalnız doz alarmı ve SOS açar; SOS kapanınca pencere bırakılır.
+- SOS bildirimi kilitli telefonda tam ekran açılmıyor, uygulama kilidin arkasında kalıyordu.
 
 ### Added (2026-12-25, yayınlanmadı)
 - Süper admin istatistik paneli (`admin/`): kullanıcı, bakıcı ilişkisi, SOS ve yapay zekâ çağrısı sayıları. Yalnız toplu sayılar gösterilir; yetki sunucuda canlı denetlenir.

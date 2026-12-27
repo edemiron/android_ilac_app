@@ -11,6 +11,8 @@ import android.content.Intent
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
@@ -77,6 +79,9 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                 if (params.hasKey("medicineId")) cacheMap["medicineId"] = params.getString("medicineId") ?: ""
                 if (params.hasKey("reminderTimeId")) cacheMap["reminderTimeId"] = params.getString("reminderTimeId") ?: ""
                 if (params.hasKey("scheduledTime")) cacheMap["scheduledTime"] = params.getString("scheduledTime") ?: ""
+                // Erteleme bilgisi düşerse gece yarısını geçen erteleme "erken alarm" sayılıp reddedilir.
+                if (params.hasKey("isSnooze")) cacheMap["isSnooze"] = params.getString("isSnooze") ?: ""
+                if (params.hasKey("snoozeId")) cacheMap["snoozeId"] = params.getString("snoozeId") ?: ""
                 lastAlarmData = cacheMap
             } catch (_e: Exception) {
                 // ignore
@@ -107,7 +112,8 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
          * onbellege aliyor; dugmeye basilan doz icin uygulama acildiginda alarm
          * ekrani YENIDEN caliyordu ve doz hic kaydedilmiyordu.
          *
-         * "take" KALICI kuyruga yazilir (JS o anda olu olabilir); JS ayaktaysa
+         * "take" (doz kaydi) ve "snooze" (erteleme hakki sayimi) KALICI kuyruga
+         * yazilir (JS o anda olu olabilir); JS ayaktaysa
          * `OnAlarmAction` olayi ile hemen haber verilir. Kuyrugu
          * `src/utils/notifications/nativeAlarmActions.ts` isler.
          *
@@ -116,7 +122,7 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
          * (`scheduledTime`) de tasir. Her iki alan opsiyoneldir: bildirim
          * dugmesinin kuyruk ogesi degismez.
          *
-         * @return "take" kalici kuyruga yazildiysa true.
+         * @return aksiyon kalici kuyruga yazildiysa true.
          */
         @JvmStatic
         fun recordAlarmAction(
@@ -129,7 +135,7 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
         ): Boolean {
             val now = System.currentTimeMillis()
             var queued = false
-            if (action == "take" && medicineId.isNotEmpty() && reminderTimeId.isNotEmpty()) {
+            if (medicineId.isNotEmpty() && reminderTimeId.isNotEmpty()) {
                 try {
                     synchronized(ACTION_QUEUE_LOCK) {
                         val prefs = context.applicationContext
@@ -197,6 +203,29 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                 org.json.JSONArray()
             }
 
+        /**
+         * Bu hatirlatmanin kuyrukta bekleyen (JS'in henuz saymadigi) erteleme basislari.
+         * PIN girilmeden once kuyruk okunamaz; o zaman bos doner.
+         */
+        fun pendingSnoozePresses(context: Context, reminderTimeId: String): List<Long> =
+            try {
+                val queue = synchronized(ACTION_QUEUE_LOCK) {
+                    readActionQueue(
+                        context.applicationContext
+                            .getSharedPreferences(ACTION_PREFS, Context.MODE_PRIVATE)
+                    )
+                }
+                (0 until queue.length()).mapNotNull { queue.optJSONObject(it) }
+                    .filter {
+                        it.optString("action") == "snooze" &&
+                            it.optString("reminderTimeId") == reminderTimeId
+                    }
+                    .map { it.optLong("timestamp") }
+            } catch (e: Exception) {
+                Log.w(TAG, "pendingSnoozePresses: kuyruk okunamadi (${e.message})")
+                emptyList()
+            }
+
         /** Tek bir (ilac, hatirlatma, tur) AlarmManager yuvasini iptal eder. */
         private fun cancelAlarmSlot(
             context: Context,
@@ -238,10 +267,23 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                 putString("medicineId", cached["medicineId"])
                 putString("reminderTimeId", cached["reminderTimeId"])
                 putString("scheduledTime", cached["scheduledTime"])
+                cached["isSnooze"]?.takeIf { it.isNotEmpty() }?.let { putString("isSnooze", it) }
+                cached["snoozeId"]?.takeIf { it.isNotEmpty() }?.let { putString("snoozeId", it) }
             }
             promise.resolve(map)
         } else {
             promise.resolve(null)
+        }
+    }
+
+    /** Native erteleme dugmesinin okudugu hak ozetini yazar. Bkz. [SnoozeRights]. */
+    @ReactMethod
+    fun setSnoozeRights(rightsJson: String, promise: Promise) {
+        try {
+            promise.resolve(SnoozeRights.save(reactApplicationContext, rightsJson))
+        } catch (e: Exception) {
+            Log.e(TAG, "setSnoozeRights hatası", e)
+            promise.resolve(false)
         }
     }
 
@@ -470,14 +512,21 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                 return
             }
             val schedTime = data.getString("scheduledTime") ?: ""
+            val isSnooze = data.getString("isSnooze") ?: ""
+            val snoozeId = data.getString("snoozeId") ?: ""
 
             // 2. MainActivity'yi başlat (alarm deep link ile)
             val intent = Intent(context, MainActivity::class.java).apply {
                 action = Intent.ACTION_VIEW
-                this.data = Uri.parse("ilachatirlatici://alarm?medicineId=$medId&reminderTimeId=$remId")
+                this.data = Uri.parse(
+                    "ilachatirlatici://alarm?medicineId=$medId&reminderTimeId=$remId" +
+                        "&scheduledTime=${Uri.encode(schedTime)}&isSnooze=${isSnooze == "true"}"
+                )
                 putExtra("medicineId", medId)
                 putExtra("reminderTimeId", remId)
                 putExtra("scheduledTime", schedTime)
+                if (isSnooze.isNotEmpty()) putExtra("isSnooze", isSnooze)
+                if (snoozeId.isNotEmpty()) putExtra("snoozeId", snoozeId)
                 putExtra("isAlarmTrigger", true)
                 addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or
@@ -513,7 +562,7 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                         WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON or
                         WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                     )
-                    MainActivity.alarmWindowActive = true
+                    MainActivity.windowOwners.openForDose(medId, remId)
                 } catch (_e: Exception) {
                     // ignore
                 }
@@ -524,6 +573,8 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                 putString("medicineId", medId)
                 putString("reminderTimeId", remId)
                 putString("scheduledTime", schedTime)
+                if (isSnooze.isNotEmpty()) putString("isSnooze", isSnooze)
+                if (snoozeId.isNotEmpty()) putString("snoozeId", snoozeId)
             }
             emitAlarmTriggered(eventParams)
 
@@ -949,28 +1000,26 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
         val activity = reactApplicationContext.currentActivity
         if (activity != null) {
             activity.runOnUiThread {
-                try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                        activity.setShowWhenLocked(false)
-                        activity.setTurnScreenOn(false)
-                    }
-                    @Suppress("DEPRECATION")
-                    activity.window?.clearFlags(
-                        WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                        WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
-                        WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
-                        WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
-                    )
-                    MainActivity.alarmWindowActive = false
-                    Log.d(TAG, "clearLockScreenFlags: Lockscreen flags cleared")
-                    promise.resolve(true)
-                } catch (e: Exception) {
-                    Log.e(TAG, "clearLockScreenFlags error", e)
-                    promise.resolve(false)
-                }
+                MainActivity.windowOwners.clear()
+                promise.resolve(MainActivity.clearAlarmWindowFlags(activity))
+                Log.d(TAG, "clearLockScreenFlags: Lockscreen flags cleared")
             }
         } else {
             promise.resolve(false)
+        }
+    }
+
+    /**
+     * SOS penceresi açıldı/kapandı. Kapanınca kilit ekranı bayrakları bırakılır; pencereyi o an
+     * bir doz alarmı tutuyorsa dokunulmaz (onu AlarmScreen bırakır).
+     */
+    @ReactMethod
+    fun setSosModalVisible(visible: Boolean, promise: Promise) {
+        MainActivity.sosModalVisible = visible
+        if (!visible && MainActivity.windowOwners.isSosOnly) {
+            clearLockScreenFlags(promise)
+        } else {
+            promise.resolve(true)
         }
     }
 
@@ -1139,6 +1188,43 @@ class AlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
         } catch (e: Exception) {
             Log.e(TAG, "stopNativeAlarm hatası", e)
             promise.resolve(false)
+        }
+    }
+
+    /**
+     * JS'in geri çevirdiği doz alarmını kapatır (alarm ekranı açılmadığı için başka kimse kapatmaz).
+     *
+     * Yalnız bu doza dokunur: aynı dakikada çalan başka bir dozun sesi ve penceresi, açık SOS
+     * penceresi yerinde kalır. Ana iş parçacığında çalışır; böylece alarmı JS'e haber veren
+     * `AlarmReceiver.onReceive` bildirimlerini atmayı bitirmiş olur.
+     */
+    @ReactMethod
+    fun endRejectedAlarm(
+        medicineId: String,
+        reminderTimeId: String,
+        stopRinging: Boolean,
+        promise: Promise
+    ) {
+        Handler(Looper.getMainLooper()).post {
+            try {
+                val context = reactApplicationContext
+                if (stopRinging) {
+                    val manager = NotificationManagerCompat.from(context)
+                    val kinds = listOf(AlarmReceiver.KIND_MAIN, AlarmReceiver.KIND_SNOOZE) +
+                        AlarmReceiver.BACKUP_KINDS
+                    kinds.forEach { kind ->
+                        manager.cancel(AlarmReceiver.buildNotificationId(medicineId, reminderTimeId, kind))
+                    }
+                    AlarmAudioService.stopFor(context, medicineId, reminderTimeId)
+                }
+                val released = MainActivity.windowOwners.rejectDose(medicineId, reminderTimeId)
+                if (released) context.currentActivity?.let { MainActivity.clearAlarmWindowFlags(it) }
+                Log.d(TAG, "endRejectedAlarm: $medicineId/$reminderTimeId ses=$stopRinging pencere=$released")
+                promise.resolve(true)
+            } catch (e: Exception) {
+                Log.e(TAG, "endRejectedAlarm hatası", e)
+                promise.resolve(false)
+            }
         }
     }
 

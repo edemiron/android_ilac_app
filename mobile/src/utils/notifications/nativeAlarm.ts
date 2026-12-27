@@ -79,6 +79,13 @@ interface AlarmModuleShape {
     soundName: string | null
   ) => Promise<boolean>;
   stopNativeAlarm?: () => Promise<boolean>;
+  endRejectedAlarm?: (
+    medicineId: string,
+    reminderTimeId: string,
+    stopRinging: boolean
+  ) => Promise<boolean>;
+  setSnoozeRights?: (rightsJson: string) => Promise<boolean>;
+  isAlarmServiceRunning?: () => Promise<boolean>;
   checkAllAlarmPermissions?: () => Promise<AlarmPermissionsStatus>;
   cancelNativeAlarm?: (
     medicineId: string,
@@ -174,6 +181,15 @@ export async function scheduleNativeAlarm(
   } catch (error) {
     log.debug('Native alarm kurulamadi', { ...target, kind, error: String(error) });
     return false;
+  }
+}
+
+/** Native erteleme düğmesinin okuduğu hak özetini yazar (bkz. `snoozeRights.ts`). */
+export async function setNativeSnoozeRights(rightsJson: string): Promise<void> {
+  try {
+    await getAlarmModule()?.setSnoozeRights?.(rightsJson);
+  } catch (error) {
+    log.warn('Erteleme haklari native tarafa yazilamadi', { error: String(error) });
   }
 }
 
@@ -295,6 +311,16 @@ export async function cancelAllNativeAlarms(): Promise<boolean> {
   }
 }
 
+/** Alarm sesini şu an native servis mi çalıyor? Bilinemiyorsa `false`: sesi ekran çalsın. */
+export async function isNativeAlarmRunning(): Promise<boolean> {
+  try {
+    return (await getAlarmModule()?.isAlarmServiceRunning?.()) === true;
+  } catch (error) {
+    log.debug('isAlarmServiceRunning başarısız', { error: String(error) });
+    return false;
+  }
+}
+
 /** DEMİR KUBBE: Native Foreground Alarm Ses Servisini Güvenle Kapatır */
 export async function stopNativeAlarm(): Promise<boolean> {
   const alarmModule = getAlarmModule();
@@ -303,6 +329,28 @@ export async function stopNativeAlarm(): Promise<boolean> {
     return await alarmModule.stopNativeAlarm();
   } catch (error) {
     log.debug('stopNativeAlarm başarısız', { error: String(error) });
+    return false;
+  }
+}
+
+/**
+ * Yalnız BU dozun kilit ekranı penceresini (ve `stopRinging` ise sesini, taşıyıcı bildirimlerini)
+ * kapatır. Aynı anda çalan başka bir doza ya da açık SOS penceresine dokunmaz.
+ */
+export async function endRejectedNativeAlarm(
+  target: AlarmNotificationTarget,
+  stopRinging: boolean
+): Promise<boolean> {
+  const alarmModule = getAlarmModule();
+  if (!alarmModule?.endRejectedAlarm) return false;
+  try {
+    return await alarmModule.endRejectedAlarm(
+      target.medicineId,
+      target.reminderTimeId,
+      stopRinging
+    );
+  } catch (error) {
+    log.warn('Geri çevrilen alarm kapatılamadı', { ...target, error: String(error) });
     return false;
   }
 }

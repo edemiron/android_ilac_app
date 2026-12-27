@@ -138,6 +138,28 @@ describe('alarmKind — Kotlin / JS sabit hizasi', () => {
     );
   });
 
+  it('erteleme bilgisi soguk acilis onbelleginde ve uyandirma baglantisinda korunur', () => {
+    // Dusseydi 00:07'de calan 23:59 ertelemesi "erken ana alarm" sayilip reddedilirdi.
+    const module = fs.readFileSync(path.join(ANDROID_JAVA, 'AlarmModule.kt'), 'utf8');
+    const initial = module.slice(module.indexOf('fun getInitialAlarm'));
+    expect(module).toMatch(/cacheMap\["isSnooze"\] = params\.getString\("isSnooze"\)/);
+    expect(initial.slice(0, 900)).toMatch(/putString\("isSnooze", it\)/);
+    expect(module).toMatch(/&scheduledTime=\$\{Uri\.encode\(schedTime\)\}&isSnooze=/);
+  });
+
+  it('ekrani acan her native alarm baglantisi calmanin zamanini tasir', () => {
+    // Tasimazsa JS calmayi "simdi" sayar: 00:00:06'da acilan 23:59 dozu "erken" diye reddedilir.
+    const links = ['AlarmReceiver.kt', 'AlarmAudioService.kt', 'AlarmModule.kt'].flatMap(name =>
+      fs
+        .readFileSync(path.join(ANDROID_JAVA, name), 'utf8')
+        .split('ilachatirlatici://alarm?')
+        .slice(1)
+        .map(rest => rest.slice(0, 220))
+    );
+    expect(links).toHaveLength(3);
+    links.forEach(link => expect(link).toContain('&scheduledTime='));
+  });
+
   it('native servis secili melodiyi dosya adina esler ve ses adi yoksa kayitli secimi calar', () => {
     // Regresyon: ses KIMLIGI ("urgent_alert") dogrudan dosya adi sanildigi icin
     // hic bulunamiyor, servis her zaman `alarm.mp3` ("Klasik Dijital Alarm")

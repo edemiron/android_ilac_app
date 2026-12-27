@@ -166,7 +166,7 @@ describe('resolveSnoozeRights (N hak = N erteleme)', () => {
 });
 
 describe('resolveDoseLogTime — log gunu alarmin PLANLANDIGI gundur', () => {
-  const { resolveDoseLogTime } = require('../../screens/AlarmScreen/helpers');
+  const { resolveDoseLogTime } = require('../../domain/alarmDose');
 
   it('ayni gun yanitlanan alarm: bugun + hatirlatma saati', () => {
     const now = new Date(2026, 10, 12, 8, 3, 0);

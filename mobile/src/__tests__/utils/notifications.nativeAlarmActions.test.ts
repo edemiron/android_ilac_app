@@ -31,18 +31,23 @@ jest.mock('../../utils/notifications/continuity', () => ({
 }));
 
 const mockLogTaken = jest.fn();
+const mockCountSnooze = jest.fn();
 const mockState = {
   reminderTimes: [
     { id: 'rt-1', medicineId: 'med-1', time: '22:42', isEnabled: true },
     { id: 'rt-geceyarisi', medicineId: 'med-1', time: '23:58', isEnabled: true },
   ],
   logMedicineTaken: (...args: unknown[]) => mockLogTaken(...args),
+  countDoseSnooze: (...args: unknown[]) => mockCountSnooze(...args),
 };
 jest.mock('../../stores/medicineStore', () => ({
   useMedicineStore: { getState: () => mockState, persist: { hasHydrated: () => true } },
   whenNotificationWorkSettled: () => Promise.resolve(),
 }));
 
+/* global __dirname */
+import * as fs from 'fs';
+import * as path from 'path';
 import {
   applyPendingNativeAlarmActions,
   parseNativeAlarmActions,
@@ -149,6 +154,38 @@ describe('applyPendingNativeAlarmActions', () => {
 
     expect(await applyPendingNativeAlarmActions('test')).toBe(0);
     expect(mockLogTaken).not.toHaveBeenCalled();
+  });
+
+  it('"10 Dk Ertele" dozun erteleme hakkindan duser; kuyruk temizlenemezse iki kez dusmez', async () => {
+    mockGetPending.mockResolvedValue(
+      queue([
+        {
+          action: 'snooze',
+          medicineId: 'med-1',
+          reminderTimeId: 'rt-geceyarisi',
+          timestamp: new Date(2026, 10, 13, 0, 4).getTime(),
+        },
+      ])
+    );
+    mockClearProcessed.mockRejectedValueOnce(new Error('kopru yok'));
+
+    await applyPendingNativeAlarmActions('test');
+    await applyPendingNativeAlarmActions('test');
+
+    expect(mockCountSnooze.mock.calls).toEqual([['rt-geceyarisi', '2026-11-12T23:58:00']]);
+  });
+
+  it('SOZLESME: native taraf ertelemeyi de kuyruga yazar, yalnizca "take"i degil', () => {
+    const module = fs.readFileSync(
+      path.join(__dirname, '../../../android/app/src/main/java/com/ilachatirlatici/AlarmModule.kt'),
+      'utf8'
+    );
+    const body = module.slice(
+      module.indexOf('fun recordAlarmAction('),
+      module.indexOf('queue.put(')
+    );
+    expect(body).toContain('if (medicineId.isNotEmpty() && reminderTimeId.isNotEmpty())');
+    expect(body).not.toContain('action == "take"');
   });
 });
 

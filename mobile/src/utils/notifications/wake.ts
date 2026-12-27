@@ -29,3 +29,17 @@ export async function wakeAndOpenApp(): Promise<boolean> {
   }
   return false;
 }
+
+/**
+ * SOS penceresinin açılıp kapandığını native tarafa bildirir; kapanınca uygulama kilit ekranının
+ * üstünde görünür kalmaz. O sırada çalan bir doz alarmı varsa native taraf ona dokunmaz.
+ */
+export async function setSosModalVisible(visible: boolean): Promise<void> {
+  if (Platform.OS !== 'android') return;
+
+  try {
+    await NativeModules.AlarmModule?.setSosModalVisible?.(visible);
+  } catch (error) {
+    log.error('AlarmModule: setSosModalVisible failed', error);
+  }
+}

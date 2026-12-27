@@ -8,7 +8,6 @@ import {
   calculateAdherenceRate,
   calculateCurrentStreak,
   filterLowStockMedicines,
-  countActiveSnoozes,
   uniqueNotificationIds,
   getActiveSnoozesForReminder,
   getActiveMedicineIds,
@@ -174,36 +173,6 @@ describe('filterLowStockMedicines', () => {
   });
   it('returns empty for empty list', () => {
     expect(filterLowStockMedicines([])).toEqual([]);
-  });
-});
-
-describe('countActiveSnoozes', () => {
-  const snooze = (overrides: Partial<Snooze> = {}): Snooze => ({
-    id: 'sn-1',
-    medicineId: 'm1',
-    reminderTimeId: 'rt1',
-    originalScheduledTime: '2026-07-06T08:00:00Z',
-    triggerTime: '2026-07-06T08:00:00Z',
-    notificationId: 'notif-1',
-    snoozeCount: 0,
-    isActive: true,
-    createdAt: '2026-07-06T08:00:00Z',
-    ...overrides,
-  });
-
-  it('counts only active snoozes matching all three keys', () => {
-    const snoozes = [
-      snooze({}),
-      snooze({ id: 'sn-2', originalScheduledTime: '2026-07-06T08:30:00Z' }),
-      snooze({ id: 'sn-3', isActive: false }),
-      snooze({ id: 'sn-4', medicineId: 'm2' }),
-      snooze({ id: 'sn-5', reminderTimeId: 'rt2' }),
-    ];
-    expect(countActiveSnoozes(snoozes, 'm1', 'rt1', '2026-07-06T08:00:00Z')).toBe(1);
-  });
-
-  it('returns 0 for empty list', () => {
-    expect(countActiveSnoozes([], 'm1', 'rt1', '2026-07-06T08:00:00Z')).toBe(0);
   });
 });
 

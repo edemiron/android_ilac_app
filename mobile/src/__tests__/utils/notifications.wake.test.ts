@@ -17,7 +17,7 @@ jest.mock('../../utils/logger', () => ({
 }));
 
 import { NativeModules } from 'react-native';
-import { wakeAndOpenApp } from '../../utils/notifications/wake';
+import { setSosModalVisible, wakeAndOpenApp } from '../../utils/notifications/wake';
 
 describe('notifications/wake', () => {
   beforeEach(() => {
@@ -45,6 +45,22 @@ describe('notifications/wake', () => {
       };
       const result = await wakeAndOpenApp();
       expect(result).toBe(false);
+    });
+  });
+
+  describe('setSosModalVisible', () => {
+    it('durumu native tarafa iletir', async () => {
+      const native = jest.fn().mockResolvedValue(true);
+      NativeModules.AlarmModule = { setSosModalVisible: native };
+      await setSosModalVisible(false);
+      expect(native).toHaveBeenCalledWith(false);
+    });
+
+    it('native hata verse de SOS ekranını düşürmez', async () => {
+      NativeModules.AlarmModule = {
+        setSosModalVisible: jest.fn().mockRejectedValue(new Error('Native failed')),
+      };
+      await expect(setSosModalVisible(true)).resolves.toBeUndefined();
     });
   });
 });
