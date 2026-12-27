@@ -1,5 +1,7 @@
 # 🏛️ 8 Çapraz Fonksiyonel Uzman Ekip & "Güvenlik" Ekranı Yeniden Doğuş Manifestosu
 
+> **Uyarı (2026-12-27):** Bu belgedeki "256-bit donanım şifreleme", "AES" ve HIPAA ifadeleri gerçeği yansıtmaz ve ekrana geri eklenmemelidir. İlaç verisi şifrelenmiyor; güvenli depoda yalnız PIN özeti durur. Denetim: `mobile/src/__tests__/security/encryptionClaims.test.ts`.
+
 Bu belge, **İlaç Hatırlatıcı** uygulamasının **Güvenlik & PIN (SecurityScreen)** sayfasını dünya standartlarında (Apple Keychain, 1Password, Medical HIPAA Privacy) bir kullanıcı deneyimine kavuşturmak üzere kurulan **8 Çapraz Fonksiyonel Uzman Ekip**'in mimari analizini ve revizyon planını içerir.
 
 ---

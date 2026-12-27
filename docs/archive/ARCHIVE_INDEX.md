@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-27 11:34** | v2.5.1 — Güvenlik ekranı olmayan bir şifrelemeyi vaat etmiyor | [`v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md`](./v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md) | Güvenlik / Arayüz metni |
 | `v2.5.1` | **2026-12-27 10:57** | v2.5.1 — E-reçetede dozu yazmayan ilaç listesi "geçmiş olsun" ile aynı satırdaysa kaybolmuyor | [`v2.5.1_2026-12-27_10-57_erecete-dozsuz-liste.md`](./v2.5.1_2026-12-27_10-57_erecete-dozsuz-liste.md) | E-reçete |
 | `v2.5.1` | **2026-12-27 10:12** | v2.5.1 — E-reçetede uyarısız birleşen, kesilen ve uydurulan ilaç adları düzeltildi | [`v2.5.1_2026-12-27_10-12_erecete-sessiz-hatalar.md`](./v2.5.1_2026-12-27_10-12_erecete-sessiz-hatalar.md) | E-reçete |
 | `v2.5.1` | **2026-12-26 16:48** | v2.5.1 — E-reçetede başlık ve dilek metni aynı satırdaki ilacı düşürmüyor | [`v2.5.1_2026-12-26_16-48_erecete-baslik-metni-ilaci-dusurmesin.md`](./v2.5.1_2026-12-26_16-48_erecete-baslik-metni-ilaci-dusurmesin.md) | E-reçete / Hasta güvenliği |
