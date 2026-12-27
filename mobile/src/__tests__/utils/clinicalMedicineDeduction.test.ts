@@ -11,7 +11,9 @@ import {
   deduceFrequencyAndInstruction,
   deduceMedicineDetails,
   normalizeDeductionText,
+  normalizeMedicineForm,
 } from '../../utils/clinicalMedicineDeduction';
+import { MEDICINE_FORMS } from '../../utils/medicineForms';
 
 describe('clinicalMedicineDeduction', () => {
   describe('normalizeDeductionText', () => {
@@ -111,8 +113,62 @@ describe('clinicalMedicineDeduction', () => {
       expect(deduceMedicineForm('EUTHYROX 50 MCG', 'TABLET')).toBe('tablet');
     });
 
+    it('keeps an "injection" hint only when no other word names the form', () => {
+      expect(deduceMedicineForm('LANTUS 100 U/ML', 'injection')).toBe('injection');
+      expect(deduceMedicineForm('SEF ORAL SUSPANSIYON', 'injection')).toBe('syrup');
+    });
+
     it('defaults to tablet when unknown', () => {
       expect(deduceMedicineForm('BILINMEYEN ILAC XYZ')).toBe('tablet');
+    });
+  });
+
+  describe('normalizeMedicineForm', () => {
+    it.each(MEDICINE_FORMS.map(form => [form]))('keeps the known code %s', form => {
+      expect(normalizeMedicineForm(form)).toBe(form);
+      expect(normalizeMedicineForm(` ${form.toUpperCase()} `)).toBe(form);
+    });
+
+    it('does not guess: unrecognised text is "other", a missing value is undefined', () => {
+      expect(normalizeMedicineForm('ovül')).toBe('other');
+      [undefined, null, '', '  ', 3, {}].forEach(value =>
+        expect(normalizeMedicineForm(value)).toBeUndefined()
+      );
+    });
+
+    it.each([['null'], ['unknown'], ['N/A'], ['-'], ['Bilinmiyor'], ['belirtilmemiş']])(
+      'treats the placeholder "%s" as a missing value',
+      text => {
+        expect(normalizeMedicineForm(text)).toBeUndefined();
+      }
+    );
+
+    it.each([
+      ['topikal çözelti', 'other'],
+      ['cilt solüsyonu', 'other'],
+      ['kulak solüsyonu', 'other'],
+      ['oral süspansiyon için dağılabilir tablet', 'other'],
+      ['içilebilir ampul', 'other'],
+      ['oral süspansiyon (ölçü enjektörlü)', 'other'],
+      ['oftalmik merhem', 'other'],
+      ['nazal merhem', 'other'],
+    ])('is "other" when the route contradicts the matched word: %s', (text, form) => {
+      expect(normalizeMedicineForm(text)).toBe(form);
+    });
+
+    it.each([
+      ['oral çözelti', 'syrup'],
+      ['oral süspansiyon hazırlamak için kuru toz', 'syrup'],
+      ['göz damlası, çözelti', 'drops'],
+      ['göz merhemi', 'cream'],
+      ['burun spreyi, çözelti', 'spray'],
+      ['enjeksiyonluk çözelti için toz', 'injection'],
+      ['powder for solution for injection', 'injection'],
+      ['inhalation powder', 'inhaler'],
+      ['inhalasyon kapsülü', 'inhaler'],
+      ['ağızda dağılan tablet', 'tablet'],
+    ])('keeps an unambiguous text: %s → %s', (text, form) => {
+      expect(normalizeMedicineForm(text)).toBe(form);
     });
   });
 

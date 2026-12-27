@@ -6,7 +6,9 @@
  * network/Firebase bagimliligi olmadan unit test edilebilir.
  */
 
-import type { GlobalMedicine, MedicineForm, AISearchResult } from '../types';
+import type { GlobalMedicine, AISearchResult } from '../types';
+import { normalizeMedicineForm } from '../utils/clinicalMedicineDeduction';
+import { MEDICINE_FORMS } from '../utils/medicineForms';
 
 /**
  * Prompt: barcode ile ilac arama.
@@ -27,7 +29,7 @@ Yaniti SADECE asagidaki JSON formatinda ver, baska hicbir sey yazma:
     "name": "Ilac adi",
     "genericName": "Etken madde adi",
     "dosage": "Doz (orn: 500mg)",
-    "form": "tablet/capsule/syrup/cream/drops/spray/injection/other",
+    "form": "${MEDICINE_FORMS.join('/')}",
     "manufacturer": "Uretici firma",
     "country": "Ulke kodu (TR, US, DE vb.)"
   }
@@ -60,7 +62,7 @@ Yaniti SADECE asagidaki JSON formatinda ver:
     "name": "Ilac adi (tam adi)",
     "genericName": "Etken madde adi",
     "dosage": "Yaygin doz (orn: 500mg)",
-    "form": "tablet/capsule/syrup/cream/drops/spray/injection/other",
+    "form": "${MEDICINE_FORMS.join('/')}",
     "manufacturer": "Uretici firma (Turkiye'de satiliyorsa)",
     "country": "TR"
   }
@@ -163,7 +165,7 @@ export function parseBarcodeSearchResponse(
     name: medicine.name,
     genericName: medicine.genericName,
     dosage: medicine.dosage,
-    form: (medicine.form as MedicineForm) || 'other',
+    form: normalizeMedicineForm(medicine.form) ?? 'other',
     manufacturer: medicine.manufacturer || 'Bilinmiyor',
     country: medicine.country || 'TR',
   };
@@ -211,7 +213,7 @@ export function parseNameSearchResponse(response: string, source: string): AISea
     name: medicine.name,
     genericName: medicine.genericName,
     dosage: medicine.dosage,
-    form: (medicine.form as MedicineForm) || 'other',
+    form: normalizeMedicineForm(medicine.form) ?? 'other',
     manufacturer: medicine.manufacturer || 'Bilinmiyor',
     country: medicine.country || 'TR',
   };

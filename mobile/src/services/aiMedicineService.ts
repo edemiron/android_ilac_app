@@ -18,6 +18,8 @@ import {
   parseAIResponse,
   buildMedicationPromptList,
 } from './aiMedicineHelpers';
+import { normalizeMedicineForm } from '../utils/clinicalMedicineDeduction';
+import { MEDICINE_FORM_OPTIONS } from '../utils/medicineForms';
 import { MedicineInstructionSchema } from '../utils/syncDataValidator';
 import type { MedicineForm, MedicineInstruction } from '../types';
 
@@ -235,11 +237,15 @@ function parseAiInstruction(value: unknown): MedicineInstruction | undefined {
 
 const INSTRUCTION_PROMPT_RULE = `"instructions" yalnız fotoğrafta AÇIKÇA yazıyorsa şu kodlardan biri olsun: "before_meal", "after_meal", "with_meal", "empty_stomach", "before_sleep", "any_time". Yazmıyorsa null dön; ilacın türüne bakarak TAHMİN ETME.`;
 
+const FORM_PROMPT_RULE = `"form" yalnız şu kodlardan biri olsun: ${MEDICINE_FORM_OPTIONS.map(
+  form => `"${form.value}" (${form.labelTr})`
+).join(', ')}. Hiçbirine uymuyorsa "other", ilacın formu anlaşılmıyorsa null dön.`;
+
 export interface MedicineBoxOcrResult {
   success: boolean;
   name?: string;
   dosage?: string;
-  form?: string;
+  form?: MedicineForm;
   instructions?: MedicineInstruction;
   confidence?: number;
   error?: string;
@@ -258,9 +264,10 @@ Sadece geçerli bir JSON çıktısı üret:
 {
   "name": "İlacın adı (örn: Parol, Aspirin)",
   "dosage": "Dozaj (örn: 500mg, 100ml)",
-  "form": "tablet",
+  "form": "form kodu",
   "instructions": null
 }
+${FORM_PROMPT_RULE}
 ${INSTRUCTION_PROMPT_RULE}`;
 
     const textResponse = await callGeminiGenerate({
@@ -288,7 +295,7 @@ ${INSTRUCTION_PROMPT_RULE}`;
       success: true,
       name: parsed.name,
       dosage: parsed.dosage,
-      form: parsed.form,
+      form: normalizeMedicineForm(parsed.form),
       instructions: parseAiInstruction(parsed.instructions),
       confidence: 90,
     };
@@ -326,13 +333,14 @@ Sadece geçerli bir JSON formatında liste döndür:
     {
       "name": "İlaç Adı (Örn: Parol)",
       "dosage": "500mg",
-      "form": "tablet",
+      "form": "form kodu",
       "frequency": 2,
       "instructions": null,
       "isCritical": false
     }
   ]
 }
+${FORM_PROMPT_RULE}
 ${INSTRUCTION_PROMPT_RULE}`;
 
     const textResponse = await callGeminiGenerate({
@@ -360,7 +368,7 @@ ${INSTRUCTION_PROMPT_RULE}`;
       ? parsed.medicines.map((m: any) => ({
           name: String(m.name || 'İlaç').trim(),
           dosage: String(m.dosage || '1 doz').trim(),
-          form: m.form || 'tablet',
+          form: normalizeMedicineForm(m.form) ?? 'other',
           frequency: Number(m.frequency) || 1,
           instructions: parseAiInstruction(m.instructions),
           isCritical: !!m.isCritical,

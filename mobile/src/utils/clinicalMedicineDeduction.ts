@@ -60,14 +60,9 @@ export function normalizeDeductionText(str?: string): string {
     .trim();
 }
 
-/**
- * İlaç adından veya TİTCK form bilgisinden MedicineForm tespit eder
- */
-export function deduceMedicineForm(name?: string, titckForm?: string): MedicineForm {
-  const normTitck = normalizeDeductionText(titckForm);
-  const normName = normalizeDeductionText(name);
-
-  const textToScan = `${normTitck} ${normName}`;
+/** Metindeki form sözcüğünü bulur; hiçbiri geçmiyorsa tanımsız. */
+function matchMedicineForm(text: string): MedicineForm | undefined {
+  const textToScan = normalizeDeductionText(text);
 
   // Önem sırası: Damla ve Sprey, Şurup ve Süspansiyondan önce kontrol edilir
   if (
@@ -83,6 +78,7 @@ export function deduceMedicineForm(name?: string, titckForm?: string): MedicineF
   if (
     textToScan.includes('inhaler') ||
     textToScan.includes('inhalasyon') ||
+    textToScan.includes('inhalation') ||
     textToScan.includes('nebul') ||
     textToScan.includes('nebules') ||
     textToScan.includes('diskus') ||
@@ -190,8 +186,45 @@ export function deduceMedicineForm(name?: string, titckForm?: string): MedicineF
     return 'tablet';
   }
 
+  // En sonda: ortak veri tabanındaki eski kayıtlarda süspansiyonlar yanlışlıkla 'injection'
+  // yazılmış; adda başka bir form sözcüğü varsa o kazanır.
+  if (textToScan.includes('injection')) {
+    return 'injection';
+  }
+
+  return undefined;
+}
+
+/**
+ * İlaç adından veya TİTCK form bilgisinden MedicineForm tespit eder
+ */
+export function deduceMedicineForm(name?: string, titckForm?: string): MedicineForm {
   // Varsayılan en yaygın form tablet
-  return 'tablet';
+  return matchMedicineForm(`${titckForm ?? ''} ${name ?? ''}`) ?? 'tablet';
+}
+
+const MISSING_FORM = /^(null|undefined|none|unknown|n\/?a|-+|bilinmiyor|belirtilmemis)$/;
+
+/** Bulunan formla çelişen sözcükler: "topikal çözelti" şurup, "içilebilir ampul" iğne değildir. */
+const CONTRADICTING_WORDS: Partial<Record<MedicineForm, RegExp>> = {
+  syrup: /topikal|cilt|cild|deri|haricen|goz|kulak|burun|rektal|vajinal|tablet/,
+  injection: /\boral|agizdan|icilebilir|surup/,
+  drops: /merhem|krem|jel/,
+  spray: /merhem|krem|jel/,
+};
+
+/**
+ * Dışarıdan gelen form metnini (yapay zekâ yanıtı, eski kayıt) listedeki bir koda çevirir.
+ * Değer yoksa form bilinmiyordur (tanımsız); tanınmayan ya da çelişkili metin tahmin edilmez,
+ * "Diğer" olur.
+ */
+export function normalizeMedicineForm(value: unknown): MedicineForm | undefined {
+  const text = typeof value === 'string' ? normalizeDeductionText(value) : '';
+  if (!text || MISSING_FORM.test(text)) return undefined;
+  if (text.includes('injection')) return 'injection';
+
+  const form = matchMedicineForm(text);
+  return form && !CONTRADICTING_WORDS[form]?.test(text) ? form : 'other';
 }
 
 /**

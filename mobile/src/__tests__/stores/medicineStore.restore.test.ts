@@ -192,6 +192,46 @@ describe('yedekten geri yukleme', () => {
     expect(useMedicineStore.getState().medicines.map(m => m.form)).toEqual(Object.keys(formlar));
   });
 
+  it('ASIL REGRESYON: listede olmayan form (eski AI kaydi) butun yedegi reddettirmez', () => {
+    const { form: _form, ...formsuz } = gercekIlac('formsuz');
+    const ilacla = (id: string, form: unknown) => ({ ...gercekIlac(id), form }) as Medicine;
+
+    const ok = useMedicineStore.getState().importData(
+      yedek({
+        medicines: [
+          ilacla('saglam', 'syrup'),
+          ilacla('serbest', 'film tablet'),
+          ilacla('taninmayan', 'sampuan'),
+          ilacla('bos', null),
+          formsuz as Medicine,
+        ],
+      })
+    );
+
+    expect(ok).toBe(true);
+    const sonuc = useMedicineStore.getState().medicines;
+    expect(sonuc.map(m => m.form)).toEqual(['syrup', 'tablet', 'other', 'other', undefined]);
+    // Yedekte form yoksa uydurulmaz.
+    expect('form' in sonuc[4]).toBe(false);
+  });
+
+  it('ASIL REGRESYON: listede olmayan talimat (eski AI kaydi) yedegi reddettirmez, bilinmiyor sayilir', () => {
+    const ilacla = (id: string, instructions: unknown) =>
+      ({ ...gercekIlac(id), instructions }) as Medicine;
+
+    const ok = useMedicineStore
+      .getState()
+      .importData(
+        yedek({ medicines: [ilacla('saglam', 'before_meal'), ilacla('serbest', 'tok karnına')] })
+      );
+
+    expect(ok).toBe(true);
+    expect(useMedicineStore.getState().medicines.map(m => m.instructions)).toEqual([
+      'before_meal',
+      undefined,
+    ]);
+  });
+
   it('gecersiz yedek durumu DEGISTIRMEZ ve false doner', async () => {
     eskiVeriyiYukle();
     const bozuk = yedek({ medicines: [{ id: 'x' } as unknown as Medicine] });

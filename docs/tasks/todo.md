@@ -2,6 +2,19 @@
 
 **Son güncelleme:** 2026-12-27
 
+## ✅ 2026-12-27 Fotoğraftan okunan ilaç formunu doğrulama
+
+- [x] Formun kayda ulaştığı yolları çıkar, hatayı gösteren testleri yaz
+- [x] Formu listedeki koda çevir (`normalizeMedicineForm`), istemlere kod listesini ekle
+- [x] Eski fotoğraf kayıtlarının yedeği reddettirmesini önle (form ve talimat)
+- [x] Bağımsız inceleme, bulguların düzeltilmesi, tam test
+- [x] CHANGELOG ve arşiv kaydı
+
+**İnceleme:** üç açıdan bağımsız inceleme altı eşleştirme kusuru buldu ("topikal çözelti" şurup, "içilebilir ampul" iğne sayılıyordu), düzeltildi. Aynı yanıtın başka alanlarında üç eski kusur çıktı, açık bırakıldı.
+
+- ⏳ **Açık:** fotoğraftan okunan günlük doz sayısı, ad ve doz metni doğrulanmıyor; gerçek fotoğrafla deneme yapılmadı.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_12-25_fotograf-form-dogrulama.md`](../archive/v2.5.1_2026-12-27_12-25_fotograf-form-dogrulama.md)
+
 ## ✅ 2026-12-27 Form seçiciye saşe, fitil ve flaster
 
 - [x] Formu kullanan yerleri tara, eksikleri gösteren testleri yaz
@@ -12,7 +25,7 @@
 
 **İnceleme:** iki açıdan bağımsız inceleme (arayüz, veri akışı) kod düzeltmesi gerektiren kusur bulmadı. İnhalerli yedeğin reddedildiği, form listesinin kopyaları taranırken ortaya çıktı.
 
-- ⏳ **Açık:** fotoğraf tanımada yapay zekânın döndürdüğü form doğrulanmıyor; telefonda görülmedi.
+- ⏳ **Açık:** telefonda görülmedi.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-27_11-35_form-secici-sase-fitil-flaster.md`](../archive/v2.5.1_2026-12-27_11-35_form-secici-sase-fitil-flaster.md)
 
 ## ✅ 2026-12-27 İlaç tanıma veri tabanı güncellemesi

@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { Medicine, MedicineLog, ReminderTime } from '../types';
 // Zaman damgasi -> ISO donusumunun tek kaynagi (bulut normalizasyonuyla paylasilir).
 import { toIsoString } from '../domain/timestamps';
+import { normalizeMedicineForm } from './clinicalMedicineDeduction';
 import { MEDICINE_FORMS } from './medicineForms';
 
 /**
@@ -32,8 +33,12 @@ export const MedicineInstructionSchema = z.enum([
   'any_time',
 ]);
 
-// Liste elle kopyalanmaz: burada eksik kalan tek form, yedeğin tamamını reddettirir.
-const MedicineFormSchema = z.enum(MEDICINE_FORMS);
+// Eski sürümler fotoğraftan okunan formu ve talimatı serbest metin olarak kaydedebiliyordu. Tek
+// ilaçtaki böyle bir değer yedeğin tamamını reddettirmez: form listedeki bir koda çevrilir,
+// talimat bilinmiyor sayılır.
+const MedicineFormSchema = z
+  .enum(MEDICINE_FORMS)
+  .catch(ctx => normalizeMedicineForm(ctx.input) ?? 'other');
 
 const MedicineCategorySchema = z.enum([
   'painkiller',
@@ -57,7 +62,7 @@ const MedicineSchema = z
     name: z.string().min(1).max(200),
     dosage: z.string().min(1).max(100),
     frequency: z.number().int().min(1).max(24),
-    instructions: MedicineInstructionSchema.optional(),
+    instructions: MedicineInstructionSchema.optional().catch(undefined),
     color: z.string().regex(COLOR_REGEX, 'Invalid color format'),
     icon: z.string().optional(),
     startDate: z.string(),

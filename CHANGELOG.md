@@ -10,6 +10,11 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ### Added (2026-12-27 form seçici, yayınlanmadı)
 - İlaç ekleme formunda saşe/toz, flaster ve fitil seçilebiliyor. Toplu fotoğraf ekranı da aynı 12 formu gösteriyor; eskiden krem, inhaler, saşe, flaster, fitil ve "Diğer" orada yoktu.
 
+### Fixed (2026-12-27 fotoğraftan okunan form, yayınlanmadı)
+- Fotoğraftan okunan ilaç formu listeyle doğrulanıyor: "film tablet", "ampul" gibi metinler doğru forma çevriliyor, tanınmayan "Diğer" oluyor. Eskiden metin olduğu gibi kaydediliyor, seçicide hiçbir form işaretli görünmüyordu.
+- Fotoğraftan listede olmayan bir form ya da talimatla kaydedilmiş eski ilaç, yedeğin tamamının reddedilmesine yol açmıyor.
+- Ortak veri tabanından "iğne" olarak gelen ve adında formu yazmayan ilaç "Tablet" sayılmıyor.
+
 ### Fixed (2026-12-27 yedek, yayınlanmadı)
 - İnhaler kayıtlı kullanıcının yedeği geri yüklenmiyordu: doğrulama listesinde inhaler olmadığı için yedeğin tamamı reddediliyordu.
 - Elle seçilen flasterin doz metni "1 bant" yerine "1 flaster" yazılıyor.
