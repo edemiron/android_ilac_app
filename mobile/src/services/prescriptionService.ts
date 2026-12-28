@@ -164,7 +164,7 @@ export function getPrescriptionStatus(expiryDateStr: string): {
 /**
  * Reçete bitiş alarmlarını zamanlar (örn. 3 gün ve 1 gün kala sabah 09:00)
  */
-export async function schedulePrescriptionNotifications(prescription: Prescription): Promise<void> {
+async function schedulePrescriptionNotifications(prescription: Prescription): Promise<void> {
   try {
     const notifications = await getExpoNotifications();
     if (!notifications) return;
@@ -207,7 +207,7 @@ export async function schedulePrescriptionNotifications(prescription: Prescripti
 /**
  * Reçeteye ait bildirimleri iptal eder
  */
-export async function cancelPrescriptionNotifications(prescriptionId: string): Promise<void> {
+async function cancelPrescriptionNotifications(prescriptionId: string): Promise<void> {
   try {
     const notifications = await getExpoNotifications();
     if (!notifications) return;

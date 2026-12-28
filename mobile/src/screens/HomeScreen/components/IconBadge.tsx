@@ -5,11 +5,10 @@
  * + ortada Ionicons. StatsGrid hücreleri ve diğer metrik kartlarda kullanılır.
  */
 
-import React from 'react';
 import { View, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 
-export interface IconBadgeProps {
+interface IconBadgeProps {
   /** Ionicons name (örn. 'calendar-outline', 'checkmark-circle-outline'). */
   name: string;
   /** Foreground (ikon) rengi. */

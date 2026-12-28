@@ -27,7 +27,7 @@ import {
 } from '../../../utils/oemShieldEngine';
 import { runLockScreenAlarmTest } from '../../../utils/notifications/testAlarm';
 
-export interface PermissionStatus {
+interface PermissionStatus {
   notifications: boolean;
   exactAlarm: boolean;
   batteryOptimization: boolean;

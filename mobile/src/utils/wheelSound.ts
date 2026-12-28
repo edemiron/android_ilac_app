@@ -6,6 +6,7 @@ let lastSoundTime = 0;
 
 /**
  * Testlerde throttle durumunu sıfırlamak için kullanılır.
+ * @internal
  */
 export function resetWheelSoundThrottle(): void {
   lastSoundTime = 0;

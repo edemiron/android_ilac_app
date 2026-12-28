@@ -2,7 +2,6 @@
  * PendingInvitesList — Bekleyen bakıcı davetleri listesi
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { HeaderIconButton } from '../../../components/common/HeaderIconButton';

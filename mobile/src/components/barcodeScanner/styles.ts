@@ -17,10 +17,6 @@ export const scannerStyles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  camera: {
-    flex: 1,
-    width: '100%',
-  },
   overlay: {
     flex: 1,
     backgroundColor: 'transparent',

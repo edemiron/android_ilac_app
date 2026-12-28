@@ -13,7 +13,7 @@ import {
 } from '../utils/security';
 import type { SecuritySettings } from '../utils/security';
 
-export interface UseSecurityGateResult {
+interface UseSecurityGateResult {
   securityCheckComplete: boolean;
   showPinEntry: boolean;
   pinInput: string;
@@ -23,7 +23,7 @@ export interface UseSecurityGateResult {
   handlePinCancel: () => void;
 }
 
-export interface UseSecurityGateOptions {
+interface UseSecurityGateOptions {
   /**
    * Alarm abort edildiğinde deferred security'yi resume etmek için çağrılır.
    * App.tsx'teki `resumeDeferredSecurityAfterAlarmAbort` ile birebir aynı mantık.

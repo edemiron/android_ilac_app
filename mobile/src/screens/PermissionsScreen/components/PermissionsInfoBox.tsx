@@ -4,7 +4,6 @@
  * Renkli kutu yok: tek tonlu ikon ve ikincil renkte yazı.
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../contexts/ThemeContext';

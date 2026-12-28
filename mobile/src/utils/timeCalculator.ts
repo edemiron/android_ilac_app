@@ -163,28 +163,6 @@ export function formatTimeDisplay(time?: string | null): string {
 }
 
 /**
- * Bir sonraki hatırlatma zamanını bulur
- */
-export function getNextReminderTime(times: ReminderTime[]): ReminderTime | null {
-  const now = new Date();
-  const currentTime = format(now, 'HH:mm');
-
-  // Bugün için henüz geçmemiş en yakın zamanı bul
-  const upcomingToday = times
-    .filter(t => t.isEnabled && t.time > currentTime)
-    .sort((a, b) => a.time.localeCompare(b.time));
-
-  if (upcomingToday.length > 0) {
-    return upcomingToday[0];
-  }
-
-  // Bugün kalan yoksa yarın için ilk zamanı döndür
-  const enabledTimes = times.filter(t => t.isEnabled).sort((a, b) => a.time.localeCompare(b.time));
-
-  return enabledTimes.length > 0 ? enabledTimes[0] : null;
-}
-
-/**
  * Talimat metnini dile göre çevirir
  */
 export function getInstructionText(

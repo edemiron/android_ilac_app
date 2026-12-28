@@ -6,7 +6,6 @@ jest.mock('react-native', () => {
   const alarmModule = {
     getOEMShieldInfo: jest.fn(),
     openOEMAutostartSettings: jest.fn(),
-    openOEMBatterySettings: jest.fn(),
     openOEMPopupSettings: jest.fn(),
     requestIgnoreBatteryOptimizations: jest.fn(),
     isIgnoringBatteryOptimizations: jest.fn(),

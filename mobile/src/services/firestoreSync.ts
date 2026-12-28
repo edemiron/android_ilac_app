@@ -13,6 +13,7 @@ import {
 import { db } from '../config/firebase';
 import { Medicine, ReminderTime, MedicineLog, UserSettings } from '../types';
 import { createScopedLogger } from '../utils/logger';
+import { withTimeout } from '../utils/withTimeout';
 // Silme kayitlarinin (tombstone) tek kaynagi — bkz. domain/deletions.ts.
 import {
   normalizeDeletions,
@@ -247,7 +248,7 @@ export async function deleteMedicineFromCloud(userId: string, medicineId: string
 }
 
 // Tüm ilaçları getir
-export async function getMedicinesFromCloud(userId: string): Promise<Medicine[]> {
+async function getMedicinesFromCloud(userId: string): Promise<Medicine[]> {
   const medicinesRef = buildMedicinesCollectionRef(firestoreDb, userId);
   const snapshot = await getDocs(medicinesRef);
 
@@ -319,7 +320,7 @@ export async function syncReminderTimesToCloud(
 }
 
 // Tüm hatırlatma zamanlarını getir
-export async function getReminderTimesFromCloud(userId: string): Promise<ReminderTime[]> {
+async function getReminderTimesFromCloud(userId: string): Promise<ReminderTime[]> {
   const timesRef = buildReminderTimesCollectionRef(firestoreDb, userId);
   const snapshot = await getDocs(timesRef);
 
@@ -504,7 +505,7 @@ export async function getMedicineLogsFromCloud(userId: string): Promise<Medicine
  * uretiliyordu ve eksik alanlar VARSAYILANLA doldurulup yerel degerleri
  * eziyordu.
  */
-export type CloudUserSettings = Partial<UserSettings>;
+type CloudUserSettings = Partial<UserSettings>;
 
 /**
  * Ayarları buluta yaz.
@@ -631,66 +632,9 @@ export interface SyncData {
  * `UserSettings` gonderir, indirme ise bulutta gercekten yazili olani dondurur
  * — bu ayrim olmadan eksik bulut alanlari yerel degerleri eziyordu.
  */
-export interface CloudSyncData extends Omit<SyncData, 'settings'> {
+interface CloudSyncData extends Omit<SyncData, 'settings'> {
   settings: CloudUserSettings;
 }
-
-// Varsayılan ayarlar (merkezi tanım)
-const DEFAULT_SETTINGS: UserSettings = {
-  wakeUpTime: '08:00',
-  sleepTime: '23:00',
-  notificationSound: 'default',
-  vibrationEnabled: true,
-  fullScreenAlarmEnabled: true,
-  language: 'tr',
-  alarmSound: 'alarm',
-  alarmVolume: 80,
-  snoozeDuration: 5,
-  maxSnoozeCount: 3,
-  quietHoursEnabled: false,
-  quietHoursStart: '23:00',
-  quietHoursEnd: '07:00',
-  alarmModeEnabled: true,
-  conflictIntervalMinutes: 10,
-  // Güvenlik ayarları
-  securityEnabled: false,
-  securityType: 'none',
-  biometricsEnabled: false,
-  lockTimeout: 0,
-  // TTS ayarları
-  ttsEnabled: true,
-  ttsVolume: 80,
-  ttsRepeatCount: 1,
-  ttsSpeakMedicineName: true,
-  ttsSpeakDosage: true,
-  ttsSpeakInstructions: true,
-  // Kalıcı bildirim ayarları
-  persistentNotificationEnabled: true,
-  persistentNotificationDuration: 60,
-};
-
-/**
- * Timeout wrapper fonksiyonu - memory leak'i önler
- */
-const withTimeout = <T>(
-  promise: Promise<T>,
-  timeoutMs: number,
-  errorMessage: string
-): Promise<T> => {
-  let timer: ReturnType<typeof setTimeout> | null = null;
-
-  return Promise.race([
-    promise.finally(() => {
-      if (timer) {
-        clearTimeout(timer);
-        timer = null;
-      }
-    }),
-    new Promise<T>((_, reject) => {
-      timer = setTimeout(() => reject(new Error(errorMessage)), timeoutMs);
-    }),
-  ]);
-};
 
 // Tüm verileri buluta yükle
 export async function uploadAllDataToCloud(userId: string, data: SyncData): Promise<void> {
@@ -754,7 +698,7 @@ export async function syncDeletionsToCloud(
 }
 
 /** Silme kayitlarini buluttan oku. Dokuman yoksa BOS kayit doner. */
-export async function getDeletionsFromCloud(userId: string): Promise<DeletionRegistries> {
+async function getDeletionsFromCloud(userId: string): Promise<DeletionRegistries> {
   const docRef = buildDeletionsDocRef(firestoreDb, userId);
   const snapshot = await getDoc(docRef);
   if (!snapshot.exists()) return { medicines: {}, reminderTimes: {} };

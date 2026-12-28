@@ -70,14 +70,14 @@ export function buildCaregiverTakenFields(
 }
 
 /** Kayıt alanlarından hastanın ilacını ve hatırlatmasını bulmaya yetecek kısım. */
-export interface CaregiverDoseRecord {
+interface CaregiverDoseRecord {
   medicineId?: string | null;
   medicineName?: string | null;
   reminderTimeId?: string | null;
   scheduledTime?: string | null;
 }
 
-export interface ResolvedCaregiverDose {
+interface ResolvedCaregiverDose {
   medicine?: Medicine;
   reminderTime?: ReminderTime;
   /** Hastanın saat diliminde günlü planlanan zaman; çıkarılamazsa `null`. */

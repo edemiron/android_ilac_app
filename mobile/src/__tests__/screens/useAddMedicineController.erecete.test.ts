@@ -28,10 +28,12 @@ describe('handleSelectEReceteMedicine — kullanım talimatı', () => {
     ['after_meal', 'after_meal'],
   ] as const)('reçete talimatı %p -> form %s', (instructions, expected) => {
     const { result } = renderHook(() => useAddMedicineController());
-    result.current.handleSelectEReceteMedicine(
-      { name: 'Betmiga', dosage: '50 mg', frequency: 1, instructions },
-      '20W0T04'
-    );
+    result.current.handleSelectEReceteMedicine({
+      name: 'Betmiga',
+      dosage: '50 mg',
+      frequency: 1,
+      instructions,
+    });
     expect(mockUpdateFormField).toHaveBeenCalledWith('instruction', expected);
   });
 });

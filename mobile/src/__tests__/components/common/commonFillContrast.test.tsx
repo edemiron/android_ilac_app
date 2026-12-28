@@ -64,7 +64,6 @@ describe('küçük yazı tabanı (ortak bileşenler)', () => {
   const files = [
     ...walk(path.join(SRC_ROOT, 'components', 'common')),
     ...walk(path.join(SRC_ROOT, 'components', 'barcodeScanner')),
-    ...walk(path.join(SRC_ROOT, 'components', 'layouts')),
     ...rootFiles,
   ];
 

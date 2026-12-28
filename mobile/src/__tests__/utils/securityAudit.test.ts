@@ -13,7 +13,6 @@ import {
   generateSalt,
   hashPinWithSalt,
   constantTimeEqual,
-  isValidPin as isBasicValidPin,
   generatePinHash,
 } from '../../utils/security/pinCrypto';
 import {
@@ -134,13 +133,12 @@ describe('Security & Cryptographic Audit', () => {
     });
 
     it('validates PIN formatting strictly (4-6 numeric digits only, no weak patterns)', () => {
-      // Basic crypto validation
-      expect(isBasicValidPin('1234')).toBe(true);
-      expect(isBasicValidPin('123')).toBe(false); // Too short
-      expect(isBasicValidPin('1234567')).toBe(false); // Too long
-      expect(isBasicValidPin('123a')).toBe(false); // Alphanumeric
+      // Biçim: 4-6 hane, yalnız rakam (zayıf desen kuralına takılmayan değerler)
+      expect(isValidPin('852')).toBe(false); // Too short
+      expect(isValidPin('8529630')).toBe(false); // Too long
+      expect(isValidPin('852a')).toBe(false); // Alphanumeric
 
-      // Hardened security validation
+      // Zayıf desenler
       expect(isValidPin('8529')).toBe(true);
       expect(isValidPin('1234')).toBe(false); // Consecutive pattern!
       expect(isValidPin('1111')).toBe(false); // Repeated pattern!

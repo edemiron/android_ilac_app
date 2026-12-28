@@ -17,7 +17,7 @@ const log = createScopedLogger('BackupRestoreService');
 
 export const BACKUP_SCHEMA_VERSION = 1;
 
-export interface BackupPayload {
+interface BackupPayload {
   version: number;
   exportDate: string;
   appName: string;
@@ -27,7 +27,7 @@ export interface BackupPayload {
   settings: UserSettings;
 }
 
-export interface ValidationResult {
+interface ValidationResult {
   isValid: boolean;
   payload?: BackupPayload;
   error?: string;
@@ -226,56 +226,6 @@ export function utf8ToBase64(str: string): string {
   }
 
   return output;
-}
-
-/**
- * Base64 metnini UTF-8 string formatına çözer.
- */
-export function base64ToUtf8(base64: string): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=';
-  const cleanBase64 = base64.replace(/[^A-Za-z0-9+/=]/g, '');
-  const bytes: number[] = [];
-
-  let i = 0;
-  while (i < cleanBase64.length) {
-    const enc1 = chars.indexOf(cleanBase64.charAt(i++));
-    const enc2 = chars.indexOf(cleanBase64.charAt(i++));
-    const enc3 = chars.indexOf(cleanBase64.charAt(i++));
-    const enc4 = chars.indexOf(cleanBase64.charAt(i++));
-
-    const b1 = (enc1 << 2) | (enc2 >> 4);
-    const b2 = ((enc2 & 15) << 4) | (enc3 >> 2);
-    const b3 = ((enc3 & 3) << 6) | enc4;
-
-    bytes.push(b1);
-    if (enc3 !== 64 && enc3 !== -1) bytes.push(b2);
-    if (enc4 !== 64 && enc4 !== -1) bytes.push(b3);
-  }
-
-  let str = '';
-  let idx = 0;
-  while (idx < bytes.length) {
-    const b1 = bytes[idx++];
-    if (b1 < 0x80) {
-      str += String.fromCharCode(b1);
-    } else if (b1 >= 0xc0 && b1 < 0xe0) {
-      const b2 = bytes[idx++];
-      str += String.fromCharCode(((b1 & 0x1f) << 6) | (b2 & 0x3f));
-    } else if (b1 >= 0xe0 && b1 < 0xf0) {
-      const b2 = bytes[idx++];
-      const b3 = bytes[idx++];
-      str += String.fromCharCode(((b1 & 0x0f) << 12) | ((b2 & 0x3f) << 6) | (b3 & 0x3f));
-    } else if (b1 >= 0xf0) {
-      const b2 = bytes[idx++];
-      const b3 = bytes[idx++];
-      const b4 = bytes[idx++];
-      const codePoint =
-        ((b1 & 0x07) << 18) | ((b2 & 0x3f) << 12) | ((b3 & 0x3f) << 6) | (b4 & 0x3f);
-      str += String.fromCodePoint(codePoint);
-    }
-  }
-
-  return str;
 }
 
 /**

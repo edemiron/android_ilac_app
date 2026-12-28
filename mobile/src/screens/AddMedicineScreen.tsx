@@ -11,7 +11,6 @@
  * 5. Kutlama & İlk Doz Hatırlatma Modalı (Başarı mikro-animasyonu ve haptik titreşim)
  */
 
-import React from 'react';
 import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';

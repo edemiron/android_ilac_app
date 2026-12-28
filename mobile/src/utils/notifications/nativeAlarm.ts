@@ -47,13 +47,13 @@ export type NativeAlarmKind =
   | typeof ALARM_KIND_SNOOZE
   | (typeof ALARM_KIND_BACKUPS)[number];
 
-export interface MedicineAlarmDetails {
+interface MedicineAlarmDetails {
   medicineName?: string;
   dosage?: string;
   soundName?: string;
 }
 
-export interface AlarmPermissionsStatus {
+interface AlarmPermissionsStatus {
   canScheduleExactAlarms: boolean;
   canUseFullScreenIntent: boolean;
   isIgnoringBatteryOptimizations: boolean;
@@ -79,8 +79,14 @@ interface AlarmModuleShape {
     soundName: string | null
   ) => Promise<boolean>;
   stopNativeAlarm?: () => Promise<boolean>;
+  endRejectedAlarm?: (
+    medicineId: string,
+    reminderTimeId: string,
+    stopRinging: boolean
+  ) => Promise<boolean>;
+  setSnoozeRights?: (rightsJson: string) => Promise<boolean>;
+  setAlarmLanguage?: (language: 'tr' | 'en') => Promise<boolean>;
   isAlarmServiceRunning?: () => Promise<boolean>;
-  triggerTestAlarm?: (delaySeconds: number) => Promise<boolean>;
   checkAllAlarmPermissions?: () => Promise<AlarmPermissionsStatus>;
   cancelNativeAlarm?: (
     medicineId: string,
@@ -92,24 +98,20 @@ interface AlarmModuleShape {
     reminderTimeId: string,
     alarmKind: NativeAlarmKind
   ) => Promise<boolean>;
-  getDirectBootAlarmCount?: () => Promise<number>;
   getAlarmStreamVolume?: () => Promise<StreamVolumeInfo | null>;
   ensureSafeAlarmVolume?: (minRatio: number) => Promise<VolumeAdjustmentResult | null>;
   restoreAlarmVolume?: () => Promise<boolean>;
   cancelAllNativeAlarms?: () => Promise<boolean>;
-  clearAllDirectBootAlarms?: () => Promise<number>;
-  canUseFullScreenIntent?: () => Promise<boolean>;
-  openFullScreenIntentSettings?: () => Promise<boolean>;
 }
 
-export interface StreamVolumeInfo {
+interface StreamVolumeInfo {
   currentVolume: number;
   maxVolume: number;
   volumePercent: number;
   isMuted: boolean;
 }
 
-export interface VolumeAdjustmentResult {
+interface VolumeAdjustmentResult {
   previousVolume: number;
   currentVolume: number;
   maxVolume: number;
@@ -183,8 +185,26 @@ export async function scheduleNativeAlarm(
   }
 }
 
+/** Native alarm bildiriminin (başlık, düğmeler) dilini yazar; JS ölüyken de oradan okunur. */
+export async function setNativeAlarmLanguage(language: 'tr' | 'en'): Promise<void> {
+  try {
+    await getAlarmModule()?.setAlarmLanguage?.(language);
+  } catch (error) {
+    log.warn('Alarm dili native tarafa yazilamadi', { error: String(error) });
+  }
+}
+
+/** Native erteleme düğmesinin okuduğu hak özetini yazar (bkz. `snoozeRights.ts`). */
+export async function setNativeSnoozeRights(rightsJson: string): Promise<void> {
+  try {
+    await getAlarmModule()?.setSnoozeRights?.(rightsJson);
+  } catch (error) {
+    log.warn('Erteleme haklari native tarafa yazilamadi', { error: String(error) });
+  }
+}
+
 /** AlarmManager'daki alarmı iptal et. */
-export async function cancelNativeAlarm(
+async function cancelNativeAlarm(
   target: AlarmNotificationTarget,
   kind: NativeAlarmKind = ALARM_KIND_MAIN
 ): Promise<boolean> {
@@ -233,19 +253,10 @@ export async function cancelNativeAlarmResources(
   await cancelNativeAlarmNotification(target, kind);
 }
 
-/** Direct Boot DE storage alanındaki kayıtlı alarm sayısını döner (v1.9.3). */
-export async function getDirectBootAlarmCount(): Promise<number> {
-  const alarmModule = getAlarmModule();
-  if (!alarmModule?.getDirectBootAlarmCount) return 0;
-  try {
-    return await alarmModule.getDirectBootAlarmCount();
-  } catch (error) {
-    log.debug('DirectBoot alarm sayısı okunamadı', { error: String(error) });
-    return 0;
-  }
-}
-
-/** STREAM_ALARM ses seviyesi bilgilerini döner (v1.9.3). */
+/**
+ * STREAM_ALARM ses seviyesi bilgilerini döner (v1.9.3).
+ * @beklemede Alarm sesi kısık/sessiz uyarısı hiçbir ekrana bağlanmamış.
+ */
 export async function getAlarmStreamVolume(): Promise<StreamVolumeInfo | null> {
   const alarmModule = getAlarmModule();
   if (!alarmModule?.getAlarmStreamVolume) return null;
@@ -310,38 +321,12 @@ export async function cancelAllNativeAlarms(): Promise<boolean> {
   }
 }
 
-/** Direct Boot DE SharedPreferences alanındaki tüm kayıtları temizler (v2.0.1). */
-export async function clearAllDirectBootAlarms(): Promise<number> {
-  const alarmModule = getAlarmModule();
-  if (!alarmModule?.clearAllDirectBootAlarms) return 0;
+/** Alarm sesini şu an native servis mi çalıyor? Bilinemiyorsa `false`: sesi ekran çalsın. */
+export async function isNativeAlarmRunning(): Promise<boolean> {
   try {
-    return await alarmModule.clearAllDirectBootAlarms();
+    return (await getAlarmModule()?.isAlarmServiceRunning?.()) === true;
   } catch (error) {
-    log.debug('clearAllDirectBootAlarms başarısız', { error: String(error) });
-    return 0;
-  }
-}
-
-/** Android 14+ Tam Ekran Bildirim (FullScreenIntent) iznini sorgular (v2.0.1). */
-export async function canUseFullScreenIntent(): Promise<boolean> {
-  const alarmModule = getAlarmModule();
-  if (!alarmModule?.canUseFullScreenIntent) return true;
-  try {
-    return await alarmModule.canUseFullScreenIntent();
-  } catch (error) {
-    log.debug('canUseFullScreenIntent başarısız', { error: String(error) });
-    return true;
-  }
-}
-
-/** Android 14+ Tam Ekran Bildirim İzinleri Ayar Ekranını Açar (v2.0.1). */
-export async function openFullScreenIntentSettings(): Promise<boolean> {
-  const alarmModule = getAlarmModule();
-  if (!alarmModule?.openFullScreenIntentSettings) return false;
-  try {
-    return await alarmModule.openFullScreenIntentSettings();
-  } catch (error) {
-    log.debug('openFullScreenIntentSettings başarısız', { error: String(error) });
+    log.debug('isAlarmServiceRunning başarısız', { error: String(error) });
     return false;
   }
 }
@@ -358,31 +343,32 @@ export async function stopNativeAlarm(): Promise<boolean> {
   }
 }
 
-/** Native AlarmAudioService çalışıyor mu kontrol eder */
-export async function isAlarmServiceRunning(): Promise<boolean> {
+/**
+ * Yalnız BU dozun kilit ekranı penceresini (ve `stopRinging` ise sesini, taşıyıcı bildirimlerini)
+ * kapatır. Aynı anda çalan başka bir doza ya da açık SOS penceresine dokunmaz.
+ */
+export async function endRejectedNativeAlarm(
+  target: AlarmNotificationTarget,
+  stopRinging: boolean
+): Promise<boolean> {
   const alarmModule = getAlarmModule();
-  if (!alarmModule?.isAlarmServiceRunning) return false;
+  if (!alarmModule?.endRejectedAlarm) return false;
   try {
-    return await alarmModule.isAlarmServiceRunning();
+    return await alarmModule.endRejectedAlarm(
+      target.medicineId,
+      target.reminderTimeId,
+      stopRinging
+    );
   } catch (error) {
-    log.debug('isAlarmServiceRunning başarısız', { error: String(error) });
+    log.warn('Geri çevrilen alarm kapatılamadı', { ...target, error: String(error) });
     return false;
   }
 }
 
-/** Kullanıcının canlı alarm testini başlatır (Örn: 5 saniye sonra) */
-export async function triggerTestAlarm(delaySeconds: number = 5): Promise<boolean> {
-  const alarmModule = getAlarmModule();
-  if (!alarmModule?.triggerTestAlarm) return false;
-  try {
-    return await alarmModule.triggerTestAlarm(delaySeconds);
-  } catch (error) {
-    log.debug('triggerTestAlarm başarısız', { error: String(error) });
-    return false;
-  }
-}
-
-/** Tüm alarm ve bildirim izinlerinin durumunu sorgular */
+/**
+ * Tüm alarm ve bildirim izinlerinin durumunu sorgular
+ * @beklemede Toplu alarm izin teşhisi hiçbir ekrana bağlanmamış.
+ */
 export async function checkAllAlarmPermissions(): Promise<AlarmPermissionsStatus | null> {
   const alarmModule = getAlarmModule();
   if (!alarmModule?.checkAllAlarmPermissions) return null;
@@ -393,4 +379,3 @@ export async function checkAllAlarmPermissions(): Promise<AlarmPermissionsStatus
     return null;
   }
 }
-

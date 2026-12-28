@@ -5,8 +5,6 @@ import {
   speakAlarmNotification,
   speakTestMessage,
   getAvailableVoices,
-  isCurrentlySpeaking,
-  getRemainingRepeats,
 } from '../../utils/advancedSpeech';
 
 // Mock react-native-tts
@@ -18,11 +16,11 @@ jest.mock('react-native-tts', () => {
     setDefaultRate: jest.fn().mockResolvedValue('success'),
     setDefaultPitch: jest.fn().mockResolvedValue('success'),
     setDefaultVoice: jest.fn().mockResolvedValue('success'),
-    speak: jest.fn((text: string) => {
+    speak: jest.fn(() => {
       // Simulate finish event asynchronously
       setTimeout(() => {
         if (listeners['tts-finish']) {
-          listeners['tts-finish'].forEach((cb) => cb({ utteranceId: '1' }));
+          listeners['tts-finish'].forEach(cb => cb({ utteranceId: '1' }));
         }
       }, 10);
       return Promise.resolve(1);
@@ -85,13 +83,9 @@ describe('Advanced Speech Utility (Gelişmiş TTS Motoru)', () => {
 
   describe('speakAdvancedMedicineReminder', () => {
     it('should speak normalized medicine reminder in Turkish', async () => {
-      await speakAdvancedMedicineReminder(
-        'Parol',
-        '500 mg',
-        'after_meal',
-        'tr',
-        { speechRate: 1.0 }
-      );
+      await speakAdvancedMedicineReminder('Parol', '500 mg', 'after_meal', 'tr', {
+        speechRate: 1.0,
+      });
 
       expect(mockTts.speak).toHaveBeenCalled();
       const spokenText = mockTts.speak.mock.calls[0][0];
@@ -101,13 +95,9 @@ describe('Advanced Speech Utility (Gelişmiş TTS Motoru)', () => {
     });
 
     it('should respect voiceId if provided', async () => {
-      await speakAdvancedMedicineReminder(
-        'Aspirin',
-        '100 mg',
-        undefined,
-        'tr',
-        { voiceId: 'tr-tr-x-dfa-network' }
-      );
+      await speakAdvancedMedicineReminder('Aspirin', '100 mg', undefined, 'tr', {
+        voiceId: 'tr-tr-x-dfa-network',
+      });
 
       expect(mockTts.setDefaultVoice).toHaveBeenCalledWith('tr-tr-x-dfa-network');
     });
@@ -115,25 +105,13 @@ describe('Advanced Speech Utility (Gelişmiş TTS Motoru)', () => {
 
   describe('speakAlarmNotification', () => {
     it('should not speak when ttsEnabled is false', async () => {
-      await speakAlarmNotification(
-        'TestMed',
-        '1 tb',
-        undefined,
-        'tr',
-        { ttsEnabled: false }
-      );
+      await speakAlarmNotification('TestMed', '1 tb', undefined, 'tr', { ttsEnabled: false });
 
       expect(mockTts.speak).not.toHaveBeenCalled();
     });
 
     it('should speak when ttsEnabled is true', async () => {
-      await speakAlarmNotification(
-        'TestMed',
-        '1 tb',
-        'before_meal',
-        'tr',
-        { ttsEnabled: true }
-      );
+      await speakAlarmNotification('TestMed', '1 tb', 'before_meal', 'tr', { ttsEnabled: true });
 
       expect(mockTts.speak).toHaveBeenCalled();
       const spoken = mockTts.speak.mock.calls[0][0];
@@ -162,11 +140,24 @@ describe('Advanced Speech Utility (Gelişmiş TTS Motoru)', () => {
   });
 
   describe('stopAdvancedSpeaking', () => {
-    it('should stop TTS and clear state cleanly', async () => {
-      await stopAdvancedSpeaking();
-      expect(mockTts.stop).toHaveBeenCalled();
-      expect(isCurrentlySpeaking()).toBe(false);
-      expect(getRemainingRepeats()).toBe(0);
+    it('should stop TTS and cancel the pending repeat', async () => {
+      jest.useFakeTimers();
+      try {
+        const speaking = speakAdvancedMedicineReminder('Parol', '500 mg', undefined, 'tr', {
+          repeatCount: 2,
+        });
+        await jest.advanceTimersByTimeAsync(50);
+        await speaking;
+        expect(mockTts.speak).toHaveBeenCalledTimes(1);
+
+        await stopAdvancedSpeaking();
+        await jest.advanceTimersByTimeAsync(5000);
+
+        expect(mockTts.stop).toHaveBeenCalled();
+        expect(mockTts.speak).toHaveBeenCalledTimes(1);
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 });

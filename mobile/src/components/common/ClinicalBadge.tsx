@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   View,
   Text,
@@ -11,7 +10,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { radius, spacing } from '../../theme/tokens';
 
-export type ClinicalBadgeVariant =
+type ClinicalBadgeVariant =
   | 'taken'
   | 'skipped'
   | 'missed'
@@ -21,9 +20,9 @@ export type ClinicalBadgeVariant =
   | 'tertiary'
   | 'neutral';
 
-export type ClinicalBadgeSize = 'sm' | 'md';
+type ClinicalBadgeSize = 'sm' | 'md';
 
-export interface ClinicalBadgeProps {
+interface ClinicalBadgeProps {
   label: string;
   variant?: ClinicalBadgeVariant;
   size?: ClinicalBadgeSize;
@@ -40,7 +39,7 @@ export function ClinicalBadge({
   style,
   textStyle,
 }: ClinicalBadgeProps) {
-  const { colors, isDark } = useTheme();
+  const { isDark } = useTheme();
 
   const getVariantStyles = (): { container: ViewStyle; text: TextStyle; iconColor: string } => {
     switch (variant) {

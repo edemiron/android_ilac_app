@@ -6,7 +6,6 @@
  * `useMedicineProspectusController` Presenter Hook'una devredilmiştir.
  */
 
-import React from 'react';
 import {
   View,
   Text,

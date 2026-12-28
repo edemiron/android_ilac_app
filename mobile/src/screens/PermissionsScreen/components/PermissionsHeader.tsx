@@ -3,7 +3,6 @@
  * Büyük çan ikonu süstü; geri düğmesi yalnız geri gidilebiliyorsa görünür.
  */
 
-import React from 'react';
 import { ScreenHeader } from '../../../components/common/ScreenHeader';
 
 interface PermissionsHeaderProps {

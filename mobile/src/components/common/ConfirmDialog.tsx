@@ -12,7 +12,7 @@ import { spacing } from '../../theme/tokens';
 import { ClinicalButton } from './ClinicalButton';
 import { ModalSheet } from './ModalSheet';
 
-export interface ConfirmDialogProps {
+interface ConfirmDialogProps {
   visible: boolean;
   title: string;
   message?: string;

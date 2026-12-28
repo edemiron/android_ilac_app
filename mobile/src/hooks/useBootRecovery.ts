@@ -9,7 +9,7 @@ import {
 
 const log = createScopedLogger('BootRecovery');
 
-export interface UseBootRecoveryResult {
+interface UseBootRecoveryResult {
   bootRecovery: BootRecoveryResult | null;
   clearBootRecovery: () => void;
 }

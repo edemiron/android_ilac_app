@@ -4,7 +4,6 @@
  * Üç ToggleRow tek grupta. Emoji kalktı; ikinci satır duyurudaki örnek metni gösterir.
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { ToggleRow } from '../../../components/common/ToggleRow';
 import { SettingIcon } from '../../../components/settings/SettingIcon';

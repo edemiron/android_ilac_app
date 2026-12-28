@@ -6,7 +6,6 @@
 import {
   ok,
   err,
-  toServiceError,
   isOfflineError,
   withServiceResult,
   type ServiceResult,
@@ -40,35 +39,6 @@ describe('ok / err', () => {
       userMessage: 'Lütfen tekrar giriş yapın',
     });
     if (!result.ok) expect(result.error.userMessage).toBe('Lütfen tekrar giriş yapın');
-  });
-});
-
-describe('toServiceError', () => {
-  it('converts Error instance', () => {
-    const result = toServiceError(new Error('boom'));
-    expect(result.message).toBe('boom');
-    expect(result.code).toBe('UNKNOWN');
-  });
-
-  it('converts string error', () => {
-    const result = toServiceError('plain fail');
-    expect(result.message).toBe('plain fail');
-    expect(result.code).toBe('UNKNOWN');
-  });
-
-  it('uses fallback code when provided', () => {
-    const result = toServiceError(new Error('x'), 'TIMEOUT');
-    expect(result.code).toBe('TIMEOUT');
-  });
-
-  it('handles unknown types', () => {
-    const result = toServiceError({ random: 'object' });
-    expect(result.message).toBe('Bilinmeyen hata');
-  });
-
-  it('handles null/undefined', () => {
-    expect(toServiceError(null).message).toBe('Bilinmeyen hata');
-    expect(toServiceError(undefined).message).toBe('Bilinmeyen hata');
   });
 });
 

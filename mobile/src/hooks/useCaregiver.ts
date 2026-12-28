@@ -24,7 +24,7 @@ import { auth } from '../config/firebase';
 
 const log = createScopedLogger('useCaregiver');
 
-export interface UseCaregiverResult {
+interface UseCaregiverResult {
   // State
   caregivers: CaregiverRelationship[];
   pendingInvites: CaregiverInvite[];

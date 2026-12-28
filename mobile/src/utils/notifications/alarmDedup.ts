@@ -73,7 +73,7 @@ const log = createScopedLogger('AlarmDedup');
  */
 export const INGRESS_WINDOW_MS = 60_000;
 
-export interface AlarmDedupIdentity {
+interface AlarmDedupIdentity {
   medicineId: string;
   reminderTimeId: string;
   /** notifee/FCM yükü string taşır: `'true'` erteleme demektir. */
@@ -207,13 +207,19 @@ export function markAlarmUrlConsumed(url: string, now: number = Date.now()): voi
   }
 }
 
-/** Yalnızca testler için. */
+/**
+ * Yalnızca testler için.
+ * @internal
+ */
 export function __resetAlarmDedupForTests(): void {
   navigatedAt.clear();
   consumedAlarmUrls.clear();
 }
 
-/** Yalnızca testler/teşhis için: o an tutulan anahtarlar. */
+/**
+ * Yalnızca testler/teşhis için: o an tutulan anahtarlar.
+ * @internal
+ */
 export function __getAlarmDedupKeysForTests(): string[] {
   return Array.from(navigatedAt.keys());
 }

@@ -1,9 +1,9 @@
 import { type WheelColumnId } from '../../../domain/wheelDateModel';
 
 export const WHEEL_ITEM_HEIGHT = 48;
-export const WHEEL_VISIBLE_COUNT = 5;
+const WHEEL_VISIBLE_COUNT = 5;
 export const WHEEL_CONTAINER_HEIGHT = WHEEL_ITEM_HEIGHT * WHEEL_VISIBLE_COUNT; // 240
-export const WHEEL_GUTTER = Math.floor(WHEEL_VISIBLE_COUNT / 2); // 2 -> paddingVertical = 96
+const WHEEL_GUTTER = Math.floor(WHEEL_VISIBLE_COUNT / 2); // 2 -> paddingVertical = 96
 export const WHEEL_PADDING_VERTICAL = WHEEL_ITEM_HEIGHT * WHEEL_GUTTER; // 96
 
 export const SELECTION_LINE_TOP_1 = WHEEL_PADDING_VERTICAL; // 96
@@ -15,7 +15,6 @@ export const COLUMN_WIDTHS: Record<WheelColumnId, number> = {
   year: 104,
 };
 
-export const VELOCITY_SETTLE_THRESHOLD = 0.05;
 export const HAPTIC_MIN_INTERVAL_MS = 70;
 
 export type WheelItemTier = 0 | 1 | 2;

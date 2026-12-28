@@ -86,7 +86,7 @@ import {
 import { useMedicineStore } from '../../stores/medicineStore';
 import { getSyncQueue } from '../../utils/syncQueue';
 import { clearOutbox, enqueueOutbox, getOutboxSize } from '../../utils/outboxStore';
-import { startOutboxFlusher, stopOutboxFlusher } from '../../utils/outboxFlusher';
+import { startOutboxFlusher } from '../../utils/outboxFlusher';
 import type { Medicine, MedicineLog, ReminderTime, UserSettings } from '../../types';
 
 const USER = 'user-a';
@@ -144,11 +144,8 @@ const UNGATED = [
   'hasCloudCopy', // yalnız sayar; silme sorusunu sorabilmek için gerekir
   'normalizeCloudMedicineLog', // saf dönüşüm
   // Yalnız `downloadAllDataFromCloud` çağırır:
-  'getMedicinesFromCloud',
-  'getReminderTimesFromCloud',
   'getMedicineLogsFromCloud',
   'getSettingsFromCloud',
-  'getDeletionsFromCloud',
 ];
 
 beforeEach(async () => {
@@ -406,7 +403,7 @@ describe('bakıcıya doz bildirimi', () => {
 describe('bekleyen yazma kuyruğu', () => {
   /** Uygulama açılışındaki teslim denemesi. */
   const flushOutbox = async () => {
-    startOutboxFlusher();
+    const stopOutboxFlusher = startOutboxFlusher();
     await settle();
     stopOutboxFlusher();
   };

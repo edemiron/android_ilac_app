@@ -23,12 +23,7 @@ import { grantConsent } from '../helpers/consent';
 
 /** Dosyadaki TÜM dışa açık çağrılar; yenisi eklenirse aşağıdaki test listeyi zorlar. */
 const CALLS: Record<string, () => Promise<unknown>> = {
-  searchMedicineByBarcodeAI: () => ai.searchMedicineByBarcodeAI('8699546090011'),
-  searchMedicineByNameAI: () => ai.searchMedicineByNameAI('Parol'),
   getMedicineInfoAI: () => ai.getMedicineInfoAI('Parol', '500 mg'),
-  searchMedicineByBarcodeAIService: () => ai.searchMedicineByBarcodeAIService('8699546090011'),
-  searchMedicineByNameAIService: () => ai.searchMedicineByNameAIService('Parol'),
-  getMedicineInfoAIService: () => ai.getMedicineInfoAIService('Parol', '500 mg'),
   recognizeMedicineBoxPhotoAI: () => ai.recognizeMedicineBoxPhotoAI('Zm90bw=='),
   recognizeMultipleMedicineBoxesPhotoAI: () => ai.recognizeMultipleMedicineBoxesPhotoAI('Zm90bw=='),
   analyzeClinicalAndFoodInteractionsWithAI: () =>

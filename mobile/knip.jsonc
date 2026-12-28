@@ -1,0 +1,53 @@
+{
+  // Kullanılmayan dosya, dışa aktarım ve bağımlılık denetimi: `npm run knip`
+  //   1) knip               → testler ve betikler dahil tüm proje
+  //   2) knip --production  → yalnız uygulamaya giren kod; sadece testin çağırdığı işlevler de düşer
+  //
+  // Kod içi etiketler:
+  //   @internal           → bilerek yalnız test ya da betik kullanır
+  //   @beklemede <neden>  → yarım kalmış özellik; bağlanınca ya da silinince etiket de kalkar
+  "$schema": "./node_modules/knip/schema.json",
+  "entry": [
+    "scripts/**/*.{js,ts,mjs}",
+    "plugins/**/*.js",
+    "src/**/__tests__/**/*.{ts,tsx}",
+    "__mocks__/**/*.{js,ts,tsx}",
+  ],
+  "project": ["App.tsx!", "src/**/*.{ts,tsx}!", "!src/**/__tests__/**!"],
+  "ignoreExportsUsedInFile": true,
+  "tags": ["-beklemede"],
+  "rules": {
+    // Aynı değere iki anlamlı ad bilinçli (ör. FCM_DEFAULT_CHANNEL_ID = REMINDER_CHANNEL_ID)
+    "duplicates": "off",
+  },
+  // Kaldırma kararı bekleyen dosyalar — ayrıntı: docs/tasks/olu-kod-raporu-2026-12-22.md
+  "ignoreFiles": [
+    "src/components/common/AdBanner.tsx", // K2: reklam
+    "src/components/settings/PremiumCard.tsx", // K3: premium
+    "src/components/common/HeroCard.tsx", // K3: yalnız PremiumCard kullanıyor
+    "src/services/aiScanRateLimiter.ts", // K4: AI reçete tarama
+    "src/services/prescriptionPreprocessService.ts", // K4
+    "src/services/prescriptionSafetyMatcher.ts", // K4
+    "src/services/smartPrescriptionScanner.ts", // K4
+    "src/components/common/ClinicalButton.tsx", // K11: tasarım sistemi
+    "src/components/common/ClinicalCard.tsx", // K11
+    "src/components/addMedicine/BarcodeSection.tsx", // K12: barkod bölümü
+  ],
+  "ignoreIssues": {
+    // K6: bakıcı yerel bildirimi
+    "src/services/caregiverNotification.ts": ["exports", "types"],
+  },
+  "ignoreDependencies": [
+    "react-native-google-mobile-ads", // K2: yalnız AdBanner kullanıyor
+    "lint-staged", // .husky/pre-commit çağırıyor
+    "@react-native/babel-preset", // metro-config aynı sürümü bekliyor; kaldırmak çözümlenen sürümü değiştirebilir
+    // Expo, React Navigation, Jest ve ESLint ile dolaylı gelenler
+    "expo-constants",
+    "expo-system-ui",
+    "@react-navigation/core",
+    "babel-preset-expo",
+    "babel-jest",
+    "@eslint/js",
+  ],
+  "ignoreBinaries": ["gradlew", "adb"],
+}

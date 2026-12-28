@@ -30,7 +30,7 @@
 
 export const GUEST_USER_ID = 'guest_local_user';
 
-export interface SessionBoundaryInput {
+interface SessionBoundaryInput {
   /** Bellekteki onceki oturumun uid'si (soguk acilista `null`). */
   previousUserId: string | null;
   /** Diskten hidrate edilen, store'un son bildigi uid. */

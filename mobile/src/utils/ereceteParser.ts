@@ -58,7 +58,10 @@ function findExplicitInstruction(normalized: string): MedicineInstruction | unde
   return undefined;
 }
 
-/** İlaç adıyla aynı satırda yazan talimatı bulur ("PAROL 500 MG tok karnına"). */
+/**
+ * İlaç adıyla aynı satırda yazan talimatı bulur ("PAROL 500 MG tok karnına").
+ * @beklemede Tek kullanıcısı olan reçete tarama hattı (K4) henüz hiçbir ekrana bağlı değil.
+ */
 export function findInstructionInLine(line: string): MedicineInstruction | undefined {
   const folded = foldTurkish(line);
   const start = folded.search(INSTRUCTION_PHRASE_RE);

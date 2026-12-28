@@ -124,27 +124,6 @@ export async function stopSpeaking(): Promise<void> {
   }
 }
 
-// Konuşuyor mu kontrol et (TTS doesn't have this, always return false)
-export async function isSpeaking(): Promise<boolean> {
-  return false;
-}
-
-// Mevcut sesleri listele
-export async function getAvailableVoices(): Promise<
-  { id: string; name: string; language: string }[]
-> {
-  try {
-    const voices = await Tts.voices();
-    return voices.map((v: { id: string; name: string; language: string }) => ({
-      id: v.id,
-      name: v.name,
-      language: v.language,
-    }));
-  } catch {
-    return [];
-  }
-}
-
 // Talimat metnini Türkçe'ye çevir
 function getInstructionTextTr(instruction: string): string {
   const instructions: Record<string, string> = {

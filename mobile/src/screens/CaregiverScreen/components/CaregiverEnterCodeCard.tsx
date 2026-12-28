@@ -7,7 +7,6 @@
  * - Anında doğrulama ve hasta takip çemberine bağlanma
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';

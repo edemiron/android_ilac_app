@@ -31,7 +31,7 @@ export interface AvatarGroupItem {
   onPress?: () => void;
 }
 
-export interface AvatarGroupProps {
+interface AvatarGroupProps {
   items: AvatarGroupItem[];
   maxVisible?: number;
   size?: 'sm' | 'md' | 'lg';

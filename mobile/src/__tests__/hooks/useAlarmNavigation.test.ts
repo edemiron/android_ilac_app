@@ -131,9 +131,9 @@ describe('useAlarmNavigation hook (Sprint 6 DRY)', () => {
     });
 
     it('skips navigation when alarm already logged for today (bug fix)', async () => {
-      // Bug fix: hook artık hasAlarmBeenLoggedToday kontrolünü pure
+      // Bug fix: hook artık hasRingingDoseBeenLogged kontrolünü pure
       // function üzerinden yapar (önce yapmıyordu). Test için scheduledTime
-      // bugünün tarihini kullanmalı (hasAlarmBeenLoggedToday gün-precision kontrol eder).
+      // bugünün tarihini kullanmalı (hasRingingDoseBeenLogged gün-precision kontrol eder).
       // date-fns format() local timezone kullanır — UTC değil.
       const todayLocal = format(new Date(), 'yyyy-MM-dd');
       const todayScheduled = `${todayLocal}T12:00:00Z`;

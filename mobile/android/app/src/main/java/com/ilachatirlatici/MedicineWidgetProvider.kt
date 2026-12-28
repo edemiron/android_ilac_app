@@ -33,11 +33,6 @@ class MedicineWidgetProvider : AppWidgetProvider() {
         /** Önbellek bugüne mi damgalı? Damga yoksa (eski sürüm önbelleği) bayat sayılır. */
         fun isCacheFromToday(prefs: android.content.SharedPreferences): Boolean =
             prefs.getString(KEY_CACHE_DATE, null) == currentDateKey()
-        
-        // Widget boyutları
-        const val WIDGET_SMALL = "small"
-        const val WIDGET_MEDIUM = "medium" 
-        const val WIDGET_LARGE = "large"
     }
 
     override fun onReceive(context: Context, intent: Intent) {

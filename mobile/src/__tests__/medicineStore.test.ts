@@ -5,7 +5,7 @@
 import { validate as uuidValidate, version as uuidVersion } from 'uuid';
 
 // Import the utility functions
-import { generateId, isValidUUID } from '../utils/idGenerator';
+import { generateId } from '../utils/idGenerator';
 import { SyncQueue } from '../utils/syncQueue';
 import { markMissedReminders } from '../utils/missedReminders';
 import { validateSyncData } from '../utils/syncDataValidator';
@@ -55,33 +55,6 @@ describe('ID Generator', () => {
       // UUID v7 is lexicographically sortable by time
       // So id2 should be >= id1 (equal if generated in same millisecond)
       expect(id2 >= id1).toBe(true);
-    });
-  });
-
-  describe('isValidUUID', () => {
-    it('should return true for valid UUID v7', () => {
-      const id = generateId();
-      expect(isValidUUID(id)).toBe(true);
-    });
-
-    it('should return true for valid UUID v4', () => {
-      // A known valid UUID v4
-      const uuidV4 = '550e8400-e29b-41d4-a716-446655440000';
-      expect(isValidUUID(uuidV4)).toBe(true);
-    });
-
-    it('should return false for invalid strings', () => {
-      expect(isValidUUID('')).toBe(false);
-      expect(isValidUUID('not-a-uuid')).toBe(false);
-      expect(isValidUUID('12345')).toBe(false);
-      expect(isValidUUID(null as unknown as string)).toBe(false);
-      expect(isValidUUID(undefined as unknown as string)).toBe(false);
-    });
-
-    it('should return false for old Math.random style IDs', () => {
-      // This is what the old generateId produced
-      const oldStyleId = Math.random().toString(36).substring(2, 15);
-      expect(isValidUUID(oldStyleId)).toBe(false);
     });
   });
 });

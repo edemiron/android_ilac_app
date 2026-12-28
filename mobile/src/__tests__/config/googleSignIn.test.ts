@@ -40,7 +40,6 @@ const readJson = (...segments: string[]) =>
   JSON.parse(fs.readFileSync(path.join(MOBILE_ROOT, ...segments), 'utf8'));
 
 /** Google'in `client_type` kodlari. */
-const CLIENT_TYPE_ANDROID = 1;
 const CLIENT_TYPE_WEB = 3;
 
 interface OAuthClient {

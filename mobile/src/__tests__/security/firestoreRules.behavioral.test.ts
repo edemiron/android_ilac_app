@@ -535,6 +535,16 @@ describeFn('firestore.rules — davranışsal (emülatör)', () => {
     await assertFails(setDoc(doc(ctx.firestore(), 'config', 'ai'), { geminiApiKey: 'x' }));
   });
 
+  it('yönetici koleksiyonları istemciye kapalı, jetonda admin yazsa bile', async () => {
+    const db = testEnv
+      .authenticatedContext('yonetici', { admin: true, email_verified: true })
+      .firestore();
+    for (const name of ['adminStats', 'adminAudit']) {
+      await assertFails(getDoc(doc(db, name, 'x')));
+      await assertFails(setDoc(doc(db, name, 'x'), { a: 1 }));
+    }
+  });
+
   it('ilişki kimliği {patientId}__{caregiverId} biçiminde OLMAK ZORUNDA', async () => {
     const ctx = caregiverCtx('redeemer11');
     // Doğru davet, YANLIŞ doküman kimliği.

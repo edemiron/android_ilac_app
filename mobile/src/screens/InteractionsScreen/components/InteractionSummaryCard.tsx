@@ -2,7 +2,6 @@
  * InteractionSummaryCard — İlaç Etkileşimi Özet Durum Kartı
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';

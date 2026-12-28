@@ -15,12 +15,11 @@ import { Medicine, ReminderTime, MedicineLog } from '../types';
 // Doz cozumlenmis mi karari icin TEK KAYNAK (bkz. domain/doseLog.ts).
 import { isDoseLogged } from '../domain/doseLog';
 import { createScopedLogger } from './logger';
+import { isMedicineScheduledForDate } from './timeCalculator';
 // Kanal kimliklerinin tek kaynagi (eskiden `constants.ts` → olu `CHANNELS`).
 import { PERSISTENT_CHANNEL_ID } from './notifications/channels';
 
 const log = createScopedLogger('PersistentNotification');
-// eslint-disable-next-line unused-imports/no-unused-vars
-const PERSISTENT_NOTIFICATION_TAG = 'medicine-pending';
 
 /**
  * Kalıcı bildirim kanalını oluştur
@@ -50,17 +49,10 @@ export async function createPersistentNotificationChannel(): Promise<void> {
   }
 }
 
-interface PersistentNotificationData {
-  medicineId: string;
-  reminderTimeId: string;
-  scheduledTime: string;
-  isPersistent: 'true';
-}
-
 /**
  * Kalıcı bildirim göster - İlaç alınana kadar silinmez
  */
-export async function showPersistentMedicineNotification(
+async function showPersistentMedicineNotification(
   medicine: Medicine,
   reminderTime: ReminderTime,
   scheduledTime: string
@@ -155,7 +147,7 @@ export async function showPersistentMedicineNotification(
 /**
  * Toplu kalıcı bildirim göster (birden fazla ilaç için)
  */
-export async function showPersistentGroupNotification(
+async function showPersistentGroupNotification(
   medicines: Array<{ medicine: Medicine; reminderTime: ReminderTime; scheduledTime: string }>
 ): Promise<string | null> {
   if (medicines.length === 0) return null;
@@ -215,22 +207,6 @@ export async function showPersistentGroupNotification(
 import { AndroidStyle } from '@notifee/react-native';
 
 /**
- * Kalıcı bildirimi kaldır (ilaç alındığında)
- */
-export async function dismissPersistentNotification(
-  medicineId: string,
-  reminderTimeId: string
-): Promise<void> {
-  try {
-    const notificationId = `persistent-${medicineId}-${reminderTimeId}`;
-    await notifee.cancelDisplayedNotification(notificationId);
-    log.debug('Kalıcı bildirim kaldırıldı', { notificationId });
-  } catch (error) {
-    log.error('Kalıcı bildirim kaldırma hatası', error);
-  }
-}
-
-/**
  * Tüm kalıcı bildirimleri kaldır
  */
 export async function dismissAllPersistentNotifications(): Promise<void> {
@@ -279,13 +255,15 @@ export async function checkAndShowPersistentNotifications(
       const reminderHour = parseInt(reminderTime.time.split(':')[0]);
       const reminderMinute = parseInt(reminderTime.time.split(':')[1]);
 
-      const scheduledTime = new Date();
+      const scheduledTime = new Date(now);
       scheduledTime.setHours(reminderHour, reminderMinute, 0, 0);
+      // Bugünkü saat henüz gelmediyse bekleyen doz dünküdür (23:59 dozu, saat 00:30).
+      if (scheduledTime > now) scheduledTime.setDate(scheduledTime.getDate() - 1);
 
       // Zaman geçmiş mi ama 2 saatten fazla olmamış mı?
       const hoursPassed = (now.getTime() - scheduledTime.getTime()) / (1000 * 60 * 60);
 
-      if (hoursPassed >= 0 && hoursPassed <= 2) {
+      if (hoursPassed <= 2 && isMedicineScheduledForDate(medicine, scheduledTime)) {
         // ⚠️ v1.7.4 — DOZ bazli kontrol.
         // Eskiden yalnizca `log.medicineId === medicine.id` bakiliyordu:
         // ilacin SABAH dozu alinmis olan kullanici AKSAM dozu icin kalici
@@ -297,7 +275,7 @@ export async function checkAndShowPersistentNotifications(
         const isResolved = isDoseLogged(
           logs,
           { reminderTimeId: reminderTime.id, medicineId: medicine.id },
-          now
+          scheduledTime
         );
 
         if (!isResolved) {
@@ -318,50 +296,5 @@ export async function checkAndShowPersistentNotifications(
     }
   } catch (error) {
     log.error('Bekleyen ilaç kontrolü hatası', error);
-  }
-}
-
-/**
- * Kalıcı bildirim buton aksiyonlarını işle
- * App.tsx veya navigation handler'da kullanılmalı
- */
-export async function handlePersistentNotificationAction(
-  actionId: string,
-  data: Record<string, string | object | number> | undefined,
-  callbacks: {
-    onTaken?: (medicineId: string, reminderTimeId: string) => void;
-    onSnooze?: (medicineId: string, reminderTimeId: string) => void;
-    onStop?: (medicineId: string, reminderTimeId: string) => void;
-    onOpenApp?: () => void;
-  }
-): Promise<void> {
-  const typedData = data as PersistentNotificationData | undefined;
-  const medicineId = typedData?.medicineId;
-  const reminderTimeId = typedData?.reminderTimeId;
-
-  log.debug('Kalıcı bildirim aksiyonu', { actionId, medicineId, reminderTimeId });
-
-  switch (actionId) {
-    case 'taken':
-      if (medicineId && reminderTimeId) {
-        callbacks.onTaken?.(medicineId, reminderTimeId);
-        await dismissPersistentNotification(medicineId, reminderTimeId);
-      }
-      break;
-    case 'snooze':
-      if (medicineId && reminderTimeId) {
-        callbacks.onSnooze?.(medicineId, reminderTimeId);
-      }
-      break;
-    case 'stop':
-      if (medicineId && reminderTimeId) {
-        callbacks.onStop?.(medicineId, reminderTimeId);
-        await dismissPersistentNotification(medicineId, reminderTimeId);
-      }
-      break;
-    case 'open-app':
-    default:
-      callbacks.onOpenApp?.();
-      break;
   }
 }

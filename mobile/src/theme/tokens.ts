@@ -28,28 +28,6 @@ export const spacing = {
   xxxl: 32,
 } as const;
 
-export type Spacing = keyof typeof spacing;
-
-export const typography = {
-  // Sprint 102.1 — Clinical Clarity spec scale (KORUNUR — geriye uyumluluk)
-  body: 16,
-  label: 14,
-  caption: 14, // a11y MIN_FONT_SIZE tabanı (12→14)
-  title: 28,
-  headline: 32,
-  lineHeightBody: 24,
-  lineHeightTitle: 36,
-  // Sprint 102.1 — Clinical Clarity spec scale (KORUNUR)
-  headlineLg: 28, // 28/700/-0.4 letterSpacing — screen title
-  headlineMd: 22, // 22/600/-0.2 — medication name on cards
-  bodyLg: 16, // 16/400 — medication instructions
-  bodyMd: 14, // 14/400 — secondary metadata
-  labelMd: 14, // 14/500 — input labels
-  labelSm: 14, // 14/500 — timestamps, dosage units (a11y MIN_FONT_SIZE tabanı, 12→14)
-} as const;
-
-export type TypographyKey = keyof typeof typography;
-
 export const radius = {
   // Sprint 106.1 — Life360 continuous look (iOS-style subtle radius)
   xs: 6, // YENİ — small chip / inline badge
@@ -59,8 +37,6 @@ export const radius = {
   xl: 20, // 24 → 20 (hero card / modal)
   pill: 999, // avatar
 } as const;
-
-export type Radius = keyof typeof radius;
 
 export const elevation = {
   // Sprint 106.1 — iOS-style subtle hairlines + 2-tier card shadow
@@ -85,8 +61,6 @@ export const elevation = {
     elevation: 3,
   },
 } as const;
-
-export type Elevation = keyof typeof elevation;
 
 /**
  * Yerleşim sabitleri.

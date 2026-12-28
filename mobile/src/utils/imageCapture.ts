@@ -73,14 +73,14 @@ export const CAPTURE_QUALITY = 0.5;
 
 export type CaptureSource = 'camera' | 'library';
 
-export type CaptureFailureReason =
+type CaptureFailureReason =
   | 'cancelled'
   | 'permission-denied'
   | 'no-image'
   | 'too-large'
   | 'read-failed';
 
-export type CaptureResult =
+type CaptureResult =
   | { ok: true; uri: string; base64: string; base64Length: number }
   | { ok: false; reason: CaptureFailureReason; base64Length?: number };
 

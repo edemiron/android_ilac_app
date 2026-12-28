@@ -78,24 +78,6 @@ export function adjustTimesForConflicts(
 }
 
 /**
- * Medicine kayitli zamanlarini normalize et (siraya koy, unique yap).
- */
-export function normalizeMedicineTimes(times: string[]): string[] {
-  return Array.from(new Set(times)).sort();
-}
-
-/**
- * HH:mm formatinda saat kiyaslamasi.
- * '08:00' < '08:30' < '09:00'.
- */
-export function compareTimeStrings(a: string, b: string): number {
-  const [ah, am] = parseTimeString(a);
-  const [bh, bm] = parseTimeString(b);
-  if (ah !== bh) return ah - bh;
-  return am - bm;
-}
-
-/**
  * Sanitize: medicine name'i normalize et.
  * - Leading/trailing whitespace trim
  * - Multiple spaces tek space'e indir
@@ -120,6 +102,7 @@ export function sanitizeDosage(dosage: string): string | null {
 /**
  * Validation: dosage formati kontrol et (rakam + birim).
  * Kabul edilen format: '500mg', '5ml', '1 tablet', '2 kapsül', '10mg/5ml' vs.
+ * @beklemede Doz biçimi denetimi kaydetme yoluna bağlı değil.
  */
 export function isValidDosageFormat(dosage: string): boolean {
   if (typeof dosage !== 'string') return false;
@@ -131,6 +114,7 @@ export function isValidDosageFormat(dosage: string): boolean {
 
 /**
  * Validation: reminder time dizisi bos mu / gecersiz saat iceriyor mu.
+ * @beklemede Hatırlatma saati denetimi kaydetme yoluna bağlı değil.
  */
 export function isValidReminderTimes(times: string[]): boolean {
   if (!Array.isArray(times) || times.length === 0) return false;
@@ -144,21 +128,4 @@ export function isValidClockTime(time: string): boolean {
   const [hours, minutes] = parseTimeString(time);
   if (Number.isNaN(hours) || Number.isNaN(minutes)) return false;
   return hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59;
-}
-
-/**
- * Form state ozet bilgisi (debug/log icin).
- */
-export function summarizeFormState(formState: {
-  name?: string;
-  dosage?: string;
-  frequency?: number;
-  useCustomTimes?: boolean;
-  customTimes?: string[];
-}): string {
-  const name = formState.name?.trim() || '(no-name)';
-  const dosage = formState.dosage?.trim() || '?';
-  const freq = formState.frequency ?? 0;
-  const times = formState.useCustomTimes ? (formState.customTimes?.length ?? 0) : freq;
-  return `${name} | ${dosage} | ${freq}x/gün | ${times} alarm`;
 }

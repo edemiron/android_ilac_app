@@ -5,15 +5,8 @@
 import {
   generateInviteCode,
   isValidInviteCode,
-  isValidCaregiverEmail,
-  calculateInviteExpiry,
-  isInviteExpired,
   isValidFcmToken,
-  normalizeCaregiverStatus,
-  hasCaregiverPermission,
   formatCaregiverNotification,
-  filterCaregiversWithFcmToken,
-  filterNonExpiredInvites,
   INVITE_CODE_CHARS,
   INVITE_CODE_LENGTH,
 } from '../../services/caregiverHelpers';
@@ -93,72 +86,6 @@ describe('isValidInviteCode', () => {
   });
 });
 
-describe('isValidCaregiverEmail', () => {
-  it('accepts basic email format', () => {
-    expect(isValidCaregiverEmail('user@example.com')).toBe(true);
-    expect(isValidCaregiverEmail('test+tag@subdomain.example.co.uk')).toBe(true);
-  });
-
-  it('rejects invalid emails', () => {
-    expect(isValidCaregiverEmail('not-an-email')).toBe(false);
-    expect(isValidCaregiverEmail('missing@domain')).toBe(false);
-    expect(isValidCaregiverEmail('@domain.com')).toBe(false);
-    expect(isValidCaregiverEmail('user@')).toBe(false);
-  });
-
-  it('rejects empty/whitespace', () => {
-    expect(isValidCaregiverEmail('')).toBe(false);
-    expect(isValidCaregiverEmail('   ')).toBe(false);
-  });
-
-  it('trims whitespace', () => {
-    expect(isValidCaregiverEmail('  user@example.com  ')).toBe(true);
-  });
-
-  it('rejects non-string values', () => {
-    // Type-system bypass: helper invalid input edge case test.
-    // null/undefined/number/string dışı tipler reddedilir.
-    const nullInput = null as unknown as string;
-    const undefinedInput = undefined as unknown as string;
-    const numberInput = 123 as unknown as string;
-    expect(isValidCaregiverEmail(nullInput)).toBe(false);
-    expect(isValidCaregiverEmail(undefinedInput)).toBe(false);
-    expect(isValidCaregiverEmail(numberInput)).toBe(false);
-  });
-});
-
-describe('calculateInviteExpiry', () => {
-  it('returns 7 days after now by default', () => {
-    const now = new Date('2026-07-04T12:00:00Z');
-    const expiry = calculateInviteExpiry(now, 7);
-    expect(expiry.toISOString()).toBe('2026-07-11T12:00:00.000Z');
-  });
-
-  it('respects custom expiry days', () => {
-    const now = new Date('2026-07-04T12:00:00Z');
-    const expiry = calculateInviteExpiry(now, 1);
-    expect(expiry.toISOString()).toBe('2026-07-05T12:00:00.000Z');
-  });
-});
-
-describe('isInviteExpired', () => {
-  it('returns true for past dates', () => {
-    const past = new Date('2026-07-01T12:00:00Z');
-    const now = new Date('2026-07-04T12:00:00Z');
-    expect(isInviteExpired(past, now)).toBe(true);
-  });
-
-  it('returns false for future dates', () => {
-    const future = new Date('2026-07-11T12:00:00Z');
-    const now = new Date('2026-07-04T12:00:00Z');
-    expect(isInviteExpired(future, now)).toBe(false);
-  });
-
-  it('handles ISO string input', () => {
-    expect(isInviteExpired('2026-07-01T12:00:00Z', new Date('2026-07-04T12:00:00Z'))).toBe(true);
-  });
-});
-
 describe('Sprint 8.3: isValidFcmToken', () => {
   it('accepts valid 50+ char alphanumeric tokens', () => {
     const validToken = 'a'.repeat(150) + ':xyz_-';
@@ -183,39 +110,6 @@ describe('Sprint 8.3: isValidFcmToken', () => {
     expect(isValidFcmToken(null)).toBe(false);
     expect(isValidFcmToken(undefined)).toBe(false);
     expect(isValidFcmToken('')).toBe(false);
-  });
-});
-
-describe('normalizeCaregiverStatus', () => {
-  it('returns valid statuses as-is', () => {
-    expect(normalizeCaregiverStatus('pending')).toBe('pending');
-    expect(normalizeCaregiverStatus('active')).toBe('active');
-    expect(normalizeCaregiverStatus('paused')).toBe('paused');
-    expect(normalizeCaregiverStatus('removed')).toBe('removed');
-  });
-
-  it('returns "unknown" for invalid statuses', () => {
-    expect(normalizeCaregiverStatus('invalid')).toBe('unknown');
-    expect(normalizeCaregiverStatus(null)).toBe('unknown');
-    expect(normalizeCaregiverStatus(undefined)).toBe('unknown');
-  });
-});
-
-describe('hasCaregiverPermission', () => {
-  it('returns true for granted permission', () => {
-    expect(hasCaregiverPermission({ canReceiveAlerts: true }, 'canReceiveAlerts')).toBe(true);
-  });
-
-  it('returns false for denied permission', () => {
-    expect(hasCaregiverPermission({ canReceiveAlerts: false }, 'canReceiveAlerts')).toBe(false);
-  });
-
-  it('returns false for missing permission key', () => {
-    expect(hasCaregiverPermission({}, 'canReceiveAlerts')).toBe(false);
-  });
-
-  it('returns false for undefined permissions', () => {
-    expect(hasCaregiverPermission(undefined, 'canReceiveAlerts')).toBe(false);
   });
 });
 
@@ -285,96 +179,6 @@ describe('Sprint 12.4: formatCaregiverNotification', () => {
   it('defaults to TR language when omitted', () => {
     const result = formatCaregiverNotification('missed', 'X');
     expect(result.title).toContain('İlaç');
-  });
-});
-
-// Sprint 49: inline logic pure helper tests
-describe('filterCaregiversWithFcmToken', () => {
-  // FCM tokens are typically 150+ characters
-  const validToken = 'A'.repeat(60); // 60-char valid token
-
-  it('keeps only caregivers with valid FCM token', () => {
-    const caregivers = [
-      { caregiverId: 'c1', caregiverFcmToken: validToken },
-      { caregiverId: 'c2', caregiverFcmToken: null },
-      { caregiverId: 'c3', caregiverFcmToken: undefined },
-      { caregiverId: 'c4', caregiverFcmToken: '' },
-      { caregiverId: 'c5', caregiverFcmToken: 'short' }, // < 50 chars
-    ];
-    const result = filterCaregiversWithFcmToken(caregivers);
-    expect(result).toHaveLength(1);
-    expect(result[0].caregiverId).toBe('c1');
-  });
-
-  it('returns empty array when all tokens invalid', () => {
-    const caregivers = [
-      { caregiverId: 'c1', caregiverFcmToken: null },
-      { caregiverId: 'c2', caregiverFcmToken: '' },
-    ];
-    expect(filterCaregiversWithFcmToken(caregivers)).toEqual([]);
-  });
-
-  it('handles empty input', () => {
-    expect(filterCaregiversWithFcmToken([])).toEqual([]);
-  });
-
-  it('preserves additional fields (generic typing)', () => {
-    const caregivers = [
-      {
-        caregiverId: 'c1',
-        caregiverFcmToken: validToken,
-        role: 'admin' as const,
-        status: 'active' as const,
-      },
-    ];
-    const result = filterCaregiversWithFcmToken(caregivers);
-    expect(result[0].role).toBe('admin');
-    expect(result[0].status).toBe('active');
-  });
-});
-
-describe('filterNonExpiredInvites', () => {
-  const now = new Date('2026-07-09T12:00:00Z');
-
-  it('keeps pending + non-expired invites', () => {
-    const invites = [
-      { id: 'i1', status: 'pending', expiresAt: '2026-07-15T00:00:00Z' },
-      { id: 'i2', status: 'pending', expiresAt: new Date('2026-07-10T00:00:00Z') },
-    ];
-    const result = filterNonExpiredInvites(invites, now);
-    expect(result).toHaveLength(2);
-  });
-
-  it('filters out expired invites', () => {
-    const invites = [
-      { id: 'i1', status: 'pending', expiresAt: '2026-07-08T00:00:00Z' }, // expired
-      { id: 'i2', status: 'pending', expiresAt: '2026-07-15T00:00:00Z' }, // valid
-    ];
-    const result = filterNonExpiredInvites(invites, now);
-    expect(result.map(i => i.id)).toEqual(['i2']);
-  });
-
-  it('filters out non-pending status', () => {
-    const invites = [
-      { id: 'i1', status: 'accepted', expiresAt: '2026-07-15T00:00:00Z' },
-      { id: 'i2', status: 'pending', expiresAt: '2026-07-15T00:00:00Z' },
-      { id: 'i3', status: 'cancelled', expiresAt: '2026-07-15T00:00:00Z' },
-    ];
-    const result = filterNonExpiredInvites(invites, now);
-    expect(result.map(i => i.id)).toEqual(['i2']);
-  });
-
-  it('handles both string and Date expiresAt', () => {
-    const invites = [
-      { id: 'i1', status: 'pending', expiresAt: new Date('2026-07-15T00:00:00Z') },
-      { id: 'i2', status: 'pending', expiresAt: '2026-07-15T00:00:00Z' },
-    ];
-    const result = filterNonExpiredInvites(invites, now);
-    expect(result).toHaveLength(2);
-  });
-
-  it('handles empty input', () => {
-    expect(filterNonExpiredInvites([], now)).toEqual([]);
   });
 });
 

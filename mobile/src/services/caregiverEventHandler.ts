@@ -63,7 +63,8 @@ export function parseCaregiverTakenPayload(data: unknown): CaregiverTakenPayload
 
 export interface CaregiverEventCallbacks {
   onPatientTook?: (payload: CaregiverTakenPayload) => void;
-  onCallPatient?: () => void;
+  /** Bildirim hangi hastaya aitse onun kimliği; eski yükte yoktur. */
+  onCallPatient?: (patientId?: string) => void;
   onDismiss?: () => void;
 }
 
@@ -103,7 +104,7 @@ function handleEvent(type: EventType, detail: Event['detail'], callbacks: Caregi
   } else if (pressActionId === CAREGIVER_ACTION_CALL) {
     // Ara
     log.info('Caregiver tapped Ara');
-    callbacks.onCallPatient?.();
+    callbacks.onCallPatient?.(asNonEmptyString(detail.notification?.data?.patientId));
   } else {
     log.warn('Caregiver unknown action press', { pressActionId });
   }

@@ -26,7 +26,7 @@ import {
 import { requestConsent } from '../../../services/consentPrompt';
 import { getActiveConsentStatus } from '../../../stores/consentStore';
 
-export type InteractionTabType = 'drugs' | 'food' | 'ai';
+type InteractionTabType = 'drugs' | 'food' | 'ai';
 
 export function useInteractionsController() {
   const { colors, isDark } = useTheme();

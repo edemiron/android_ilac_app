@@ -8,7 +8,7 @@
  * - (10) veya 10: Parti / Lot Numarası
  */
 
-export interface ParsedKarekod {
+interface ParsedKarekod {
   barcode: string; // 13 haneli EAN-13 standart barkod (örn: 8699522958566)
   gtin?: string; // 14 haneli GTIN (örn: 08699522958566)
   serialNumber?: string; // Seri No
