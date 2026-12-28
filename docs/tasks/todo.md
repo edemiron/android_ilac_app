@@ -277,7 +277,7 @@ Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [
 - [ ] ⚠️ Hukukçuya sor: sağlayıcının gizlilik politikası yok, KVKK taslağındaki eğitim teyidi alınamadı
 - [x] Yeni izin metniyle imzalı APK hazır, emülatörde açıldı ([arşiv kaydı](../archive/v2.5.1_2026-12-28_22-30_yeni-saglayici-apk.md))
 - [x] Yeni APK (`aa91c0c`) 2026-12-29 02:26'da telefona kuruldu, izin metni doğru ([arşiv kaydı](../archive/v2.5.1_2026-12-29_02-26_telefona-kurulum.md))
-- [ ] Telefonda izin verip kutu fotoğrafını canlıda dene (canlı yapay zekânın ilk gerçek yanıtı)
+- [x] Fotoğraf okuma telefonda canlı denendi, sunucu hatasız yanıtladı (2026-12-29 02:30) ([arşiv kaydı](../archive/v2.5.1_2026-12-29_02-26_telefona-kurulum.md))
 - [ ] Yapay zekâlı "ilaç bilgisi" ekranı (`MedicineProspectus`) hiçbir düğmeden açılmıyor: bağlansın mı, kaldırılsın mı?
 - [x] Hesap silme: iki dizin yayınlandı ve hazır (2026-12-28) ([arşiv kaydı](../archive/v2.5.1_2026-12-28_21-42_hesap-silme-dizinleri-yayini.md))
 - [x] Hesap silme: `deleteMyAccount` yayınlandı (2026-12-28) ([arşiv kaydı](../archive/v2.5.1_2026-12-28_22-21_hesap-silme-islevi-yayini.md))
