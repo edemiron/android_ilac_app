@@ -7,6 +7,10 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Changed (2026-12-28 yapay zekâ sağlayıcısı; sunucu yayınlandı, uygulama yayınlanmadı)
+- Yapay zekâ özellikleri Google Gemini yerine yuanyuaicloud.cn üzerinden `gpt-6.1-sol` modelini kullanıyor. İzin metni yeni hizmeti söylüyor ve izin yeniden soruluyor.
+- Çok ilaçlı listede etkileşim raporu yarıda kesilmiyor.
+
 ### Fixed (2026-12-28 İlaçlarım, yayınlanmadı)
 - Toplu silme yalnız ekranda görünen ilaçları kapsıyor. Eskiden süzgeç ya da arama açıkken "Tümü", görünmeyen ilaçları da seçip silebiliyordu.
 - Arama Türkçe harflere takılmıyor ("ibuprofen" → "İbuprofen") ve etken maddeyle de buluyor ("parasetamol" → Parol).
@@ -143,7 +147,7 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - Süper admin istatistik paneli (`admin/`): kullanıcı, bakıcı ilişkisi, SOS ve yapay zekâ çağrısı sayıları. Yalnız toplu sayılar gösterilir; yetki sunucuda canlı denetlenir.
 
 ### Fixed (2026-12-24, sunucu; yayınlanmadı)
-- İlaç bilgisi, kutu fotoğrafı tanıma ve etkileşim analizi Google'ın kapattığı bir modeli çağırıyordu; `gemini-3.5-flash-lite`'a geçildi.
+- İlaç bilgisi, kutu fotoğrafı tanıma ve etkileşim analizi Google'ın kapattığı bir modeli çağırıyordu; `gemini-3.5-flash-lite`'a geçildi. Sunucuda 2026-12-28'de yayınlandı.
 - Hesap silme, veritabanı dizini eksikse kullanıcının verisini sildikten sonra yarıda kalabiliyordu; artık veri silinmeden duruyor.
 
 ### Fixed (2026-12-24, sunucu yayınlandı; uygulama yayınlanmadı)

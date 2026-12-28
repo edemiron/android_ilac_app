@@ -75,7 +75,7 @@ Her kural türünün TEK bir kaynağı var; kopya oluşturma, yönlendir.
 12. **Alarm tek atımlık** — `scheduleMedicineNotification` yalnız bir SONRAKİ çalmayı kurar. Bir dozu çözümleyen ya da bildirimi iptal eden her yeni yol, sonraki çalmanın kurulduğundan emin olmalı (`ensureUpcomingAlarms`). Yeniden planlarken `true` değil kullanıcının `settings`'ini geçir. Ana alarmla birlikte sonraki 3 çalma `backup-…` kimliğiyle önceden kurulur (`backupAlarms.ts`); bunlar ana alarm iptal edilince silinir, yeniden kurulunca yeniden üretilir. Gece Modu içindeki doz için ayrıca `repeat-…` kimlikli yineleme bildirimleri kurulur (`nightRepeats.ts`); aynı "gölge" kuralına uyar.
 13. **`expo prebuild` ÇALIŞTIRMA** — `mobile/android` elle yazılmış native kod içerir; prebuild onu ezer.
 14. **Release imzası zorunlu** — `assembleRelease`/`bundleRelease` imza bilgisi (`release-keystore.properties` veya `RELEASE_*` env) yoksa AÇIKÇA başarısız olur; debug keystore'a sessiz düşme yok. Dağıtılmayan CI/e2e derlemesi için `-PallowDebugSigning=true` (ci.yml/e2e.yml'de kullanılır). Debug varyantı etkilenmez.
-15. **İstemciye AI anahtarı konmaz** — `react-native-config` `.env`'i BuildConfig'e gömer; `ANTHROPIC_API_KEY`/`GEMINI_API_KEY` yalnız sunucuda (Functions Secret Manager). `mobile/scripts/` içine anahtar gömme; `FIREBASE_API_KEY` env'den okunur.
+15. **İstemciye AI anahtarı konmaz** — `react-native-config` `.env`'i BuildConfig'e gömer; yapay zekâ anahtarı (`YUANYU_API_KEY`) yalnız sunucuda (Functions Secret Manager). `mobile/scripts/` içine anahtar gömme; `FIREBASE_API_KEY` env'den okunur.
 
 ---
 

@@ -20,7 +20,7 @@
 * Hesap açmadan (misafir olarak) kullanırsanız ilaç listeniz ve doz geçmişiniz telefonunuzda durur.
 * Hesapla giriş yapıp **bulut eşitlemesine izin verirseniz** bu kayıtlar Google Firebase'deki sunucularımıza da kopyalanır. Böylece başka bir telefonda da görünürler. İzin vermezseniz ilaç ve doz kayıtlarınız telefonunuzda kalır.
 * Bakıcı ekler ve eşitlemeye izin verirseniz, gösterdiğiniz bilgileri o kişi de görür.
-* Yapay zekâ ile okutulan ilaç fotoğrafı, **ayrıca izin verirseniz** Google Gemini'ye gönderilir.
+* Yapay zekâ ile okutulan ilaç fotoğrafı, **ayrıca izin verirseniz** yurt dışındaki bir aracı yapay zekâ hizmetine (yuanyuaicloud.cn) gönderilir.
 * Uygulama, ilaç ve doz kayıtlarınızı ayrıca şifrelemez.
 
 Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK), Avrupa Birliği Genel Veri Koruma Tüzüğü (GDPR) ve Google Play'in istediği bilgileri vermek için hazırlanmıştır. `⚖️ H2` İşlemenin hukuki sebepleri, KVKK Aydınlatma Metni'nde yazar.
@@ -48,8 +48,8 @@ Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK), Avrupa Birl
 | Kime | Ne gider | Ne zaman |
 |---|---|---|
 | **Google Firebase** (hesap, veri tabanı, sunucu işlevleri, bildirim) | Hesap bilgileriniz; eşitlemeye izin verdiyseniz 2. bölümde "Firebase" yazan sağlık kayıtları ve ayarlar da | Hesapla giriş yaptığınızda |
-| **Google Gemini** (yapay zekâ) | İlaç kutusunun fotoğrafı | Fotoğraftan ilaç okuttuğunuzda |
-| **Google Gemini** (yapay zekâ) | Kullandığınız ilaçların adı, dozu, talimatı ve günde kaç kez alındığı | Etkileşim ekranında yapay zekâ sekmesini açtığınızda |
+| **yuanyuaicloud.cn** (yurt dışında aracı yapay zekâ hizmeti) | İlaç kutusunun fotoğrafı | Fotoğraftan ilaç okuttuğunuzda |
+| **yuanyuaicloud.cn** (yurt dışında aracı yapay zekâ hizmeti) | Kullandığınız ilaçların adı, dozu, talimatı ve günde kaç kez alındığı | Etkileşim ekranında yapay zekâ sekmesini açtığınızda |
 | **Eklediğiniz bakıcı** | 6. bölümde yazan bilgiler | Bakıcı bağlantısı açık olduğu sürece |
 | **RxNav** (ABD Ulusal Tıp Kütüphanesi) | İlaç adları veya etken madde adları | Etkileşim ekranını açtığınızda ve toplu ilaç eklerken etkileşim kontrolü yapıldığında |
 | **TİTCK** (Türkiye İlaç ve Tıbbi Cihaz Kurumu) | İlacın adı | Resmî kullanma talimatı düğmesine bastığınızda. Belge, Google'ın belge görüntüleyicisinde açılabilir |
@@ -57,7 +57,7 @@ Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK), Avrupa Birl
 | **Firebase Crashlytics ve Google Analytics** | Çökme kayıtları, cihaz modeli, Android sürümü ve genel kullanım bilgisi | Uygulama çalışırken `⚖️ H3` |
 | **Expo bildirim hizmeti** | Bakıcıya giden bildirimin metni | Yalnız bakıcının telefonunda Google bildirim kimliği alınamadıysa |
 
-* Yapay zekâ istekleri telefonunuzdan doğrudan Google'a değil, bizim sunucumuz üzerinden gider. Yapay zekâ özellikleri yalnız hesapla giriş yapınca ve siz izin verince çalışır (9. bölüm).
+* Yapay zekâ istekleri telefonunuzdan doğrudan değil, bizim sunucumuz üzerinden gider. yuanyuaicloud.cn bir aracıdır, isteği başka bir şirketin modeline iletir; veriyi ne kadar sakladığını ve model eğitiminde kullanıp kullanmadığını doğrulayamadık `⚖️ H4`. Yapay zekâ özellikleri yalnız hesapla giriş yapınca ve siz izin verince çalışır (9. bölüm).
 * Sunucumuz fotoğrafı ve yapay zekâya giden metni kaydetmez. Günlük kullanım sınırı için yalnız hesap kimliğinizi, o günkü istek sayısını ve son isteğin zamanını tutar.
 * Google'ın bu fotoğraf ve metinleri ne kadar sakladığı ve model eğitiminde kullanıp kullanmadığı: [GOOGLE'DAN YAZILI TEYİT]. `⚖️ H4`
 * RxNav ve TİTCK'ya adınız veya hesap bilginiz gönderilmez. Her internet isteğinde olduğu gibi IP adresinizi görürler.
@@ -70,7 +70,7 @@ Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK), Avrupa Birl
 ## 4. Kamera ve fotoğraflar
 
 * **Barkod okurken** kamera görüntüsü telefonda işlenir; ilaç listemizde yalnız barkod numarası aranır.
-* **İlaç kutusunu fotoğraftan okuturken** fotoğraf, sunucumuz üzerinden Google Gemini'ye gönderilir. Gelen ad, doz ve form bilgisi ekrana yazılır; kaydetmeden önce kontrol edin.
+* **İlaç kutusunu fotoğraftan okuturken** fotoğraf, sunucumuz üzerinden yuanyuaicloud.cn adlı aracı yapay zekâ hizmetine gönderilir. Gelen ad, doz ve form bilgisi ekrana yazılır; kaydetmeden önce kontrol edin.
 * Fotoğrafta adınızın veya başka bir kişisel bilginin görünmemesine dikkat edin.
 * Fotoğraf dosyası hesabınıza yüklenmez; ilacın görseli olarak telefonunuzda kalır.
 
@@ -141,7 +141,7 @@ Bakıcı hesabını silerse, hastaya gönderdiği uzaktan hatırlatmalar da sili
 * KVKK m.11'deki haklarınız ve başvuru yolu, KVKK Aydınlatma Metni'nin 7. bölümündedir.
 * Uygulama iki ayrı açık rıza ister. `⚖️ H8`
   * **Bulut eşitlemesi:** Hesapla giriş yaptığınızda sorulur. İlaç, saat, doz kaydı ve ayarlarınızın Google Firebase'e kopyalanmasını ve bakıcınıza doz bildirimi gitmesini kapsar.
-  * **Yapay zekâ özellikleri:** İlk kez kullanmak istediğinizde sorulur. Fotoğrafın, ilaç listenizin veya ilaç adının Google Gemini'ye gitmesini kapsar.
+  * **Yapay zekâ özellikleri:** İlk kez kullanmak istediğinizde sorulur. Fotoğrafın, ilaç listenizin veya ilaç adının yurt dışındaki yuanyuaicloud.cn adlı aracı yapay zekâ hizmetine gitmesini kapsar.
 * Yanıtlamadığınız ya da reddettiğiniz konuda veri gönderilmez. Alarmlar ve doz takibi iki yanıttan da etkilenmez.
 * İzninizi **Ayarlar → Gizlilik** bölümünden istediğiniz an geri alabilirsiniz. Eşitlemeye izin vermezseniz ya da izninizi geri alırsanız buluttaki eski ilaç ve doz kayıtlarınızın silinip silinmeyeceği size sorulur. Aynı bölümdeki **"Buluttaki kopyayı sil"** ile sonradan da silebilirsiniz. Telefonunuzdaki kayıtlar ve hesabınız kalır. Bakıcınızın daha önce aldığı bildirimler silinmez; başka bir telefonunuzda eşitleme açıksa o telefon kopyayı yeniden oluşturur.
 * Kararınız telefonunuzda saklanır ve o telefon için geçerlidir. Birden fazla telefonunuz varsa her birinde ayrıca sorulur ve ayrıca geri alınır.
@@ -155,7 +155,7 @@ Bakıcı hesabını silerse, hastaya gönderdiği uzaktan hatırlatmalar da sili
 * Without an account, your medicine list and dose history stay on your phone. If you sign in and allow cloud sync, they are also copied to our servers on Google Firebase so that your other devices can show them.
 * The app does not add its own encryption to these records, and they are not end-to-end encrypted. The app connects over HTTPS.
 * The app asks for two separate consents: cloud sync (when you sign in) and AI features (when you first use them). Nothing is sent for a consent you have not given, alarms and dose tracking work either way, and you can withdraw either one in Settings → Privacy. When you refuse or withdraw cloud sync, the app asks whether to delete the old cloud copy of your medicine and dose records; you can also delete it later in the same section. An SOS call does not depend on these consents.
-* If you allow AI features, a photo you take to identify a medicine is sent through our server to Google Gemini. If you open the AI interaction analysis, the names, doses, instructions and daily frequency of your medicines are sent too. Our server does not store the photo or the text.
+* If you allow AI features, a photo you take to identify a medicine is sent through our server to yuanyuaicloud.cn, an intermediary AI service outside Turkey. We could not verify how long it keeps the data or whether it is used to train models. If you open the AI interaction analysis, the names, doses, instructions and daily frequency of your medicines are sent too. Our server does not store the photo or the text.
 * Medicine names are sent to RxNav (U.S. National Library of Medicine) when interactions are checked, and to TİTCK, the Turkish medicines agency, when you open an official leaflet.
 * Caregivers you add can see your name, phone number and the records you allow. An SOS call sends your name, phone number, a note and the time. It does not send your location in this version.
 * Your location is read only on the duty pharmacy screen, with your permission, and is turned into a district and city name for a Google Maps search. We do not store it.

@@ -137,7 +137,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
   // Fotoğraf çekme ve AI ile tanıma
   const handlePickImage = useCallback(
     async (source: CaptureSource) => {
-      // Fotoğraf Gemini'ye gider: açık rıza yoksa kamera/galeri AÇILMAZ. Elle giriş açık kalır.
+      // Fotoğraf yapay zekâ sağlayıcısına gider: açık rıza yoksa kamera/galeri AÇILMAZ. Elle giriş açık kalır.
       if (!(await requestConsent('ai'))) return;
 
       const capture = await captureImageForAI(source);
@@ -172,14 +172,11 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
           showAlert({
             type: 'warning',
             title: isTr ? 'Yapay Zeka Servisi' : 'AI Service Notice',
-            message: res.error?.includes('yapılandırılamadı')
-              ? isTr
-                ? 'Fotoğraftan otomatik tanıma için Gemini API anahtarı henüz tanımlanmamış. İlaçlarınızı hızlı form ile eklemek ister misiniz?'
-                : 'Gemini API key is not configured for photo OCR. Would you like to use the rapid batch form instead?'
-              : res.error ||
-                (isTr
-                  ? 'Fotoğrafta net ilaç kutusu tespit edilemedi. Lütfen ışığı ayarlayıp tekrar deneyiniz.'
-                  : 'Could not detect medicine boxes clearly. Please adjust lighting and try again.'),
+            message:
+              res.error ||
+              (isTr
+                ? 'Fotoğrafta net ilaç kutusu tespit edilemedi. Lütfen ışığı ayarlayıp tekrar deneyiniz.'
+                : 'Could not detect medicine boxes clearly. Please adjust lighting and try again.'),
             buttons: [
               {
                 text: isTr ? '⚡ Hızlı Formu Aç' : '⚡ Open Batch Form',

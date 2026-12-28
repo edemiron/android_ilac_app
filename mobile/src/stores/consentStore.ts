@@ -134,7 +134,7 @@ export async function resetConsents(): Promise<void> {
   await enqueueWrite(() => AsyncStorage.removeItem(CONSENT_STORAGE_KEY));
 }
 
-/** Gemini'ye istek atılabilir mi? Oturum bilinmiyorsa hayır. */
+/** Yapay zekâ sağlayıcısına istek atılabilir mi? Oturum bilinmiyorsa hayır. */
 export async function isAiAllowed(): Promise<boolean> {
   await loadConsents();
   return getActiveConsentStatus('ai') === 'granted';

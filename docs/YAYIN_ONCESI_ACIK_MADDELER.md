@@ -466,7 +466,7 @@ duruyor:
 - [ ] Saklama süreleri (doz kayıtları için öneri: 5 yıl, tıbbi kayıt teamülü)
 - [ ] VERBİS kayıt yükümlülüğü değerlendirmesi
 - [ ] KVKK m.9 (yurt dışına aktarım) için taahhütname / yeterlilik kararı yolu
-- [ ] Gemini'nin veri saklama politikası ve **fotoğrafın model eğitiminde
+- [ ] Yapay zekâ sağlayıcısının (yuanyuaicloud.cn) veri saklama politikası ve **fotoğrafın model eğitiminde
       kullanılmadığının** yazılı teyidi
 - [ ] Gizlilik politikası URL'si: eski değer `app.config.json`daki
       `REPLACE_WITH_ENV_PRIVACY_POLICY_URL` idi; o dosya v1.8.1'de silindi,
@@ -480,8 +480,9 @@ duruyor:
       tam yayın fonksiyon silmez: [kayıt](archive/v2.5.1_2026-12-28_10-27_alarm-dali-master-birlesimi.md)
 - [ ] ⚠️ Yine de adıyla yayınla (`--only functions:<ad>`): `deleteMyAccount`
       `firestore:indexes` hazır olmadan yayınlanmamalı
-- [ ] Canlıdaki yapay zekâ hâlâ `gemini-2.0-flash` çağırıyor; düzeltmesi
-      (`6923e4d`) `master`'da, yayınlanmadı: [kayıt](archive/v2.5.1_2026-12-28_09-48_eski-doz-bildirimi-yayini.md)
+- [x] Yapay zekâ canlıda `gemini-3.5-flash-lite`'a geçti (2026-12-28 11:12): [kayıt](archive/v2.5.1_2026-12-28_11-12_yapay-zeka-modeli-yayini.md)
+- [ ] ⚠️ Yapay zekâ canlıda Gemini yerine `gpt-6.1-sol` ile çalışıyor (2026-12-28 23:12); telefonda denenmedi,
+      sağlayıcının gizlilik politikası yok: [kayıt](archive/v2.5.1_2026-12-28_23-12_yeni-yapay-zeka-yayini.md)
 - [ ] Rıza metninin hukukçu onayı (`components/privacy/consentCopy.ts`).
       Onaydan sonra `CONSENT_TEXT_APPROVED = true`; anlam değiştiyse
       `CONSENT_TEXT_VERSION` artırılır ve herkese yeniden sorulur

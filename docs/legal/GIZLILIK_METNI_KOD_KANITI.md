@@ -14,16 +14,16 @@ Yollar `mobile/src/` altındadır; başka yerdeyse tam yazılmıştır. Kod okun
 | "şifreli/güvenli" saklanır | Uygulama ayrıca şifrelemez; uçtan uca şifreli değildir (1, 7) | `stores/medicineStore.ts:2417` (düz AsyncStorage), `__tests__/security/encryptionClaims.test.ts` |
 | *(yoktu)* Reçete, sağlık günlüğü ve tıbbi kimlik yalnız telefonda | (2) | `services/prescriptionService.ts:55`, `stores/symptomStore.ts:88`, `stores/medicalIdStore.ts:97`; `firestoreSync.ts` bunları göndermiyor |
 | *(yoktu)* Telefon numarası, saat dilimi | (2) | `services/caregiverService.ts:1084` ve `:1091`, `services/userTimeZoneSync.ts:50` |
-| Etkileşim "yerel olarak analiz" edilir | İlaç adları RxNav'a, yapay zekâ sekmesinde liste Gemini'ye gider (3) | `services/drugInteraction.ts:578`, `useInteractionsController.ts:55` ve `:76`, `BatchMedicineImportModal.tsx:246`; gönderilen alanlar: `services/aiMedicineHelpers.ts:147` |
-| Fotoğraf telefonda ayrıştırılır, "izniniz dışında" saklanmaz | Fotoğraf sunucu üzerinden Gemini'ye gider; sunucu kaydetmez (3, 4) | `hooks/useAddMedicine.ts:553`, `BatchMedicineImportModal.tsx:154`, `server/functions/index.js:219` |
-| *(yoktu)* Yapay zekâ için giriş gerekir; yalnız kullanım sayacı tutulur | (3) | `server/functions/index.js:220`, `server/functions/aiGuard.js:69` |
+| Etkileşim "yerel olarak analiz" edilir | İlaç adları RxNav'a, yapay zekâ sekmesinde liste yapay zekâ sağlayıcısına gider (3) | `services/drugInteraction.ts:578`, `useInteractionsController.ts:55` ve `:76`, `BatchMedicineImportModal.tsx:243`; gönderilen alanlar: `services/aiMedicineHelpers.ts:147` |
+| Fotoğraf telefonda ayrıştırılır, "izniniz dışında" saklanmaz | Fotoğraf sunucu üzerinden yapay zekâ sağlayıcısına gider; sunucu kaydetmez (3, 4) | `hooks/useAddMedicine.ts:553`, `BatchMedicineImportModal.tsx:154`, `server/functions/index.js:186` |
+| *(yoktu)* Yapay zekâ için giriş gerekir; yalnız kullanım sayacı tutulur | (3) | `server/functions/index.js:187`, `server/functions/aiGuard.js:69` |
 | *(yoktu)* TİTCK, Google belge görüntüleyici | (3) | `services/titckProspectusService.ts:180` ve `:39` |
 | *(yoktu)* Expo bildirim hizmeti | (3) | `services/caregiverNotificationService.ts:70` (yedek yol) ve `:303` |
 | Crashlytics ve Analytics "anonim" | "Anonim" sözü kaldırıldı; ne toplandığı yazıldı (3) | `components/common/ErrorBoundary.tsx:53`; `mobile/android/app/build.gradle:369` (Analytics ekli, manifest'te kapatan ayar yok) |
 | Reklam gösterilir, Premium ile kaldırılır | Bu sürümde reklam gösterilmez (3) | Reklam bileşenini (`components/common/AdBanner.tsx`) hiçbir ekran kullanmıyor; onu gösteren tek düzen silindi. Satın alma bağlı değil |
 | "En yakın nöbetçi eczaneleri haritada gösterir" | Google Haritalar'da arama açar (5) | `services/pharmacyService.ts:58` (liste bilerek boş) ve `:245` |
 | "Geçmiş konum kaydı tutulmaz" | Konum kaydedilmez, sunucuya gitmez; SOS konum göndermez (5) | Konumu yalnız `useDutyPharmacyController.ts:59` alıyor; SOS: `EmergencySosModal.tsx:187` |
-| *(yoktu)* Bakıcı bölümü | (6) | `firestore.rules:130-191`, `caregiverService.ts:167`, `server/functions/inviteService.js:53`, `server/functions/index.js:342`, `:518` ve `:582` |
+| *(yoktu)* Bakıcı bölümü | (6) | `firestore.rules:130-191`, `caregiverService.ts:167`, `server/functions/inviteService.js:53`, `server/functions/index.js:296`, `:472` ve `:536` |
 | PIN "donanımsal anahtarlıkta", Zod doğrulaması | Özet güvenli depoda, buluta gitmez (7); Zod cümlesi çıkarıldı, gizlilikle ilgisi yok | `utils/security/pinCrypto.ts:12`, `utils/security.ts:19`, `domain/settingsScope.ts:45` |
 | *(yoktu)* HTTPS, Android yedeği kapalı | (7) | `network_security_config.xml:4`, `AndroidManifest.xml:57` |
 | "Tüm verilerini" JSON olarak alabilir | Yalnız ilaç, saat, doz kaydı ve ayar (8) | `services/backupRestoreService.ts:45` |
@@ -45,10 +45,10 @@ Bakıcı hesabı silme cümlesi (Türkçe ve İngilizce) değişmedi. İngilizce
 | Nöbetçi eczaneleri adres ve telefonla listeler (iki yerde) | Google Haritalar araması açar | `services/pharmacyService.ts:58` ve `:245` |
 | Tehlikeli ilaçları "ekler eklemez tespit eder" | Bilinen birliktelikleri kontrol eder; her etkileşimi yakalayamaz | `hooks/useAddMedicine.ts:471`, `services/drugInteraction.ts:426` (kapsam "limited") |
 | "resmi bir klinik rapor" | "PDF rapor" | Raporu uygulama üretiyor: `services/pdfReportService.ts` |
-| "%100 çevrimdışı çalışır", "kusursuz çalışır" | Alarm ve kayıt çevrimdışı; fotoğraf, bakıcı ve eczane için internet gerekir | 1. bölümdeki Gemini, bakıcı ve harita satırları |
+| "%100 çevrimdışı çalışır", "kusursuz çalışır" | Alarm ve kayıt çevrimdışı; fotoğraf, bakıcı ve eczane için internet gerekir | 1. bölümdeki yapay zekâ, bakıcı ve harita satırları |
 | "%100 GİZLİLİK VE VERİ GÜVENLİĞİ", "cihazınızda güvenle saklanır" | "GİZLİLİK VE UYGULAMA KİLİDİ"; misafir ve hesaplı kullanım ayrı yazıldı | `firestoreSync.ts:223`, `AuthContext.tsx:311`, `caregiverService.ts:167` |
 | "Maksimum Güvenlik: 10.000 Round SHA-256…" | "Uygulama Kilidi: PIN ve parmak izi / yüz tanıma" | `pinCrypto.ts:12`: yalnız PIN'i korur, sağlık verisini değil |
-| Kamera izni açıklaması | Fotoğrafın Gemini'ye gittiği eklendi | `useBarcodeScannerController.ts:79`, `useAddMedicine.ts:553` |
+| Kamera izni açıklaması | Fotoğrafın yapay zekâ hizmetine gittiği eklendi | `useBarcodeScannerController.ts:79`, `useAddMedicine.ts:553` |
 | *(yoktu)* Konum izni açıklaması | Eklendi | `AndroidManifest.xml:4-5`, `useDutyPharmacyController.ts:59` |
 
 **Bilerek dokunulmadı, karar sizin:** "ASLA KAÇIRILMAYAN ALARMLAR" (kesin söz; pil kısıtlaması olan telefonlarda tutmayabilir), "Türkiye'nin en gelişmiş", "Sıfır Donma". Dosyadaki sürüm hâlâ 1.3.5; uygulama 2.5.1. "10.000+ ilaç" doğru: yerleşik listede 18.088 kayıt var.
@@ -60,7 +60,7 @@ Bakıcı hesabı silme cümlesi (Türkçe ve İngilizce) değişmedi. İngilizce
 | H1 | Veri sorumlusunun unvanı. "Geliştirici Ekibi" tüzel kişi değil. E-posta adresi çalışıyor mu? |
 | H2 | "Tam uyumlu" yerine yazılan cümle yeterli mi? |
 | H3 | Analytics ve Crashlytics'in hukuki sebebi. İkisi de açık geliyor ve uygulamada kapatma seçeneği yok. Reklam bileşeni kaldırılacak mı, beyan mı edilecek? |
-| H4 | Gemini'nin saklama süresi ve eğitimde kullanım durumu. KVKK taslağı bu teyit yoksa özelliğin yayına çıkmamasını istiyor |
+| H4 | Yapay zekâ aracısının (yuanyuaicloud.cn) saklama süresi, eğitimde kullanımı ve veriyi hangi şirkete ilettiği. Sitesinde gizlilik politikası yok. KVKK taslağı bu teyit yoksa özelliğin yayına çıkmamasını istiyor |
 | H5 | Yurt dışına aktarımın dayanağı (KVKK m.9): Google, RxNav (ABD), Expo. Firestore'un bölgesi de teyit edilmeli |
 | H6 | "Şifrelemez" ve "teknik olarak erişebiliriz" cümleleri. KVKK Kurulu'nun özel nitelikli veriler için kriptografik saklama beklentisi (2018/10 sayılı karar) ayrıca değerlendirilmeli |
 | H7 | Doz kayıtlarının saklama süresi; çökme ve kullanım verisinin hesapla birlikte silinmemesi |
