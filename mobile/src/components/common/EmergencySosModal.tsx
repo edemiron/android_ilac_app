@@ -7,7 +7,6 @@
 
 import { useState, useEffect, useRef } from 'react';
 import {
-  Modal,
   View,
   Text,
   StyleSheet,
@@ -22,6 +21,7 @@ import {
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppModal } from './AppModal';
 import { sendEmergencySosToCaregivers } from '../../services/caregiverService';
 import { playAlarmSound, stopAlarmSound } from '../../utils/alarmSoundManager';
 import { getTelUri } from '../../utils/phoneHelpers';
@@ -292,7 +292,7 @@ export function EmergencySosModal({
   // Kabuk bilerek ModalSheet değil: açılışta TalkBack odağını başlığa taşıyan onShow ve kalıcı
   // kaydırma çubuğu ModalSheet'te yok. Görünüm (alttan sheet, tutamaç, yarıçap) aynı ölçülerde.
   return (
-    <Modal
+    <AppModal
       visible={visible}
       transparent
       animationType="slide"
@@ -450,7 +450,7 @@ export function EmergencySosModal({
           />
         </ScrollView>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

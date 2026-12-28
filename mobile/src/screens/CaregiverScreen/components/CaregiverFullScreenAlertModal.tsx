@@ -6,8 +6,9 @@
  */
 
 import { useState, useEffect } from 'react';
-import { Modal, View, Text, StyleSheet, Dimensions, StatusBar, Linking, Alert } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, StatusBar, Linking, Alert } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { AppModal } from '../../../components/common/AppModal';
 import {
   subscribeToLiveCaregiverAlerts,
   clearCurrentActiveAlert,
@@ -170,14 +171,14 @@ export function CaregiverFullScreenAlertModal() {
 
   if (!alertData) {
     return (
-      <Modal visible={false} transparent>
+      <AppModal visible={false} transparent>
         <View />
-      </Modal>
+      </AppModal>
     );
   }
 
   return (
-    <Modal
+    <AppModal
       visible={true}
       transparent
       animationType="fade"
@@ -340,7 +341,7 @@ export function CaregiverFullScreenAlertModal() {
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

@@ -17,19 +17,11 @@ jest.mock('../../contexts/LanguageContext', () => ({
 jest.mock('../../utils/security', () => ({
   resolveEffectiveSecuritySettings: jest.fn().mockResolvedValue(null),
   authenticateWithBiometrics: jest.fn().mockResolvedValue({ success: false }),
+  isPinSet: jest.fn().mockResolvedValue(true),
   verifyPin: jest.fn().mockResolvedValue({ success: false, error: 'Yanlış PIN' }),
   updateLastActiveTime: jest.fn().mockResolvedValue(undefined),
   getLastActiveTime: jest.fn().mockResolvedValue(null),
   shouldLockApp: jest.fn().mockResolvedValue(true),
-}));
-
-jest.mock('../../contexts/AlertContext', () => ({
-  useAlert: () => ({
-    showError: jest.fn(),
-    showAlert: jest.fn(),
-    showInfo: jest.fn(),
-    showSuccess: jest.fn(),
-  }),
 }));
 
 const mockAppStateListeners: Array<(state: string) => void> = [];
@@ -240,6 +232,50 @@ describe('useSecurityGate', () => {
 
       expect(result.current.securityCheckComplete).toBe(true);
       expect(mockedSecurity.authenticateWithBiometrics).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('parmak izi penceresi kapatılınca', () => {
+    const open = async (securityType: 'biometric' | 'both', hasPin: boolean) => {
+      mockedSecurity.resolveEffectiveSecuritySettings.mockResolvedValue({
+        ...PIN_SETTINGS,
+        securityType,
+        biometricsEnabled: true,
+      });
+      mockedSecurity.isPinSet.mockResolvedValue(hasPin);
+      const { result } = renderHook(() => useSecurityGate());
+      await flush();
+      return result;
+    };
+
+    it('PIN yoksa PIN girişi değil yeniden deneme sunar', async () => {
+      const result = await open('biometric', false);
+
+      expect(result.current.showPinEntry).toBe(false);
+      expect(result.current.showBiometricRetry).toBe(true);
+      expect(result.current.securityCheckComplete).toBe(false);
+    });
+
+    it.each(['biometric', 'both'] as const)('PIN varsa (%s) PIN ister', async securityType => {
+      const result = await open(securityType, true);
+
+      expect(result.current.showPinEntry).toBe(true);
+      expect(result.current.showBiometricRetry).toBe(false);
+      expect(result.current.securityCheckComplete).toBe(false);
+    });
+
+    it('art arda iki dokunuş tek pencere açar', async () => {
+      const result = await open('biometric', false);
+      mockedSecurity.authenticateWithBiometrics.mockReturnValue(new Promise(() => undefined));
+
+      act(() => {
+        result.current.retryBiometrics();
+        result.current.retryBiometrics();
+      });
+      await flush();
+
+      expect(mockedSecurity.authenticateWithBiometrics).toHaveBeenCalledTimes(2);
+      expect(result.current.showBiometricRetry).toBe(false);
     });
   });
 });

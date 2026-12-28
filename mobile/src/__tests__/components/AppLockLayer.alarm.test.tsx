@@ -19,6 +19,7 @@ jest.mock('react-native', () => ({
   Text: 'Text',
   TouchableOpacity: 'TouchableOpacity',
   ActivityIndicator: 'ActivityIndicator',
+  Modal: 'Modal',
   StyleSheet: {
     create: <T,>(s: T): T => s,
     flatten: <T,>(s: T): T => s,
@@ -46,12 +47,17 @@ jest.mock('react-native', () => ({
 }));
 jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 jest.mock('../../contexts/LanguageContext', () => ({ useLanguage: () => ({ language: 'tr' }) }));
-jest.mock('../../contexts/AlertContext', () => ({ useAlert: () => ({ showError: jest.fn() }) }));
 jest.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ colors: {} }) }));
+// PIN uyarısının görünmesi `AppLockLayer.windows.test.tsx` içinde sınanır.
+jest.mock('../../components/common/CustomAlert', () => ({
+  __esModule: true,
+  default: 'CustomAlert',
+}));
 jest.mock('../../utils/security', () => ({
   resolveEffectiveSecuritySettings: jest.fn(),
   authenticateWithBiometrics: jest.fn(),
   cancelBiometricPrompt: jest.fn(),
+  isPinSet: jest.fn().mockResolvedValue(true),
   verifyPin: jest.fn(),
   updateLastActiveTime: jest.fn().mockResolvedValue(undefined),
   getLastActiveTime: jest.fn().mockResolvedValue(null),
@@ -545,6 +551,89 @@ describe('doğrulama penceresi çalan alarmı kapatmaz', () => {
 
     expect(prompt).toHaveBeenCalledTimes(1);
     expect(pinPad()).not.toBeNull();
+  });
+});
+
+// Kod okuması: `securityType: 'biometric'` seçen kişinin PIN'i yoktur. Pencereyi kendisi kapatınca
+// PIN ekranı açılıyor, girilecek PIN olmadığı için uygulama kapatılıp açılmadan girilemiyordu.
+describe('yalnız parmak izi kullanan, PIN`i olmayan kişi', () => {
+  const prompt = mockedSecurity.authenticateWithBiometrics;
+  const retryButton = () => screen.queryByText('Parmak iziyle aç');
+  const pressRetry = async () => {
+    await act(async () => {
+      fireEvent.press(screen.getByText('Parmak iziyle aç'));
+    });
+    await flush();
+  };
+
+  beforeEach(() => {
+    mockedSecurity.resolveEffectiveSecuritySettings.mockResolvedValue(BIOMETRIC_SETTINGS);
+    mockedSecurity.isPinSet.mockResolvedValue(false);
+  });
+
+  it('pencereyi kapatınca PIN istenmez, yeniden deneme sunulur ve uygulama kilitli kalır', async () => {
+    await openApp('Main');
+
+    expect(prompt).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Parmak iziyle aç')).not.toBeNull();
+    expect(screen.queryByText('✓')).toBeNull();
+    expect(isReadable('ekran:Main')).toBe(false);
+    expect(coveredScreens()).toBe(1);
+  });
+
+  it('yeniden denemede parmak izi doğrulanırsa uygulama açılır', async () => {
+    await openApp('Main');
+    prompt.mockResolvedValueOnce({ success: true });
+
+    await pressRetry();
+
+    expect(prompt).toHaveBeenCalledTimes(2);
+    expect(retryButton()).toBeNull();
+    expect(coveredScreens()).toBe(0);
+    expect(isReadable('ekran:Main')).toBe(true);
+    expect(mockedSecurity.updateLastActiveTime).toHaveBeenCalled();
+  });
+
+  it('her başarısız denemeden sonra yeniden denenebilir, uygulama açılmaz', async () => {
+    await openApp('Main');
+
+    await pressRetry();
+    await pressRetry();
+
+    expect(prompt).toHaveBeenCalledTimes(3);
+    expect(retryButton()).not.toBeNull();
+    expect(coveredScreens()).toBe(1);
+    expect(mockedSecurity.updateLastActiveTime).not.toHaveBeenCalled();
+  });
+
+  it('pencere kendiliğinden yeniden açılmaz; kişi isteyince açılır', async () => {
+    await openApp('Main');
+    await emitAppState('background');
+    await emitAppState('active');
+
+    expect(prompt).toHaveBeenCalledTimes(1);
+  });
+
+  it('yeniden deneme ekranı da çalan alarmı örtmez, alarm kapanınca geri gelir', async () => {
+    await openApp('Main');
+
+    act(() => navigation.navigate('Alarm'));
+    expect(retryButton()).toBeNull();
+    expect(coveredScreens()).toBe(1);
+
+    closeAlarm();
+    expect(retryButton()).not.toBeNull();
+    expect(prompt).toHaveBeenCalledTimes(1);
+  });
+
+  it('parmak izinin yanında PIN`i de olan kişiden eskisi gibi PIN istenir', async () => {
+    mockedSecurity.isPinSet.mockResolvedValue(true);
+    await openApp('Main');
+
+    expect(retryButton()).toBeNull();
+    expect(screen.queryByText('✓')).not.toBeNull();
+    await enterPin();
+    expect(isCovered()).toBe(false);
   });
 });
 

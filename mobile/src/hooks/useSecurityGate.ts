@@ -2,18 +2,23 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { AppState } from 'react-native';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
-import { useAlert } from '../contexts/AlertContext';
 import { isDeviceLocked } from '../utils/notifications/nativeAlarm';
 import {
   authenticateWithBiometrics,
   cancelBiometricPrompt,
   getLastActiveTime,
+  isPinSet,
   resolveEffectiveSecuritySettings,
   shouldLockApp,
   updateLastActiveTime,
   verifyPin,
 } from '../utils/security';
 import type { SecuritySettings } from '../utils/security';
+
+interface PinError {
+  title: string;
+  message: string;
+}
 
 interface UseSecurityGateResult {
   securityCheckComplete: boolean;
@@ -23,6 +28,15 @@ interface UseSecurityGateResult {
   securitySettings: SecuritySettings | null;
   handlePinVerify: () => Promise<void>;
   handlePinCancel: () => void;
+  /**
+   * PIN ekranının kendi uyarısı. Genel uyarı penceresi (`useAlert`) kullanılmaz: o kilitliyken
+   * gizlidir ve kilitlenmeden önce açık kalan bir onayı taşıyor olabilir.
+   */
+  pinError: PinError | null;
+  dismissPinError: () => void;
+  /** Kişi parmak izi penceresini kapattı ve girecek PIN'i yok: pencere yeniden istenebilir. */
+  showBiometricRetry: boolean;
+  retryBiometrics: () => void;
 }
 
 interface UseSecurityGateOptions {
@@ -57,6 +71,7 @@ interface UseSecurityGateOptions {
  *   bildirime dokunularak açılınca pencere hep önce çıkıyordu).
  * - Telefon kilitliyken ya da uygulama arka plandayken pencere açılmaz; sistem onu hemen iptal
  *   eder ve bu, kullanıcının başarısızlığı sayılırdı.
+ * - PIN'i olmayan kişiden PIN istenmez; doğrulama penceresini yeniden açabilir. Kapı KAPALI kalır.
  */
 
 /**
@@ -78,12 +93,13 @@ export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecuri
   const { canAsk = true } = options;
   const { isAuthenticated } = useAuth();
   const { language } = useLanguage();
-  const { showError } = useAlert();
 
   const [securityCheckComplete, setSecurityCheckComplete] = useState(false);
   const [showPinEntry, setShowPinEntry] = useState(false);
   const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState<PinError | null>(null);
   const [securitySettings, setSecuritySettings] = useState<SecuritySettings | null>(null);
+  const [showBiometricRetry, setShowBiometricRetry] = useState(false);
   const [isAskPending, setIsAskPending] = useState(false);
   const [isPromptOpen, setIsPromptOpen] = useState(false);
   const [isAppActive, setIsAppActive] = useState(AppState.currentState !== 'background');
@@ -131,17 +147,14 @@ export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecuri
         setIsAskPending(true);
         return;
       }
-      // Biyometrik başarısız ve "biometric" modundaysa, PIN gerekli
-      if (secSettings.securityType === 'biometric') {
-        setShowPinEntry(true);
+      // "biometric" modunda PIN'in olması gerekmez; olmayan PIN sorulursa kişi içeri giremez.
+      if (secSettings.securityType === 'biometric' && !(await isPinSet())) {
+        setShowBiometricRetry(true);
         return;
       }
     }
 
-    // PIN gerekli
-    if (secSettings.securityType === 'pin' || secSettings.securityType === 'both') {
-      setShowPinEntry(true);
-    }
+    setShowPinEntry(true);
   }, []);
 
   useEffect(() => {
@@ -235,10 +248,11 @@ export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecuri
 
   const handlePinVerify = useCallback(async () => {
     if (!pinInput || pinInput.length < 4) {
-      showError(
-        language === 'tr' ? 'Geçersiz PIN' : 'Invalid PIN',
-        language === 'tr' ? 'PIN en az 4 haneli olmalı.' : 'PIN must be at least 4 digits.'
-      );
+      setPinError({
+        title: language === 'tr' ? 'Geçersiz PIN' : 'Invalid PIN',
+        message:
+          language === 'tr' ? 'PIN en az 4 haneli olmalı.' : 'PIN must be at least 4 digits.',
+      });
       return;
     }
 
@@ -250,20 +264,28 @@ export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecuri
       setSecurityCheckComplete(true);
       options.onPinSuccess?.();
     } else {
-      showError(
-        language === 'tr' ? 'Yanlış PIN' : 'Incorrect PIN',
-        result.error ||
-          (language === 'tr' ? 'Girdiğiniz PIN doğru değil.' : 'The PIN you entered is incorrect.')
-      );
+      setPinError({
+        title: language === 'tr' ? 'Yanlış PIN' : 'Incorrect PIN',
+        message:
+          result.error ||
+          (language === 'tr' ? 'Girdiğiniz PIN doğru değil.' : 'The PIN you entered is incorrect.'),
+      });
       if (!result.success) {
         setPinInput('');
       }
     }
-  }, [pinInput, language, options, showError]);
+  }, [pinInput, language, options]);
 
   const handlePinCancel = useCallback(() => {
     setPinInput('');
     setShowPinEntry(false);
+  }, []);
+
+  const dismissPinError = useCallback(() => setPinError(null), []);
+
+  const retryBiometrics = useCallback(() => {
+    setShowBiometricRetry(false);
+    setIsAskPending(true);
   }, []);
 
   return {
@@ -274,5 +296,9 @@ export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecuri
     securitySettings,
     handlePinVerify,
     handlePinCancel,
+    pinError,
+    dismissPinError,
+    showBiometricRetry,
+    retryBiometrics,
   };
 }

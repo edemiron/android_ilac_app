@@ -1,6 +1,7 @@
-import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { AppModal } from './AppModal';
 import { useTheme, type ThemeColors } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useSeniorMode } from '../../hooks/useSeniorMode';
@@ -108,7 +109,7 @@ function CustomAlert({
   };
 
   return (
-    <Modal
+    <AppModal
       visible={visible}
       transparent
       animationType="slide"
@@ -200,7 +201,7 @@ function CustomAlert({
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 
