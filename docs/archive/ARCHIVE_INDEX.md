@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-28 22:21** | v2.5.1 — Hesap silme işlevi canlıya alındı | [`v2.5.1_2026-12-28_22-21_hesap-silme-islevi-yayini.md`](./v2.5.1_2026-12-28_22-21_hesap-silme-islevi-yayini.md) | Sunucu / Hesap silme |
 | `v2.5.1` | **2026-12-28 21:42** | v2.5.1 — Hesap silmenin iki veritabanı dizini canlıya alındı | [`v2.5.1_2026-12-28_21-42_hesap-silme-dizinleri-yayini.md`](./v2.5.1_2026-12-28_21-42_hesap-silme-dizinleri-yayini.md) | Sunucu / Firestore |
 | `v2.5.1` | **2026-12-28 21:35** | v2.5.1 — Bakıcı davetinin iki sunucu işlevi canlıya alındı | [`v2.5.1_2026-12-28_21-35_bakici-daveti-yayini.md`](./v2.5.1_2026-12-28_21-35_bakici-daveti-yayini.md) | Sunucu / Bakıcı |
 | `v2.5.1` | **2026-12-28 20:48** | v2.5.1 — Kilit pencereleri düzeltmesi master ile birleştirildi | [`v2.5.1_2026-12-28_20-48_kilit-duzeltmeleri-birlestirme.md`](./v2.5.1_2026-12-28_20-48_kilit-duzeltmeleri-birlestirme.md) | Birleştirme |

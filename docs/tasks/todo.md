@@ -240,7 +240,8 @@ Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [
 - [x] Yapay zekâ `gemini-3.5-flash-lite`'a geçirildi, hesap silme taraması ilk adıma alındı ([arşiv kaydı](../archive/v2.5.1_2026-12-24_15-50_yapay-zeka-modeli-ve-hesap-silme-sirasi.md))
 - [ ] `geminiGenerate` ve `geminiSearch`'ü yayınla, uygulamada ilaç bilgisi ve kutu fotoğrafını dene (yeni modelin yanıtı henüz görülmedi)
 - [x] Hesap silme: iki dizin yayınlandı ve hazır (2026-12-28) ([arşiv kaydı](../archive/v2.5.1_2026-12-28_21-42_hesap-silme-dizinleri-yayini.md))
-- [ ] Hesap silme: `deleteMyAccount`'u yayınla (dizinler hazır), deneme hesabıyla sına
+- [x] Hesap silme: `deleteMyAccount` yayınlandı (2026-12-28) ([arşiv kaydı](../archive/v2.5.1_2026-12-28_22-21_hesap-silme-islevi-yayini.md))
+- [ ] Hesap silmeyi uygulamadan bir deneme hesabıyla sına; çok kayıtlı hesapta süreye bak (60 sn sınırı)
 - [x] `createCaregiverInvite` ve `redeemCaregiverInvite`'ı yayınla (2026-12-28) (ön koşul yok)
 - [ ] Gerçek cihazda dene: bakıcının uygulaması kapalıyken hasta dozu erken alınca, hatırlatmayı kapatınca ya da bakıcıyı kaldırınca bildirim çalmamalı (2026-12-24 denendi: mesaj kapalı telefona ulaşıyor, ama üstteki hata yüzünden silinecek bildirim yoktu; düzeltmeden sonra yinelenecek)
 - [x] İlişkisi biten, hesabını silen ya da program iznini kapatan hastanın kurulu bildirimleri bakıcının telefonundan silinir ([arşiv kaydı](../archive/v2.5.1_2026-12-23_14-46_bakici-biten-iliski-bildirimleri.md))
