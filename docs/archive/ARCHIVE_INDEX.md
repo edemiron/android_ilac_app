@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-28 10:24** | v2.5.1 — Alarm, bakıcı ve panel dalı açık rıza akışıyla birleştirildi | [`v2.5.1_2026-12-28_10-24_alarm-dali-ve-riza-birlesimi.md`](./v2.5.1_2026-12-28_10-24_alarm-dali-ve-riza-birlesimi.md) | Birleştirme / Gizlilik |
 | `v2.5.1` | **2026-12-28 09:48** | v2.5.1 — Eski doz bildirimi kuralı canlıya yayınlandı | [`v2.5.1_2026-12-28_09-48_eski-doz-bildirimi-yayini.md`](./v2.5.1_2026-12-28_09-48_eski-doz-bildirimi-yayini.md) | Sunucu / Bakıcı |
 | `v2.5.1` | **2026-12-28 02:08** | v2.5.1 — Eşitleme kapanınca buluttaki eski kopya kullanıcıya soruluyor | [`v2.5.1_2026-12-28_02-08_bulut-kopyasi-silme.md`](./v2.5.1_2026-12-28_02-08_bulut-kopyasi-silme.md) | Gizlilik / KVKK |
 | `v2.5.1` | **2026-12-28 01:10** | v2.5.1 — Alarm düzeltmeleri ve yeni ilaç listesi tek denemelik APK'da | [`v2.5.1_2026-12-28_01-10_birlesik-denemelik-apk.md`](./v2.5.1_2026-12-28_01-10_birlesik-denemelik-apk.md) | Derleme / Android |

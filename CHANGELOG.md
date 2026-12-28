@@ -17,6 +17,9 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ### Fixed (2026-12-28 bakıcı bildirimi, yayınlanmadı)
 - Telefonda biriken eski doz kayıtları buluta topluca yüklenince bakıcının telefonu her biri için ayrı ayrı çalmıyor; 24 saatten eski dozlar bildirilmiyor. Sunucu tarafı 2026-12-28'de yayınlandı.
 
+### Fixed (2026-12-28 alarm ve izin penceresi, yayınlanmadı)
+- Açık rıza penceresi görünürken çalan alarmın ekranı pencerenin altında kalabiliyordu; pencere artık alarm hangi yoldan açılırsa açılsın kapanıyor.
+
 ### Added (2026-12-27 form seçici, yayınlanmadı)
 - İlaç ekleme formunda saşe/toz, flaster ve fitil seçilebiliyor. Toplu fotoğraf ekranı da aynı 12 formu gösteriyor; eskiden krem, inhaler, saşe, flaster, fitil ve "Diğer" orada yoktu.
 
