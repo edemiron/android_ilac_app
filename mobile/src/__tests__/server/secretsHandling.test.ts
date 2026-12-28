@@ -34,8 +34,8 @@ const stripComments = (s: string): string =>
 
 const code = stripComments(source);
 
-/** Sır sayılan parametre adları (v1.9.1: claudeSearch silindi, tek sır Gemini). */
-const SECRET_NAMES = ['GEMINI_API_KEY'];
+/** Sır sayılan parametre adları (tek yapay zekâ sağlayıcısı, tek sır). */
+const SECRET_NAMES = ['YUANYU_API_KEY'];
 
 describe("Cloud Functions — sırlar Secret Manager'dan geliyor", () => {
   it('kaynak dosya gerçekten okundu (kapı boşa düşmesin)', () => {
@@ -43,10 +43,11 @@ describe("Cloud Functions — sırlar Secret Manager'dan geliyor", () => {
     expect(code).toContain('exports.geminiGenerate');
   });
 
-  it('claudeSearch ve Anthropic sirri artik projede YOK (tek saglayici: Gemini)', () => {
+  it('eski saglayicilarin (Anthropic, Gemini) sirlari artik projede YOK', () => {
     expect(code).not.toContain('exports.claudeSearch');
     expect(code).not.toContain('ANTHROPIC_API_KEY');
     expect(code).not.toContain('anthropicApiKey');
+    expect(code).not.toContain('GEMINI_API_KEY');
   });
 
   it.each(SECRET_NAMES)('%s `process.env` ile OKUNMUYOR', name => {
@@ -89,8 +90,8 @@ describe("Cloud Functions — sırlar Secret Manager'dan geliyor", () => {
      * demek. Bu yuzden ilan ve kullanim BIRLIKTE dogrulanir.
      */
     const handlers = [
-      { name: 'geminiSearch', secret: 'geminiApiKey' },
-      { name: 'geminiGenerate', secret: 'geminiApiKey' },
+      { name: 'geminiSearch', secret: 'aiApiKey' },
+      { name: 'geminiGenerate', secret: 'aiApiKey' },
     ];
 
     for (const { name, secret } of handlers) {

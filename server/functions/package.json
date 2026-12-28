@@ -4,9 +4,9 @@
   "scripts": {
     "test:deletion": "node --test test/deleteMyAccount.test.js",
     "test:deletion:unit": "node --test test/deleteMyAccount.sweeps.test.js",
-    "test:unit": "node --test test/adminAuth.test.js test/adminStats.test.js test/deleteMyAccount.sweeps.test.js test/gemini.test.js",
+    "test:unit": "node --test test/adminAuth.test.js test/adminStats.test.js test/deleteMyAccount.sweeps.test.js test/aiProvider.test.js",
     "test:emulator": "node --test --test-concurrency=1 test/deleteMyAccount.test.js test/adminStats.emulator.test.js",
-    "test:gemini": "node --test test/gemini.test.js",
+    "test:ai": "node --test test/aiProvider.test.js",
     "serve": "firebase emulators:start --only functions",
     "shell": "firebase functions:shell",
     "start": "npm run shell",

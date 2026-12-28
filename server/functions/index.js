@@ -8,7 +8,6 @@ setGlobalOptions({ region: 'europe-west1', maxInstances: 10 });
 
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
 const { onDocumentCreated, onDocumentWritten } = require('firebase-functions/v2/firestore');
-const axios = require('axios');
 const admin = require('firebase-admin');
 
 /**
@@ -38,6 +37,7 @@ const {
   MAX_BARCODE_CHARS,
   consumeAiQuota,
 } = require('./aiGuard');
+const { AI_MODEL, MAX_OUTPUT_TOKENS, askAi, describeAiError } = require('./aiProvider');
 
 if (!admin.apps.length) {
   try {
@@ -87,31 +87,7 @@ if (!admin.apps.length) {
  */
 const { defineSecret } = require('firebase-functions/params');
 
-const geminiApiKey = defineSecret('GEMINI_API_KEY');
-
-/**
- * Tüm AI çağrılarının modeli. `gemini-2.0-*` 2026-06-01'de kapatıldı; model
- * değiştirirken https://ai.google.dev/gemini-api/docs/deprecations'a bak.
- *
- * Düşünme token'ları `maxOutputTokens` bütçesinden düşer: seviye yükselirse
- * yanıt yarıda kesilebilir ya da boş dönebilir. `temperature` gönderilmez;
- * bu model yok sayıyor, sonraki nesiller 400 döndürecek.
- */
-const GEMINI_MODEL = 'gemini-3.5-flash-lite';
-const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
-const GEMINI_THINKING_CONFIG = { thinkingLevel: 'minimal' };
-
-/**
- * Gemini API anahtarı URL sorgusuna (`?key=`) KONMAZ, `x-goog-api-key`
- * başlığıyla gönderilir: URL'ler HTTP istemcisi/proxy/hata günlüklerine ve
- * istisna mesajlarına sızar, başlıklar sızmaz.
- */
-function geminiRequestConfig(apiKey, extra = {}) {
-  return {
-    ...extra,
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-  };
-}
+const aiApiKey = defineSecret('YUANYU_API_KEY');
 
 /**
  * Kullanıcı başı günlük AI kotası (Firestore transaction). Kota ÇAĞRIDAN ÖNCE
@@ -137,9 +113,9 @@ async function enforceAiQuota(uid) {
 }
 
 /**
- * Gemini ile ilaç ara (onCall)
+ * Yapay zekâ ile ilaç ara (onCall). Bugünkü uygulama çağırmıyor; adı tarihîdir.
  */
-exports.geminiSearch = onCall({ secrets: [geminiApiKey] }, async (request) => {
+exports.geminiSearch = onCall({ secrets: [aiApiKey] }, async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Bu servisi kullanmak için giriş yapmalısınız.');
   }
@@ -162,9 +138,9 @@ exports.geminiSearch = onCall({ secrets: [geminiApiKey] }, async (request) => {
   }
 
   // v1.9.0: sir YALNIZCA burada, handler icinde okunur.
-  const GEMINI_API_KEY = geminiApiKey.value();
-  if (!GEMINI_API_KEY) {
-    throw new HttpsError('unavailable', 'Gemini API servisi henüz yapılandırılmamış.');
+  const apiKey = aiApiKey.value();
+  if (!apiKey) {
+    throw new HttpsError('unavailable', 'AI servisi henüz yapılandırılmamış.');
   }
 
   // App Check IZLEME (zorunlu degil): dogrulanmis/dogrulanmamis cagri orani icin
@@ -178,28 +154,19 @@ exports.geminiSearch = onCall({ secrets: [geminiApiKey] }, async (request) => {
     : prompt;
 
   try {
-    const response = await axios.post(
-      GEMINI_URL,
-      {
-        contents: [{ parts: [{ text: searchPrompt }] }],
-        generationConfig: {
-          thinkingConfig: GEMINI_THINKING_CONFIG,
-          maxOutputTokens: 2048,
-        },
-      },
-      geminiRequestConfig(GEMINI_API_KEY)
-    );
-
-    const result = response.data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const result = await askAi({ apiKey, prompt: searchPrompt });
     return { success: true, result };
   } catch (error) {
-    console.error('Gemini API error:', error.message);
+    console.error('geminiSearch error:', describeAiError(error));
     throw new HttpsError('internal', 'AI servisi yanıt vermedi.');
   }
 });
 
 /**
- * Genel amaçlı Gemini üretimi (onCall) — metin ve/veya görsel.
+ * Genel amaçlı yapay zekâ üretimi (onCall) — metin ve/veya görsel.
+ *
+ * Ad tarihîdir: sağlayıcı artık Gemini değil (`aiProvider.js`), ama telefonlardaki
+ * uygulama bu adı çağırdığı için DEĞİŞTİRİLEMEZ.
  *
  * ⚠️ v1.7.4 (Faz 0.3): İstemci eskiden APK'ya GÖMÜLÜ bir API anahtarıyla
  * doğrudan `generativelanguage.googleapis.com`a istek atıyordu. Anahtar
@@ -209,14 +176,14 @@ exports.geminiSearch = onCall({ secrets: [geminiApiKey] }, async (request) => {
  *
  * Güvenlik notları:
  *  - `request.auth` zorunlu.
- *  - Model sabit (`GEMINI_MODEL`): istemci keyfi model/endpoint enjekte edemez.
+ *  - Model ve adres sabit (`aiProvider.js`): istemci keyfi model/endpoint enjekte edemez.
  *  - Görsel boyutu sınırlı (base64 ~8 MB) — bellek/maliyet koruması.
  *  - ÜRÜN KARARI 2026-12-20: pahalı model kullanılmaz ve `maxOutputTokens` üst
  *    sınırı 4096 (istemci en çok 4096 ister).
  */
 const MAX_INLINE_IMAGE_CHARS = 8 * 1024 * 1024; // base64 karakter sayısı
 
-exports.geminiGenerate = onCall({ secrets: [geminiApiKey] }, async (request) => {
+exports.geminiGenerate = onCall({ secrets: [aiApiKey] }, async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Bu servisi kullanmak için giriş yapmalısınız.');
   }
@@ -239,9 +206,9 @@ exports.geminiGenerate = onCall({ secrets: [geminiApiKey] }, async (request) => 
     }
   }
   // v1.9.0: sir YALNIZCA burada, handler icinde okunur.
-  const GEMINI_API_KEY = geminiApiKey.value();
-  if (!GEMINI_API_KEY) {
-    throw new HttpsError('unavailable', 'Gemini API servisi henüz yapılandırılmamış.');
+  const apiKey = aiApiKey.value();
+  if (!apiKey) {
+    throw new HttpsError('unavailable', 'AI servisi henüz yapılandırılmamış.');
   }
 
   // App Check IZLEME (zorunlu degil): dogrulanmis/dogrulanmamis cagri orani icin
@@ -250,34 +217,21 @@ exports.geminiGenerate = onCall({ secrets: [geminiApiKey] }, async (request) => 
 
   await enforceAiQuota(request.auth.uid);
 
-  const parts = [{ text: prompt }];
-  if (imageBase64) {
-    parts.push({
-      inlineData: {
-        mimeType: typeof imageMimeType === 'string' ? imageMimeType : 'image/jpeg',
-        data: imageBase64,
-      },
-    });
-  }
-
   try {
-    const response = await axios.post(
-      GEMINI_URL,
-      {
-        contents: [{ parts }],
-        generationConfig: {
-          thinkingConfig: GEMINI_THINKING_CONFIG,
-          maxOutputTokens:
-            typeof maxOutputTokens === 'number' ? Math.min(Math.max(maxOutputTokens, 64), 4096) : 2048,
-        },
-      },
-      geminiRequestConfig(GEMINI_API_KEY, { timeout: 60000 })
-    );
-
-    const result = response.data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    return { success: true, result, model: GEMINI_MODEL };
+    const result = await askAi({
+      apiKey,
+      prompt,
+      // Etkileşim raporu istemcinin istediği 2048'e sığmayabiliyor; metin üst sınırı kullanır.
+      maxTokens: imageBase64
+        ? typeof maxOutputTokens === 'number'
+          ? Math.min(Math.max(maxOutputTokens, 64), MAX_OUTPUT_TOKENS)
+          : 2048
+        : MAX_OUTPUT_TOKENS,
+      image: imageBase64 ? { base64: imageBase64, mimeType: imageMimeType } : undefined,
+    });
+    return { success: true, result, model: AI_MODEL };
   } catch (error) {
-    console.error('geminiGenerate error:', error.message);
+    console.error('geminiGenerate error:', describeAiError(error));
     throw new HttpsError('internal', 'AI servisi yanıt vermedi.');
   }
 });

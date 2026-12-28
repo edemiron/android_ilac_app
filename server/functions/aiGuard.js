@@ -1,11 +1,11 @@
 /**
- * Gemini callable'ları için kötüye kullanım korumaları.
+ * Yapay zekâ callable'ları için kötüye kullanım korumaları.
  *
  * ── Neden ─────────────────────────────────────────────────────────────────
  * `geminiGenerate` / `geminiSearch` yalnızca "giriş yapmış olmayı" istiyordu.
  * Ücretsiz e-posta hesabı açan herkes sınırsız sayıda, sınırsız uzunlukta
  * prompt ile (ve 8 MB'a kadar görselle) çağırabiliyordu; fatura ve kota
- * (Gemini anahtarı tek) istismara açıktı. App Check istemcide izleme
+ * (sağlayıcı anahtarı tek) istismara açıktı. App Check istemcide izleme
  * modunda, ZORUNLU DEĞİL (`enforceAppCheck` açılırsa kurulumu tamamlanmamış
  * istemcilerin AI çağrıları düşer), yani asıl savunma kullanıcı-başı sınır
  * ve girdi doğrulaması.

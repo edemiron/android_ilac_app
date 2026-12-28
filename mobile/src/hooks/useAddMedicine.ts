@@ -520,7 +520,7 @@ export function useAddMedicine() {
   const [isAnalyzingPhoto, setIsAnalyzingPhoto] = useState(false);
 
   const handleScanPhotoBox = useCallback(async () => {
-    // Fotoğraf Gemini'ye gider: açık rıza yoksa kamera bile AÇILMAZ.
+    // Fotoğraf yapay zekâ sağlayıcısına gider: açık rıza yoksa kamera bile AÇILMAZ.
     if (!(await requestConsent('ai'))) return;
 
     // v1.9.1: fotograf yakalama artik `utils/imageCapture` yardimcisinda.

@@ -75,7 +75,7 @@ KVKK m.6 uyarınca **özel nitelikli** kişisel veridir:
 | Alıcı | Ne aktarılır | Nerede işlenir |
 |---|---|---|
 | Google Firebase (Authentication, Firestore, Storage, Cloud Functions, FCM, Crashlytics) | hesap ve uygulama verisi | [BÖLGE — TODO: europe-west1 doğrulanacak] |
-| Google Gemini API (yapay zekâ) | ilaç adı metni, ilaç/reçete fotoğrafı | [BÖLGE — TODO] |
+| yuanyuaicloud.cn (元语 AI; aracı yapay zekâ hizmeti, isteği başka şirketlerin modeline iletir) | ilaç adı ve ilaç listesi metni, ilaç/reçete fotoğrafı | [BÖLGE ve alt işleyen — TODO: bilinmiyor] |
 | Bakıcı olarak eklediğiniz kişi | doz durumu, ilaç adı, profil adınız | ilgili kişinin cihazı |
 
 - Yapay zekâ istekleri **doğrudan cihazdan değil**, bizim sunucumuz
@@ -83,7 +83,8 @@ KVKK m.6 uyarınca **özel nitelikli** kişisel veridir:
 - Yurt dışına aktarım KVKK m.9 kapsamındadır ve **açık rızanıza** tabidir.
 
 > TODO (hukuk): m.9 için taahhütname / yeterlilik kararı yolu seçilecek;
-> Gemini'nin veri saklama politikası ve model eğitiminde kullanım durumu
+> Yapay zekâ sağlayıcısının (yuanyuaicloud.cn; sitesinde gizlilik politikası ve
+> kullanıcı sözleşmesi yok) veri saklama politikası ve model eğitiminde kullanım durumu
 > yazılı olarak teyit edilecek. **Fotoğrafın model eğitiminde kullanılmadığı
 > teyit edilmezse bu özellik yayına çıkmamalıdır.**
 

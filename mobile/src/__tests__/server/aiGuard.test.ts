@@ -1,6 +1,6 @@
 /* global __dirname */
 /**
- * Gemini callable koruması (Y5): kullanıcı başı günlük kota, prompt uzunluk
+ * Yapay zekâ callable koruması (Y5): kullanıcı başı günlük kota, prompt uzunluk
  * sınırı ve API anahtarının URL yerine başlıkla gönderilmesi.
  */
 
@@ -78,21 +78,23 @@ describe('consumeAiQuota', () => {
   });
 });
 
-describe('index.js — Gemini callable sertleştirmesi (kaynak kapısı)', () => {
+describe('index.js — yapay zekâ callable sertleştirmesi (kaynak kapısı)', () => {
   const source = fs.readFileSync(path.join(SERVER_FUNCTIONS, 'index.js'), 'utf8');
   const stripComments = (s: string): string =>
     s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
   const code = stripComments(source);
+  const provider = stripComments(
+    fs.readFileSync(path.join(SERVER_FUNCTIONS, 'aiProvider.js'), 'utf8')
+  );
 
   it('⚠️ API anahtarı URL sorgusuna KONMUYOR (`?key=` yok)', () => {
-    expect(code).not.toMatch(/\?key=/);
-    expect(code).not.toMatch(/generateContent\?/);
+    expect(code + provider).not.toMatch(/\?key=/);
   });
 
-  it('API anahtarı `x-goog-api-key` başlığıyla gönderiliyor', () => {
-    expect(code).toMatch(/'x-goog-api-key': apiKey/);
-    // İki çağrı da ortak yardımcıyı kullanıyor.
-    expect(code.match(/geminiRequestConfig\(GEMINI_API_KEY/g)?.length).toBe(2);
+  it('API anahtarı başlıkla gönderiliyor; sağlayıcıya giden tek kapı `askAi`', () => {
+    expect(provider).toMatch(/Authorization: `Bearer \$\{apiKey\}`/);
+    expect(code).not.toMatch(/axios/);
+    expect(code.match(/await askAi\(\{/g)?.length).toBe(2);
   });
 
   it.each(['geminiSearch', 'geminiGenerate'])(
@@ -105,8 +107,8 @@ describe('index.js — Gemini callable sertleştirmesi (kaynak kapısı)', () =>
       const body = next === -1 ? rest : rest.slice(0, next);
 
       expect(body).toMatch(/await enforceAiQuota\(request\.auth\.uid\)/);
-      // Kota, harici çağrıdan (axios) ÖNCE tüketilmeli.
-      expect(body.indexOf('enforceAiQuota(')).toBeLessThan(body.indexOf('axios.post('));
+      // Kota, harici çağrıdan ÖNCE tüketilmeli.
+      expect(body.indexOf('enforceAiQuota(')).toBeLessThan(body.indexOf('askAi('));
       // Girdi doğrulaması kotadan ÖNCE (geçersiz istek kota yemesin).
       expect(body.indexOf('invalid-argument')).toBeLessThan(body.indexOf('enforceAiQuota('));
     }
@@ -132,14 +134,15 @@ describe('index.js — Gemini callable sertleştirmesi (kaynak kapısı)', () =>
     expect(code).not.toMatch(/enforceAppCheck:\s*true/);
   });
 
-  it('⚠️ kapatılmış ya da pahalı model adı geçmiyor; iki işlev aynı sabit modeli çağırıyor', () => {
-    // gemini-2.0-* 2026-06-01'de kapatıldı, gemini-pro daha önce; 1.5 pahalı.
-    expect(code).not.toMatch(/['"/]gemini-(pro|1\.|2\.0)/);
-    expect(code.match(/axios\.post\(\s*GEMINI_URL,/g)?.length).toBe(2);
+  it('⚠️ adres ve model kodda sabit; Gemini adresi ve modeli kalmadı', () => {
+    expect(provider).toMatch(/const AI_URL = 'https:\/\/[^']+';/);
+    expect(provider).toMatch(/const AI_MODEL = '[^']+';/);
+    expect(code + provider).not.toMatch(/generativelanguage|['"/]gemini-\d/);
   });
 
   it('maxOutputTokens üst sınırı 4096 (8192 değil); tanımsızsa 2048', () => {
-    expect(code).toMatch(/Math\.min\(Math\.max\(maxOutputTokens, 64\), 4096\)/);
+    expect(provider).toMatch(/const MAX_OUTPUT_TOKENS = 4096;/);
+    expect(code).toMatch(/Math\.min\(Math\.max\(maxOutputTokens, 64\), MAX_OUTPUT_TOKENS\)/);
     expect(code).not.toMatch(/Math\.max\(maxOutputTokens, 64\), 8192/);
     expect(code).toMatch(/typeof maxOutputTokens === 'number'[\s\S]*?: 2048/);
   });

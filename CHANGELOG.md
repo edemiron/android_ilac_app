@@ -7,6 +7,10 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Changed (2026-12-28 yapay zekâ sağlayıcısı, yayınlanmadı)
+- Yapay zekâ özellikleri Google Gemini yerine yuanyuaicloud.cn üzerinden `gpt-6.1-sol` modelini kullanıyor. İzin metni yeni hizmeti söylüyor ve izin yeniden soruluyor.
+- Çok ilaçlı listede etkileşim raporu yarıda kesilmiyor.
+
 ### Fixed (2026-12-28 uygulama kilidi ve doz alarmı, yayınlanmadı)
 - Uygulama kilidi açıkken çalan doz alarmının üstünü PIN ekranı kapatıyordu; ses çalıyor ama PIN girmeden "Aldım" ya da "Ertele" denemiyordu. Alarm artık PIN istemeden yanıtlanıyor; alarm kapanınca uygulama yine kilitli.
 - Parmak izi / yüz doğrulama penceresi çalan alarmın üstünde kalmıyor: alarm gelince kapanıyor, alarm yanıtlanınca yeniden soruluyor.

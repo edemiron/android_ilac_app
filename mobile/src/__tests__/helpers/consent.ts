@@ -6,7 +6,7 @@ import { useConsentStore } from '../../stores/consentStore';
 
 /**
  * Rızanın verilmiş olduğu durumu kurar. Varsayılan "rıza yok" olduğu için, konusu rıza
- * olmayan ama Gemini'ye ya da buluta giden testler bunu açıkça çağırmalıdır.
+ * olmayan ama yapay zekâya ya da buluta giden testler bunu açıkça çağırmalıdır.
  */
 export function grantConsent(kinds: ConsentKind | ConsentKind[], userId = 'test-user'): void {
   const record = [kinds]

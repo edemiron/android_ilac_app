@@ -253,7 +253,9 @@ Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [
 - [x] Canlıda eylül kodunu çalıştıran beş işlev incelendi ([arşiv kaydı](../archive/v2.5.1_2026-12-24_13-00_eski-islevlerin-yayin-incelemesi.md))
 - [x] Yapay zekâ `gemini-3.5-flash-lite`'a geçirildi, hesap silme taraması ilk adıma alındı ([arşiv kaydı](../archive/v2.5.1_2026-12-24_15-50_yapay-zeka-modeli-ve-hesap-silme-sirasi.md))
 - [x] `geminiGenerate` ve `geminiSearch` 2026-12-28 11:12'de yayınlandı ([arşiv kaydı](../archive/v2.5.1_2026-12-28_11-12_yapay-zeka-modeli-yayini.md))
-- [ ] ⚠️ **Yapay zekâ çalışmıyor:** telefonda denendi, Google 403 veriyor. AI Studio'da anahtarın projesinin durumunu düzelt (fatura/doğrulama), sonra kutu fotoğrafını yeniden dene ([arşiv kaydı](../archive/v2.5.1_2026-12-28_20-48_yapay-zeka-telefon-denemesi-403.md))
+- [x] Yapay zekâ Google 403 yüzünden çalışmıyordu; Gemini koddan kaldırıldı, `gpt-6.1-sol` (yuanyuaicloud.cn) bağlandı ([arşiv kaydı](../archive/v2.5.1_2026-12-28_22-15_yapay-zeka-saglayicisi-degisti.md))
+- [ ] ⚠️ **Karar:** bu servisin gizlilik politikası yok; ilaç fotoğrafı ve listesi gerçek kullanıcıdan bu servise gitsin mi?
+- [ ] Karar olumluysa: yeni APK, `YUANYU_API_KEY` sırrı, iki işlevin yayını, telefonda kutu fotoğrafı denemesi
 - [ ] Yapay zekâlı "ilaç bilgisi" ekranı (`MedicineProspectus`) hiçbir düğmeden açılmıyor: bağlansın mı, kaldırılsın mı?
 - [ ] Hesap silme: dizinleri yayınla, hazır olunca `deleteMyAccount`'u yayınla
 - [ ] `createCaregiverInvite` ve `redeemCaregiverInvite`'ı yayınla (ön koşul yok)

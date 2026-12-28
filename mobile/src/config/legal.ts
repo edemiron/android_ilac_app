@@ -15,7 +15,7 @@ export const PRIVACY_POLICY_URL = '';
  * eski metne verilen rıza yeni metin için geçerli sayılmaz, yeniden sorulur.
  */
 export const CONSENT_TEXT_VERSION = {
-  ai: 1,
+  ai: 2,
   cloudSync: 1,
 } as const;
 

@@ -1,5 +1,7 @@
 # Süper admin paneli ve değiştirilebilir yapay zekâ sağlayıcısı
 
+> **2026-12-28:** Gemini kaldırıldı; tek sağlayıcı `aiProvider.js` içinde ([kayıt](../archive/v2.5.1_2026-12-28_22-15_yapay-zeka-saglayicisi-degisti.md)). Aşağıdaki Gemini satırları o günkü durumu anlatır.
+
 **Tarih:** 2026-12-25 · **Durum:** Plan, onay bekliyor; kod yazılmadı
 
 ## Hedef

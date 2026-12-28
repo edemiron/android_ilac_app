@@ -2,7 +2,7 @@
  * InteractionsScreen — Çapraz İlaç, Gıda ve AI Klinik Etkileşim Ekranı
  *
  * Design Pattern: Presenter Pattern / Declarative View
- * Tüm ilaç etkileşim algoritmaları, gıda kısıtlamaları ve Gemini 3.6 Flash
+ * Tüm ilaç etkileşim algoritmaları, gıda kısıtlamaları ve yapay zekâ
  * analizi `useInteractionsController` Presenter Hook'una aktarılmıştır.
  */
 
@@ -126,7 +126,7 @@ export default function InteractionsScreen() {
               />
             ) : null}
 
-            {/* TAB 3: Gemini 3.6 Flash AI Klinik Kalkanı */}
+            {/* TAB 3: Yapay zekâ Klinik Kalkanı */}
             {activeTab === 'ai' ? (
               <AIClinicalShieldCard
                 report={aiReport}

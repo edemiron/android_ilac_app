@@ -3,7 +3,7 @@
  *
  * Design Pattern: Presenter / Controller
  * Aktif ilaçların çapraz ilaç etkileşimleri, gıda/alkol/yaşam tarzı kısıtlamaları
- * ve Gemini 3.6 Flash Klinik Kalkanı durum yönetimini UI bileşeninden izole eder.
+ * ve yapay zekâ Klinik Kalkanı durum yönetimini UI bileşeninden izole eder.
  */
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -69,7 +69,7 @@ export function useInteractionsController() {
   // Canlı AI Klinik Analizi Çalıştır
   const runAIAnalysis = useCallback(async () => {
     if (activeMedicines.length === 0) return;
-    // İlaç listesi Gemini'ye gider: açık rıza yoksa analiz başlamaz.
+    // İlaç listesi yapay zekâ sağlayıcısına gider: açık rıza yoksa analiz başlamaz.
     if (!(await requestConsent('ai'))) return;
     setIsAILoading(true);
     try {

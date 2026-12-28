@@ -1,6 +1,6 @@
 /* global __dirname */
 /**
- * Rıza yokken hiçbir yol Gemini'ye istek ATMAZ.
+ * Rıza yokken hiçbir yol yapay zekâya istek ATMAZ.
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -30,7 +30,7 @@ const CALLS: Record<string, () => Promise<unknown>> = {
     ai.analyzeClinicalAndFoodInteractionsWithAI([{ name: 'Parol' }, { name: 'Coraspin' }]),
 };
 
-describe('Gemini rıza kapısı', () => {
+describe('Yapay zekâ rıza kapısı', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockCallable.mockResolvedValue({ data: { success: true, result: '{}' } });
@@ -79,7 +79,7 @@ describe('Gemini rıza kapısı', () => {
     });
   });
 
-  it('Gemini fonksiyonunu çağıran tek dosya aiMedicineService (kapı atlanamaz)', () => {
+  it('yapay zekâ fonksiyonunu çağıran tek dosya aiMedicineService (kapı atlanamaz)', () => {
     const root = path.resolve(__dirname, '../..');
     const offenders: string[] = [];
     const walk = (dir: string) => {
@@ -89,7 +89,11 @@ describe('Gemini rıza kapısı', () => {
         if (entry.isDirectory()) walk(full);
         else if (/\.tsx?$/.test(entry.name)) {
           const code = fs.readFileSync(full, 'utf8');
-          if (/['"]gemini(Generate|Search)['"]|generativelanguage\.googleapis/.test(code)) {
+          if (
+            /['"]gemini(Generate|Search)['"]|generativelanguage\.googleapis|yuanyuaicloud\.cn\/v1/.test(
+              code
+            )
+          ) {
             offenders.push(path.relative(root, full).replace(/\\/g, '/'));
           }
         }
