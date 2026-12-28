@@ -175,6 +175,61 @@ describe('EmergencySosModal', () => {
     });
   });
 
+  it("ulaştığı doğrulanamayan SOS'ta 'iletildi' demez, 112'yi aramayı önerir", async () => {
+    (sendEmergencySosToCaregivers as jest.Mock).mockResolvedValueOnce({
+      success: false,
+      sentCount: 0,
+      reason: 'unconfirmed',
+    });
+    (Linking.canOpenURL as jest.Mock).mockResolvedValue(true);
+    const { getByText, queryByText } = render(
+      <EmergencySosModal
+        visible={true}
+        onClose={mockOnClose}
+        userId="patient_123"
+        userName="Enes"
+        colors={mockColors}
+        language="tr"
+      />
+    );
+
+    fireEvent.press(getByText('Yakınlarıma acil bildirim gönder'));
+
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
+    const [title, message, buttons] = (Alert.alert as jest.Mock).mock.calls[0];
+    expect(title).toBe('SOS Ulaşmamış Olabilir');
+    expect(message).toContain('112');
+    expect(queryByText('Yakınlarınıza acil bildirim iletildi')).toBeNull();
+
+    buttons.find((b: { text: string }) => b.text === "112'yi Ara").onPress();
+    await waitFor(() => expect(Linking.openURL).toHaveBeenCalledWith('tel:112'));
+  });
+
+  it('ikinci deneme başarısız olursa önceki "iletildi" durumu ekranda kalmaz', async () => {
+    const { getByText, findByText, queryByText } = render(
+      <EmergencySosModal
+        visible={true}
+        onClose={mockOnClose}
+        userId="patient_123"
+        userName="Enes"
+        colors={mockColors}
+        language="tr"
+      />
+    );
+    fireEvent.press(getByText('Yakınlarıma acil bildirim gönder'));
+    const sent = await findByText('Yakınlarınıza acil bildirim iletildi');
+
+    (sendEmergencySosToCaregivers as jest.Mock).mockResolvedValueOnce({
+      success: false,
+      sentCount: 0,
+      reason: 'unconfirmed',
+    });
+    fireEvent.press(sent);
+
+    await findByText('Yakınlarıma acil bildirim gönder');
+    expect(queryByText('Yakınlarınıza acil bildirim iletildi')).toBeNull();
+  });
+
   it('toggles panic siren with loud audio and vibration pattern', () => {
     const { getByText } = render(
       <EmergencySosModal

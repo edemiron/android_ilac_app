@@ -33,7 +33,7 @@ export interface NotificationStateSnapshot {
   settings: UserSettings;
 }
 
-export interface ExpectedNotificationSnapshot {
+interface ExpectedNotificationSnapshot {
   id: string;
   type: 'alarm' | 'snooze';
   medicineId: string;
@@ -48,7 +48,7 @@ export interface ExpectedNotificationSnapshot {
   storedNotificationId?: string;
 }
 
-export interface ScheduledNotificationSnapshot {
+interface ScheduledNotificationSnapshot {
   id: string;
   type: 'alarm' | 'snooze';
   medicineId?: string;
@@ -510,6 +510,7 @@ export async function analyzeNotificationDrift(
 /**
  * Tam diagnostics snapshot: drift + counts + settings summary.
  * Debug ekraninda gosterilebilir.
+ * @beklemede Bildirim teşhis özeti hiçbir ekrana bağlanmamış.
  */
 export async function getNotificationDiagnostics(
   state: NotificationStateSnapshot,

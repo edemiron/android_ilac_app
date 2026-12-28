@@ -6,7 +6,6 @@
  * `useBarcodeScannerController` Presenter Hook'una aktarılmıştır.
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Camera } from 'react-native-vision-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

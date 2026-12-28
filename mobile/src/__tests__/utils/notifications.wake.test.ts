@@ -17,7 +17,7 @@ jest.mock('../../utils/logger', () => ({
 }));
 
 import { NativeModules } from 'react-native';
-import { wakeAndOpenApp, wakeScreenOnly } from '../../utils/notifications/wake';
+import { setSosModalVisible, wakeAndOpenApp } from '../../utils/notifications/wake';
 
 describe('notifications/wake', () => {
   beforeEach(() => {
@@ -35,7 +35,8 @@ describe('notifications/wake', () => {
       NativeModules.AlarmModule = { wakeAndOpenApp: wakeAndOpenAppMock };
       const result = await wakeAndOpenApp();
       expect(result).toBe(true);
-      expect(wakeAndOpenAppMock).toHaveBeenCalled();
+      // Kotlin tarafı bir parametre bekler; eksik verilirse köprü çağrıyı reddeder.
+      expect(wakeAndOpenAppMock).toHaveBeenCalledWith(null);
     });
 
     it('returns false when AlarmModule throws', async () => {
@@ -47,18 +48,19 @@ describe('notifications/wake', () => {
     });
   });
 
-  describe('wakeScreenOnly', () => {
-    it('returns false when AlarmModule unavailable', async () => {
-      const result = await wakeScreenOnly();
-      expect(result).toBe(false);
+  describe('setSosModalVisible', () => {
+    it('durumu native tarafa iletir', async () => {
+      const native = jest.fn().mockResolvedValue(true);
+      NativeModules.AlarmModule = { setSosModalVisible: native };
+      await setSosModalVisible(false);
+      expect(native).toHaveBeenCalledWith(false);
     });
 
-    it('returns true on successful AlarmModule call', async () => {
-      const wakeScreenOnlyMock = jest.fn().mockResolvedValue(undefined);
-      NativeModules.AlarmModule = { wakeScreenOnly: wakeScreenOnlyMock };
-      const result = await wakeScreenOnly();
-      expect(result).toBe(true);
-      expect(wakeScreenOnlyMock).toHaveBeenCalled();
+    it('native hata verse de SOS ekranını düşürmez', async () => {
+      NativeModules.AlarmModule = {
+        setSosModalVisible: jest.fn().mockRejectedValue(new Error('Native failed')),
+      };
+      await expect(setSosModalVisible(true)).resolves.toBeUndefined();
     });
   });
 });

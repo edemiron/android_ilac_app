@@ -6,8 +6,6 @@ import {
   createInviteDeepLink,
   createQRCodeData,
   extractInviteCodeFromUrl,
-  validateInviteCodeForQR,
-  getDefaultQRTheme,
 } from '../../services/qrCodeService';
 
 describe('qrCodeService', () => {
@@ -48,47 +46,6 @@ describe('qrCodeService', () => {
         const code = extractInviteCodeFromUrl(url);
         expect(code === null || typeof code === 'string').toBe(true);
       });
-    });
-  });
-
-  describe('validateInviteCodeForQR', () => {
-    it('accepts valid 6-char alphanumeric', () => {
-      const result = validateInviteCodeForQR('ABC123');
-      expect(result.valid).toBe(true);
-    });
-
-    it('rejects empty code', () => {
-      const result = validateInviteCodeForQR('');
-      expect(result.valid).toBe(false);
-      expect(result.error).toBeDefined();
-    });
-
-    it('rejects code with wrong length', () => {
-      const result = validateInviteCodeForQR('AB');
-      expect(result.valid).toBe(false);
-    });
-
-    it('rejects lowercase code', () => {
-      const result = validateInviteCodeForQR('abc123');
-      expect(result.valid).toBe(false);
-    });
-  });
-
-  describe('getDefaultQRTheme', () => {
-    it('returns light theme when isDark=false', () => {
-      const theme = getDefaultQRTheme(false);
-      expect(theme).toBeDefined();
-    });
-
-    it('returns dark theme when isDark=true', () => {
-      const theme = getDefaultQRTheme(true);
-      expect(theme).toBeDefined();
-    });
-
-    it('light and dark themes differ', () => {
-      const light = getDefaultQRTheme(false);
-      const dark = getDefaultQRTheme(true);
-      expect(JSON.stringify(light)).not.toBe(JSON.stringify(dark));
     });
   });
 });

@@ -51,7 +51,7 @@ const log = createScopedLogger('AccountDeletion');
  */
 const FUNCTIONS_REGION = 'europe-west1';
 
-export interface AccountDeletionResult {
+interface AccountDeletionResult {
   success: boolean;
   /** Sunucunun sildiği kayıt sayıları (tanı için; kullanıcıya gösterilmez). */
   summary?: Record<string, number>;

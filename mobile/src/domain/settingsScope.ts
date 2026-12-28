@@ -27,6 +27,11 @@
  * Kimlik dogrulama sirri (PIN hash'i) senkron yukune HIC girmemeliydi.
  * Bulut yedegi, PIN'i unutan kullaniciyi kurtarmaz — hash geri donusturulemez;
  * yalnizca sirri fazladan bir yerde tutar.
+ *
+ * v2.5.1 — `securityEnabled` de listeye alindi. Kilidin yontemi cihazda kalirken
+ * acik/kapali bilgisi buluttan ve yedekten geliyordu: ikinci cihazda ekran
+ * "Uygulama kilidi acik" derken uygulama PIN sormuyordu (ya da tersi). Kilidin
+ * tek kaynagi `@security_settings` kaydidir (bkz. utils/security.ts).
  */
 
 import type { UserSettings } from '../types';
@@ -38,14 +43,13 @@ import type { UserSettings } from '../types';
  * kullanicinin ISTEDIGI sey mi?" Cevap hayirsa buraya girer.
  */
 export const DEVICE_LOCAL_SETTING_KEYS = [
+  'securityEnabled',
   'securityType',
   'securityPin',
   'biometricsEnabled',
   'lockTimeout',
   'lastActiveTime',
 ] as const satisfies ReadonlyArray<keyof UserSettings>;
-
-export type DeviceLocalSettingKey = (typeof DEVICE_LOCAL_SETTING_KEYS)[number];
 
 const DEVICE_LOCAL_KEY_SET: ReadonlySet<string> = new Set(DEVICE_LOCAL_SETTING_KEYS);
 
@@ -54,7 +58,8 @@ export function isDeviceLocalSettingKey(key: string): boolean {
 }
 
 /**
- * Buluta GIDECEK yuku ayikla: cihaza ozel alanlari cikarir.
+ * Buluta ya da yedek dosyasina GIDECEK (ve yedekten GELEN) yuku ayikla:
+ * cihaza ozel alanlari cikarir.
  */
 export function stripDeviceLocalSettings<T extends Record<string, unknown>>(
   settings: T
@@ -78,11 +83,4 @@ export function stripDeviceLocalSettingsFromCloud<T extends Record<string, unkno
 ): Partial<T> {
   if (!cloudSettings) return {};
   return stripDeviceLocalSettings(cloudSettings);
-}
-
-/**
- * Bu yukte buluta GITMEMESI gereken bir alan var mi? (teshis/test icin)
- */
-export function findLeakedDeviceLocalKeys(payload: Record<string, unknown>): string[] {
-  return Object.keys(payload || {}).filter(isDeviceLocalSettingKey);
 }

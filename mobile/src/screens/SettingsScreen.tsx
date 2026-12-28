@@ -7,7 +7,7 @@
  * Bu dosya yalnızca alt bileşenleri koordine eden salt bir görünüm katmanıdır.
  */
 
-import React, { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -28,6 +28,7 @@ import { HealthToolsSection } from './SettingsScreen/components/HealthToolsSecti
 import { BackupSection } from './SettingsScreen/components/BackupSection';
 import { ProfileSection } from './SettingsScreen/components/ProfileSection';
 import { HelpSupportSection } from './SettingsScreen/components/HelpSupportSection';
+import { PrivacySection } from './SettingsScreen/components/PrivacySection';
 import { SessionSection } from './SettingsScreen/components/SessionSection';
 import { AccountDetailsModal } from './SettingsScreen/components/AccountDetailsModal';
 import { BatteryOptimizationModal } from './SettingsScreen/components/BatteryOptimizationModal';
@@ -44,6 +45,7 @@ import { useAccountDeletion } from '../hooks/useAccountDeletion';
 import { AccountDeletionModal } from '../components/settings/AccountDeletionModal';
 import { MedicalIdModal } from '../components/medicalId/MedicalIdModal';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
+import { useConsentStatus } from '../hooks/useConsentStatus';
 
 export default function SettingsScreen() {
   const { isTablet } = useResponsiveLayout();
@@ -130,6 +132,9 @@ export default function SettingsScreen() {
   const [showMedicalIdModal, setShowMedicalIdModal] = useState(false);
 
   // v1.8.4: Misafir oturumda silme satırı GÖSTERİLMEZ — silinecek bir sunucu hesabı yok.
+  // Misafirde rıza sorulmaz; durum da hiçbir zaman `granted` olmaz.
+  const isCloudSyncOn = useConsentStatus('cloudSync').status === 'granted';
+
   const canDeleteAccount = Boolean(user && !(user as { isGuest?: boolean }).isGuest);
 
   return (
@@ -152,7 +157,7 @@ export default function SettingsScreen() {
           email={user?.email}
           photoURL={user?.photoURL}
           isPremium={isPremium}
-          isSynced={Boolean(user && user.uid !== 'guest_local_user')}
+          isSynced={isCloudSyncOn}
           onPremiumPress={() => navigation.navigate('Premium' as never)}
           onEditPress={user?.email ? handleAccountPress : undefined}
         />
@@ -243,7 +248,10 @@ export default function SettingsScreen() {
           language={language}
         />
 
-        {/* 10. Yardım; geliştirici modu açıksa test bölümü ardından */}
+        {/* 10. Gizlilik: rızalar ve politika */}
+        <PrivacySection language={language} />
+
+        {/* 11. Yardım; geliştirici modu açıksa test bölümü ardından */}
         <HelpSupportSection
           onFAQPress={handleFAQPress}
           onVersionPress={handleVersionPress}
@@ -277,6 +285,7 @@ export default function SettingsScreen() {
         user={user}
         isSyncing={isSyncing}
         lastSyncAt={lastSyncAt}
+        isCloudSyncOn={isCloudSyncOn}
         onSync={handleSync}
         onUpdateDisplayName={updateDisplayName}
         colors={colors}

@@ -85,7 +85,7 @@ export const ACCENT_PALETTES: Record<AccentId, AccentPalette> = {
 export const DEFAULT_ACCENT: AccentId = 'mint'; // Mevcut primary'a en yakın
 export const ACCENT_LIST: AccentPalette[] = Object.values(ACCENT_PALETTES);
 
-export interface PrimaryTokens {
+interface PrimaryTokens {
   primary: string;
   textOnPrimary: string;
   /** Birincil rengin METİN olarak kullanımı (zemin üstünde >= 4,5:1). Dolgu için `primary`. */

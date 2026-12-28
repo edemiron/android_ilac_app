@@ -150,13 +150,29 @@ Bakıcı hesabını silerse, hastaya gönderdiği uzaktan hatırlatmalar da sili
 
 ## 8. Rıza ve Rızanın Geri Alınması
 
-- Uygulamayı ilk açtığınızda sağlık verilerinin işlenmesine ve yurt dışına
-  aktarımına ilişkin açık rızanız istenir.
+- Hesapla giriş yaptığınızda, sağlık verilerinizin buluta kopyalanmasına
+  (yurt dışına aktarım dahil) ve bakıcınıza doz bilgisi gönderilmesine ilişkin
+  açık rızanız istenir. Misafir kullanımda ilaç ve doz kayıtları buluta
+  gitmediği için bu rıza sorulmaz.
 - Yapay zekâ özelliklerini (fotoğraftan ilaç okuma, etkileşim sorgusu) ilk
   kez kullandığınızda **ayrı** bir rıza istenir.
 - Rızanızı Ayarlar → Gizlilik bölümünden her zaman geri alabilirsiniz.
   Rızayı geri almanız, alarm ve doz takibi gibi cihazda çalışan temel
-  işlevleri **etkilemez**; yapay zekâ özellikleri devre dışı kalır.
+  işlevleri **etkilemez**; geri aldığınız rızaya göre yapay zekâ özellikleri
+  ya da bulut eşitlemesi ve bakıcıya doz bildirimi durur.
+- Eşitleme rızasını vermediğinizde ya da geri aldığınızda, buluta daha önce
+  kopyalanan ilaç ve doz kayıtlarının silinip silinmeyeceği size sorulur.
+  Sonradan Ayarlar → Gizlilik → "Buluttaki kopyayı sil" ile de silebilirsiniz.
+- Acil yardım (SOS) çağrısı bu rızalara bağlı değildir. Düğmeye bastığınızda
+  adınız, telefon numaranız, yardım notu ve saat bakıcınıza gider.
+
+> Bu bölüm 2026-12-28'de uygulamadaki akışa göre düzeltildi. Uygulamadaki rıza
+> metni de taslaktır (`mobile/src/components/privacy/consentCopy.ts`).
+>
+> TODO (hukuk): rıza metninin onayı; geri almada buluttaki kopyayı kullanıcıya
+> sormanın yeterli olup olmadığı (kendiliğinden silinmeli mi); SOS çağrısının
+> hukuki dayanağı; rızanın yalnız telefonda kayıtlı olmasının ispat
+> için yeterli olup olmadığı.
 
 ## 9. Çocukların Verileri
 

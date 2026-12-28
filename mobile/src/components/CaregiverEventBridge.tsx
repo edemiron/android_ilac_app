@@ -49,7 +49,11 @@ import {
   setupCaregiverMessageListener,
 } from '../services/caregiverNotificationService';
 import { triggerCaregiverLiveAlert, isAlertDismissed } from '../services/caregiverLiveAlertService';
-import { syncCaregiverWatchSchedules } from '../services/caregiverWatchScheduler';
+import {
+  cancelWatchForTakenDose,
+  cancelFormerPatientWatches,
+  syncCaregiverWatchSchedules,
+} from '../services/caregiverWatchScheduler';
 import type { PatientInfo } from '../types';
 
 const log = createScopedLogger('CaregiverEventBridge');
@@ -74,9 +78,6 @@ export function CaregiverEventBridge() {
   const [patients, setPatients] = useState<PatientInfo[]>([]);
   const [lastActionAt, setLastActionAt] = useState<number | null>(null);
   const seenCaregiverActionLogIds = useRef<Set<string>>(new Set());
-  const seenCaregiverAlertIds = useRef<Set<string>>(new Set());
-  const seenPatientEmergencyAlertIds = useRef<Set<string>>(new Set());
-  const isFirstCaregiverAlertSnapshot = useRef<boolean>(true);
 
   // Canlı Doz ve Uzaktan Hatırlatıcı Watcher'larını mount et
   useCaregiverRealtimeWatcher(patients, true);
@@ -96,6 +97,8 @@ export function CaregiverEventBridge() {
     const unsub = setupCaregiverMessageListener(message => {
       try {
         const data = message?.data || message?.request?.content?.data || {};
+        // Hasta geçmiş iznini kapattıysa dozun alındığını yalnız bu mesaj söyler.
+        void cancelWatchForTakenDose(data);
         if (data?.type === 'emergency_sos') {
           console.warn(
             '🚨 [CaregiverEventBridge] Foreground acil durum SOS mesajı yakalandı',
@@ -170,8 +173,9 @@ export function CaregiverEventBridge() {
       const active = activeList.find(r => r.status === 'active');
       setActivePatientId(active?.id ?? null);
 
-      // Hastaların yerel izleme alarmlarını güncelle.
+      // Hastaların yerel izleme alarmlarını güncelle; listeden çıkanlarınkini sil.
       syncCaregiverWatchSchedules(activeList);
+      void cancelFormerPatientWatches(effectiveCaregiverId);
 
       /*
        * ⚠️ v1.8.5 — FCM TOPIC ABONELIGI KALDIRILDI.
@@ -589,43 +593,48 @@ export function CaregiverEventBridge() {
     [activePatientId]
   );
 
-  const handleCallPatient = useCallback(async () => {
-    log.info('onCallPatient tetiklendi', { activePatientId });
+  const handleCallPatient = useCallback(
+    async (patientId?: string) => {
+      // Bildirim hangi hastaya aitse o aranır; eski yükte hasta kimliği yoksa aktif hastaya düşer.
+      const targetPatientId = patientId || activePatientId;
+      log.info('onCallPatient tetiklendi', { targetPatientId });
 
-    if (!activePatientId) {
-      log.warn('Aktif hasta yok, tel arama yapilamadi');
-      showAlert({
-        type: 'warning',
-        title: 'Aktif hasta yok',
-        message: 'Önce bir hasta seçmelisiniz.',
-      });
-      return;
-    }
-
-    const phone = await getPatientPhoneNumber(activePatientId);
-    if (!phone) {
-      log.warn('Hasta telefon numarasi yok');
-      showAlert({
-        type: 'warning',
-        title: 'Telefon bulunamadı',
-        message: 'Bu hastanın telefon numarası kayıtlı değil.',
-      });
-      return;
-    }
-
-    const telUrl = `tel:${phone.replace(/[^0-9+]/g, '')}`;
-    try {
-      const supported = await Linking.canOpenURL(telUrl);
-      if (!supported) {
-        log.warn('tel: URL desteklenmiyor', { telUrl });
+      if (!targetPatientId) {
+        log.warn('Aktif hasta yok, tel arama yapilamadi');
+        showAlert({
+          type: 'warning',
+          title: 'Aktif hasta yok',
+          message: 'Önce bir hasta seçmelisiniz.',
+        });
         return;
       }
-      await Linking.openURL(telUrl);
-      setLastActionAt(Date.now());
-    } catch (error) {
-      log.error('tel: acilamadi', error);
-    }
-  }, [activePatientId, showAlert]);
+
+      const phone = await getPatientPhoneNumber(targetPatientId);
+      if (!phone) {
+        log.warn('Hasta telefon numarasi yok');
+        showAlert({
+          type: 'warning',
+          title: 'Telefon bulunamadı',
+          message: 'Bu hastanın telefon numarası kayıtlı değil.',
+        });
+        return;
+      }
+
+      const telUrl = `tel:${phone.replace(/[^0-9+]/g, '')}`;
+      try {
+        const supported = await Linking.canOpenURL(telUrl);
+        if (!supported) {
+          log.warn('tel: URL desteklenmiyor', { telUrl });
+          return;
+        }
+        await Linking.openURL(telUrl);
+        setLastActionAt(Date.now());
+      } catch (error) {
+        log.error('tel: acilamadi', error);
+      }
+    },
+    [activePatientId, showAlert]
+  );
 
   const handleDismiss = useCallback(() => {
     log.info('onDismiss — caregiver notification kapatildi');
@@ -650,5 +659,3 @@ export function CaregiverEventBridge() {
   // Modallar App.tsx içinde tek ve merkezi olarak render edilir (çift modal açılmasını engeller).
   return null;
 }
-
-export default CaregiverEventBridge;

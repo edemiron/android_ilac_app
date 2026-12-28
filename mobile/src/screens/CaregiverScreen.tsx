@@ -9,7 +9,6 @@
  * - Aktif Aile Üyeleri ve Bekleyen Davetler
  */
 
-import React from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '../components/common/ScreenHeader';
@@ -17,6 +16,8 @@ import { ScreenHeader } from '../components/common/ScreenHeader';
 // Alt Bileşenler (Modular UI)
 import { CaregiverRoleSegmentedControl } from './CaregiverScreen/components/CaregiverRoleSegmentedControl';
 import { CaregiverHeroCard } from './CaregiverScreen/components/CaregiverHeroCard';
+import { CloudSyncOffNotice } from './CaregiverScreen/components/CloudSyncOffNotice';
+import { useConsentStatus } from '../hooks/useConsentStatus';
 import { CaregiverQuickShareBar } from './CaregiverScreen/components/CaregiverQuickShareBar';
 import { CaregiverInviteInputCard } from './CaregiverScreen/components/CaregiverInviteInputCard';
 import { CaregiverEnterCodeCard } from './CaregiverScreen/components/CaregiverEnterCodeCard';
@@ -81,6 +82,7 @@ export default function CaregiverScreen({ navigation }: CaregiverScreenProps) {
     loginWithGoogleProvider,
     isGoogleAvailable,
   } = useCaregiverController({ navigation });
+  const cloudSync = useConsentStatus('cloudSync');
 
   const canGoBack =
     navigation && typeof navigation.canGoBack === 'function'
@@ -138,13 +140,17 @@ export default function CaregiverScreen({ navigation }: CaregiverScreenProps) {
           /* A) HASTA MODU: BENİ TAKİP EDENLER                       */
           /* ======================================================== */
           <>
-            {/* 3. Aile Koruma Kalkanı (Hero Card) */}
-            <CaregiverHeroCard
-              caregiverCount={caregivers.length}
-              colors={colors}
-              isDark={isDark}
-              language={language}
-            />
+            {/* 3. Aile Koruma Kalkanı (Hero Card); eşitleme rızası yoksa yerine uyarı */}
+            {!isGuest && cloudSync.status !== 'granted' ? (
+              <CloudSyncOffNotice colors={colors} language={language} />
+            ) : (
+              <CaregiverHeroCard
+                caregiverCount={caregivers.length}
+                colors={colors}
+                isDark={isDark}
+                language={language}
+              />
+            )}
 
             {/* 4. Çok Kanallı Hızlı Davet Çubuğu */}
             <CaregiverQuickShareBar

@@ -7,19 +7,22 @@ import { createScopedLogger } from '../utils/logger';
 // değildi; Gemini çıktısı ham `JSON.parse` + tek bir `typeof` kontrolüyle
 // hastaya gösteriliyordu.
 import { z } from 'zod';
-// Sprint 7.1 + 8.1: Pure prompt + response helper'lari inline tanimlar silindi.
-// Eski API adlari alias olarak kullaniliyor (backward compat).
 import {
-  createNameSearchPrompt,
-  parseNameSearchResponse,
-  createSearchPrompt,
   createInfoPrompt,
   parseProspectusResponse,
-  parseAIResponse,
   buildMedicationPromptList,
 } from './aiMedicineHelpers';
+import { normalizeMedicineForm } from '../utils/clinicalMedicineDeduction';
+import { MEDICINE_FORM_OPTIONS } from '../utils/medicineForms';
 import { MedicineInstructionSchema } from '../utils/syncDataValidator';
-import type { MedicineInstruction } from '../types';
+import type { MedicineForm, MedicineInstruction } from '../types';
+import { isAiAllowed } from '../stores/consentStore';
+import {
+  MAX_DOSAGE_LENGTH,
+  MAX_FREQUENCY,
+  MAX_NAME_LENGTH,
+  MIN_FREQUENCY,
+} from '../types/addMedicine.types';
 
 const log = createScopedLogger('AIMedicineService');
 
@@ -48,8 +51,21 @@ function getFunctionsInstance() {
 }
 
 /**
+ * Açık rıza yokken yapay zekâ çağrısı yapıldığında fırlatılır. Ekranlar rızayı çağrıdan
+ * ÖNCE ister (`requestConsent('ai')`); bu hata o adımı atlayan yeni bir yolu durdurur ve
+ * "yapay zekâ yanıt vermedi" hatasıyla karışmaz.
+ */
+export class AiConsentRequiredError extends Error {
+  constructor() {
+    super('Yapay zekâ özellikleri kapalı. Açmak için Ayarlar → Gizlilik bölümünden izin verin.');
+    this.name = 'AiConsentRequiredError';
+  }
+}
+
+/**
  * Tüm AI üretim çağrılarının TEK kapısı: kimlik doğrulamalı Cloud Function.
  * İstemcide API anahtarı YOKTUR; doğrudan sağlayıcıya istek atılmaz.
+ * Açık rıza yoksa istek HİÇ atılmaz (bkz. `stores/consentStore.ts`).
  */
 async function callGeminiGenerate(params: {
   prompt: string;
@@ -59,6 +75,8 @@ async function callGeminiGenerate(params: {
   temperature?: number;
   maxOutputTokens?: number;
 }): Promise<string | null> {
+  if (!(await isAiAllowed())) throw new AiConsentRequiredError();
+
   try {
     const callable = httpsCallable<typeof params, { success: boolean; result: string }>(
       getFunctionsInstance(),
@@ -101,57 +119,6 @@ async function callGeminiGenerate(params: {
  * Model seçimi de sunucuda, izinli listeyle yapılır.
  */
 
-// ============ BARKOD İLE İLAÇ ARAMA ============
-
-/**
- * Barkod ile AI destekli ilaç arama.
- * v1.7.4: doğrudan Gemini/OpenAI çağrıları kaldırıldı; tek yol sunucu.
- */
-export async function searchMedicineByBarcodeAI(barcode: string): Promise<AISearchResult> {
-  try {
-    const text = await callGeminiGenerate({
-      prompt: createSearchPrompt(barcode),
-      temperature: 0.1,
-      maxOutputTokens: 2048,
-    });
-
-    if (!text) {
-      return { success: false, confidence: 0, error: 'AI servisi şu anda kullanılamıyor.' };
-    }
-
-    return parseAIResponse(text, barcode, 'Gemini');
-  } catch (error: unknown) {
-    log.error('AI arama hatasi', error);
-    const errorMessage = error instanceof Error ? error.message : 'AI araması başarısız oldu.';
-    return { success: false, confidence: 0, error: errorMessage };
-  }
-}
-
-// ============ İSİM İLE İLAÇ ARAMA ============
-
-/**
- * İlaç adı ile AI destekli arama.
- */
-export async function searchMedicineByNameAI(name: string): Promise<AISearchResult> {
-  try {
-    const text = await callGeminiGenerate({
-      prompt: createNameSearchPrompt(name),
-      temperature: 0.1,
-      maxOutputTokens: 2048,
-    });
-
-    if (!text) {
-      return { success: false, confidence: 0, error: 'AI servisi şu anda kullanılamıyor.' };
-    }
-
-    return parseNameSearchResponse(text, 'Gemini');
-  } catch (error: unknown) {
-    log.error('AI isim aramasi hatasi', error);
-    const errorMessage = error instanceof Error ? error.message : 'AI isim araması başarısız oldu.';
-    return { success: false, confidence: 0, error: errorMessage };
-  }
-}
-
 // ============ İLAÇ HAKKINDA BİLGİ GETIR ============
 
 /**
@@ -181,50 +148,6 @@ export async function getMedicineInfoAI(
   }
 }
 
-// ============ YANIT PARSE ============
-
-// ============================================================================
-// Sprint 10.4: ServiceResult<T> wrapper alternatifleri — geriye donuk uyumluluk
-// korunarak yeni API ekleniyor. Eski fonksiyonlar (Promise<AISearchResult>)
-// oldugu gibi kalmaya devam ediyor; yeni Service fonksiyonlari ServiceResult<T> doner.
-// ============================================================================
-
-import { withServiceResult, type ServiceResult } from './types';
-
-/**
- * Barkod ile AI arama — ServiceResult<T> wrapper.
- */
-export async function searchMedicineByBarcodeAIService(
-  barcode: string
-): Promise<ServiceResult<AISearchResult>> {
-  return withServiceResult(() => searchMedicineByBarcodeAI(barcode), {
-    errorCode: 'API_ERROR',
-  });
-}
-
-/**
- * Isim ile AI arama — ServiceResult<T> wrapper.
- */
-export async function searchMedicineByNameAIService(
-  name: string
-): Promise<ServiceResult<AISearchResult>> {
-  return withServiceResult(() => searchMedicineByNameAI(name), {
-    errorCode: 'NOT_FOUND',
-  });
-}
-
-/**
- * Ilac bilgisi getir — ServiceResult<T> wrapper.
- */
-export async function getMedicineInfoAIService(
-  medicineName: string,
-  dosage?: string
-): Promise<ServiceResult<AISearchResult>> {
-  return withServiceResult(() => getMedicineInfoAI(medicineName, dosage), {
-    errorCode: 'API_ERROR',
-  });
-}
-
 // ============ FOTOĞRAFLA / KUTU OCR İLE İLAÇ TANIMA ============
 
 /** Tanınan bir kod değilse (null, "unknown", serbest metin) talimat bilinmiyor sayılır. */
@@ -233,13 +156,37 @@ function parseAiInstruction(value: unknown): MedicineInstruction | undefined {
   return result.success ? result.data : undefined;
 }
 
+/** Günde 1-24 arası tam sayı değilse doz sayısı bilinmiyor sayılır: yuvarlamak dozu değiştirir. */
+function parseAiFrequency(value: unknown): number | undefined {
+  const count = typeof value === 'string' ? Number(value) : value;
+  const isValid =
+    typeof count === 'number' &&
+    Number.isInteger(count) &&
+    count >= MIN_FREQUENCY &&
+    count <= MAX_FREQUENCY;
+  return isValid ? count : undefined;
+}
+
+const isRecord = (value: unknown) => typeof value === 'object' && value !== null;
+
+function parseAiText(value: unknown, maxLength: number): string | undefined {
+  if (typeof value !== 'string' && typeof value !== 'number') return undefined;
+  return String(value).trim().slice(0, maxLength).trim() || undefined;
+}
+
 const INSTRUCTION_PROMPT_RULE = `"instructions" yalnız fotoğrafta AÇIKÇA yazıyorsa şu kodlardan biri olsun: "before_meal", "after_meal", "with_meal", "empty_stomach", "before_sleep", "any_time". Yazmıyorsa null dön; ilacın türüne bakarak TAHMİN ETME.`;
+
+const FORM_PROMPT_RULE = `"form" yalnız şu kodlardan biri olsun: ${MEDICINE_FORM_OPTIONS.map(
+  form => `"${form.value}" (${form.labelTr})`
+).join(', ')}. Hiçbirine uymuyorsa "other", ilacın formu anlaşılmıyorsa null dön.`;
+
+const FREQUENCY_PROMPT_RULE = `"frequency" yalnız fotoğrafta AÇIKÇA yazıyorsa günlük doz sayısı olsun (${MIN_FREQUENCY}-${MAX_FREQUENCY} arası tam sayı). Yazmıyorsa, okunamıyorsa ya da ilaç her gün alınmıyorsa null dön; ilacın türüne bakarak TAHMİN ETME.`;
 
 export interface MedicineBoxOcrResult {
   success: boolean;
   name?: string;
   dosage?: string;
-  form?: string;
+  form?: MedicineForm;
   instructions?: MedicineInstruction;
   confidence?: number;
   error?: string;
@@ -258,9 +205,10 @@ Sadece geçerli bir JSON çıktısı üret:
 {
   "name": "İlacın adı (örn: Parol, Aspirin)",
   "dosage": "Dozaj (örn: 500mg, 100ml)",
-  "form": "tablet",
+  "form": "form kodu",
   "instructions": null
 }
+${FORM_PROMPT_RULE}
 ${INSTRUCTION_PROMPT_RULE}`;
 
     const textResponse = await callGeminiGenerate({
@@ -286,9 +234,9 @@ ${INSTRUCTION_PROMPT_RULE}`;
 
     return {
       success: true,
-      name: parsed.name,
-      dosage: parsed.dosage,
-      form: parsed.form,
+      name: parseAiText(parsed.name, MAX_NAME_LENGTH),
+      dosage: parseAiText(parsed.dosage, MAX_DOSAGE_LENGTH),
+      form: normalizeMedicineForm(parsed.form),
       instructions: parseAiInstruction(parsed.instructions),
       confidence: 90,
     };
@@ -304,17 +252,8 @@ ${INSTRUCTION_PROMPT_RULE}`;
 export interface BatchRecognizedMedicine {
   name: string;
   dosage: string;
-  form?:
-    | 'tablet'
-    | 'capsule'
-    | 'syrup'
-    | 'injection'
-    | 'drops'
-    | 'cream'
-    | 'spray'
-    | 'inhaler'
-    | 'patch'
-    | 'other';
+  form?: MedicineForm;
+  /** Okunamadıysa tanımsız: kullanıcıya sorulur, varsayılan sayı uydurulmaz. */
   frequency?: number;
   instructions?: MedicineInstruction;
   isCritical?: boolean;
@@ -329,20 +268,22 @@ export async function recognizeMultipleMedicineBoxesPhotoAI(
   try {
     const prompt = `Sen uzman bir eczacılık ve reçete ayrıştırma yapay zekasısın.
 Bu fotoğrafta yer alan tüm ilaç kutularını, blisterleri veya reçetedeki ilaçları tek tek tanı.
-Her bir ilaç için adı, dozajını, formunu ve günde kaç kez alınması gerektiğini çıkar.
+Her bir ilaç için adını, dozajını ve formunu çıkar; günlük doz sayısını yalnız fotoğrafta yazıyorsa oku.
 Sadece geçerli bir JSON formatında liste döndür:
 {
   "medicines": [
     {
       "name": "İlaç Adı (Örn: Parol)",
       "dosage": "500mg",
-      "form": "tablet",
-      "frequency": 2,
+      "form": "form kodu",
+      "frequency": null,
       "instructions": null,
       "isCritical": false
     }
   ]
 }
+${FORM_PROMPT_RULE}
+${FREQUENCY_PROMPT_RULE}
 ${INSTRUCTION_PROMPT_RULE}`;
 
     const textResponse = await callGeminiGenerate({
@@ -367,13 +308,13 @@ ${INSTRUCTION_PROMPT_RULE}`;
     const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleanJson);
 
     const list: BatchRecognizedMedicine[] = Array.isArray(parsed?.medicines)
-      ? parsed.medicines.map((m: any) => ({
-          name: String(m.name || 'İlaç').trim(),
-          dosage: String(m.dosage || '1 doz').trim(),
-          form: m.form || 'tablet',
-          frequency: Number(m.frequency) || 1,
+      ? parsed.medicines.filter(isRecord).map((m: any) => ({
+          name: parseAiText(m.name, MAX_NAME_LENGTH) ?? 'İlaç',
+          dosage: parseAiText(m.dosage, MAX_DOSAGE_LENGTH) ?? '1 doz',
+          form: normalizeMedicineForm(m.form) ?? 'other',
+          frequency: parseAiFrequency(m.frequency),
           instructions: parseAiInstruction(m.instructions),
-          isCritical: !!m.isCritical,
+          isCritical: m.isCritical === true,
         }))
       : [];
 

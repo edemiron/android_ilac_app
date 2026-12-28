@@ -5,7 +5,7 @@
  * kronik rahatsızlıkları, hayati ilaçları ve acil irtibat kişilerini görüntüler (v2.0.0).
  */
 
-import React, { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -33,7 +33,6 @@ import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { pickOnColor } from '../../theme/contrast';
 import { getMenuColors, MENU } from '../../theme/menu';
 import { layout, spacing } from '../../theme/tokens';
-import { ToggleRow } from '../common/ToggleRow';
 import { ClinicalButton } from '../common/ClinicalButton';
 import { Chip } from '../common/Chip';
 import { HeaderIconButton } from '../common/HeaderIconButton';
@@ -100,7 +99,6 @@ export function MedicalIdModal({ visible, onClose, language }: MedicalIdModalPro
   const [allergiesText, setAllergiesText] = useState(medicalId.allergies.join(', '));
   const [chronicText, setChronicText] = useState(medicalId.chronicConditions.join(', '));
   const [notes, setNotes] = useState(medicalId.notes);
-  const [showOnLockScreen, setShowOnLockScreen] = useState(medicalId.showOnLockScreen);
   const [showDatePicker, setShowDatePicker] = useState(false);
 
   const birthDateRange = useMemo(() => {
@@ -143,7 +141,6 @@ export function MedicalIdModal({ visible, onClose, language }: MedicalIdModalPro
         .map(s => s.trim())
         .filter(Boolean),
       notes: notes.trim(),
-      showOnLockScreen,
     });
     setIsEditing(false);
   };
@@ -393,7 +390,6 @@ export function MedicalIdModal({ visible, onClose, language }: MedicalIdModalPro
                     setAllergiesText(medicalId.allergies.join(', '));
                     setChronicText(medicalId.chronicConditions.join(', '));
                     setNotes(medicalId.notes);
-                    setShowOnLockScreen(medicalId.showOnLockScreen);
                     setIsEditing(true);
                   }}
                 />
@@ -600,29 +596,12 @@ export function MedicalIdModal({ visible, onClose, language }: MedicalIdModalPro
                   ))}
                 </View>
 
-                {/* Kilit ekranı açık rıza anahtarı */}
-                <ToggleRow
-                  style={styles.switchRow}
-                  value={showOnLockScreen}
-                  onValueChange={setShowOnLockScreen}
-                  label={isTr ? 'Kilit ekranında göster' : 'Show on lock screen'}
-                  hint={
-                    isTr
-                      ? '112 ekiplerinin cihaz kilitliyken tıbbi kimliğinizi görmesine izin verir.'
-                      : 'Allows first responders to see your ID while device is locked.'
-                  }
-                >
-                  <View style={styles.switchTexts}>
-                    <Text style={[styles.switchLabel, { color: menu.label }]}>
-                      {isTr ? 'Kilit ekranında göster' : 'Show on lock screen'}
-                    </Text>
-                    <Text style={[styles.switchSub, { color: menu.secondaryText }]}>
-                      {isTr
-                        ? '112 ekiplerinin cihaz kilitliyken tıbbi kimliğinizi görmesine izin verir.'
-                        : 'Allows first responders to see your ID while device is locked.'}
-                    </Text>
-                  </View>
-                </ToggleRow>
+                {/* Kart kilit ekranına yazılmaz: acil durumda yanlış güvence verme */}
+                <Text style={[styles.lockScreenNote, { color: menu.secondaryText }]}>
+                  {isTr
+                    ? 'Bu kart telefon kilitliyken görünmez. 112 ekiplerinin görebilmesi için bilgilerinizi telefonunuzun kendi acil durum bilgilerine de ekleyin.'
+                    : "This card is not visible while your phone is locked. To let first responders see it, also add your details to your phone's own emergency information."}
+                </Text>
 
                 {/* İptal ve kaydet */}
                 <View style={styles.buttonRow}>
@@ -890,27 +869,10 @@ const styles = StyleSheet.create({
     fontSize: MIN_FONT_SIZE,
     lineHeight: 20,
   },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginVertical: spacing.md,
-    // Tüm satır dokunulabilir (ToggleRow): 48dp tabanı.
-    minHeight: MIN_TOUCH_TARGET,
-  },
-  switchTexts: {
-    flex: 1,
-    paddingRight: spacing.md,
-  },
-  switchLabel: {
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: '700',
-  },
-  switchSub: {
+  lockScreenNote: {
     fontSize: MIN_FONT_SIZE,
     lineHeight: 20,
-    marginTop: 2,
+    marginVertical: spacing.md,
   },
   buttonRow: {
     flexDirection: 'row',

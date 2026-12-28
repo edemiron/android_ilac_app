@@ -4,7 +4,6 @@
  * "Dolu Göz" dili: eylem köşeli düğmedir (`ClinicalButton`), yıkıcı eylem `danger`.
  */
 
-import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ClinicalButton } from '../../../components/common/ClinicalButton';

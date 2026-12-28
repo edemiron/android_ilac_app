@@ -3,11 +3,7 @@
  * useSettingsHelpers i18n normalization helper'lari.
  */
 
-import {
-  getLocalizedThemeLabel,
-  getLocalizedLanguageLabel,
-  normalizeTimeString,
-} from '../../hooks/useSettingsHelpers';
+import { getLocalizedThemeLabel, getLocalizedLanguageLabel } from '../../hooks/useSettingsHelpers';
 
 describe('Sprint 12.2: getLocalizedThemeLabel', () => {
   it('returns Turkish labels', () => {
@@ -38,30 +34,5 @@ describe('Sprint 12.2: getLocalizedLanguageLabel', () => {
 
   it('returns English for en', () => {
     expect(getLocalizedLanguageLabel('en')).toBe('English');
-  });
-});
-
-describe('Sprint 12.2: normalizeTimeString', () => {
-  it('pads single-digit hours and minutes', () => {
-    expect(normalizeTimeString('8:5')).toBe('08:05');
-    expect(normalizeTimeString('9:30')).toBe('09:30');
-    expect(normalizeTimeString('12:0')).toBe('12:00');
-  });
-
-  it('keeps already-padded values', () => {
-    expect(normalizeTimeString('08:30')).toBe('08:30');
-    expect(normalizeTimeString('23:59')).toBe('23:59');
-  });
-
-  it('returns 00:00 for empty/invalid input', () => {
-    // '' typeof string -> first check pass. split('') -> [''] -> [NaN].
-    // isFinite(NaN) -> false -> h=0. isFinite(undefined) -> false -> m=0.
-    // Result: '00:00' (not NaN because of fallback).
-    expect(normalizeTimeString('')).toBe('00:00');
-    expect(normalizeTimeString('not-a-time')).toBe('00:00');
-  });
-
-  it('returns empty string for undefined (typeof check)', () => {
-    expect(normalizeTimeString(undefined as unknown as string)).toBe('');
   });
 });

@@ -16,9 +16,12 @@ jest.mock('../../utils/logger', () => {
   return { createScopedLogger: () => log, __log: log };
 });
 
-import { searchMedicineByNameAI } from '../../services/aiMedicineService';
+import { getMedicineInfoAI } from '../../services/aiMedicineService';
+import { grantConsent } from '../helpers/consent';
 
 const mockLog = (require('../../utils/logger') as { __log: Record<string, jest.Mock> }).__log;
+
+beforeEach(() => grantConsent('ai'));
 
 describe('aiMedicineService — günlük kota hatası', () => {
   beforeEach(() => {
@@ -30,7 +33,7 @@ describe('aiMedicineService — günlük kota hatası', () => {
       Object.assign(new Error('quota'), { code: 'functions/resource-exhausted' })
     );
 
-    const result = await searchMedicineByNameAI('Parol');
+    const result = await getMedicineInfoAI('Parol');
 
     expect(result.success).toBe(false);
     expect(mockLog.warn).toHaveBeenCalledTimes(1);
@@ -42,7 +45,7 @@ describe('aiMedicineService — günlük kota hatası', () => {
       Object.assign(new Error('boom'), { code: 'functions/internal' })
     );
 
-    const result = await searchMedicineByNameAI('Parol');
+    const result = await getMedicineInfoAI('Parol');
 
     expect(result.success).toBe(false);
     expect(mockLog.error).toHaveBeenCalledTimes(1);

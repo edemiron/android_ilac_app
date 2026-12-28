@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { getMenuColors, MENU } from '../../../theme/menu';

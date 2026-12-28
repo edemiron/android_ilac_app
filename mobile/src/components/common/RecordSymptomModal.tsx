@@ -2,7 +2,7 @@
  * RecordSymptomModal.tsx — Hızlı Semptom, Tansiyon & Yan Etki Kayıt Modalı (Sprint 104)
  */
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, StyleSheet, TextInput, ScrollView } from 'react-native';
 import { useSymptomStore, SymptomType } from '../../stores/symptomStore';
 import type { ThemeColors } from '../../contexts/ThemeContext';

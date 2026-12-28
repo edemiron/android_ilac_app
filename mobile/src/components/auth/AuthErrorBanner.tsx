@@ -2,7 +2,6 @@
  * AuthErrorBanner — Kimlik Doğrulama Hata Mesajı Kutusu
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { ThemeColors } from '../../contexts/ThemeContext';
 

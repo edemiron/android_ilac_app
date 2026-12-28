@@ -2,7 +2,6 @@
  * SocialAuthButtons — Google ile Giriş ve Misafir Girişi Butonları
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { ThemeColors } from '../../contexts/ThemeContext';
 import { ClinicalButton } from '../common/ClinicalButton';

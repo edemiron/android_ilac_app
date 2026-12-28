@@ -2,7 +2,6 @@
  * CaregiverQRModal — Davet QR kodu ve Paylaşım modalı
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { ModalSheet } from '../../../components/common/ModalSheet';

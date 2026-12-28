@@ -10,14 +10,11 @@ import {
   findReminderTimeById,
   hasActiveMedicineById,
   hasActiveReminderTime,
-  filterMedicinesByIds,
   filterActiveMedicines,
-  filterInactiveMedicines,
   updateMedicineInList,
   updateReminderTimeInList,
   removeMedicineById,
   findMedicineById,
-  findMedicineOrNull,
   getReminderTimesForMedicinePure,
 } from '../../../stores/helpers/crud';
 
@@ -97,27 +94,6 @@ describe('Sprint 36.2: filterActiveMedicines + filterInactiveMedicines', () => {
     const result = filterActiveMedicines(medicines);
     expect(result.map(m => m.id)).toEqual(['m1', 'm3']);
   });
-
-  it('filterInactiveMedicines returns only inactive', () => {
-    const result = filterInactiveMedicines(medicines);
-    expect(result.map(m => m.id)).toEqual(['m2']);
-  });
-});
-
-describe('Sprint 36.2: filterMedicinesByIds bulk operation', () => {
-  const medicines = [
-    { id: 'm1', name: 'A' },
-    { id: 'm2', name: 'B' },
-    { id: 'm3', name: 'C' },
-  ];
-
-  it('removes medicines matching ids', () => {
-    expect(filterMedicinesByIds(medicines, ['m1', 'm3'])).toHaveLength(1);
-  });
-
-  it('returns unchanged when no ids match', () => {
-    expect(filterMedicinesByIds(medicines, ['nope'])).toHaveLength(3);
-  });
 });
 
 describe('Sprint 36.2: updateMedicineInList updates updatedAt', () => {
@@ -142,10 +118,6 @@ describe('Sprint 36.2: removeMedicineById + findMedicineById + findMedicineOrNul
 
   it('findMedicineById returns undefined for null', () => {
     expect(findMedicineById(medicines, null)).toBeUndefined();
-  });
-
-  it('findMedicineOrNull returns null for missing', () => {
-    expect(findMedicineOrNull(medicines, 'nope')).toBeNull();
   });
 });
 

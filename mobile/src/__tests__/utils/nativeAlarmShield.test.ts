@@ -18,8 +18,6 @@ jest.mock('../../utils/logger', () => ({
 import { NativeModules } from 'react-native';
 import {
   stopNativeAlarm,
-  isAlarmServiceRunning,
-  triggerTestAlarm,
   checkAllAlarmPermissions,
   scheduleNativeAlarm,
   ALARM_KIND_MAIN,
@@ -53,37 +51,6 @@ describe('Native Alarm Shield (Demir Kubbe) Bridge', () => {
       };
       const res = await stopNativeAlarm();
       expect(res).toBe(false);
-    });
-  });
-
-  describe('isAlarmServiceRunning', () => {
-    it('returns false when AlarmModule is unavailable', async () => {
-      const res = await isAlarmServiceRunning();
-      expect(res).toBe(false);
-    });
-
-    it('returns status from native module', async () => {
-      NativeModules.AlarmModule = {
-        isAlarmServiceRunning: jest.fn().mockResolvedValue(true),
-      };
-      const res = await isAlarmServiceRunning();
-      expect(res).toBe(true);
-    });
-  });
-
-  describe('triggerTestAlarm', () => {
-    it('returns false when AlarmModule is unavailable', async () => {
-      const res = await triggerTestAlarm(5);
-      expect(res).toBe(false);
-    });
-
-    it('calls native triggerTestAlarm with seconds', async () => {
-      NativeModules.AlarmModule = {
-        triggerTestAlarm: jest.fn().mockResolvedValue(true),
-      };
-      const res = await triggerTestAlarm(10);
-      expect(res).toBe(true);
-      expect(NativeModules.AlarmModule.triggerTestAlarm).toHaveBeenCalledWith(10);
     });
   });
 
@@ -152,12 +119,7 @@ describe('Native Alarm Shield (Demir Kubbe) Bridge', () => {
       );
 
       expect(res).toBe(true);
-      expect(mockSchedule).toHaveBeenCalledWith(
-        1700000000000,
-        'med-1',
-        'rem-1',
-        ALARM_KIND_SNOOZE
-      );
+      expect(mockSchedule).toHaveBeenCalledWith(1700000000000, 'med-1', 'rem-1', ALARM_KIND_SNOOZE);
     });
   });
 });

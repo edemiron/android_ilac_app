@@ -6,12 +6,8 @@
  */
 
 import type { MedicineInstruction } from '../../types';
-import { getLocalDateKey, parseScheduledTime } from '../../domain/doseLog';
 
-export const DEFAULT_SNOOZE_DURATION = 5;
-export const DEFAULT_MAX_SNOOZE_COUNT = 3;
-
-export interface InstructionDisplay {
+interface InstructionDisplay {
   tr: string;
   en: string;
 }
@@ -73,48 +69,7 @@ export function getInstructionIcon(instruction: MedicineInstruction | undefined)
   return INSTRUCTION_ICONS[instruction] ?? null;
 }
 
-/**
- * Alarm countdown text — TR ve EN formatlarinda "X dakika X saniye".
- */
-export function formatCountdownText(seconds: number, language: 'tr' | 'en'): string {
-  if (seconds <= 0) return language === 'tr' ? 'Şimdi' : 'Now';
-  const minutes = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  if (language === 'tr') {
-    return minutes > 0 ? `${minutes} dk ${secs} sn` : `${secs} sn`;
-  }
-  return minutes > 0 ? `${minutes}m ${secs}s` : `${secs}s`;
-}
-
-/**
- * Snooze limit text — kalan erteleme hakki.
- */
-export function formatSnoozeRemainingText(
-  current: number,
-  max: number,
-  language: 'tr' | 'en'
-): string {
-  const remaining = Math.max(0, max - current);
-  if (language === 'tr') {
-    return `${remaining} ${remaining === 1 ? 'erteleme hakkı' : 'erteleme hakkı'} kaldı`;
-  }
-  return `${remaining} snooze${remaining === 1 ? '' : 's'} left`;
-}
-
-/**
- * Settings fallback degerleri (medicineStore'dan gelen undefined durumlar icin).
- */
-export function resolveSnoozeSettings(
-  snoozeDuration: number | undefined,
-  maxSnoozeCount: number | undefined
-): { snoozeDuration: number; maxSnoozeCount: number } {
-  return {
-    snoozeDuration: snoozeDuration ?? DEFAULT_SNOOZE_DURATION,
-    maxSnoozeCount: maxSnoozeCount ?? DEFAULT_MAX_SNOOZE_COUNT,
-  };
-}
-
-export interface SnoozeRights {
+interface SnoozeRights {
   /** Erteleme yapilabilir mi? */
   canSnooze: boolean;
   /** Kalan hak sayisi (0'in altina inmez). */
@@ -160,68 +115,6 @@ export function resolveSnoozeRights(
   const canSnooze = used < max;
 
   return { canSnooze, remainingSnoozes, limitReached: !canSnooze };
-}
-
-/**
- * Alarm screen critical-level labels (TR + EN).
- */
-export const ALARM_TAKE_ACTION_LABELS = {
-  takenTitle: { tr: 'İlaç alındı', en: 'Medicine taken' },
-  skippedTitle: { tr: 'İlaç atlandı', en: 'Medicine skipped' },
-  snoozedTitle: { tr: 'Ertelendi', en: 'Snoozed' },
-  takenMessage: {
-    tr: 'İlaç kaydınız oluşturuldu.',
-    en: 'Medicine log saved successfully.',
-  },
-  skippedMessage: {
-    tr: 'Atlandı olarak işaretlendi.',
-    en: 'Marked as skipped.',
-  },
-} as const;
-
-export interface DoseLogTimeInput {
-  /** Ertelemelerde ASIL dozun zamani (route `originalScheduledTime`). */
-  originalScheduledTime?: string | null;
-  /** Bu calmanin zamani (route `scheduledTime`). Ertelemede erteleme zamanidir. */
-  scheduledTime?: string | null;
-  /** Hatirlatmanin "HH:mm" saati. */
-  reminderTime?: string | null;
-  now?: Date;
-}
-
-/**
- * Alarm ekranindan yazilan doz logunun `scheduledTime` degeri
- * (`YYYY-MM-DDTHH:mm:00`, YEREL — store ve `missedReminders` ile ayni bicim).
- *
- * ⚠️ GUN, ALARMIN PLANLANDIGI GUNDUR — "simdi" degil.
- *
- * Eskiden gun `format(new Date(), 'yyyy-MM-dd')` ile uretiliyordu. 23:55'te
- * calan alarm gece yarisindan sonra (00:10) yanitlandiginda log ERTESI GUNUN
- * 23:55 dozuna yaziliyordu: dunku doz kayitsiz kalip `missed` oluyor, bugunun
- * henuz gelmemis dozu "alindi" gorunuyor ve o aksamin alarmi susturuluyordu.
- *
- * Oncelik: `originalScheduledTime` (ertelenmis dozun asil gunu) →
- * `scheduledTime` → bugun. Saat: hatirlatmanin kendi saati; o da yoksa
- * planlanan zamanin saati.
- */
-export function resolveDoseLogTime(input: DoseLogTimeInput): string {
-  const now = input.now ?? new Date();
-  const planned =
-    parseScheduledTime(input.originalScheduledTime) ?? parseScheduledTime(input.scheduledTime);
-
-  // Gelecege ait bir plan zamani (saat ileri/geri alinmis cihaz vb.) gun icin
-  // guvenilir degil; o durumda bugune dusulur.
-  const dayAnchor = planned && planned.getTime() <= now.getTime() ? planned : now;
-  const timeAnchor = planned ?? now;
-
-  const validReminderTime =
-    typeof input.reminderTime === 'string' && /^\d{2}:\d{2}$/.test(input.reminderTime)
-      ? input.reminderTime
-      : null;
-  const hh = String(timeAnchor.getHours()).padStart(2, '0');
-  const mm = String(timeAnchor.getMinutes()).padStart(2, '0');
-
-  return `${getLocalDateKey(dayAnchor)}T${validReminderTime ?? `${hh}:${mm}`}:00`;
 }
 
 /** Hayati ilacta telefonun alarm sesinin cikarilacagi en dusuk oran. */

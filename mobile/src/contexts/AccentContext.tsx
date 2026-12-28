@@ -5,7 +5,7 @@
  * Plan'da AccentProvider ThemeProvider'ın ÜSTÜNDE olmalı (UserProfileProvider altında).
  */
 
-import React, { createContext, useContext, ReactNode } from 'react';
+import { createContext, useContext, ReactNode } from 'react';
 import { useUserProfile } from '../hooks/useUserProfile';
 import { ACCENT_PALETTES, AccentId, AccentPalette } from '../theme/palettes';
 

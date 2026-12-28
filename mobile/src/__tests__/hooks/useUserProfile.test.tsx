@@ -1,15 +1,16 @@
 /**
  * useUserProfile tests — Sprint 58 + 77.
  *
- * Provider, default fallback, setLayout persistence, error guard ve
- * Layout C → A migration testleri.
+ * Provider, default fallback, setAccentColor persistence, error guard ve
+ * eski `layout` alanını taşıyan kayıtların okunması.
  */
 
 import React from 'react';
 import { Text } from 'react-native';
 import { render, waitFor, act } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { UserProfileProvider, useUserProfile, LayoutVariant } from '../../hooks/useUserProfile';
+import { UserProfileProvider, useUserProfile } from '../../hooks/useUserProfile';
+import { DEFAULT_ACCENT } from '../../theme/palettes';
 
 jest.mock('react-native', () => ({
   View: 'View',
@@ -31,7 +32,7 @@ const mockedSetItem = AsyncStorage.setItem as jest.MockedFunction<typeof AsyncSt
 interface CapturedProfile {
   profile: ReturnType<typeof useUserProfile>['profile'];
   isLoading: boolean;
-  setLayout: ReturnType<typeof useUserProfile>['setLayout'];
+  setAccentColor: ReturnType<typeof useUserProfile>['setAccentColor'];
 }
 
 const captureRef: { current: CapturedProfile | null } = { current: null };
@@ -39,7 +40,7 @@ const captureRef: { current: CapturedProfile | null } = { current: null };
 function CaptureComponent() {
   const ctx = useUserProfile();
   captureRef.current = ctx;
-  return <Text testID="captured">{ctx.profile.layout}</Text>;
+  return <Text testID="captured">{ctx.profile.accentColor}</Text>;
 }
 
 describe('useUserProfile', () => {
@@ -48,7 +49,7 @@ describe('useUserProfile', () => {
     jest.clearAllMocks();
   });
 
-  it('default profile (A) when storage empty', async () => {
+  it('default profile when storage empty', async () => {
     mockedGetItem.mockResolvedValueOnce(null);
     mockedSetItem.mockResolvedValueOnce();
 
@@ -62,12 +63,17 @@ describe('useUserProfile', () => {
       expect(captureRef.current?.isLoading).toBe(false);
     });
 
-    expect(captureRef.current?.profile.layout).toBe('A');
+    expect(captureRef.current?.profile.accentColor).toBe(DEFAULT_ACCENT);
     expect(captureRef.current?.profile.updatedAt).toBeTruthy();
   });
 
-  it('loads saved profile B from storage', async () => {
-    const savedProfile = JSON.stringify({ layout: 'B', updatedAt: '2026-07-11T10:00:00.000Z' });
+  it('loads saved profile from storage', async () => {
+    const savedProfile = JSON.stringify({
+      accentColor: 'sunset',
+      hapticsEnabled: false,
+      version: 3,
+      updatedAt: '2026-07-11T10:00:00.000Z',
+    });
     mockedGetItem.mockResolvedValueOnce(savedProfile);
 
     render(
@@ -77,12 +83,13 @@ describe('useUserProfile', () => {
     );
 
     await waitFor(() => {
-      expect(captureRef.current?.profile.layout).toBe('B');
+      expect(captureRef.current?.profile.accentColor).toBe('sunset');
     });
+    expect(captureRef.current?.profile.hapticsEnabled).toBe(false);
     expect(captureRef.current?.isLoading).toBe(false);
   });
 
-  it('setLayout persists to AsyncStorage and updates state', async () => {
+  it('setAccentColor persists to AsyncStorage and updates state', async () => {
     mockedGetItem.mockResolvedValueOnce(null);
     mockedSetItem.mockResolvedValueOnce();
 
@@ -97,14 +104,14 @@ describe('useUserProfile', () => {
     });
 
     await act(async () => {
-      await captureRef.current!.setLayout('B');
+      await captureRef.current!.setAccentColor('sunset');
     });
 
     expect(mockedSetItem).toHaveBeenCalledWith(
       '@app_user_profile',
-      expect.stringContaining('"layout":"B"')
+      expect.stringContaining('"accentColor":"sunset"')
     );
-    expect(captureRef.current?.profile.layout).toBe('B');
+    expect(captureRef.current?.profile.accentColor).toBe('sunset');
   });
 
   it('falls back to default when JSON parse fails', async () => {
@@ -120,7 +127,7 @@ describe('useUserProfile', () => {
       expect(captureRef.current?.isLoading).toBe(false);
     });
 
-    expect(captureRef.current?.profile.layout).toBe('A');
+    expect(captureRef.current?.profile.accentColor).toBe(DEFAULT_ACCENT);
   });
 
   it('throws error when useUserProfile used without Provider', () => {
@@ -131,14 +138,7 @@ describe('useUserProfile', () => {
     consoleError.mockRestore();
   });
 
-  it('LayoutVariant type exports A and B values', () => {
-    const a: LayoutVariant = 'A';
-    const b: LayoutVariant = 'B';
-    expect(a).toBe('A');
-    expect(b).toBe('B');
-  });
-
-  it('Sprint 77: legacy layout C migrates to A', async () => {
+  it('eski `layout` alanı taşıyan kayıt diğer tercihleri bozmadan okunur', async () => {
     const legacyProfile = JSON.stringify({
       layout: 'C',
       accentColor: 'sunset',
@@ -158,9 +158,6 @@ describe('useUserProfile', () => {
       expect(captureRef.current?.isLoading).toBe(false);
     });
 
-    // 'C' → 'A' migration (sade)
-    expect(captureRef.current?.profile.layout).toBe('A');
-    // diğer alanlar korunmalı
     expect(captureRef.current?.profile.accentColor).toBe('sunset');
     expect(captureRef.current?.profile.hapticsEnabled).toBe(false);
   });

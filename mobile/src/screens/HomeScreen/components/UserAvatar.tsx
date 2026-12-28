@@ -10,7 +10,7 @@
  * - MotiView mount scale 0.8 → 1 spring (FAB ile cakismaz, yavás giriş).
  */
 
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { Text, StyleSheet } from 'react-native';
 import { MotiView } from 'moti';
 import { useTheme } from '../../../contexts/ThemeContext';

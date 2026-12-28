@@ -5,7 +5,7 @@
  * yüksek öncelikli canlı alarm ve konum gönderme, acil arama ve panik sireni.
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Modal,
   View,
@@ -183,6 +183,7 @@ export function EmergencySosModal({
 
     try {
       setSendingSos(true);
+      setSosSent(false);
       const res = await sendEmergencySosToCaregivers(
         userId,
         userName || 'Hasta',
@@ -199,6 +200,17 @@ export function EmergencySosModal({
           isTr
             ? `${res.sentCount} bağlı bakıcınıza yüksek öncelikli acil durum alarmı ve bildirimi gönderildi.`
             : `Emergency SOS dispatched to ${res.sentCount} caregiver(s).`
+        );
+      } else if (res.reason === 'unconfirmed') {
+        Alert.alert(
+          isTr ? 'SOS Ulaşmamış Olabilir' : 'SOS May Not Have Been Delivered',
+          isTr
+            ? "Acil bildirimin yakınlarınıza ulaştığı doğrulanamadı. İnternet bağlantınız kopmuş olabilir. Beklemeyin: 112'yi ya da bir yakınınızı telefonla arayın."
+            : 'We could not confirm that your alert reached your caregivers. You may be offline. Do not wait: call emergency services or a relative.',
+          [
+            { text: isTr ? 'Kapat' : 'Close', style: 'cancel' },
+            { text: isTr ? "112'yi Ara" : 'Call 112', onPress: handleCall112 },
+          ]
         );
       } else {
         Alert.alert(

@@ -11,6 +11,7 @@ import { useTheme } from '../../../contexts/ThemeContext';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import type { RootStackParamList, MedicineProspectus } from '../../../types';
 import { getMedicineInfoAI } from '../../../services/aiMedicineService';
+import { requestConsent } from '../../../services/consentPrompt';
 import { getMedicineById } from '../../../services/globalMedicineService';
 
 type RouteProps = RouteProp<RootStackParamList, 'MedicineProspectus'>;
@@ -26,9 +27,11 @@ export function useMedicineProspectusController() {
   const [prospectus, setProspectus] = useState<MedicineProspectus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isAiDeclined, setIsAiDeclined] = useState(false);
 
   const fetchProspectus = useCallback(async () => {
     setError(null);
+    setIsAiDeclined(false);
 
     try {
       if (medicineId) {
@@ -39,6 +42,12 @@ export function useMedicineProspectusController() {
           setIsRefreshing(false);
           return;
         }
+      }
+
+      // İlacın adı ve dozu Gemini'ye gider: açık rıza yoksa sorgu yapılmaz.
+      if (!(await requestConsent('ai'))) {
+        setIsAiDeclined(true);
+        return;
       }
 
       const result = await getMedicineInfoAI(medicineName, dosage);
@@ -66,6 +75,11 @@ export function useMedicineProspectusController() {
     fetchProspectus();
   };
 
+  const declinedMessage =
+    language === 'tr'
+      ? 'Bu bilgi yapay zekâdan alınır ve izniniz olmadan sorgulanmaz. İzin vermek için yeniden deneyin.'
+      : 'This information comes from AI and is not requested without your permission. Try again to allow it.';
+
   return {
     colors,
     isDark,
@@ -76,7 +90,7 @@ export function useMedicineProspectusController() {
     isLoading,
     isRefreshing,
     prospectus,
-    error,
+    error: isAiDeclined ? declinedMessage : error,
     handleRefresh,
   };
 }

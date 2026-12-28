@@ -1,10 +1,9 @@
 import {
-  buildAlarmNotificationId,
-  buildSnoozeNotificationId,
   getAlarmKey,
   getNotificationIdForAlarmData,
-  hasAlarmBeenLoggedToday,
+  hasRingingDoseBeenLogged,
   handleIncomingAlarmNavigation,
+  canLinkOpenAlarm,
   AlarmNavigationData,
   AlarmNavigationDependencies,
   AlarmNavigationStore,
@@ -12,18 +11,6 @@ import {
 import type { Medicine, ReminderTime, Snooze, MedicineLog } from '../../types';
 
 describe('alarmNavigation utils', () => {
-  describe('buildAlarmNotificationId', () => {
-    it('formats as alarm-{medicineId}-{reminderTimeId}', () => {
-      expect(buildAlarmNotificationId('med-1', 'rt-1')).toBe('alarm-med-1-rt-1');
-    });
-  });
-
-  describe('buildSnoozeNotificationId', () => {
-    it('formats as snooze-{medicineId}-{reminderTimeId}', () => {
-      expect(buildSnoozeNotificationId('med-1', 'rt-1')).toBe('snooze-med-1-rt-1');
-    });
-  });
-
   describe('getAlarmKey', () => {
     it('builds minute-level unique key', () => {
       const data: AlarmNavigationData = {
@@ -102,7 +89,14 @@ describe('alarmNavigation utils', () => {
     });
   });
 
-  describe('hasAlarmBeenLoggedToday', () => {
+  describe('hasRingingDoseBeenLogged', () => {
+    const isLogged = (
+      medicineLogs: AlarmNavigationStore['medicineLogs'],
+      data: AlarmNavigationData,
+      now: Date
+    ) =>
+      hasRingingDoseBeenLogged({ medicineLogs, getReminderTimesForMedicine: () => [] }, data, now);
+
     it('returns true when log exists for today with taken status', () => {
       const logs: AlarmNavigationStore['medicineLogs'] = [
         {
@@ -117,7 +111,7 @@ describe('alarmNavigation utils', () => {
         reminderTimeId: 'rt-1',
         scheduledTime: '2024-06-25T08:00:00Z',
       };
-      expect(hasAlarmBeenLoggedToday(logs, data, new Date('2024-06-25T10:00:00Z'))).toBe(true);
+      expect(isLogged(logs, data, new Date('2024-06-25T10:00:00Z'))).toBe(true);
     });
 
     it('returns false when no log exists', () => {
@@ -126,7 +120,7 @@ describe('alarmNavigation utils', () => {
         reminderTimeId: 'rt-1',
         scheduledTime: '2024-06-25T08:00:00Z',
       };
-      expect(hasAlarmBeenLoggedToday([], data, new Date('2024-06-25T10:00:00Z'))).toBe(false);
+      expect(isLogged([], data, new Date('2024-06-25T10:00:00Z'))).toBe(false);
     });
 
     // ⚠️ v1.7.4 REGRESYON — bu test eskiden YANLIS POZITIF geciyordu.
@@ -149,7 +143,7 @@ describe('alarmNavigation utils', () => {
         reminderTimeId: 'rt-1',
         scheduledTime: '2024-06-25T20:00:00Z',
       };
-      expect(hasAlarmBeenLoggedToday(logs, data, new Date('2024-06-25T20:00:00Z'))).toBe(false);
+      expect(isLogged(logs, data, new Date('2024-06-25T20:00:00Z'))).toBe(false);
     });
 
     it('atlanan doz da cozumlenmis sayilir (ayni reminderTimeId)', () => {
@@ -166,7 +160,7 @@ describe('alarmNavigation utils', () => {
         reminderTimeId: 'rt-1',
         scheduledTime: '2024-06-25T08:00:00Z',
       };
-      expect(hasAlarmBeenLoggedToday(logs, data, new Date('2024-06-25T10:00:00Z'))).toBe(true);
+      expect(isLogged(logs, data, new Date('2024-06-25T10:00:00Z'))).toBe(true);
     });
 
     it('bekleyen (pending) log alarmi susturmaz', () => {
@@ -183,7 +177,7 @@ describe('alarmNavigation utils', () => {
         reminderTimeId: 'rt-1',
         scheduledTime: '2024-06-25T08:00:00Z',
       };
-      expect(hasAlarmBeenLoggedToday(logs, data, new Date('2024-06-25T10:00:00Z'))).toBe(false);
+      expect(isLogged(logs, data, new Date('2024-06-25T10:00:00Z'))).toBe(false);
     });
   });
 
@@ -228,6 +222,7 @@ describe('alarmNavigation utils', () => {
         scheduleAlarmKeyCleanup: jest.fn(),
         navigateToAlarmScreen: jest.fn(),
         cancelMedicineNotifications: jest.fn().mockResolvedValue(undefined),
+        endRejectedAlarm: jest.fn().mockResolvedValue(undefined),
         storeState: store,
         logger: { debug: jest.fn(), warn: jest.fn() },
         ...overrides,
@@ -424,6 +419,183 @@ describe('alarmNavigation utils', () => {
 
       expect(result).toBe('dismissed');
       expect(deps.navigateToAlarmScreen).not.toHaveBeenCalled();
+    });
+
+    describe('gece yarısını geçen 23:59 dozu', () => {
+      const ringAt = new Date(2024, 5, 25, 23, 59);
+      const data: AlarmNavigationData = {
+        medicineId: 'med-1',
+        reminderTimeId: 'rt-1',
+        scheduledTime: String(ringAt.getTime()),
+      };
+      const takenOn = (scheduledTime: string) =>
+        ({
+          id: 'log-1',
+          medicineId: 'med-1',
+          reminderTimeId: 'rt-1',
+          scheduledTime,
+          status: 'taken',
+        }) as unknown as MedicineLog;
+      const depsAt = (now: Date, medicineLogs: MedicineLog[] = []) => {
+        const deps = makeDeps({ now: () => now });
+        deps.storeState.medicineLogs = medicineLogs;
+        (deps.storeState.getReminderTimesForMedicine as jest.Mock).mockReturnValue([
+          { ...mockReminderTime, time: '23:59' },
+        ]);
+        return deps;
+      };
+
+      it('alarm ekranını açar, pencereye ve sese dokunmaz', async () => {
+        // 01:40: Gece Modu yinelemesine dozdan 60 dakikadan uzun süre sonra dokunuş.
+        for (const now of [
+          new Date(2024, 5, 26, 0, 0, 5),
+          new Date(2024, 5, 26, 0, 40),
+          new Date(2024, 5, 26, 1, 40),
+        ]) {
+          const deps = depsAt(now);
+          expect(await handleIncomingAlarmNavigation(data, deps)).toBe('navigated');
+          expect(deps.navigateToAlarmScreen).toHaveBeenCalledWith(
+            expect.objectContaining({ scheduledTime: data.scheduledTime })
+          );
+          expect(deps.endRejectedAlarm).not.toHaveBeenCalled();
+        }
+      });
+
+      it('dün erken alınmışsa ekran açılmaz; bağlantı da açamaz', async () => {
+        const now = new Date(2024, 5, 26, 0, 0, 5);
+        const deps = depsAt(now, [takenOn('2024-06-25T23:59:00')]);
+        expect(await handleIncomingAlarmNavigation(data, deps)).toBe('dismissed');
+        expect(deps.endRejectedAlarm).toHaveBeenCalledWith(data, { stopRinging: true });
+        const url = `ilachatirlatici://alarm?medicineId=med-1&reminderTimeId=rt-1&scheduledTime=${data.scheduledTime}&isSnooze=false`;
+        expect(canLinkOpenAlarm(url, deps.storeState, true, now)).toBe(false);
+        expect(canLinkOpenAlarm(url, depsAt(now).storeState, true, now)).toBe(true);
+      });
+
+      it('gece yarısından sonra çalan ertelemesi de açılır; doz dün alındıysa açılmaz', async () => {
+        const now = new Date(2024, 5, 26, 0, 7, 2);
+        const snooze = {
+          ...data,
+          scheduledTime: String(new Date(2024, 5, 26, 0, 7).getTime()),
+          isSnooze: 'true',
+        };
+        expect(await handleIncomingAlarmNavigation(snooze, depsAt(now))).toBe('navigated');
+        const logged = depsAt(now, [takenOn('2024-06-25T23:59:00')]);
+        expect(await handleIncomingAlarmNavigation(snooze, logged)).toBe('dismissed');
+      });
+
+      it('ertesi sabah yeniden teslim edilen eski alarm yine reddedilir', async () => {
+        const deps = depsAt(new Date(2024, 5, 26, 8, 0));
+        expect(await handleIncomingAlarmNavigation(data, deps)).toBe('dismissed');
+        expect(deps.navigateToAlarmScreen).not.toHaveBeenCalled();
+      });
+
+      it('ertesi akşamın alarmı dünkü kayıt yüzünden susmaz', async () => {
+        const next = new Date(2024, 5, 26, 23, 59);
+        const deps = depsAt(new Date(next.getTime() + 2000), [takenOn('2024-06-25T23:59:00')]);
+        const nextData = { ...data, scheduledTime: String(next.getTime()) };
+        expect(await handleIncomingAlarmNavigation(nextData, deps)).toBe('navigated');
+      });
+    });
+
+    describe('canLinkOpenAlarm', () => {
+      const url =
+        'ilachatirlatici://alarm?medicineId=med-1&reminderTimeId=rt-1&scheduledTime=2024-06-25T08:00:00&isSnooze=false';
+      const now = new Date('2024-06-25T08:00:30Z');
+      const log = {
+        id: 'log-1',
+        medicineId: 'med-1',
+        reminderTimeId: 'rt-1',
+        scheduledTime: '2024-06-25T08:00:00Z',
+        status: 'taken',
+      } as unknown as MedicineLog;
+      const store = (medicine: Medicine | undefined, medicineLogs: MedicineLog[] = []) => ({
+        getMedicineById: () => medicine,
+        getReminderTimesForMedicine: () => [mockReminderTime],
+        medicineLogs,
+      });
+
+      it('geçerli dozun ekranını açar', () => {
+        expect(canLinkOpenAlarm(url, store(mockMedicine), true, now)).toBe(true);
+        const other = { ...log, reminderTimeId: 'rt-2' } as MedicineLog;
+        expect(canLinkOpenAlarm(url, store(mockMedicine, [other]), true, now)).toBe(true);
+      });
+
+      it('silinmiş ilaç ya da kayıtlı doz için ekran açmaz', () => {
+        expect(canLinkOpenAlarm(url, store(undefined), true, now)).toBe(false);
+        expect(canLinkOpenAlarm(url, store(mockMedicine, [log]), true, now)).toBe(false);
+      });
+
+      it('kayıtlar henüz yüklenmediyse ya da kimlik yoksa karar vermez, açar', () => {
+        expect(canLinkOpenAlarm(url, store(undefined), false, now)).toBe(true);
+        expect(canLinkOpenAlarm('ilachatirlatici://alarm', store(undefined), true, now)).toBe(true);
+      });
+    });
+
+    describe('geri çevrilen alarmın native pencere ve sesi', () => {
+      const loggedDose = {
+        id: 'log-1',
+        medicineId: 'med-1',
+        reminderTimeId: 'rt-1',
+        scheduledTime: '2024-06-25T08:00:00Z',
+        status: 'taken',
+      } as unknown as MedicineLog;
+      const handled = { isAlarmHandled: jest.fn().mockResolvedValue(true) };
+      const now = new Date('2024-06-25T08:00:30Z');
+
+      it('ilaç silinmişse ikisi de kapatılır', async () => {
+        const deps = makeDeps();
+        (deps.storeState.getMedicineById as jest.Mock).mockReturnValue(undefined);
+        await handleIncomingAlarmNavigation(baseData, deps);
+        expect(deps.endRejectedAlarm).toHaveBeenCalledWith(baseData, { stopRinging: true });
+      });
+
+      it('doz kayıtlıysa ikisi de kapatılır', async () => {
+        const deps = makeDeps({ now: () => now });
+        deps.storeState.medicineLogs = [loggedDose];
+        expect(await handleIncomingAlarmNavigation(baseData, deps)).toBe('dismissed');
+        expect(deps.endRejectedAlarm).toHaveBeenCalledWith(baseData, { stopRinging: true });
+      });
+
+      it('iptal edilmiş ertelemede ikisi de kapatılır', async () => {
+        const deps = makeDeps();
+        deps.storeState.snoozes = [{ id: 'sn-1', isActive: false } as unknown as Snooze];
+        const data = { ...baseData, isSnooze: 'true', snoozeId: 'sn-1' };
+        await handleIncomingAlarmNavigation(data, deps);
+        expect(deps.endRejectedAlarm).toHaveBeenCalledWith(data, { stopRinging: true });
+      });
+
+      it('"işlendi" + kayıtlı dozda ikisi de kapatılır', async () => {
+        const deps = makeDeps(handled);
+        deps.storeState.medicineLogs = [loggedDose];
+        expect(await handleIncomingAlarmNavigation(baseData, deps)).toBe('handled');
+        expect(deps.endRejectedAlarm).toHaveBeenCalledWith(baseData, { stopRinging: true });
+      });
+
+      it('yalnız "işlendi" işareti varsa pencere bırakılır, ses susturulmaz', async () => {
+        const deps = makeDeps(handled);
+        await handleIncomingAlarmNavigation(baseData, deps);
+        expect(deps.endRejectedAlarm).toHaveBeenCalledWith(baseData, { stopRinging: false });
+      });
+
+      it('saati uymayan "erken" alarmda pencere bırakılır, ses susturulmaz', async () => {
+        const deps = makeDeps({ now: () => new Date(2024, 5, 26, 0, 0, 5) });
+        (deps.storeState.getReminderTimesForMedicine as jest.Mock).mockReturnValue([
+          { ...mockReminderTime, time: '23:59' },
+        ]);
+        const data = { ...baseData, scheduledTime: '' };
+        expect(await handleIncomingAlarmNavigation(data, deps)).toBe('dismissed');
+        expect(deps.endRejectedAlarm).toHaveBeenCalledWith(data, { stopRinging: false });
+      });
+
+      it('alarm ekranı bu doz için açıksa ya da alarm geçerliyse dokunulmaz', async () => {
+        const open = makeDeps({ ...handled, isAlarmScreenOpenFor: () => true });
+        expect(await handleIncomingAlarmNavigation(baseData, open)).toBe('handled');
+        expect(open.endRejectedAlarm).not.toHaveBeenCalled();
+
+        const valid = makeDeps();
+        expect(await handleIncomingAlarmNavigation(baseData, valid)).toBe('navigated');
+        expect(valid.endRejectedAlarm).not.toHaveBeenCalled();
+      });
     });
 
     it('returns "navigated" in test mode without store checks', async () => {

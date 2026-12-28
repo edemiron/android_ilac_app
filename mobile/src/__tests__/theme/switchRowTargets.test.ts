@@ -32,7 +32,6 @@ function minHeightOf(block: string): number | null {
 const SWITCH_ROWS: { file: string; key: string }[] = [
   { file: 'components/addMedicine/StockSection.tsx', key: 'header' },
   { file: 'components/common/BatchMedicineImportModal.tsx', key: 'criticalRow' },
-  { file: 'components/medicalId/MedicalIdModal.tsx', key: 'switchRow' },
   { file: 'screens/SecurityScreen/components/SecurityToggleCard.tsx', key: 'row' },
   { file: 'screens/TtsSettingsScreen/components/TtsMainToggleCard.tsx', key: 'cardHeader' },
   { file: 'screens/TtsSettingsScreen/components/TtsOptionsCard.tsx', key: 'optionRow' },

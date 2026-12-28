@@ -8,13 +8,12 @@
  * Tek seçimli liste: her satır ortak OptionRow (radio); seçili ses dolu gözle gösterilir.
  */
 
-import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { OptionRow } from '../../../components/common/OptionRow';
 import { SettingsSection } from '../../../components/settings/SettingsSection';
 import { spacing } from '../../../theme/tokens';
 
-export interface VoiceOption {
+interface VoiceOption {
   id: string;
   name: string;
   language: string;

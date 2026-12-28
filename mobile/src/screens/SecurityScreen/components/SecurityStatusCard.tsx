@@ -41,11 +41,6 @@ export function SecurityStatusCard({
 
   const items = [
     {
-      icon: 'lock-closed',
-      label: isTr ? 'Donanım şifreleme' : 'Hardware encryption',
-      value: '256-bit AES',
-    },
-    {
       icon: 'keypad',
       label: 'PIN',
       value: hasPin ? (isTr ? 'Tanımlı' : 'Configured') : isTr ? 'Ayarlanmadı' : 'Not set',

@@ -68,6 +68,9 @@ jest.mock('../../services/globalMedicineService', () => ({
 }));
 
 import MedicineProspectusScreen from '../../screens/MedicineProspectusScreen';
+import { grantConsent } from '../helpers/consent';
+
+beforeEach(() => grantConsent('ai'));
 
 describe('MedicineProspectusScreen', () => {
   it('renders without crashing', () => {

@@ -89,6 +89,7 @@ describe('AccountDetailsModal Component', () => {
     user: mockUser,
     isSyncing: false,
     lastSyncAt: '2026-08-29T00:00:00Z',
+    isCloudSyncOn: true,
     onSync: jest.fn(),
     onLogout: jest.fn(),
     onUpdateDisplayName: jest.fn().mockResolvedValue(undefined),

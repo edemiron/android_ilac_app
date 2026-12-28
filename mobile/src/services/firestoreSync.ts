@@ -5,6 +5,7 @@ import {
   getDocs,
   deleteDoc,
   deleteField,
+  getCountFromServer,
   writeBatch,
   Timestamp,
   QueryDocumentSnapshot,
@@ -12,6 +13,7 @@ import {
 import { db } from '../config/firebase';
 import { Medicine, ReminderTime, MedicineLog, UserSettings } from '../types';
 import { createScopedLogger } from '../utils/logger';
+import { withTimeout } from '../utils/withTimeout';
 // Silme kayitlarinin (tombstone) tek kaynagi — bkz. domain/deletions.ts.
 import {
   normalizeDeletions,
@@ -26,6 +28,7 @@ import { sanitizeString, sanitizeForFirestore } from '../stores/helpers/sanitize
 // "Bu kayit buluta yazilmali mi?" kararinin tek kaynagi (bkz. dosya basi yorumu).
 import { decideCloudWrite } from './cloudWriteDecision';
 import { isCaregiverActionLog } from '../domain/caregiverLog';
+import { isCloudSyncAllowed } from '../stores/consentStore';
 // Sprint 8.2: Batch + collection helpers ./firestoreSyncHelpers.ts'te.
 // Pure helper'lar (chunkArray, countBatchOperations, calculateBatchCount)
 // I/O olmadan test edilebilir.
@@ -50,6 +53,22 @@ import { db as firestoreDb } from '../config/firebase';
 import { toIsoString } from '../domain/timestamps';
 
 const log = createScopedLogger('FirestoreSync');
+
+/**
+ * AÇIK RIZA KAPISI — sağlık verisini buluta yazan her fonksiyon ve indirmenin giriş noktası
+ * (`downloadAllDataFromCloud`) önce buna sorar. Kapı çağıranlarda değil burada: store, arka plan bildirim işleyicisi ve
+ * bekleyen yazma kuyruğu aynı fonksiyonlardan geçer, yeni bir çağıran da atlayamaz.
+ *
+ * Rıza yokken yazım hata DEĞİLDİR: veri telefonda durur, rıza verilince tam eşitleme taşır.
+ * Hata fırlatılsaydı doz kaydı "bağlantı yok" sanılıp kuyruğa alınırdı.
+ *
+ * `deleteAllUserData` bilerek kapısızdır: rızasını geri alan kişi verisini silebilmeli.
+ */
+async function isBlockedByConsent(userId: string, operation: string): Promise<boolean> {
+  if (await isCloudSyncAllowed(userId)) return false;
+  log.debug('Bulut eşitlemesi rızası yok, işlem yapılmadı', { operation });
+  return true;
+}
 
 function sanitizeMedicine(medicine: Medicine): Medicine {
   const normalizedUpdatedAt =
@@ -105,6 +124,7 @@ export async function syncMedicinesToCloud(
   medicines: Medicine[],
   deletedIds?: DeletionRegistry
 ): Promise<void> {
+  if (await isBlockedByConsent(userId, 'syncMedicinesToCloud')) return;
   const medicinesRef = buildMedicinesCollectionRef(firestoreDb, userId);
 
   // Mevcut verileri çek
@@ -194,12 +214,17 @@ export async function saveMedicineToCloud(
   userId: string,
   medicine: Medicine
 ): Promise<SavedMedicineCloudData> {
-  const docRef = doc(buildMedicinesCollectionRef(firestoreDb, userId), medicine.id);
-  const updatedAt = new Date().toISOString();
-  await setDoc(docRef, {
-    ...sanitizeForFirestore(medicine as unknown as Record<string, unknown>),
-    updatedAt: Timestamp.now(),
-  });
+  let updatedAt = medicine.updatedAt;
+  // Rıza yoksa yazılmaz ama görsel bilgisi yine geri verilir: çağıran bu yanıtı yerel ilaca
+  // uygular, boş yanıt telefondaki fotoğraf bilgisini silerdi.
+  if (!(await isBlockedByConsent(userId, 'saveMedicineToCloud'))) {
+    updatedAt = new Date().toISOString();
+    const docRef = doc(buildMedicinesCollectionRef(firestoreDb, userId), medicine.id);
+    await setDoc(docRef, {
+      ...sanitizeForFirestore(medicine as unknown as Record<string, unknown>),
+      updatedAt: Timestamp.now(),
+    });
+  }
 
   // Cloud response: image metadata'sini doner. Local image
   // upload islemi (medicineStore tarafindan tetiklenir) burada
@@ -217,12 +242,13 @@ export async function saveMedicineToCloud(
 
 // İlaç sil
 export async function deleteMedicineFromCloud(userId: string, medicineId: string): Promise<void> {
+  if (await isBlockedByConsent(userId, 'deleteMedicineFromCloud')) return;
   const docRef = doc(buildMedicinesCollectionRef(firestoreDb, userId), medicineId);
   await deleteDoc(docRef);
 }
 
 // Tüm ilaçları getir
-export async function getMedicinesFromCloud(userId: string): Promise<Medicine[]> {
+async function getMedicinesFromCloud(userId: string): Promise<Medicine[]> {
   const medicinesRef = buildMedicinesCollectionRef(firestoreDb, userId);
   const snapshot = await getDocs(medicinesRef);
 
@@ -250,6 +276,7 @@ export async function syncReminderTimesToCloud(
   reminderTimes: ReminderTime[],
   deletedIds?: DeletionRegistry
 ): Promise<void> {
+  if (await isBlockedByConsent(userId, 'syncReminderTimesToCloud')) return;
   const timesRef = buildReminderTimesCollectionRef(firestoreDb, userId);
 
   // Mevcut verileri çek
@@ -293,7 +320,7 @@ export async function syncReminderTimesToCloud(
 }
 
 // Tüm hatırlatma zamanlarını getir
-export async function getReminderTimesFromCloud(userId: string): Promise<ReminderTime[]> {
+async function getReminderTimesFromCloud(userId: string): Promise<ReminderTime[]> {
   const timesRef = buildReminderTimesCollectionRef(firestoreDb, userId);
   const snapshot = await getDocs(timesRef);
 
@@ -310,6 +337,7 @@ export async function getReminderTimesFromCloud(userId: string): Promise<Reminde
  * STRATEJI: Son 30 gün + sadece değişenler
  */
 export async function syncMedicineLogsToCloud(userId: string, logs: MedicineLog[]): Promise<void> {
+  if (await isBlockedByConsent(userId, 'syncMedicineLogsToCloud')) return;
   const logsRef = buildMedicineLogsCollectionRef(firestoreDb, userId);
 
   // Son 30 günlük logları filtrele
@@ -383,6 +411,7 @@ export async function syncMedicineLogsToCloud(userId: string, logs: MedicineLog[
 
 // Tek bir log kaydet
 export async function saveMedicineLogToCloud(userId: string, log: MedicineLog): Promise<void> {
+  if (await isBlockedByConsent(userId, 'saveMedicineLogToCloud')) return;
   const docRef = doc(buildMedicineLogsCollectionRef(firestoreDb, userId), log.id);
   await setDoc(docRef, sanitizeForFirestore(log as unknown as Record<string, unknown>));
 }
@@ -476,7 +505,7 @@ export async function getMedicineLogsFromCloud(userId: string): Promise<Medicine
  * uretiliyordu ve eksik alanlar VARSAYILANLA doldurulup yerel degerleri
  * eziyordu.
  */
-export type CloudUserSettings = Partial<UserSettings>;
+type CloudUserSettings = Partial<UserSettings>;
 
 /**
  * Ayarları buluta yaz.
@@ -512,6 +541,7 @@ export async function syncSettingsToCloud(
   userId: string,
   settings: Partial<UserSettings>
 ): Promise<void> {
+  if (await isBlockedByConsent(userId, 'syncSettingsToCloud')) return;
   const docRef = buildSettingsDocRef(firestoreDb, userId);
 
   // ⚠️ v1.7.9 — CIHAZA OZEL ALANLAR SON KAPIDA DA SUZULUR.
@@ -602,66 +632,9 @@ export interface SyncData {
  * `UserSettings` gonderir, indirme ise bulutta gercekten yazili olani dondurur
  * — bu ayrim olmadan eksik bulut alanlari yerel degerleri eziyordu.
  */
-export interface CloudSyncData extends Omit<SyncData, 'settings'> {
+interface CloudSyncData extends Omit<SyncData, 'settings'> {
   settings: CloudUserSettings;
 }
-
-// Varsayılan ayarlar (merkezi tanım)
-const DEFAULT_SETTINGS: UserSettings = {
-  wakeUpTime: '08:00',
-  sleepTime: '23:00',
-  notificationSound: 'default',
-  vibrationEnabled: true,
-  fullScreenAlarmEnabled: true,
-  language: 'tr',
-  alarmSound: 'alarm',
-  alarmVolume: 80,
-  snoozeDuration: 5,
-  maxSnoozeCount: 3,
-  quietHoursEnabled: false,
-  quietHoursStart: '23:00',
-  quietHoursEnd: '07:00',
-  alarmModeEnabled: true,
-  conflictIntervalMinutes: 10,
-  // Güvenlik ayarları
-  securityEnabled: false,
-  securityType: 'none',
-  biometricsEnabled: false,
-  lockTimeout: 0,
-  // TTS ayarları
-  ttsEnabled: true,
-  ttsVolume: 80,
-  ttsRepeatCount: 1,
-  ttsSpeakMedicineName: true,
-  ttsSpeakDosage: true,
-  ttsSpeakInstructions: true,
-  // Kalıcı bildirim ayarları
-  persistentNotificationEnabled: true,
-  persistentNotificationDuration: 60,
-};
-
-/**
- * Timeout wrapper fonksiyonu - memory leak'i önler
- */
-const withTimeout = <T>(
-  promise: Promise<T>,
-  timeoutMs: number,
-  errorMessage: string
-): Promise<T> => {
-  let timer: ReturnType<typeof setTimeout> | null = null;
-
-  return Promise.race([
-    promise.finally(() => {
-      if (timer) {
-        clearTimeout(timer);
-        timer = null;
-      }
-    }),
-    new Promise<T>((_, reject) => {
-      timer = setTimeout(() => reject(new Error(errorMessage)), timeoutMs);
-    }),
-  ]);
-};
 
 // Tüm verileri buluta yükle
 export async function uploadAllDataToCloud(userId: string, data: SyncData): Promise<void> {
@@ -711,6 +684,7 @@ export async function syncDeletionsToCloud(
   userId: string,
   deletions: DeletionRegistries
 ): Promise<void> {
+  if (await isBlockedByConsent(userId, 'syncDeletionsToCloud')) return;
   const docRef = buildDeletionsDocRef(firestoreDb, userId);
   await setDoc(
     docRef,
@@ -724,7 +698,7 @@ export async function syncDeletionsToCloud(
 }
 
 /** Silme kayitlarini buluttan oku. Dokuman yoksa BOS kayit doner. */
-export async function getDeletionsFromCloud(userId: string): Promise<DeletionRegistries> {
+async function getDeletionsFromCloud(userId: string): Promise<DeletionRegistries> {
   const docRef = buildDeletionsDocRef(firestoreDb, userId);
   const snapshot = await getDoc(docRef);
   if (!snapshot.exists()) return { medicines: {}, reminderTimes: {} };
@@ -733,6 +707,7 @@ export async function getDeletionsFromCloud(userId: string): Promise<DeletionReg
 
 // Tüm verileri buluttan indir
 export async function downloadAllDataFromCloud(userId: string): Promise<CloudSyncData | null> {
+  if (await isBlockedByConsent(userId, 'downloadAllDataFromCloud')) return null;
   log.debug('Veriler buluttan indiriliyor');
 
   try {
@@ -781,10 +756,40 @@ export async function downloadAllDataFromCloud(userId: string): Promise<CloudSyn
 }
 
 /**
+ * Bulutta ilaç ya da doz kaydı var mı? Yalnız SAYAR, kayıtları indirmez; bu yüzden rızaya
+ * bağlı değildir (izin vermeyene "eski kopya da silinsin mi?" diye sorabilmek için gerekir).
+ *
+ * `getDocs` değil `getCountFromServer`: çevrimdışıyken `getDocs` boş önbelleği döndürür ve
+ * "kopya yok" gibi görünürdü. Bağlantı yoksa hata fırlatır.
+ */
+export async function hasCloudCopy(userId: string): Promise<boolean> {
+  const counts = await withTimeout(
+    Promise.all([
+      getCountFromServer(buildMedicinesCollectionRef(firestoreDb, userId)),
+      getCountFromServer(buildMedicineLogsCollectionRef(firestoreDb, userId)),
+    ]),
+    8000,
+    'Buluttaki kopya denetlenemedi. İnternet bağlantınızı kontrol edin.'
+  );
+  return counts.some(snapshot => snapshot.data().count > 0);
+}
+
+/**
  * Kullanıcı verilerini tamamen sil
  * 500'lük batch limitine dikkat ederek
+ *
+ * Süre sınırı: çevrimdışıyken Firestore silmesi hata vermez, sonsuza dek bekler; çağıran
+ * eşitleme kuyruğundaysa kuyruğu da kilitlerdi.
  */
 export async function deleteAllUserData(userId: string): Promise<void> {
+  await withTimeout(
+    deleteUserDocuments(userId),
+    60000,
+    'Veriler buluttan silinemedi. İnternet bağlantınızı kontrol edin.'
+  );
+}
+
+async function deleteUserDocuments(userId: string): Promise<void> {
   // İlaçları sil
   const medicines = await getDocs(buildMedicinesCollectionRef(firestoreDb, userId));
   await deleteDocumentsInBatches(medicines.docs);

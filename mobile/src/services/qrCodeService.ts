@@ -59,38 +59,3 @@ export function extractInviteCodeFromUrl(url: string): string | null {
     return null;
   }
 }
-
-/**
- * QR kod için renk teması
- */
-export interface QRCodeTheme {
-  backgroundColor: string;
-  foregroundColor: string;
-  size: number;
-}
-
-/**
- * Varsayılan QR kod teması
- */
-export function getDefaultQRTheme(isDark: boolean): QRCodeTheme {
-  return {
-    backgroundColor: isDark ? '#1A1A2E' : '#FFFFFF',
-    foregroundColor: isDark ? '#FFFFFF' : '#000000',
-    size: 250,
-  };
-}
-
-/**
- * QR kod render için uygunluk kontrolü
- */
-export function validateInviteCodeForQR(code: string): { valid: boolean; error?: string } {
-  if (!code) {
-    return { valid: false, error: 'Davet kodu boş olamaz' };
-  }
-
-  if (!isValidInviteCode(code)) {
-    return { valid: false, error: 'Geçersiz davet kodu formatı' };
-  }
-
-  return { valid: true };
-}

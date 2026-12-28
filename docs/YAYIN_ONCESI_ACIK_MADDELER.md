@@ -470,7 +470,21 @@ duruyor:
       kullanılmadığının** yazılı teyidi
 - [ ] Gizlilik politikası URL'si: eski değer `app.config.json`daki
       `REPLACE_WITH_ENV_PRIVACY_POLICY_URL` idi; o dosya v1.8.1'de silindi,
-      **yeni bir yer belirlenmedi**
+      uygulamadaki yeri artık `mobile/src/config/legal.ts` →
+      `PRIVACY_POLICY_URL`. **Adres henüz belli değil**; boşken bağlantı
+      görünmez, https adresi yazılınca Ayarlar → Gizlilik'te ve rıza
+      ekranında çıkar
+- [x] Eski doz bildirimi kuralı (`isStaleDoseLog`) canlıda (2026-12-28), yalnız
+      `onMedicineLogCreated`: [kayıt](archive/v2.5.1_2026-12-28_09-48_eski-doz-bildirimi-yayini.md)
+- [x] Canlıdaki 16 fonksiyonun hepsi ve eski doz kuralı artık `master`'da (2026-12-28);
+      tam yayın fonksiyon silmez: [kayıt](archive/v2.5.1_2026-12-28_10-27_alarm-dali-master-birlesimi.md)
+- [ ] ⚠️ Yine de adıyla yayınla (`--only functions:<ad>`): `deleteMyAccount`
+      `firestore:indexes` hazır olmadan yayınlanmamalı
+- [ ] Canlıdaki yapay zekâ hâlâ `gemini-2.0-flash` çağırıyor; düzeltmesi
+      (`6923e4d`) `master`'da, yayınlanmadı: [kayıt](archive/v2.5.1_2026-12-28_09-48_eski-doz-bildirimi-yayini.md)
+- [ ] Rıza metninin hukukçu onayı (`components/privacy/consentCopy.ts`).
+      Onaydan sonra `CONSENT_TEXT_APPROVED = true`; anlam değiştiyse
+      `CONSENT_TEXT_VERSION` artırılır ve herkese yeniden sorulur
 
 ### A6. Cihazda gözle doğrulanacak üç şey — ✅ İKİSİ KAPANDI
 
@@ -610,9 +624,8 @@ Hepsi **kilidi açık bir cihazda görsel doğrulama** gerektiriyor.
 
 ### Aydınlatma metninde tarif edilmiş ama uygulamada OLMAYAN
 
-- **Rıza ekranı**: ilk açılışta sağlık verisi + yurt dışına aktarım için açık
-  rıza, ve AI özellikleri için **ayrı** rıza. Metin bunları anlatıyor,
-  uygulamada karşılığı yok.
+- ✅ **Rıza ekranı** (2026-12-28'de eklendi): hesapla girişte bulut eşitlemesi,
+  ilk kullanımda AI için **ayrı** rıza. Metin hukukçu onayı bekliyor (A5).
 - **Veri taşınabilirliği** (KVKK m.11 / GDPR m.20): JSON dışa aktarma var
   (`handleExportBackup`) ama "makine okunabilir tam kopya" olduğu
   doğrulanmadı.

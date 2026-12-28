@@ -8,7 +8,7 @@
  * engeller. pointerEvents="none" sayesinde dokunma etkileşimlerini asla engellemez.
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Animated } from 'react-native';
 import { useThemeSafe, lightColors, darkColors } from '../../contexts/ThemeContext';
 

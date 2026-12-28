@@ -15,6 +15,7 @@ import { useMedicinePersistence } from './useMedicinePersistence';
 import { useAlert } from '../contexts/AlertContext';
 import { checkInteractions } from '../services/drugInteraction';
 import { recognizeMedicineBoxPhotoAI } from '../services/aiMedicineService';
+import { requestConsent } from '../services/consentPrompt';
 import { captureImageForAI, captureFailureMessage } from '../utils/imageCapture';
 import {
   AddMedicineFormState,
@@ -33,7 +34,7 @@ import {
   buildDosageString,
   applyParsedVoiceMedicine,
 } from './useAddMedicineHelpers';
-import { deduceMedicineDetails } from '../utils/clinicalMedicineDeduction';
+import { deduceMedicineDetails, normalizeMedicineForm } from '../utils/clinicalMedicineDeduction';
 
 const log = createScopedLogger('AddMedicine');
 
@@ -82,8 +83,6 @@ export function useAddMedicine() {
     handleScanBarcode,
     handleSave: persistSave,
     handleCancel,
-    // eslint-disable-next-line unused-imports/no-unused-vars
-    settings: persistSettings,
   } = useMedicinePersistence({
     isEditing,
     medicineId: routeParams.medicineId,
@@ -120,7 +119,7 @@ export function useAddMedicine() {
         existingMedicine?.dosage || routeParams.prefillDosage || routeParams.scannedDosage || '1'
       ),
     medicineForm:
-      existingMedicine?.form ||
+      normalizeMedicineForm(existingMedicine?.form) ||
       routeParams.prefillForm ||
       parseMedicineForm(
         existingMedicine?.dosage || routeParams.prefillDosage || routeParams.scannedDosage || ''
@@ -352,6 +351,7 @@ export function useAddMedicine() {
       name: item.name,
       rawDosage: item.dosage,
       titckForm: item.form,
+      fromCatalogue: item.fromCatalogue,
       genericName: item.genericName,
       atcCode: item.atcCode,
       manufacturer: item.manufacturer,
@@ -520,6 +520,9 @@ export function useAddMedicine() {
   const [isAnalyzingPhoto, setIsAnalyzingPhoto] = useState(false);
 
   const handleScanPhotoBox = useCallback(async () => {
+    // Fotoğraf Gemini'ye gider: açık rıza yoksa kamera bile AÇILMAZ.
+    if (!(await requestConsent('ai'))) return;
+
     // v1.9.1: fotograf yakalama artik `utils/imageCapture` yardimcisinda.
     // Picker'a `base64: true` GECILMEZ (bellek zirvesi kamera donusunde olusuyordu)
     // ve gonderim oncesi boyut denetleniyor. Gerekce: utils/imageCapture.ts basligi.
@@ -556,7 +559,7 @@ export function useAddMedicine() {
           name: ocrResult.name || prev.name,
           dosage: ocrResult.dosage || prev.dosage,
           dosageAmount: ocrResult.dosage ? parseDosageAmount(ocrResult.dosage) : prev.dosageAmount,
-          medicineForm: ocrResult.form ? (ocrResult.form as any) : prev.medicineForm,
+          medicineForm: ocrResult.form ?? prev.medicineForm,
           instruction: ocrResult.instructions ? (ocrResult.instructions as any) : prev.instruction,
           imageUri: capture.uri || prev.imageUri,
         }));

@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useRef, useMemo, useCallback, useState } from 'react';
-import { Vibration, Animated, NativeModules } from 'react-native';
+import { Vibration, Animated, DeviceEventEmitter, NativeModules } from 'react-native';
 import { useNavigation, useRoute, RouteProp, CommonActions } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import notifee, { EventType } from '@notifee/react-native';
@@ -26,6 +26,7 @@ import {
   unduckAlarmSound,
 } from '../../../utils/alarmSoundManager';
 import { stopAdvancedSpeaking, speakAlarmNotification } from '../../../utils/advancedSpeech';
+import { closeConsentPrompt } from '../../../services/consentPrompt';
 import {
   scheduleSnoozeNotification,
   scheduleMedicineNotification,
@@ -52,13 +53,16 @@ import {
 // kopya, `medicineId` OR dali yuzunden cok dozlu ilaclarin ikinci alarm
 // ekranini aninda kapatiyordu (bkz. src/domain/doseLog.ts).
 import { isDoseLogged } from '../../../domain/doseLog';
+import { resolveDoseLogTime, resolveRingingDoseAt } from '../../../domain/alarmDose';
+import { getDoseSnoozeCount } from '../../../stores/helpers/snoozes';
+import { useAlarmHandover } from './useAlarmHandover';
 // Alarm cozumlendiginde giris tekillestirme kaydini BIRAK: aksi halde ayni
 // doz icin kurulan YENI bir calma (ozellikle 5 saniyelik test alarmi)
 // "yinelenme" sanilip susturulur. Gerekce: notifications/alarmDedup.ts.
 import { releaseAlarmDedupFor } from '../../../utils/notifications/alarmDedup';
 // Alarm zinciri: doz cozumlendikten sonra bir SONRAKI calmanin kurulu
 // oldugunu garanti eder (bkz. utils/notifications/continuity.ts).
-import { ensureUpcomingAlarms } from '../../../utils/notifications/continuity';
+import { ensureUpcomingAlarms, shouldForceNextDay } from '../../../utils/notifications/continuity';
 import { generateId } from '../../../utils/idGenerator';
 import { createScopedLogger } from '../../../utils/logger';
 import { useReduceMotion } from '../../../hooks/useReduceMotion';
@@ -66,12 +70,10 @@ import {
   getInstructionDisplay,
   getInstructionIcon,
   resolveSnoozeRights,
-  resolveDoseLogTime,
   resolveAlarmVolumeFloor,
 } from '../helpers';
 import { evaluateMissedDoseAction } from '../../../utils/clinicalSafetyEngine';
 import type { RootStackParamList, ReminderTime, Medicine } from '../../../types';
-import type { VoiceCommandIntent } from '../../../utils/voiceRecognition';
 
 const log = createScopedLogger('AlarmController');
 
@@ -128,6 +130,8 @@ export function useAlarmController() {
     isSnooze: routeIsSnooze,
     snoozeId: routeSnoozeId,
   } = (route.params as any) || {};
+  // Varsayilansiz hali: `scheduledTime` yoksa her render yeni bir deger alir, bagimlilik olamaz.
+  const routeScheduledTime: string | undefined = (route.params as any)?.scheduledTime;
 
   /**
    * Ekrani ACAN alarmin turu.
@@ -156,9 +160,14 @@ export function useAlarmController() {
     settings,
     createSnooze,
     snoozes,
+    doseSnoozeCounts,
   } = useMedicineStore();
 
   const isTestMode = medicineId === 'test-medicine';
+
+  // Açık rıza penceresi (Modal) alarmın üstünde kalmasın; karar verilmemiş sayılır. App.tsx'te
+  // değil burada: React Navigation alarm bağlantısından bu ekranı doğrudan da açar.
+  useEffect(() => closeConsentPrompt(false), []);
 
   /**
    * Bu alarmin notifee bildirim kimligi.
@@ -224,31 +233,26 @@ export function useAlarmController() {
     : getMedicineById(medicineId) || storageMedicine || undefined;
   const reminderTimes = medicine && !isTestMode ? getReminderTimesForMedicine(medicine.id) : [];
   const currentReminderTime = reminderTimes.find(rt => rt.id === reminderTimeId);
+  const doseClockTime = currentReminderTime?.time;
 
   const snoozeDuration = settings.snoozeDuration || 5;
   const maxSnoozeCount = settings.maxSnoozeCount || 3;
 
-  const currentSnoozeCount = useMemo(() => {
-    if (routeSnoozeCount !== undefined && routeSnoozeCount > 0) {
-      return routeSnoozeCount;
-    }
-    if (!medicine) return 0;
-    const originalTime = routeOriginalScheduledTime || scheduledTime || new Date().toISOString();
-    const reminderTimeToCheck = currentReminderTime?.id || 'test-reminder';
-    return snoozes.filter(
-      s =>
-        s.medicineId === medicine.id &&
-        s.reminderTimeId === reminderTimeToCheck &&
-        s.originalScheduledTime === originalTime
-    ).length;
-  }, [
-    medicine,
-    currentReminderTime,
-    scheduledTime,
-    snoozes,
-    routeSnoozeCount,
-    routeOriginalScheduledTime,
-  ]);
+  // Bu calmanin ait oldugu dozun kendi zamani. Hak, dozun zamanina gore sayilir: her erteleme
+  // yeni bir saatte calar, calma saatine gore saymak hakki her calmada bastan baslatirdi.
+  const resolveDoseTime = () =>
+    resolveDoseLogTime({
+      originalScheduledTime: routeOriginalScheduledTime,
+      scheduledTime,
+      isSnooze: isSnoozeAlarm,
+      reminderTime: doseClockTime,
+    });
+  const currentSnoozeCount = getDoseSnoozeCount(
+    doseSnoozeCounts,
+    reminderTimeId,
+    resolveDoseTime(),
+    routeSnoozeCount
+  );
 
   // Karar `helpers.resolveSnoozeRights` icinde — TEK KAYNAK.
   // Eskiden bu iki satirin uzerine dozu sessizce atlayan iki dal kurulmustu.
@@ -263,11 +267,11 @@ export function useAlarmController() {
   const isSnoozingRef = useRef<boolean>(false);
   const processTakeRef = useRef<() => Promise<void>>(() => Promise.resolve());
   const hasStartedAudioRef = useRef<boolean>(false);
+  const { isVisible, canPlaySound } = useAlarmHandover();
 
   const [skipModalVisible, setSkipModalVisible] = useState(false);
   // Artirildiginda ses/titresim/TTS effect'i yeniden calisir (atlama iptali).
   const [alarmRestartNonce, setAlarmRestartNonce] = useState(0);
-  const [voiceModalVisible, setVoiceModalVisible] = useState(false);
 
   // Pulse animasyonu (sistemde "hareketi azalt" aciksa durgun)
   useEffect(() => {
@@ -386,10 +390,10 @@ export function useAlarmController() {
     log.debug('stopAlarm bitti');
   }, [stopAlarmAudio, clearAlarmNotifications]);
 
-  // Alarm ekranı açıldığında bu doza ait bildirimleri kapat.
-  // Bildirimin FullScreenIntent'i is gormus oldugu icin artik guvenle iptal edilebilir
-  // (bkz. listeners.ts — iptal ONCE degil, yonlendirmeden SONRA yapiliyor).
+  // Alarm ekranı GÖRÜNÜNCE bu doza ait bildirimleri kapat. Ekranın kurulmuş olması yetmez:
+  // kilitli telefonda onu öne getirecek olan bu bildirimlerdir (bkz. useAlarmHandover).
   useEffect(() => {
+    if (!isVisible) return;
     void withTimeout(dismissNotification(activeNotificationId), 'mount.dismissNotification');
     void withTimeout(
       cancelNativeAlarmNotification({ medicineId, reminderTimeId }, alarmKind),
@@ -399,7 +403,25 @@ export function useAlarmController() {
       activeNotificationId,
       alarmKind,
     });
-  }, [medicineId, reminderTimeId, activeNotificationId, alarmKind]);
+  }, [isVisible, medicineId, reminderTimeId, activeNotificationId, alarmKind]);
+
+  // Native bildirimdeki "İlacı Aldım" / "Ertele" düğmesi bu dozu çözdü: ekranı kapat.
+  // `stopAlarm` KULLANILMAZ: düğmenin ya da doz kaydının yeni kurduğu alarmı da silerdi.
+  useEffect(() => {
+    const subscription = DeviceEventEmitter.addListener(
+      'OnAlarmAction',
+      (event: { medicineId?: string; reminderTimeId?: string }) => {
+        if (event?.medicineId !== medicineId || event?.reminderTimeId !== reminderTimeId) return;
+        stopAlarmAudio();
+        void withTimeout(
+          notifee.cancelDisplayedNotification(activeNotificationId),
+          'nativeAction.cancelDisplayedNotification'
+        );
+        closeAlarmScreen();
+      }
+    );
+    return () => subscription.remove();
+  }, [medicineId, reminderTimeId, activeNotificationId, stopAlarmAudio, closeAlarmScreen]);
 
   // KADEME 3 Mount Auto-Dismiss Guard:
   // Eğer bu ilaç/doz bugün zaten alınmış veya atlanmışsa ses çalmadan anında ekranı kapat
@@ -411,7 +433,17 @@ export function useAlarmController() {
     // TUTMASA BILE `medicineId` esitse true donuyordu; ilacin sabah dozu
     // alinmis olan kullanici aksam alarm ekranini goremiyordu (ekran acilip
     // ses calmadan aninda kapaniyordu).
-    const isAlreadyLogged = isDoseLogged(storeLogs, { reminderTimeId, medicineId });
+    // Gun, calmanin ait oldugu gundur: gece yarisini gecen 23:59 alarmi dunun dozudur.
+    const doseAt = resolveRingingDoseAt(
+      {
+        scheduledTime: routeScheduledTime,
+        originalScheduledTime: routeOriginalScheduledTime,
+        isSnooze: isSnoozeAlarm,
+      },
+      doseClockTime,
+      new Date()
+    );
+    const isAlreadyLogged = isDoseLogged(storeLogs, { reminderTimeId, medicineId }, doseAt);
 
     if (isAlreadyLogged) {
       log.warn('AlarmScreen Mount Guard: İlaç bugün zaten alınmış/atlanmış, ekran kapatılıyor', {
@@ -421,7 +453,17 @@ export function useAlarmController() {
       stopAlarm();
       closeAlarmScreen();
     }
-  }, [isTestMode, medicineId, reminderTimeId, stopAlarm, closeAlarmScreen]);
+  }, [
+    isTestMode,
+    medicineId,
+    reminderTimeId,
+    routeScheduledTime,
+    routeOriginalScheduledTime,
+    isSnoozeAlarm,
+    doseClockTime,
+    stopAlarm,
+    closeAlarmScreen,
+  ]);
 
   // Foreground bildirim olayları dinleyicisi
   useEffect(() => {
@@ -470,14 +512,9 @@ export function useAlarmController() {
         if (!currentStoreMed) {
           log.debug('PHANTOM ALARM ALGILANDI - Ilac bulunamadi, kapatiliyor', { medicineId });
           isStoppedRef.current = true;
-          Vibration.cancel();
-          dismissNotification(`alarm-${medicineId}-${reminderTimeId}`);
+          void stopAlarm();
           cancelMedicineNotifications(medicineId);
-          dismissAlarm();
-          navigation.reset({
-            index: 0,
-            routes: [{ name: 'Main' }],
-          });
+          closeAlarmScreen();
         }
       }, 2500);
 
@@ -486,12 +523,17 @@ export function useAlarmController() {
       };
     }
     return undefined;
-  }, [medicine, isTestMode, medicineId, reminderTimeId, navigation, dismissAlarm]);
+  }, [medicine, isTestMode, medicineId, stopAlarm, closeAlarmScreen]);
 
   // Titreşim, ses ve TTS döngüsü
   useEffect(() => {
     if (!medicine && !isTestMode) {
       log.debug('Ilac bulunamadi, ses/titresim baslatilmiyor');
+      return;
+    }
+
+    if (!canPlaySound) {
+      log.debug('Ekran gorunmuyor, alarmi native servis caliyor');
       return;
     }
 
@@ -607,6 +649,7 @@ export function useAlarmController() {
     settings.ttsSpeakInstructions,
     language,
     alarmRestartNonce,
+    canPlaySound,
   ]);
 
   /**
@@ -630,10 +673,11 @@ export function useAlarmController() {
   }, [isTestMode]);
 
   const processTake = useCallback(() => {
-    // Gun, alarmin PLANLANDIGI gundur (bkz. helpers.resolveDoseLogTime).
+    // Gun, alarmin PLANLANDIGI gundur (bkz. domain/alarmDose.ts).
     const logTime = resolveDoseLogTime({
       originalScheduledTime: routeOriginalScheduledTime,
       scheduledTime,
+      isSnooze: isSnoozeAlarm,
       reminderTime: currentReminderTime?.time,
     });
     log.debug('handleTake called', { isTestMode, reminderTimeId, logTime, medicineId });
@@ -653,6 +697,7 @@ export function useAlarmController() {
       await rearmNextOccurrence();
     })();
   }, [
+    isSnoozeAlarm,
     currentReminderTime,
     isTestMode,
     reminderTimeId,
@@ -708,10 +753,11 @@ export function useAlarmController() {
 
   const handleConfirmSkip = (reason: string, customNote?: string) => {
     setSkipModalVisible(false);
-    // Gun, alarmin PLANLANDIGI gundur (bkz. helpers.resolveDoseLogTime).
+    // Gun, alarmin PLANLANDIGI gundur (bkz. domain/alarmDose.ts).
     const logTime = resolveDoseLogTime({
       originalScheduledTime: routeOriginalScheduledTime,
       scheduledTime,
+      isSnooze: isSnoozeAlarm,
       reminderTime: currentReminderTime?.time,
     });
     log.debug('handleConfirmSkip called', {
@@ -736,17 +782,6 @@ export function useAlarmController() {
       // yukaridaki temizlik onu dusurmus olabilecegi icin burada dogrulanir.
       await rearmNextOccurrence();
     })();
-  };
-
-  const handleVoiceCommand = (intent: VoiceCommandIntent) => {
-    log.info('Sesli komut algılandı', { intent });
-    if (intent === 'TAKE') {
-      handleTake();
-    } else if (intent === 'SNOOZE') {
-      handleSnooze();
-    } else if (intent === 'SKIP') {
-      handleSkip();
-    }
   };
 
   const handleSnooze = async () => {
@@ -800,7 +835,7 @@ export function useAlarmController() {
 
       const reminderTimeToUse = currentReminderTime || testReminderTime;
       const snoozeId = generateId();
-      const originalScheduledTime = scheduledTime || new Date().toISOString();
+      const originalScheduledTime = resolveDoseTime();
       const newSnoozeCount = currentSnoozeCount + 1;
 
       try {
@@ -828,12 +863,21 @@ export function useAlarmController() {
 
       if (currentReminderTime && !isTestMode) {
         try {
-          // ⚠️ v1.7.6 — son parametre `forceNextDay = true`. Bu doz AZ ONCE
+          // ⚠️ v1.7.6 — son parametre `forceNextDay`. Bu doz AZ ONCE
           // cozumlendi; ANA hatirlatmanin sonraki calmasi tanim geregi YARIN.
           // Eskiden bayrak yoktu: dozu saatinden once alan kullanici ("Erken
           // Al" ile 18:00'de alinan 20:00 dozu) bugunun saati henuz gecmedigi
           // icin AYNI DOZUN alarmini AYNI AKSAM tekrar aliyordu.
-          await scheduleMedicineNotification(medicine, currentReminderTime, settings, false, true);
+          //
+          // Ama gece yarisini gecen doz DUNE aittir (23:59 alarmi 00:02'de ertelendi):
+          // yarina atlamak bu aksamin alarmini dusururdu.
+          await scheduleMedicineNotification(
+            medicine,
+            currentReminderTime,
+            settings,
+            false,
+            shouldForceNextDay(originalScheduledTime)
+          );
         } catch (e) {
           log.debug('Alarm yeniden planlama hatasi', { error: e });
         }
@@ -861,10 +905,11 @@ export function useAlarmController() {
     stopAlarmAudio,
     clearAlarmNotifications,
     rearmNextOccurrence,
-    dismissAlarm,
+    closeAlarmScreen,
     reminderTimeId,
     scheduledTime,
     originalScheduledTime: routeOriginalScheduledTime,
+    isSnoozeAlarm,
     reminderClockTime: currentReminderTime?.time,
     medicineId,
   };
@@ -889,10 +934,11 @@ export function useAlarmController() {
         stopAlarmAudio: stopAudio,
         clearAlarmNotifications: clearNotifications,
         rearmNextOccurrence: rearm,
-        dismissAlarm: dismiss,
+        closeAlarmScreen: closeScreen,
         reminderTimeId: rtId,
         scheduledTime: schedTime,
         originalScheduledTime: origSchedTime,
+        isSnoozeAlarm: snoozeAlarm,
         reminderClockTime,
         medicineId: medId,
       } = autoSnoozeRef.current;
@@ -935,6 +981,7 @@ export function useAlarmController() {
       const missedLogTime = resolveDoseLogTime({
         originalScheduledTime: origSchedTime,
         scheduledTime: schedTime,
+        isSnooze: snoozeAlarm,
         reminderTime: reminderClockTime,
       });
       logMissed(rtId, missedLogTime, medId);
@@ -946,7 +993,8 @@ export function useAlarmController() {
       void withTimeout(clearNotifications(), 'autoSnooze.clearAlarmNotifications', 2500).then(() =>
         rearm()
       );
-      dismiss();
+      // `dismissAlarm` yetmez: ekran ve kilit ekrani penceresi acik kalir, telefon uyumazdi.
+      closeScreen();
     }, AUTO_SNOOZE_TIMEOUT_MS);
 
     return () => {
@@ -1005,8 +1053,6 @@ export function useAlarmController() {
     skipModalVisible,
     setSkipModalVisible,
     handleCancelSkip,
-    voiceModalVisible,
-    setVoiceModalVisible,
     missedDoseModalVisible,
     setMissedDoseModalVisible,
     missedDoseEvaluation,
@@ -1014,7 +1060,6 @@ export function useAlarmController() {
     handleSkip,
     handleConfirmSkip,
     handleSnooze,
-    handleVoiceCommand,
     stopAlarm,
   };
 }

@@ -76,13 +76,18 @@ export function getLocalDateKey(date: Date): string {
  * ve kür bir gün erken biter (son günün alarmları kurulmaz). ISO damgası ise `slice(0, 10)` ile
  * UTC gününe kayar. Bu yüzden anahtar desenine uyan metin aynen kullanılır, diğerleri `Date`e
  * çevrilip yerel gün anahtarı alınır. Boş ya da ayrıştırılamayan değer için `null` döner.
+ *
+ * `frame`: "yerel" günün kime ait olduğu (bakıcı tarafında hastanın saat dilimi); yoksa cihaz.
  */
-export function endDateToLocalDateKey(value?: string | null): string | null {
+export function endDateToLocalDateKey(
+  value?: string | null,
+  frame: DoseFrame = undefined
+): string | null {
   const trimmed = value?.trim();
   if (!trimmed) return null;
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
   const parsed = new Date(trimmed);
-  return Number.isNaN(parsed.getTime()) ? null : getLocalDateKey(parsed);
+  return Number.isNaN(parsed.getTime()) ? null : getDateKeyInFrame(parsed, frame);
 }
 
 /**
@@ -157,7 +162,7 @@ export type DoseFrame = number | string | null | undefined;
  * Çerçevenin `instant` anındaki UTC ofseti (dakika). Cihaz çerçevesi (ya da çözülemeyen saat
  * dilimi) için `undefined`: çağıran cihazın yerel `Date` alanlarını kullanır.
  */
-export function resolveFrameOffsetMinutes(frame: DoseFrame, instant: Date): number | undefined {
+function resolveFrameOffsetMinutes(frame: DoseFrame, instant: Date): number | undefined {
   if (typeof frame === 'number') return frame;
   const zone = normalizeTimeZone(frame);
   if (!zone) return undefined;
@@ -175,7 +180,7 @@ export function getDateKeyInFrame(date: Date, frame: DoseFrame = undefined): str
 }
 
 /** Bir doz zamanının YEREL günü ve (varsa) YEREL saati. */
-export interface LocalDoseMoment {
+interface LocalDoseMoment {
   /** Yerel gün anahtarı (`yyyy-MM-dd`). */
   dateKey: string;
   /** Yerel saat (`HH:mm`); metin yalnız gün içeriyorsa `null`. */
@@ -506,7 +511,7 @@ export function resolvePatientDoseTime(
   return completeTimeNearAnchor(time, anchor, frame);
 }
 
-export interface DoseIdentity {
+interface DoseIdentity {
   /** Dozun kimliği. VARSA eşleşme YALNIZCA buna göre yapılır. */
   reminderTimeId?: string | null;
   /** Yalnızca `reminderTimeId` yoksa devreye giren geri düşüş. */

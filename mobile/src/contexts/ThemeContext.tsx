@@ -1,4 +1,4 @@
-import React, {
+import {
   createContext,
   useContext,
   useEffect,
@@ -315,11 +315,4 @@ export function useTheme() {
 
 export function useThemeSafe(): ThemeContextType | undefined {
   return useContext(ThemeContext);
-}
-
-// Tema bazlı stil oluşturma yardımcısı
-export function createThemedStyles<T extends object>(
-  styleCreator: (colors: ThemeColors, isDark: boolean) => T
-) {
-  return (colors: ThemeColors, isDark: boolean) => styleCreator(colors, isDark);
 }

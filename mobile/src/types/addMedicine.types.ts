@@ -76,24 +76,16 @@ export interface AddMedicineRouteParams {
 }
 
 /**
- * Form validasyon sonucu
- */
-export interface FormValidationResult {
-  isValid: boolean;
-  errors: {
-    name?: string;
-    dosage?: string;
-  };
-}
-
-/**
  * Frequency seçenekleri
  */
 export const FREQUENCY_OPTIONS = [1, 2, 3, 4, 5, 6] as const;
-export type FrequencyOption = (typeof FREQUENCY_OPTIONS)[number];
 
 /**
  * Maksimum frequency (günde max 24 kez - saatlik)
  */
 export const MAX_FREQUENCY = 24;
 export const MIN_FREQUENCY = 1;
+
+/** Kayıtlı ad ve doz metninin en fazla uzunluğu (yedek şemasıyla ortak). */
+export const MAX_NAME_LENGTH = 200;
+export const MAX_DOSAGE_LENGTH = 100;

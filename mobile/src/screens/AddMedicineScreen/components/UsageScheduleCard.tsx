@@ -5,7 +5,6 @@
  * kompakt, sezgisel ve doğal hekim reçetesi sırasıyla sunar.
  */
 
-import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import type { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import type { ThemeColors } from '../../../contexts/ThemeContext';

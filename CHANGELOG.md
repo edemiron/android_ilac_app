@@ -7,9 +7,61 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Added (2026-12-28 açık rıza, yayınlanmadı)
+- Yapay zekâ özellikleri ilk kullanımda açık rıza istiyor. İzin verilmezse fotoğraf ve ilaç listesi hiçbir yere gönderilmiyor; elle giriş, barkod, alarmlar ve doz takibi aynen çalışıyor.
+- Hesapla girişte bulut eşitlemesi için ayrı açık rıza isteniyor. İzin verilmezse ilaç ve doz bilgileri telefonda kalıyor, bakıcıya doz bildirimi gitmiyor; SOS etkilenmiyor. Mevcut kullanıcılara da güncellemeden sonra bir kez soruluyor.
+- Ayarlar'a "Gizlilik" bölümü eklendi: iki izin buradan verilip geri alınabiliyor. Gizlilik politikası bağlantısı, adresi belli olunca burada görünecek.
+- Eşitlemeye izin vermeyen ya da iznini geri alan kişiye buluttaki eski ilaç ve doz kayıtlarının silinip silinmeyeceği soruluyor. Sonradan Ayarlar → Gizlilik → "Buluttaki kopyayı sil" ile de silinebiliyor; telefondaki kayıtlar ve hesap kalıyor.
+- Eşitleme kapalıyken çıkış yapan kullanıcıya verilerinin kalıcı olarak silineceği söyleniyor.
+
+### Fixed (2026-12-28 bakıcı bildirimi, yayınlanmadı)
+- Telefonda biriken eski doz kayıtları buluta topluca yüklenince bakıcının telefonu her biri için ayrı ayrı çalmıyor; 24 saatten eski dozlar bildirilmiyor. Sunucu tarafı 2026-12-28'de yayınlandı.
+
+### Fixed (2026-12-28 alarm ve izin penceresi, yayınlanmadı)
+- Açık rıza penceresi görünürken çalan alarmın ekranı pencerenin altında kalabiliyordu; pencere artık alarm hangi yoldan açılırsa açılsın kapanıyor.
+
+### Added (2026-12-27 form seçici, yayınlanmadı)
+- İlaç ekleme formunda saşe/toz, flaster ve fitil seçilebiliyor. Toplu fotoğraf ekranı da aynı 12 formu gösteriyor; eskiden krem, inhaler, saşe, flaster, fitil ve "Diğer" orada yoktu.
+
+### Changed (2026-12-27 fotoğraftan okunan günlük doz sayısı, yayınlanmadı)
+- Toplu fotoğraf ekranında günlük doz sayısı fotoğrafta yazmıyorsa ya da geçersizse artık kullanıcıya soruluyor; seçilmeden kaydedilmiyor. Eskiden sessizce günde 1 yazılıyor ya da 0,5 / 30 gibi bir sayı olduğu gibi kaydediliyordu.
+- Aynı ekranda günde 1–6 doz seçilebiliyor (eskiden 1–3); fotoğraftan okunan 7–24 doz ayrı düğme olarak görünüyor.
+
+### Fixed (2026-12-27 fotoğraftan okunan ad ve doz, yayınlanmadı)
+- Fotoğraftan sayı olarak gelen doz ekranı düşürebiliyordu; çok uzun ad ya da doz metni yedeği reddettiriyordu.
+- Yanıttaki boş bir kayıt diğer ilaçların okunmasını engellemiyor; "false" metni ilacı hayati işaretlemiyor.
+- Eski fotoğraf kayıtlarındaki kesirli ya da 24'ten büyük doz sayısı yedeğin tamamını reddettirmiyor.
+
+### Fixed (2026-12-27 fotoğraftan okunan form, yayınlanmadı)
+- Fotoğraftan okunan ilaç formu listeyle doğrulanıyor: "film tablet", "ampul" gibi metinler doğru forma çevriliyor, tanınmayan "Diğer" oluyor. Eskiden metin olduğu gibi kaydediliyor, seçicide hiçbir form işaretli görünmüyordu.
+- Fotoğraftan listede olmayan bir form ya da talimatla kaydedilmiş eski ilaç, yedeğin tamamının reddedilmesine yol açmıyor.
+- Ortak veri tabanından "iğne" olarak gelen ve adında formu yazmayan ilaç "Tablet" sayılmıyor.
+
+### Fixed (2026-12-27 yedek, yayınlanmadı)
+- İnhaler kayıtlı kullanıcının yedeği geri yüklenmiyordu: doğrulama listesinde inhaler olmadığı için yedeğin tamamı reddediliyordu.
+- Elle seçilen flasterin doz metni "1 bant" yerine "1 flaster" yazılıyor.
+
+### Changed (2026-12-27 ilaç tanıma veri tabanı, yayınlanmadı)
+- Gömülü ilaç listesi 25.08.2026'dan 22.12.2026 TİTCK listesine güncellendi: 203 yeni ilaç, 181 pasife geçen, 41 yeniden aktif olan; toplam 18.291 ürün. Eski kutular tanınmaya devam eder.
+- Liste tek komutla yenilenir: `node scripts/importTITCK.js --download`. Eksik ya da biçimi değişmiş liste mevcut veri tabanının üzerine yazılmaz.
+
+### Fixed (2026-12-27 barkod ve aramadan gelen doz ve form, yayınlanmadı)
+- Barkoddan ya da aramadan eklenen ilacın dozu birçok üründe eksik ya da yanlıştı: `%1` "1 G", `1.200.000 IU` "200.000 IU", `500 MG/5 ML` "500 MG" görünüyordu. Doz artık kutudaki gibi, bütün etkenleriyle yazılır.
+- Çiğneme tableti "İğne", Dropia "Damla", Keppra şurup "İğne", cilde sürülen çözelti "Şurup" sayılmıyor.
+- İğne ucunun kalınlığı (`31G`) doz olarak yazılmıyor.
+
 ### Fixed (2026-12-27, yayınlanmadı)
+- Güvenlik ekranı artık uygulama kilidinin gerçek durumunu gösteriyor. Kilidin açık/kapalı bilgisi cihaza özel: buluttan ve yedekten gelmiyor. Kilit süresini değiştirmek açık kilidi kapatmıyor.
+- Tıbbi kimlik kartındaki "Kilit ekranında göster" anahtarı kaldırıldı: uygulama kartı kilit ekranında hiç göstermiyordu. Yerine kartın telefon kilitliyken görünmediği yazıyor.
+- Deneme alarmı kilitli ekranda da tam ekran açılıyor.
+- İngilizce arayüzde alarm bildirimi ve alarm ekranındaki "Geç mi Kaldım?" düğmesi Türkçe kalıyordu.
+- Güvenlik ekranı ve PIN penceresi artık olmayan bir şifrelemeyi ("256-bit", "uçtan uca şifreli") vaat etmiyor; uygulama kilidinin gerçekte ne yaptığını yazıyor.
+- E-reçetede dozu yazmayan ilaç listesi ("PAROL, MAJEZIK. Geçmiş olsun") artık boş dönmüyor; ilaçlar ayrı ayrı listelenip kullanıcıya soruluyor.
 - E-reçetede dozu yazmayan ilaç yanındaki ilaçla uyarısız birleşmiyor: ayrılabiliyorsa ayrılıyor, ayrılamıyorsa kullanıcıya soruluyor.
 - E-reçetede tireli ilaç adı ("DE-NOL") kesilmiyor; "ilaçlarınızı … kullanınız" cümlesi ve virgülden sonraki kısa not ("INR kontrolü") ilaç sanılmıyor.
+- SOS ekranı ile doz alarmı aynı anda açıkken biri kapanınca SOS kilit ekranının arkasına düşebiliyor ya da uygulama kilitli telefonda görünür kalabiliyordu.
+- Gece Modu'nda yinelenen geç bir dozun (ör. 23:59) bildirimine gece yarısından sonra, dozdan bir saatten uzun süre geçince dokunmak alarm ekranını açmıyordu. Artık 6 saate kadar açıyor ve dozu doğru güne yazıyor.
+- Alınmamış geç dozun kalıcı bildirimi gece yarısı kaybolmuyor; doz saatinden sonraki 2 saat boyunca gösteriliyor. İlacın o gün alınmayacağı günlerde kalıcı bildirim artık çıkmıyor.
 
 ### Changed (2026-12-26 menülerin ortak dili "Dolu Göz", yayınlanmadı)
 - Alt gezinme, ayarlar, seçim ve eylem pencereleri, sekmeler, filtreler ve onaylar tek dille çiziliyor: seçili olan dolu göz, seçili olmayan boş halka. Şartname: `docs/design/DOLU_GOZ_MENU_DILI.md`, kaynak: `mobile/src/theme/menu.ts`.
@@ -53,6 +105,36 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - Talimatsız, günde tek dozlu ilacın otomatik saati "tok" saati (09:30) yerine günün ortasıdır (15:30; 08:00–23:00 için). Yatış saati gece yarısını geçince bu saat sabaha karşıya (04:15) düşüyordu, düzeltildi.
 - PDF raporunda ham `any_time` yerine "Herhangi bir zaman" / "Any time" yazar.
 - Mevcut kayıtlar değiştirilmedi: hangilerinin gerçekten "tok karnına" olduğu bilinemez.
+
+### Fixed (2026-12-25, yayınlanmadı)
+- Erteleme hakkı azalmıyor, uygulama kapalıyken ertelenen alarm her çalışında yeniden 3 hak veriyordu. Haklar artık doz başına sayılıyor; bitince alarm "Aldım" ya da "Atla" bekliyor, 3 dakika yanıtsız kalırsa doz kaçırıldı yazılıp ekran kapanıyor. Bildirimdeki "10 Dk Ertele" de haktan düşüyor ve hak bitince gösterilmiyor.
+- Gece yarısından hemen önceki bir dozun (ör. 23:59) alarmı saat 00:00'ı geçince ekranını açmıyordu. Artık açılıyor; "Aldım" ve "Atla" dozu doğru güne yazıyor, ertelemek o akşamki alarmı atlatmıyor.
+- Silinmiş bir ilacın ya da zaten kaydedilmiş bir dozun alarmı gelince uygulama kilitli telefonda görünür kalabiliyor, ses sürebiliyordu. Böyle bir alarm artık hemen kapanıyor; aynı anda çalan başka bir dozun ekranına ve sesine dokunmuyor.
+
+- Kilitli telefonda doz alarmı çalarken alarm ekranı bazen açılmıyor, uygulama kilidin arkasında kalıyordu. Ses servisi bildirimindeki "İlacı Aldım" ve "10 Dk Ertele" artık arka planda açılmış alarm ekranını da kapatıyor.
+- Bakıcı bildirimine dokunduktan sonra telefon yeniden kilitlense de uygulama kilit ekranının üstünde görünüyor ve ekranı açık tutuyordu. Kilit ekranı penceresini artık yalnız doz alarmı ve SOS açar; SOS kapanınca pencere bırakılır.
+- SOS bildirimi kilitli telefonda tam ekran açılmıyor, uygulama kilidin arkasında kalıyordu.
+
+### Added (2026-12-25, yayınlanmadı)
+- Süper admin istatistik paneli (`admin/`): kullanıcı, bakıcı ilişkisi, SOS ve yapay zekâ çağrısı sayıları. Yalnız toplu sayılar gösterilir; yetki sunucuda canlı denetlenir.
+
+### Fixed (2026-12-24, sunucu; yayınlanmadı)
+- İlaç bilgisi, kutu fotoğrafı tanıma ve etkileşim analizi Google'ın kapattığı bir modeli çağırıyordu; `gemini-3.5-flash-lite`'a geçildi.
+- Hesap silme, veritabanı dizini eksikse kullanıcının verisini sildikten sonra yarıda kalabiliyordu; artık veri silinmeden duruyor.
+
+### Fixed (2026-12-24, sunucu yayınlandı; uygulama yayınlanmadı)
+- Bakıcının telefonunda "İlaç saati geldi", canlı doz ve uygulamanın düğmeli SOS bildirimi hiç oluşmuyordu (Notifee'nin reddettiği titreşim deseni); artık oluşuyor.
+- SOS ve bakıcı mesajları eski kanal adıyla gittiği için ilaç hatırlatma sesiyle çalıyordu; artık kendi kanallarından gelir (sunucu işlevleri 2026-12-24 12:24'te yayınlandı).
+- SOS bildirimindeki "Hastayı Ara" düğmesi hiçbir şey yapmıyordu. Uygulama açıkken "Ara" ise seçili hastayı arıyordu; artık bildirimin ait olduğu hasta aranır.
+- Kendi ilacı olmayan bakıcıda uygulama açılırken, hastalar için kurulan bildirimler silinebiliyordu.
+
+### Fixed (2026-12-23, yayınlanmadı)
+- Acil durum (SOS) bildirimi hiçbir bakıcıya ulaşmasa da "iletildi" gösterilebiliyordu. Artık yalnız sunucuda onaylanan bakıcılar sayılır; doğrulanamazsa ekran 112'yi aramayı önerir ve bağlantı koptuğunda askıda kalmaz.
+- Bakıcı ekranı, izin kapalıyken ya da internet yokken hastanın programını "%100" tamamlanmış gösteriyordu; artık görüntülenemediğini söyler.
+- Bakıcı ekranı kapatılmış hatırlatmaları, pasif ilaçları ve o gün alınmayacak ilaçları (haftanın belirli günleri, X günde bir, kür arası, bitmiş ya da başlamamış tedavi) da bugünün dozu sayıyordu; yüzde düşük çıkıyor, yanlış gün "İlaç saati geldi" bildirimi kuruluyordu. Artık hastanın Ana Sayfasıyla aynı dozları gösterir.
+- Bakıcının telefonuna kurulan "İlaç saati geldi" bildirimi, hasta dozu önceden alsa ya da hatırlatmayı/ilacı kapatsa da çalıyordu; artık iptal edilir. Bakıcının uygulaması kapalıyken de çalışır: program değişince sunucu telefona sessiz bir mesaj gönderir (sunucu işlevleri 2026-12-23'te yayınlandı). Hasta bakıcıyı kaldırınca, hesabını silince ya da program iznini kapatınca da kurulu bildirimleri silinir. Bildirime dokununca aynı bildirimin yeniden çalması da giderildi.
+- İlaçlarım ekranında son kullanma etiketi ile rengi, hatırlatma eşiğinden bir gün önce çelişiyordu.
+- Barkod araması, hiç çalışmayan katalog yazmasını artık denemiyor.
 
 ### Fixed (2026-12-21 istatistik dönemi, yayınlanmadı)
 - Sağlık Karnem başlığı ve ilaç bazlı analiz, bugün ileri saate planlı ama erken alınan dozları saymıyordu (%0 / 'kayıt yok'); dönem artık gün başı–gün sonuna hizalı, ilk günün sabah dozları da dahil.

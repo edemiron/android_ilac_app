@@ -6,7 +6,6 @@
  * - WhatsApp ve E-posta ile hekime tek tıkla resmi PDF paylaşımı
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';

@@ -29,7 +29,7 @@
 /** Güncelleme öncesi başlıklarda kullanılan emoji önekleri (geriye dönük). */
 const LEGACY_TITLE_PREFIXES = ['💊 ', '🔔 '];
 
-export interface AlarmContentInput {
+interface AlarmContentInput {
   medicineName: string;
   dosage?: string | null;
   /** `'Yemekten Sonra • '` gibi, sonunda ayırıcıyla gelir; boş olabilir. */

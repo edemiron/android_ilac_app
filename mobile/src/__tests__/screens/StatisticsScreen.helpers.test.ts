@@ -2,16 +2,7 @@
  * StatisticsScreen helpers testleri.
  */
 
-import {
-  getAdherenceColor,
-  getAdherenceLabel,
-  calculateAdherenceRate,
-  PERIOD_CONFIGS,
-  ADHERENCE_LEGEND,
-  STREAK_LABELS,
-  DEFAULT_STATISTICS_DAYS,
-  countPendingDosesForDay,
-} from '../../screens/StatisticsScreen/helpers';
+import { getAdherenceColor, countPendingDosesForDay } from '../../screens/StatisticsScreen/helpers';
 import type { Medicine, MedicineLog, ReminderTime } from '../../types';
 
 const mockColors = {
@@ -39,83 +30,6 @@ describe('getAdherenceColor', () => {
 
   it('returns textMuted for 0% rate', () => {
     expect(getAdherenceColor(0, mockColors)).toBe(mockColors.textMuted);
-  });
-});
-
-describe('getAdherenceLabel', () => {
-  it('returns Mükemmel/Excellent for high rates (TR)', () => {
-    expect(getAdherenceLabel(95, 'tr')).toBe('Mükemmel');
-  });
-
-  it('returns İyi/Good for moderate rates', () => {
-    expect(getAdherenceLabel(60, 'tr')).toBe('İyi');
-    expect(getAdherenceLabel(60, 'en')).toBe('Good');
-  });
-
-  it('returns Düşük/Low for low rates', () => {
-    expect(getAdherenceLabel(30, 'tr')).toBe('Düşük');
-    expect(getAdherenceLabel(30, 'en')).toBe('Low');
-  });
-
-  it('returns Veri yok/No data for zero rate', () => {
-    expect(getAdherenceLabel(0, 'tr')).toBe('Veri yok');
-    expect(getAdherenceLabel(0, 'en')).toBe('No data');
-  });
-});
-
-describe('calculateAdherenceRate', () => {
-  it('returns ratio as percentage', () => {
-    expect(calculateAdherenceRate(7, 10)).toBe(70);
-    expect(calculateAdherenceRate(0, 10)).toBe(0);
-    expect(calculateAdherenceRate(10, 10)).toBe(100);
-  });
-
-  it('handles zero total without divide-by-zero', () => {
-    expect(calculateAdherenceRate(0, 0)).toBe(0);
-    expect(calculateAdherenceRate(5, 0)).toBe(0);
-  });
-
-  it('rounds to nearest integer', () => {
-    expect(calculateAdherenceRate(2, 3)).toBe(67);
-    expect(calculateAdherenceRate(1, 3)).toBe(33);
-  });
-});
-
-describe('PERIOD_CONFIGS', () => {
-  it('has weekly and monthly configs', () => {
-    expect(PERIOD_CONFIGS.weekly.type).toBe('weekly');
-    expect(PERIOD_CONFIGS.weekly.days).toBe(7);
-    expect(PERIOD_CONFIGS.monthly.type).toBe('monthly');
-    expect(PERIOD_CONFIGS.monthly.days).toBe(30);
-  });
-
-  it('has both TR + EN labels', () => {
-    expect(PERIOD_CONFIGS.weekly.label_tr).toBe('Haftalık');
-    expect(PERIOD_CONFIGS.weekly.label_en).toBe('Weekly');
-    expect(PERIOD_CONFIGS.monthly.label_tr).toBe('Aylık');
-    expect(PERIOD_CONFIGS.monthly.label_en).toBe('Monthly');
-  });
-});
-
-describe('ADHERENCE_LEGEND', () => {
-  it('has taken/skipped/missed labels', () => {
-    expect(ADHERENCE_LEGEND.taken.tr).toBe('Alınan');
-    expect(ADHERENCE_LEGEND.skipped.en).toBe('Skipped');
-    expect(ADHERENCE_LEGEND.missed.tr).toBe('Kaçırılan');
-  });
-});
-
-describe('STREAK_LABELS', () => {
-  it('has day streak labels', () => {
-    expect(STREAK_LABELS.days_tr).toBe('gün üst üste');
-    expect(STREAK_LABELS.days_en).toBe('day streak');
-    expect(STREAK_LABELS.title_tr).toBe('İlaç Serisi');
-  });
-});
-
-describe('DEFAULT_STATISTICS_DAYS', () => {
-  it('equals 7 (weekly default)', () => {
-    expect(DEFAULT_STATISTICS_DAYS).toBe(7);
   });
 });
 
@@ -222,12 +136,12 @@ describe('countPendingDosesForDay', () => {
     expect(countPendingDosesForDay([med()], times, [], day)).toBe(3);
   });
 
-  it('log\'u olan doz bekleyenden duser', () => {
+  it("log'u olan doz bekleyenden duser", () => {
     const logs = [log('r1', '2026-12-20T08:00:00')];
     expect(countPendingDosesForDay([med()], times, logs, day)).toBe(2);
   });
 
-  it('baska gunun log\'u bugunun dozunu cozumlenmis saymaz', () => {
+  it("baska gunun log'u bugunun dozunu cozumlenmis saymaz", () => {
     const logs = [log('r1', '2026-12-19T08:00:00')];
     expect(countPendingDosesForDay([med()], times, logs, day)).toBe(3);
   });
@@ -243,8 +157,8 @@ describe('countPendingDosesForDay', () => {
   });
 
   it('baska ilacin hatirlatmasi sayilmaz', () => {
-    expect(countPendingDosesForDay([med()], [rt('x', '09:00', { medicineId: 'm2' })], [], day)).toBe(
-      0
-    );
+    expect(
+      countPendingDosesForDay([med()], [rt('x', '09:00', { medicineId: 'm2' })], [], day)
+    ).toBe(0);
   });
 });

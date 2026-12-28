@@ -34,6 +34,13 @@ function load(initial: boolean | 'reject'): Harness {
   return { mod, configureNext, isReduceMotionEnabled, addEventListener, emit: v => listener(v) };
 }
 
+/** Onbellekteki tercihin gozlenebilir sonucu: cagri animasyonu baslatiyor mu? */
+const animates = (h: Harness): boolean => {
+  h.configureNext.mockClear();
+  h.mod.configureLayoutAnimation();
+  return h.configureNext.mock.calls.length > 0;
+};
+
 const flush = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 
 describe('reduceMotion', () => {
@@ -63,29 +70,26 @@ describe('reduceMotion', () => {
     h.configureNext.mockClear();
     h.mod.configureLayoutAnimation();
     expect(h.configureNext).not.toHaveBeenCalled();
-    expect(h.mod.isReduceMotionEnabledSync()).toBe(true);
   });
 
   it('reduceMotionChanged dinleyicisi onbellegi gunceller', async () => {
     const h = load(false);
     h.mod.initReduceMotion();
     await flush();
-    expect(h.mod.isReduceMotionEnabledSync()).toBe(false);
+    expect(animates(h)).toBe(true);
 
     h.emit(true);
-    expect(h.mod.isReduceMotionEnabledSync()).toBe(true);
-    h.mod.configureLayoutAnimation();
-    expect(h.configureNext).not.toHaveBeenCalled();
+    expect(animates(h)).toBe(false);
 
     h.emit(false);
-    expect(h.mod.isReduceMotionEnabledSync()).toBe(false);
+    expect(animates(h)).toBe(true);
   });
 
   it('initReduceMotion idempotenttir: okuma ve abonelik yalniz bir kez', () => {
     const h = load(false);
     h.mod.initReduceMotion();
     h.mod.initReduceMotion();
-    h.mod.isReduceMotionEnabledSync();
+    h.mod.configureLayoutAnimation();
     expect(h.isReduceMotionEnabled).toHaveBeenCalledTimes(1);
     expect(h.addEventListener).toHaveBeenCalledTimes(1);
     expect(h.addEventListener).toHaveBeenCalledWith('reduceMotionChanged', expect.any(Function));
@@ -95,9 +99,7 @@ describe('reduceMotion', () => {
     const h = load('reject');
     h.mod.initReduceMotion();
     await flush();
-    expect(h.mod.isReduceMotionEnabledSync()).toBe(false);
-    h.mod.configureLayoutAnimation();
-    expect(h.configureNext).toHaveBeenCalled();
+    expect(animates(h)).toBe(true);
   });
 
   it('AccessibilityInfo/LayoutAnimation olmayan ortamda (mock) atmaz', () => {
@@ -107,6 +109,5 @@ describe('reduceMotion', () => {
       mod = require('../../utils/reduceMotion');
     });
     expect(() => mod.configureLayoutAnimation()).not.toThrow();
-    expect(mod.isReduceMotionEnabledSync()).toBe(false);
   });
 });

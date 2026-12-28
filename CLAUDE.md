@@ -10,7 +10,7 @@ Claude Code için proje yönergeleri — her oturum başında yüklenir, kısa t
 
 **İlaç Hatırlatıcı** — Türkçe React Native (Expo SDK 54) Android uygulaması; ilaç alarmı + doz takibi + bakıcı yönetimi + premium abonelik + AI yardımcıları. v2.5.1 / Android versionCode 95. Premium ekranı var ama satın alma henüz bağlı değil (IAP kütüphanesi yok).
 
-Depo: `mobile/` (RN/Android), `server/` (Express + Firebase Functions). Aktif `web/` paketi yok. Hedef: Android 7+, paket `com.ilachatirlatici`.
+Depo: `mobile/` (RN/Android), `server/` (Express + Firebase Functions), `admin/` (yönetim paneli, Vite + React). Aktif `web/` paketi yok. Hedef: Android 7+, paket `com.ilachatirlatici`.
 
 **Mimari, state, notification pipeline, güvenlik, bakıcı akışı ve backend →** [ARCHITECTURE.md](ARCHITECTURE.md)
 
@@ -38,6 +38,7 @@ Her kural türünün TEK bir kaynağı var; kopya oluşturma, yönlendir.
 | Ajan çalışma protokolü (görev döngüsü, SemVer, teslimat, hakem) | [AGENTS.md](AGENTS.md) | [GEMINI.md](GEMINI.md) yalnız yönlendirir, içerik eklenmez |
 | Firestore erişim kuralları | [firestore.rules](firestore.rules) | `firebase.json` bu dosyaya bağlı; başka kopya YOK. Sözleşme testi: `mobile/src/__tests__/security/firestoreRules.contract.test.ts` |
 | Stil / lint | `.editorconfig`, `mobile/eslint.config.mjs`, `server/eslint.config.mjs` | |
+| Ölü kod denetimi | `mobile/knip.jsonc` (`npm run knip`) | Yalnız test/betik ucu → `@internal`; yarım kalmış özellik → `@beklemede <neden>` |
 | Sürüm | `mobile/src/config/version.ts` → `npm run sync-version` | `package.json`/`app.json` buradan türer |
 | Dal modeli | `master` tek ana dal | Eski dallar `archive/*` etiketlerinde |
 
@@ -46,7 +47,7 @@ Her kural türünün TEK bir kaynağı var; kopya oluşturma, yönlendir.
 - [ARCHITECTURE.md](ARCHITECTURE.md) — mimari, state, bildirim pipeline, build config
 - [firestore.rules](firestore.rules) — veri modeli + erişim kontrolü
 - [mobile/jest.config.js](mobile/jest.config.js) — test ortamı + coverage eşikleri
-- [mobile/src/constants.ts](mobile/src/constants.ts) — `STORAGE_KEYS`, `CHANNELS`, app-wide sabitler
+- [mobile/src/constants.ts](mobile/src/constants.ts) — `STORAGE_KEYS`, app-wide sabitler
 - [mobile/index.ts](mobile/index.ts) — alarm background handler giriş noktası
 - [mobile/.env.example](mobile/.env.example) — env şablonu + 90 günlük API key rotation runbook'u
 - [mobile/app.json](mobile/app.json) — Expo plugin zinciri, permissions, intent filter'lar

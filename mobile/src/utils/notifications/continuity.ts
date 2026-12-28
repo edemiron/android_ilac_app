@@ -36,6 +36,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createScopedLogger } from '../logger';
 import { STORAGE_KEYS } from '../../constants';
 import { getLocalDateKey, isLogOnLocalDate, parseScheduledTime } from '../../domain/doseLog';
+import { RINGING_WINDOW_MS } from '../../domain/alarmDose';
 import {
   getAlarmNotificationId,
   getNightRepeatNotificationId,
@@ -54,7 +55,7 @@ import type { Medicine, MedicineLog, ReminderTime, UserSettings } from '../../ty
 const log = createScopedLogger('NotificationContinuity');
 
 /** `ensureUpcomingAlarms` icin gereken en kucuk durum kesiti. */
-export interface AlarmContinuityState {
+interface AlarmContinuityState {
   medicines: Medicine[];
   reminderTimes: ReminderTime[];
   medicineLogs?: MedicineLog[];
@@ -96,20 +97,6 @@ export function isTodaysDoseClosed(
   );
 }
 
-/**
- * Gosterilen bir alarm bildirimi ne kadar sure "hala caliyor" sayilir.
- *
- * Tam ekran alarm bildirimi `ongoing` atilir ve kullanici dokunmazsa bildirim
- * cubugunda SURESIZ kalir. Onu sonsuza dek "caliyor" saymak, yanitlanmayan bir
- * dozun ertesi gunku alarmi kalici olarak engellemesi demek olurdu — yani
- * onarmaya calistigimiz zincir kopmasinin ta kendisi.
- *
- * 60 dakika, `missedReminders.ts` icindeki varsayilan tolerans ile AYNI: bu
- * sureden sonra doz zaten `missed` olarak kaydediliyor. Alarm ekraninin kendi
- * calma penceresi (3 dk x erteleme haklari) bunun icinde kalir.
- */
-export const RINGING_WINDOW_MS = 60 * 60 * 1000;
-
 /** Bekleyen (henuz calmamis) tetikleyici kimlikleri. Okunamazsa `null`. */
 async function readPendingTriggerIds(): Promise<Set<string> | null> {
   try {
@@ -123,6 +110,8 @@ async function readPendingTriggerIds(): Promise<Set<string> | null> {
 
 /**
  * Su an GERCEKTEN calan (yakin zamanda teslim edilmis) bildirim kimlikleri.
+ * Tam ekran alarm bildirimi `ongoing`dir ve dokunulmazsa SURESIZ kalir; sonsuza dek
+ * "caliyor" sayilsaydi ertesi gunku alarmin kurulmasini engellerdi (`RINGING_WINDOW_MS`).
  * Planlanan zamani okunamayan bildirim temkinli davranilarak "caliyor" sayilir.
  */
 async function readRingingNotificationIds(now: Date): Promise<Set<string>> {

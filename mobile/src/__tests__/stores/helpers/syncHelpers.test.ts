@@ -203,6 +203,21 @@ describe('mergeSettingsWithUndefined', () => {
     expect(result).toEqual(local);
   });
 
+  // Kilit cihaza ozeldir: PIN bu cihazin SecureStore'unda, kapinin okudugu
+  // kayit bu cihazin AsyncStorage'inda durur. Eski bulut dokumanlarinda kalan
+  // `securityEnabled` baska cihazin durumudur ve yok sayilir.
+  it.each([true, false])('buluttaki securityEnabled=%s yereli degistirmez', cloudValue => {
+    const localLock: UserSettings = { ...local, securityEnabled: !cloudValue };
+
+    const result = mergeSettingsWithUndefined(localLock, {
+      securityEnabled: cloudValue,
+      language: 'en',
+    });
+
+    expect(result.securityEnabled).toBe(!cloudValue);
+    expect(result.language).toBe('en');
+  });
+
   // ── SON-YAZAN-KAZANIR (v1.7.1) ──────────────────────────────────────────
   // Eskiden bulut KOSULSUZ kaziniyordu ve bir cihazda yapilan ayar
   // degisikligi indirme yarisini kaybettiginde sessizce geri aliniyordu

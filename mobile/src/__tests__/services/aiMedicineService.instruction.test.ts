@@ -21,6 +21,7 @@ import {
   recognizeMedicineBoxPhotoAI,
   recognizeMultipleMedicineBoxesPhotoAI,
 } from '../../services/aiMedicineService';
+import { grantConsent } from '../helpers/consent';
 
 const respondWith = (payload: unknown) =>
   mockCallable.mockResolvedValue({
@@ -28,6 +29,8 @@ const respondWith = (payload: unknown) =>
   });
 
 const lastPrompt = () => (mockCallable.mock.calls[0][0] as { prompt: string }).prompt;
+
+beforeEach(() => grantConsent('ai'));
 
 describe('AI fotoğraf tanıma — kullanım talimatı', () => {
   beforeEach(() => mockCallable.mockReset());

@@ -54,7 +54,7 @@ describe('DosageInput', () => {
     jest.clearAllMocks();
   });
 
-  it('telefon modunda 9 form butonunu (3x3 izgara) ve miktari render eder', () => {
+  it('telefon modunda 12 form butonunu (3 sütun, 4 satır) ve miktari render eder', () => {
     const onAmountChange = jest.fn();
     const onFormChange = jest.fn();
 
@@ -78,6 +78,9 @@ describe('DosageInput', () => {
     expect(getByText('Krem')).toBeTruthy();
     expect(getByText('Sprey')).toBeTruthy();
     expect(getByText('İnhaler')).toBeTruthy();
+    expect(getByText('Saşe / Toz')).toBeTruthy();
+    expect(getByText('Flaster')).toBeTruthy();
+    expect(getByText('Fitil')).toBeTruthy();
     expect(getByText('Diğer')).toBeTruthy();
   });
 
@@ -107,6 +110,54 @@ describe('DosageInput', () => {
 
     fireEvent.press(getByText('Sprey'));
     expect(onFormChange).toHaveBeenCalledWith('spray');
+
+    fireEvent.press(getByText('Saşe / Toz'));
+    expect(onFormChange).toHaveBeenCalledWith('powder');
+
+    fireEvent.press(getByText('Flaster'));
+    expect(onFormChange).toHaveBeenCalledWith('patch');
+
+    fireEvent.press(getByText('Fitil'));
+    expect(onFormChange).toHaveBeenCalledWith('suppository');
+  });
+
+  it.each([
+    ['powder', 'Saşe / Toz'],
+    ['patch', 'Flaster'],
+    ['suppository', 'Fitil'],
+  ] as const)('barkoddan gelen %s formu seçili görünür', (form, label) => {
+    const { getByLabelText } = render(
+      <DosageInput
+        dosageAmount="1"
+        medicineForm={form}
+        onAmountChange={jest.fn()}
+        onFormChange={jest.fn()}
+        label="Dozaj"
+        colors={mockColors}
+        language="tr"
+      />
+    );
+
+    expect(getByLabelText(label).props.accessibilityState).toEqual({ checked: true });
+  });
+
+  it('dar hücreye sığmayan İngilizce ad kısaltılır, ekran okuyucu tam adı okur', () => {
+    const { getByLabelText, getByText } = render(
+      <DosageInput
+        dosageAmount="1"
+        medicineForm="tablet"
+        onAmountChange={jest.fn()}
+        onFormChange={jest.fn()}
+        label="Dosage"
+        colors={mockColors}
+        language="en"
+      />
+    );
+
+    expect(getByText('Suppos.')).toBeTruthy();
+    expect(getByLabelText('Suppository')).toBeTruthy();
+    expect(getByText('Inject')).toBeTruthy();
+    expect(getByLabelText('Injection')).toBeTruthy();
   });
 
   it('seçili form radio olarak işaretlenir, diğerleri işaretsiz (dolu göz, renk tek başına değil)', () => {
@@ -122,7 +173,7 @@ describe('DosageInput', () => {
       />
     );
 
-    expect(UNSAFE_getAllByProps({ accessibilityRole: 'radio' })).toHaveLength(9);
+    expect(UNSAFE_getAllByProps({ accessibilityRole: 'radio' })).toHaveLength(12);
     expect(getByLabelText('Kapsül').props.accessibilityState).toEqual({ checked: true });
     expect(getByLabelText('Tablet').props.accessibilityState).toEqual({ checked: false });
   });

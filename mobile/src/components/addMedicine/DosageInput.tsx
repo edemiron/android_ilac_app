@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { MedicineForm } from '../../types';
 import { ThemeColors } from '../../contexts/ThemeContext';
@@ -6,32 +5,8 @@ import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 import { useLargeFontScale } from '../../hooks/useLargeFontScale';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { getMenuColors, MENU } from '../../theme/menu';
+import { MEDICINE_FORM_OPTIONS } from '../../utils/medicineForms';
 import { SelectionEye } from '../common/SelectionEye';
-
-interface FormOption {
-  value: MedicineForm;
-  labelTr: string;
-  labelEn: string;
-  icon: string; // Ionicons adı (SelectionEye gözün içinde taşır)
-}
-
-// Tek ton ikonlar (3x3 ızgara). E-Reçete form rozetleriyle aynı Ionicons kümesi.
-const FORM_OPTIONS: FormOption[] = [
-  { value: 'tablet', labelTr: 'Tablet', labelEn: 'Tablet', icon: 'tablet-portrait-outline' },
-  { value: 'capsule', labelTr: 'Kapsül', labelEn: 'Capsule', icon: 'medical-outline' },
-  { value: 'syrup', labelTr: 'Şurup', labelEn: 'Syrup', icon: 'flask-outline' },
-  { value: 'drops', labelTr: 'Damla', labelEn: 'Drops', icon: 'water-outline' },
-  { value: 'injection', labelTr: 'İğne', labelEn: 'Inject', icon: 'eyedrop-outline' },
-  { value: 'cream', labelTr: 'Krem', labelEn: 'Cream', icon: 'hand-left-outline' },
-  { value: 'spray', labelTr: 'Sprey', labelEn: 'Spray', icon: 'cloud-outline' },
-  { value: 'inhaler', labelTr: 'İnhaler', labelEn: 'Inhaler', icon: 'disc-outline' },
-  {
-    value: 'other',
-    labelTr: 'Diğer',
-    labelEn: 'Other',
-    icon: 'ellipsis-horizontal-circle-outline',
-  },
-];
 
 interface Props {
   dosageAmount: string;
@@ -41,8 +16,6 @@ interface Props {
   label: string;
   colors: ThemeColors;
   language: 'tr' | 'en';
-  legacyDosage?: string;
-  onLegacyDosageChange?: (text: string) => void;
 }
 
 export function DosageInput({
@@ -81,7 +54,7 @@ export function DosageInput({
           {language === 'tr' ? 'Form' : 'Form'}
         </Text>
         <View style={styles.formGrid} accessibilityRole="radiogroup">
-          {FORM_OPTIONS.map(opt => {
+          {MEDICINE_FORM_OPTIONS.map(opt => {
             const isActive = medicineForm === opt.value;
             const optionLabel = language === 'tr' ? opt.labelTr : opt.labelEn;
             return (
@@ -110,7 +83,7 @@ export function DosageInput({
                     isActive && styles.formBtnTextActive,
                   ]}
                 >
-                  {optionLabel}
+                  {language === 'tr' ? opt.labelTr : (opt.shortLabelEn ?? opt.labelEn)}
                 </Text>
               </TouchableOpacity>
             );
@@ -164,7 +137,7 @@ const createStyles = (colors: ThemeColors) =>
       gap: 8,
     },
     formBtn: {
-      flexBasis: '30%', // 3 sütunlu dengeli ızgara (3x3 = 9 form)
+      flexBasis: '30%', // 3 sütunlu dengeli ızgara (12 form, 4 satır)
       flexGrow: 1,
       alignItems: 'center',
       justifyContent: 'center',

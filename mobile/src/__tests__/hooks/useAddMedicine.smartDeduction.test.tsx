@@ -90,7 +90,8 @@ describe('useAddMedicine - Smart Deduction Prefill', () => {
       prefillForm: 'tablet',
       prefillFrequency: 2,
       prefillInstruction: 'after_meal',
-      prefillBadgeText: '✨ Barkoddan otomatik tanımlandı: Tablet • 1000 MG • Günde 2x (Tok Karnına)',
+      prefillBadgeText:
+        '✨ Barkoddan otomatik tanımlandı: Tablet • 1000 MG • Günde 2x (Tok Karnına)',
     });
 
     render(<TestHookConsumer />);
@@ -143,7 +144,9 @@ describe('useAddMedicine - Smart Deduction Prefill', () => {
     expect(captureRef.current?.formState.dosageAmount).toBe('1');
     expect(captureRef.current?.formState.frequency).toBe(1);
     expect(captureRef.current?.formState.instruction).toBe('before_meal');
-    expect(captureRef.current?.prefillBadgeText).toContain('Kapsül • 40 MG • Günde 1x (Aç Karnına)');
+    expect(captureRef.current?.prefillBadgeText).toContain(
+      'Kapsül • 40 MG • Günde 1x (Aç Karnına)'
+    );
   });
 
   it('overrides misclassified raw TİTCK form with clinical deduction on autocomplete (e.g. Novaqua)', () => {
@@ -167,6 +170,27 @@ describe('useAddMedicine - Smart Deduction Prefill', () => {
     expect(captureRef.current?.formState.dosageAmount).toBe('1');
     expect(captureRef.current?.formState.frequency).toBe(2);
     expect(captureRef.current?.formState.instruction).toBe('any_time');
-    expect(captureRef.current?.prefillBadgeText).toContain('Damla • 1 flakon • Günde 2x (Fark Etmez)');
+    expect(captureRef.current?.prefillBadgeText).toContain(
+      'Damla • 1 flakon • Günde 2x (Fark Etmez)'
+    );
+  });
+
+  it('keeps the form and dosage of an embedded catalogue record as they are', () => {
+    render(<TestHookConsumer />);
+
+    act(() => {
+      captureRef.current?.handleSelectAutocomplete({
+        id: '8699525095404',
+        name: 'BATTICON %10 TOPIKAL COZELTI (100 ML)',
+        dosage: '%10',
+        form: 'cream',
+        manufacturer: 'ADEKA',
+        matchScore: 95,
+        fromCatalogue: true,
+      });
+    });
+
+    expect(captureRef.current?.formState.medicineForm).toBe('cream');
+    expect(captureRef.current?.formState.dosage).toBe('%10');
   });
 });

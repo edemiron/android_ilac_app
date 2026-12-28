@@ -176,3 +176,23 @@ test('uid anahtarli sayac silinemezse Auth SILINMEDEN tekrar denenebilir hata do
   );
   assert.equal(authDeleted, false);
 });
+
+test('koleksiyon grubu dizini yoksa kullanicinin HICBIR verisi silinmez (once taranir)', async () => {
+  const initial = {
+    'users/patient': { name: 'x' },
+    'users/patient/medicines/m1': { name: 'x' },
+    'caregiverRelationships/r1': { patientId: 'patient', caregiverId: 'c1' },
+    'aiUsage/patient': { count: 1 },
+  };
+  const db = createFakeDb(initial);
+  db.collectionGroup = () => {
+    throw Object.assign(new Error('FAILED_PRECONDITION: index gerekli'), { code: 9 });
+  };
+
+  await withFakeAdmin(db, () =>
+    assert.rejects(deleteMyAccount.run({ auth: { uid: 'patient' }, data: {} }), {
+      code: 'internal',
+    })
+  );
+  assert.deepEqual([...db.store.keys()], Object.keys(initial));
+});

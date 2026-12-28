@@ -7,11 +7,9 @@ import {
   playAlarmSound,
   stopAlarmSound,
   isAlarmPlaying,
-  setAlarmVolume,
   duckAlarmSound,
   unduckAlarmSound,
   previewAlarmSound,
-  preloadAlarmSound,
 } from '../../utils/alarmSoundManager';
 
 jest.mock('react-native', () => ({
@@ -61,12 +59,6 @@ describe('alarmSoundManager', () => {
     expect(mockStop).toHaveBeenCalled();
   });
 
-  it('changes volume correctly with setAlarmVolume', async () => {
-    await playAlarmSound(50, 'soft_chime', true);
-    await setAlarmVolume(100);
-    expect(mockSetVolume).toHaveBeenCalledWith(1.0);
-  });
-
   it('ducks volume when duckAlarmSound is called and restores on unduckAlarmSound', async () => {
     await playAlarmSound(80, 'soft_chime', true); // initial 0.8
     duckAlarmSound(0.25); // 0.8 * 0.25 = 0.2
@@ -93,9 +85,5 @@ describe('alarmSoundManager', () => {
     jest.advanceTimersByTime(1000);
     expect(isAlarmPlaying()).toBe(false);
     jest.useRealTimers();
-  });
-
-  it('preloads sound without error', () => {
-    expect(() => preloadAlarmSound('gentle_guitar')).not.toThrow();
   });
 });

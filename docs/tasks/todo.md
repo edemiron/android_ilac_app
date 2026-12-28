@@ -1,12 +1,121 @@
 # Proje TODO ve Sprint Durumu
 
-**Son güncelleme:** 2026-12-26
+**Son güncelleme:** 2026-12-28
+
+## ✅ 2026-12-28 Alarm dalı master'a alındı
+- [x] Alarm, erteleme, SOS, bakıcı düzeltmeleri ve ölü kod temizliği açık rıza akışıyla birleştirildi
+- [x] Bağımsız inceleme (birleşme kusuru yok), tam test
+- [ ] **Rıza geri alınınca bakıcı:** hasta eşitlemeyi kapatıp buluttaki kopyayı silmezse bakıcının telefonu eski programla çalmayı sürdürür; rıza metni "bakıcınız bildirim almaz" diyor
+- [x] **Rıza penceresi ve alarm:** alarm ekranı bağlantıyla açılsa da açık rıza penceresi üstünde kalmıyor ([kayıt](../archive/v2.5.1_2026-12-28_11-05_riza-penceresi-alarmin-ustunde-kalmiyor.md))
+- [ ] **Cihaz:** birleşik koddan yeni APK derle; kilitli ekranda doz alarmı ve rıza ekranlarını birlikte dene
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_10-27_alarm-dali-master-birlesimi.md`](../archive/v2.5.1_2026-12-28_10-27_alarm-dali-master-birlesimi.md)
+
+## ✅ 2026-12-28 Açık rıza akışı ve gizlilik politikası bağlantısı
+**Karar (kullanıcı, 2026-12-27):** bulut eşitlemesi de açık rızaya bağlanacak.
+
+**Doğrulandı (`8f884be`):** kodda rıza kaydı, rıza ekranı, "Ayarlar → Gizlilik" bölümü ve politika bağlantısı yok. Gemini'ye giden her istek `aiMedicineService.ts` içindeki `callGeminiGenerate`'ten geçiyor. Ekranlardan dört yol var: kutu fotoğrafı, toplu fotoğraf, etkileşim ekranındaki yapay zekâ sekmesi ve prospektüs ekranı (`useMedicineProspectusController.ts:44`; ekran kayıtlı, ona giden düğme yok).
+
+- [x] Rıza kaydı: verildi/geri alındı, tarih ve metin sürümü. Kayıt okunamazsa rıza yok sayılır; metin sürümü veya hesap değişince yeniden sorulur.
+- [x] `callGeminiGenerate` rıza yokken istek atmaz (tek kapı); ekranlar bunu "sonuç yok" hatasından ayırır.
+- [x] Rıza penceresi: kamera açılmadan ve yapay zekâ sekmesi analize başlamadan önce sorulur. Reddeden kişi elle giriş, barkod ve ilaç–ilaç/gıda denetimini kullanmaya devam eder.
+- [x] Ayarlar → Gizlilik: yapay zekâ rızasını verme/geri alma ve politika bağlantısı. Adres tek sabitte; boşken bağlantı görünmez.
+- [x] Bulut eşitlemesi rızası: hesapla girişte sorulur; yanıt yokken veya reddedilince ilaç, saat, doz kaydı ve ayar buluta gitmez. Çıkışta telefondaki tek kopyanın silineceği söylenir.
+- [x] Türkçe ve İngilizce metin (hukukçu onayına kadar yer tutucu), testler, KVKK taslağı 8. bölüm, politika 9. bölüm ve arşiv kaydı.
+- [x] Bağımsız inceleme, dar ekran görünümü, tam test
+
+**İnceleme:** bağımsız inceleme rızasız kaçak yol bulmadı. Bulduğu iki kusur düzeltildi: sonradan verilen rızada telefondaki yeni ilaçların yüklenmemesi ve diske yazılamayan geri almanın yeniden açılışta geri gelmesi.
+
+**Ek kararlar (kullanıcı, 2026-12-28):** SOS izinden bağımsız gider ve izin ekranında yazar; buluttaki eski kopya kendiliğinden silinmez, kişiye sorulur.
+
+- [x] İzin ekranına SOS cümlesi
+- [x] Eşitleme reddedilince ya da kapatılınca "buluttaki kopya da silinsin mi?" sorusu; Ayarlar → Gizlilik'te silme satırı
+- [x] 24 saatten eski doz kaydı bakıcıya bildirilmez (sunucu ve bakıcı uygulaması)
+- [x] **Yayın:** kural canlıda, yalnız `onMedicineLogCreated` ([kayıt](../archive/v2.5.1_2026-12-28_09-48_eski-doz-bildirimi-yayini.md))
+- [x] `master`'daki sunucu kodu canlıdan eskiydi; alarm dalı 2026-12-28'de alındı
+
+- ⏳ **Açık (hukuk):** rıza metinlerinin onayı; buluttaki kopyayı sormanın yeterli olup olmadığı; SOS'un dayanağı; rıza kaydının sunucuda da tutulup tutulmayacağı.
+- ⏳ **Açık:** politika adresi (`PRIVACY_POLICY_URL` boş, bağlantı görünmüyor).
+- [ ] **Cihaz:** hesapla gir → izin verme → ilaç ekle, alarm çalıyor ve doz kaydediliyor → Ayarlar → Gizlilik'ten aç → ilaç bakıcıda görünüyor.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_00-26_acik-riza-akisi.md`](../archive/v2.5.1_2026-12-28_00-26_acik-riza-akisi.md), [`docs/archive/v2.5.1_2026-12-28_02-08_bulut-kopyasi-silme.md`](../archive/v2.5.1_2026-12-28_02-08_bulut-kopyasi-silme.md)
+
+## ✅ 2026-12-27 Uygulama kilidinin durumu tek kaynaktan
+- ✅ `securityEnabled` cihaza özel; bulut ve yedekteki değer yok sayılıyor. Güvenlik ekranı durumu kapının okuduğu kayıttan alıyor.
+- ✅ Kilit süresini ya da biyometriyi değiştirmek açık kilidi artık kapatmıyor; "açık" görünüp PIN sormayan kayıt düzeltildi.
+- [ ] **Cihaz:** PIN kur → çıkış yap, yeniden gir → Güvenlik ekranı "açık" yazıyor ve uygulama kapat/aç sonrası PIN soruyor.
+- [ ] **İki cihaz:** birinde kilidi aç → diğerinde ekran "kapalı" kalıyor ve PIN sorulmuyor.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_12-18_uygulama-kilidi-tek-kaynak.md`](../archive/v2.5.1_2026-12-27_12-18_uygulama-kilidi-tek-kaynak.md)
+
+## ✅ 2026-12-27 Fotoğraftan okunamayan günlük doz sayısını sorma
+
+- [x] Doz sayısının kayda gidişini ve e-reçete örneğini incele, testleri yaz
+- [x] Geçersiz ya da yazmayan doz sayısını kullanıcıya sordur
+- [x] Ad ve doz metnini doğrula, eski kayıtların yedeği reddettirmesini önle
+- [x] Bağımsız inceleme, dar ekran görünümü, tam test
+- [x] CHANGELOG ve arşiv kaydı
+
+**İnceleme:** üç açıdan bağımsız inceleme ciddi kusur bulmadı; küçük bulgular düzeltildi (okunan 8x düğmesinin kaybolması, "false" metninin ilacı hayati işaretlemesi). Tam test, yedekte eksi doz sayısının da kabul edildiğini yakaladı; eski sözleşme korundu.
+
+- ⏳ **Açık:** gerçek fotoğrafla ve telefonda deneme yapılmadı.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_23-32_fotograf-doz-sayisi-sorulur.md`](../archive/v2.5.1_2026-12-27_23-32_fotograf-doz-sayisi-sorulur.md)
+
+## ✅ 2026-12-27 Tıbbi kimlikte tutulmayan kilit ekranı sözü
+- ✅ Hiçbir şey yapmayan "Kilit ekranında göster" anahtarı kaldırıldı; form kartın telefon kilitliyken görünmediğini yazıyor (TR/EN, testli).
+- **Doğrulanmadı:** formun telefonda görünümü.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_23-21_tibbi-kimlik-kilit-ekrani-vaadi.md`](../archive/v2.5.1_2026-12-27_23-21_tibbi-kimlik-kilit-ekrani-vaadi.md)
+
+## ✅ 2026-12-27 Fotoğraftan okunan ilaç formunu doğrulama
+
+- [x] Formun kayda ulaştığı yolları çıkar, hatayı gösteren testleri yaz
+- [x] Formu listedeki koda çevir (`normalizeMedicineForm`), istemlere kod listesini ekle
+- [x] Eski fotoğraf kayıtlarının yedeği reddettirmesini önle (form ve talimat)
+- [x] Bağımsız inceleme, bulguların düzeltilmesi, tam test
+- [x] CHANGELOG ve arşiv kaydı
+
+**İnceleme:** üç açıdan bağımsız inceleme altı eşleştirme kusuru buldu ("topikal çözelti" şurup, "içilebilir ampul" iğne sayılıyordu), düzeltildi. Aynı yanıtın başka alanlarında üç eski kusur çıktı, açık bırakıldı.
+
+- ⏳ **Açık:** gerçek fotoğrafla deneme yapılmadı.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_12-25_fotograf-form-dogrulama.md`](../archive/v2.5.1_2026-12-27_12-25_fotograf-form-dogrulama.md)
+
+## ✅ 2026-12-27 Form seçiciye saşe, fitil ve flaster
+
+- [x] Formu kullanan yerleri tara, eksikleri gösteren testleri yaz
+- [x] Form listesini tek kaynağa indir (`mobile/src/utils/medicineForms.ts`), eksik formları ekle
+- [x] İnhalerli yedeğin geri yüklenmesini düzelt
+- [x] Bağımsız inceleme, dar ekran görünümü, tam test
+- [x] CHANGELOG ve arşiv kaydı
+
+**İnceleme:** iki açıdan bağımsız inceleme (arayüz, veri akışı) kod düzeltmesi gerektiren kusur bulmadı. İnhalerli yedeğin reddedildiği, form listesinin kopyaları taranırken ortaya çıktı.
+
+- ⏳ **Açık:** telefonda görülmedi.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_11-35_form-secici-sase-fitil-flaster.md`](../archive/v2.5.1_2026-12-27_11-35_form-secici-sase-fitil-flaster.md)
+
+
+## ✅ 2026-12-27 Güvenlik ekranındaki yanlış şifreleme vaadi
+- ✅ "256-bit", "AES" ve "Uçtan uca şifreli" kaldırıldı; yerine kilidin gerçek davranışı yazıldı. Geri gelmesini `encryptionClaims.test.ts` engelliyor.
+- ⏳ **Açık (hukuk kararı):** gizlilik politikası ve mağaza metni koda göre yeniden yazıldı (taslak). Hukukçu onayı ve politika adresi bekliyor (rıza ekranı 2026-12-28'de eklendi): [`GIZLILIK_METNI_KOD_KANITI.md`](../legal/GIZLILIK_METNI_KOD_KANITI.md)
+- ✅ `securityEnabled` buluttan geldiği için ikinci cihazda ekrandaki kilit durumu yanlış olabiliyordu; düzeltildi (yukarıdaki bölüm).
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md`](../archive/v2.5.1_2026-12-27_11-34_guvenlik-ekrani-sifreleme-vaadi.md)
+
+## ✅ 2026-12-27 İlaç tanıma veri tabanı güncellemesi
+
+- [x] 22.12.2026 TİTCK listesini indir, denetle
+- [x] İki betiği tek dönüştürücüde birleştir, eksik listeye karşı koru
+- [x] Doz ve form okumasını düzelt (önce test)
+- [x] Eski/yeni liste ve ekran sonucu karşılaştırması
+- [x] Bağımsız inceleme, bulguların düzeltilmesi, tam test
+- [x] CHANGELOG ve arşiv kaydı
+
+**İnceleme:** 203 yeni ilaç tanınıyor; 7.804 ortak aktif ilacın 3.129'unda doz, 1.530'unda form değişti. İnceleme, ilk düzeltmenin Firebase'den gelen tahmini formu da kesin saydığını yakaladı; kayıt artık kaynağını taşıyor.
+
+- ⏳ **Açık:** cihazda gerçek kutuyla deneme.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-27_10-39_titck-ilac-veritabani-guncellemesi.md`](../archive/v2.5.1_2026-12-27_10-39_titck-ilac-veritabani-guncellemesi.md)
 
 ## ✅ 2026-12-27 E-reçetede uyarısız kalan ad hataları
 - ✅ Dozu yazmayan ilaç yanındakiyle sessizce birleşmiyor; "DE-NOL" kesilmiyor; "ilaçlarınızı" cümlesi ve kısa notlar ilaç sanılmıyor.
 - ✅ 16.657 gerçek ilaç adıyla eski/yeni karşılaştırma yapıldı; küçük sürümü kalıcı test (`ereceteParser.gercekAdlar.test.ts`).
 - ✅ Bağımsız inceleme bir yeni kayıp buldu (`ALDACTONE` fiil sanılıyordu), giderildi.
-- ⏳ **Açık:** dozu ve gücü yazmayan liste "geçmiş olsun" ile aynı satırdaysa boş liste dönüyor (eski hata).
+- ✅ Dozu ve gücü yazmayan liste "geçmiş olsun" ile aynı satırdaysa kaybolmuyor: [arşiv kaydı](../archive/v2.5.1_2026-12-27_10-57_erecete-dozsuz-liste.md).
+- ⏳ **Açık:** noktalama olmadan kişi adına yapışan tek dozsuz ilaç (`Dr. ALI VELI PAROL. Gecmis olsun`) hâlâ boş dönüyor.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-27_10-12_erecete-sessiz-hatalar.md`](../archive/v2.5.1_2026-12-27_10-12_erecete-sessiz-hatalar.md)
 
 ## ✅ 2026-12-26 E-reçetede günlük doz sayısı sessizce 1'e düşmüyor
@@ -46,7 +155,8 @@ Dil şartnamesi: [docs/design/DOLU_GOZ_MENU_DILI.md](../design/DOLU_GOZ_MENU_DIL
 - **Yeni tasarımda çıkıp incelemede yakalananlar düzeltildi:** bildirim izni kapalıyken olumlu yazan alarm kartı, bazı formlarda çift klavye payı.
 - **Doğrulandı:** 337 test paketi / 4627 test geçti (69 atlandı, 0 başarısız); `tsc` temiz; lint 0 hata. Emülatörde açık/koyu tema, %130/%200 yazı, Kolay Mod ve iki farklı vurgu rengi gözle incelendi.
 - **Doğrulanmadı:** fiziksel cihaz, TalkBack, girişli bakıcı/hasta ayrıntısı, İngilizce görünüm.
-- **Açık:** güvenlik ekranındaki şifreleme ifadeleri (ürün/hukuk kararı); `CaregiverScreen.test.tsx` tek işçide bitince Jest süreci kapanmıyor (bu değişiklikten önce de öyleydi, `npm run test:caregiver` bekler).
+- ✅ Güvenlik ekranındaki şifreleme ifadeleri düzeltildi (2026-12-27, en üstteki bölüm).
+- **Açık:** `CaregiverScreen.test.tsx` tek işçide bitince Jest süreci kapanmıyor (bu değişiklikten önce de öyleydi, `npm run test:caregiver` bekler).
 - Kayıt: [v2.5.1_2026-12-26_06-20_menu-dili-dolu-goz.md](../archive/v2.5.1_2026-12-26_06-20_menu-dili-dolu-goz.md), rapor: [rapor.html](../design/menu-yeniden-tasarim/rapor.html)
 
 ## ✅ 2026-12-26 İçe aktarmada kullanım talimatı tahmini kaldırıldı
@@ -59,6 +169,67 @@ Ayrıntı: [docs/archive/v2.5.1_2026-12-26_10-45_ice-aktarma-talimat-tahmini.md]
 - ✅ Barkod çıkarımında BID/TID/QID yalnız sıklığı belirler; aç/tok ilacın kendi kuralından gelir.
 - ⏳ **Açık (ürün kararı):** barkod çıkarımındaki ilaç sınıfı kuralları (ör. ağrı kesici → tok) formda öneri olarak duruyor.
 - ⏳ **Açık:** inceleme ekranlarının emülatör kontrolü ve gerçek Gemini yanıtı.
+
+
+## 🧭 2026-12-25 Süper admin paneli ve yapay zekâ sağlayıcıları (1. aşama yazıldı, yayın bekliyor)
+
+Plan: [2026-12-25-super-admin-paneli-ve-ai-saglayicilari.md](../plans/2026-12-25-super-admin-paneli-ve-ai-saglayicilari.md)
+
+- [ ] 0. Hazır Gemini düzeltmesini yayınla
+- [x] 1. İstatistik paneli: kod ve testler tamam ([kayıt](../archive/v2.5.1_2026-12-25_12-10_istatistik-paneli.md))
+- [x] 1a. Panel tasarımı: "Kontrol masası" ([kayıt](../archive/v2.5.1_2026-12-25_13-20_panel-tasarimi.md))
+- [x] 1b. Paneli yayınla: site ve üç işlev canlıda (2026-12-25); panel, reCAPTCHA ve App Check canlıda; yönetici yetkisi verildi (2026-12-26); panele girildi, sayılar canlı kaynakla karşılaştırıldı; gece kaydının ilk çalışması (02:50) izlenecek
+- [ ] 2. Sağlayıcı katmanı
+- [ ] 3. Panelde yapay zekâ ayarları
+- [ ] 4. Gemini ile yeni modeli karşılaştır
+- [ ] 5. Uygulamada rıza ekranı ve metinler
+- [ ] 6. Hukuki kontrolden sonra geçiş
+
+## 🩹 2026-12-23 Temizlikte bulunan dört hata
+
+Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [arşiv kaydı](../archive/v2.5.1_2026-12-23_00-15_sos-bakici-skt-katalog-duzeltmeleri.md)
+
+- [x] SOS yalnız sunucuda onaylanan bakıcıyı sayar; doğrulanamazsa 112'yi önerir; her ağ adımı 10 sn ile sınırlı
+- [x] Bakıcı, okunamayan programda yüzde yerine nedenini görür; okunamayan doz "Bilinmiyor"
+- [x] Son kullanma etiketi ile rengi aynı takvim gününü sayar; bozuk tarihte rozet çizilmez
+- [x] Hiç çalışmayan istemci katalog yazması silindi, kural kapalı kaldı
+- [ ] Gerçek cihazda dene: SOS (internet açık, kapalı, gönderirken kesilen) ve bakıcı ekranı (izin kapalı, çevrimdışı)
+- [x] Bakıcının sayımı, doz listesi ve "İlaç saati geldi" bildirimi yalnız hastanın bugün alacağı dozları kapsar ([arşiv kaydı](../archive/v2.5.1_2026-12-23_00-45_bakici-bugunun-dozlari.md))
+- [x] Bakıcının telefonuna kurulmuş "İlaç saati geldi" bildirimi, doz alınınca ya da kapatılınca iptal edilir ([arşiv kaydı](../archive/v2.5.1_2026-12-23_02-00_bakici-bildirim-iptali.md))
+- [x] Bakıcının uygulaması kapalıyken kapatılan hatırlatma/ilaç: sunucu sessiz mesaj gönderir, telefon bildirimleri eşitler ([arşiv kaydı](../archive/v2.5.1_2026-12-23_01-45_bakici-sessiz-program-mesaji.md))
+- [x] Canlı sunucu işlevleri çalışmıyordu: kart reddedildiği için fatura hesabı kapanmıştı (günlükte ilk görülen 2026-12-21 21:49). 2026-12-23 15:07'de yeniden açıldı; 12 işlevin hepsi `ACTIVE`. Kesinti sırasındaki SOS ve doz push'ları gitmedi
+- [x] `onMedicineWritten`, `onReminderTimeWritten`, `onCaregiverRelationshipWritten` 2026-12-23 15:09'da yayınlandı; etkisi yeni uygulama sürümüyle başlar
+- [ ] Fatura hesabı kapanırsa haber verecek bir uyarı kur: kesinti iki gün fark edilmedi, SOS push'u da durdu
+- [x] Gerçek cihaz denemesi için imzalı APK derlendi, emülatörde açılışı görüldü ([arşiv kaydı](../archive/v2.5.1_2026-12-23_15-45_imzali-deneme-apk.md))
+- [x] `migrateCaregiverRelationshipIds` canlıda yoktu, 2026-12-23 22:34'te yayınlandı ([arşiv kaydı](../archive/v2.5.1_2026-12-23_22-34_iliski-tasima-islevi-yayini.md))
+- [x] Okunamayan iki eski hastanın takibi 2026-12-23 23:07'de kaldırıldı; izin hataları bitti, ilişki sonu mesajı canlıda telefona ulaştı ([arşiv kaydı](../archive/v2.5.1_2026-12-23_22-34_iliski-tasima-islevi-yayini.md))
+- [x] SOS ve bakıcı bildirimleri oluşmuyordu (0 ile başlayan titreşim deseni, eski kanal adları); kod düzeltildi ([arşiv kaydı](../archive/v2.5.1_2026-12-24_01-45_sos-ve-bakici-bildirimi-duzeltmesi.md))
+- [x] `onMedicineLogCreated`, `onRemoteReminderCreated`, `onEmergencyAlertCreated`, `onCaregiverAlertCreated` 2026-12-24 12:24'te yayınlandı ([arşiv kaydı](../archive/v2.5.1_2026-12-24_12-24_sos-ve-bakici-islevleri-yayini.md))
+- [ ] Yeni APK ile SOS ve doz bildirimini iki cihazda dene
+- [x] Canlıda eylül kodunu çalıştıran beş işlev incelendi ([arşiv kaydı](../archive/v2.5.1_2026-12-24_13-00_eski-islevlerin-yayin-incelemesi.md))
+- [x] Yapay zekâ `gemini-3.5-flash-lite`'a geçirildi, hesap silme taraması ilk adıma alındı ([arşiv kaydı](../archive/v2.5.1_2026-12-24_15-50_yapay-zeka-modeli-ve-hesap-silme-sirasi.md))
+- [ ] `geminiGenerate` ve `geminiSearch`'ü yayınla, uygulamada ilaç bilgisi ve kutu fotoğrafını dene (yeni modelin yanıtı henüz görülmedi)
+- [ ] Hesap silme: dizinleri yayınla, hazır olunca `deleteMyAccount`'u yayınla
+- [ ] `createCaregiverInvite` ve `redeemCaregiverInvite`'ı yayınla (ön koşul yok)
+- [ ] Gerçek cihazda dene: bakıcının uygulaması kapalıyken hasta dozu erken alınca, hatırlatmayı kapatınca ya da bakıcıyı kaldırınca bildirim çalmamalı (2026-12-24 denendi: mesaj kapalı telefona ulaşıyor, ama üstteki hata yüzünden silinecek bildirim yoktu; düzeltmeden sonra yinelenecek)
+- [x] İlişkisi biten, hesabını silen ya da program iznini kapatan hastanın kurulu bildirimleri bakıcının telefonundan silinir ([arşiv kaydı](../archive/v2.5.1_2026-12-23_14-46_bakici-biten-iliski-bildirimleri.md))
+- [ ] Hatırlatma günü kayıtlı olmayan ilaçta liste 7, Ana Sayfa 30 gün varsayıyor (tek varsayılan seçilmeli)
+
+## 🧹 2026-12-22 Ölü kod temizliği
+
+Kanıtlı liste: [olu-kod-raporu-2026-12-22.md](olu-kod-raporu-2026-12-22.md) · Sonuç: [arşiv kaydı](../archive/v2.5.1_2026-12-22_22-30_olu-kod-temizligi.md)
+
+- [x] Başlangıç ölçümü, aday çıkarma ve çürütme
+- [x] Kullanıcı onayı: kesin ölü listenin tamamı + K1, K5, K7, K8
+- [x] Kullanılmayan 23 dosya ve testleri
+- [x] Native yöntemler, betikler ve 3 bağımlılık
+- [x] A/B ana ekran düzeni ve sesli komut
+- [x] Servis, alarm/bildirim, ekran ve hook'lardaki ölü bildirimler
+- [x] Gereksiz `export`, `React` importu ve kullanılmayan değişkenler; kural artık `error`
+- [x] knip kuruldu, CI'a bağlandı
+- [ ] **Karar bekleyen:** K2, K3, K4, K6, K9, K10, K11, K12, K13 (kodda `@beklemede` ya da `mobile/knip.jsonc` istisnası)
+- [x] Olası hatalar incelendi (raporun 4. bölümü) ve düzeltildi (yukarıda); ses tuşu hata değil, yarım özellik (K13)
+- [ ] Gerçek cihazda duman testi (alarm, erteleme, widget, bakıcı)
 
 ## ✅ 2026-12-20 Açık işlerin kapatılması (ürün kararları + uygulama)
 

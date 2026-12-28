@@ -11,7 +11,7 @@ import { ModalSheet } from '../ModalSheet';
 import { WHEEL_CONTAINER_HEIGHT } from './constants';
 import { WheelDatePicker } from './WheelDatePicker';
 
-export interface WheelDatePickerModalProps {
+interface WheelDatePickerModalProps {
   readonly visible: boolean;
   readonly value: string; // 'yyyy-MM-dd'
   readonly range?: { readonly min: string; readonly max: string };

@@ -5,9 +5,7 @@
 
 import {
   buildSnoozeNotificationId,
-  getSnoozeNotificationId,
   getAlarmNotificationId,
-  buildAlarmNotificationId,
   isAlarmNotificationId,
   isSnoozeNotificationId,
   belongsToMedicine,
@@ -22,35 +20,9 @@ describe('buildSnoozeNotificationId (3-parametreli)', () => {
   });
 });
 
-describe('getSnoozeNotificationId (2-parametreli)', () => {
-  it('combines medicine + reminder with prefix', () => {
-    expect(getSnoozeNotificationId('med-1', 'rt-1')).toBe('snooze-med-1-rt-1');
-  });
-
-  it('differs from 3-parametreli when snoozeId eklenir', () => {
-    expect(getSnoozeNotificationId('med-1', 'rt-1')).not.toBe(
-      buildSnoozeNotificationId('med-1', 'rt-1', 'any')
-    );
-  });
-});
-
 describe('getAlarmNotificationId', () => {
   it('combines medicine + reminder with alarm prefix', () => {
     expect(getAlarmNotificationId('med-1', 'rt-1')).toBe('alarm-med-1-rt-1');
-  });
-});
-
-describe('buildAlarmNotificationId (3-parametreli)', () => {
-  it('combines medicine.id + reminderTime.id with alarm prefix', () => {
-    expect(buildAlarmNotificationId({ id: 'med-1' }, { id: 'rt-1' })).toBe(
-      'alarm-med-1-rt-1'
-    );
-  });
-
-  it('matches getAlarmNotificationId output', () => {
-    expect(buildAlarmNotificationId({ id: 'med-1' }, { id: 'rt-1' })).toBe(
-      getAlarmNotificationId('med-1', 'rt-1')
-    );
   });
 });
 

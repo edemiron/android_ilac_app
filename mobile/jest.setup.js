@@ -85,6 +85,8 @@ jest.mock('@notifee/react-native', () => ({
   cancelAllNotifications: jest.fn(),
   createTriggerNotification: jest.fn(),
   getTriggerNotificationIds: jest.fn(() => Promise.resolve([])),
+  getTriggerNotifications: jest.fn(() => Promise.resolve([])),
+  cancelTriggerNotifications: jest.fn(() => Promise.resolve()),
   AndroidImportance: {
     HIGH: 4,
     DEFAULT: 3,

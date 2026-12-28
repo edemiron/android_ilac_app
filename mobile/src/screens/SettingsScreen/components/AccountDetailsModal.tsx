@@ -5,7 +5,8 @@
  * modern kartlar, telefon düzenleme, kopyalama aksiyonları ve manuel eşitleme ile gösterir.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import type React from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -43,6 +44,8 @@ interface AccountDetailsModalProps {
   } | null;
   isSyncing: boolean;
   lastSyncAt: string | null;
+  /** Eşitleme rızası var mı? Yoksa "son eşitleme" yerine kapalı olduğu yazılır. */
+  isCloudSyncOn: boolean;
   onSync: () => void;
   onLogout: () => void;
   onUpdateDisplayName?: (name: string) => Promise<void>;
@@ -56,6 +59,7 @@ export function AccountDetailsModal({
   user,
   isSyncing,
   lastSyncAt,
+  isCloudSyncOn,
   onSync,
   onLogout,
   onUpdateDisplayName,
@@ -502,13 +506,17 @@ export function AccountDetailsModal({
       {infoRow(
         'cloud-done-outline',
         isTr ? 'Bulut eşitleme durumu' : 'Cloud sync status',
-        isSyncing
+        !isCloudSyncOn
           ? isTr
-            ? 'Eşitleniyor…'
-            : 'Syncing…'
-          : isTr
-            ? `Son eşitleme: ${formatSyncTime(lastSyncAt)}`
-            : `Last synced: ${formatSyncTime(lastSyncAt)}`
+            ? 'Kapalı: veriler yalnız bu telefonda'
+            : 'Off: data only on this phone'
+          : isSyncing
+            ? isTr
+              ? 'Eşitleniyor…'
+              : 'Syncing…'
+            : isTr
+              ? `Son eşitleme: ${formatSyncTime(lastSyncAt)}`
+              : `Last synced: ${formatSyncTime(lastSyncAt)}`
       )}
 
       {infoRow(

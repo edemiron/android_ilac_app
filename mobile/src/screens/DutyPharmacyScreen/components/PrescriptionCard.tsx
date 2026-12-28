@@ -5,7 +5,7 @@
  * bağlı ilaçlar ve en yakın nöbetçi eczaneye hızlı erişim sağlar.
  */
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ClinicalButton } from '../../../components/common/ClinicalButton';

@@ -12,14 +12,14 @@ import { generateId } from '../utils/idGenerator';
 
 export type BloodType = 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | '0+' | '0-' | 'unknown';
 
-export interface EmergencyContact {
+interface EmergencyContact {
   id: string;
   name: string;
   relationship: string;
   phone: string;
 }
 
-export interface MedicalIdData {
+interface MedicalIdData {
   fullName: string;
   birthDate: string; // YYYY-MM-DD
   bloodType: BloodType;
@@ -28,7 +28,6 @@ export interface MedicalIdData {
   emergencyContacts: EmergencyContact[];
   organDonor: boolean;
   notes: string;
-  showOnLockScreen: boolean; // KVKK Açık Rıza
 }
 
 interface MedicalIdState {
@@ -48,12 +47,11 @@ const DEFAULT_MEDICAL_ID: MedicalIdData = {
   emergencyContacts: [],
   organDonor: false,
   notes: '',
-  showOnLockScreen: false,
 };
 
 export const useMedicalIdStore = create<MedicalIdState>()(
   persist(
-    (set, get) => ({
+    set => ({
       data: DEFAULT_MEDICAL_ID,
 
       updateMedicalId: partial => {

@@ -3,7 +3,6 @@
  * Hakkında satırına 7 kez dokunmak geliştirici modunu açar (controller'da sayılır).
  */
 
-import React from 'react';
 import { SettingsSection, SettingRow } from '../../../components/settings';
 import { APP_VERSION } from '../../../config/version';
 

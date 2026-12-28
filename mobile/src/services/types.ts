@@ -6,7 +6,7 @@
  * discriminated union. Caller'lar tur guvenli erisim saglar.
  */
 
-export type ServiceErrorCode =
+type ServiceErrorCode =
   | 'NETWORK_OFFLINE'
   | 'AUTH_REQUIRED'
   | 'AUTH_FAILED'
@@ -19,7 +19,7 @@ export type ServiceErrorCode =
   | 'TIMEOUT'
   | 'UNKNOWN';
 
-export interface ServiceError {
+interface ServiceError {
   code: ServiceErrorCode;
   message: string;
   /** Orijinal hata objesi (debug icin). */
@@ -49,27 +49,6 @@ export function err<T = never>(
     ok: false,
     error: { code, message, cause: options.cause, userMessage: options.userMessage ?? message },
   };
-}
-
-/**
- * Bilinmeyen bir hatayi ServiceError'a normalize et.
- * Error instance'i ise .message kullanilir, aksi halde string'e cevrilir.
- */
-export function toServiceError(
-  error: unknown,
-  fallbackCode: ServiceErrorCode = 'UNKNOWN'
-): ServiceError {
-  if (error instanceof Error) {
-    return {
-      code: fallbackCode,
-      message: error.message,
-      cause: error,
-    };
-  }
-  if (typeof error === 'string') {
-    return { code: fallbackCode, message: error };
-  }
-  return { code: fallbackCode, message: 'Bilinmeyen hata' };
 }
 
 /**

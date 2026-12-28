@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as RNLocalize from 'react-native-localize';
 import { createScopedLogger } from '../utils/logger';
+import { setNativeAlarmLanguage } from '../utils/notifications/nativeAlarm';
 
 const log = createScopedLogger('LanguageContext');
 
@@ -414,6 +415,10 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
   useEffect(() => {
     loadLanguage();
   }, []);
+
+  useEffect(() => {
+    if (isLoaded) void setNativeAlarmLanguage(language);
+  }, [language, isLoaded]);
 
   const loadLanguage = async () => {
     try {

@@ -104,7 +104,6 @@
       <intent-filter>
         <action android:name="com.ilachatirlatici.ACTION_TAKE_DOSE"/>
         <action android:name="com.ilachatirlatici.ACTION_SNOOZE"/>
-        <action android:name="com.ilachatirlatici.ACTION_DISMISS"/>
       </intent-filter>
     </receiver>
     <receiver android:name=".BootReceiver" android:enabled="true" android:exported="true" android:directBootAware="true">

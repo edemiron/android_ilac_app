@@ -6,13 +6,13 @@
  * Uygulama kapalıyken veya arka plandayken bile Android/iOS sistem bildirimini tetikler.
  */
 
-import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import messaging from '@react-native-firebase/messaging';
-import notifee, { AndroidImportance } from '@notifee/react-native';
 import { createScopedLogger } from '../utils/logger';
+import { isCloudSyncAllowed } from '../stores/consentStore';
+import { CAREGIVER_ALERT_CHANNEL_ID } from '../utils/notifications/channels';
 import { updateCaregiverFcmToken } from './caregiverService';
 // K5 — bakıcı uyarısı yazılamazsa KALICI kuyruğa al.
 import { enqueueOutbox } from '../utils/outboxStore';
@@ -42,40 +42,6 @@ export async function setupCaregiverNotifications(userId: string): Promise<strin
     if (!userId) {
       log.warn('Kullanıcı ID yok, Push kurulumu atlanıyor');
       return null;
-    }
-
-    // Android bildirim kanallarını Notifee ve Notifications ile garantiye al
-    if (Platform.OS === 'android') {
-      try {
-        await notifee.createChannel({
-          id: 'emergency-sos-v6',
-          // v1.8.2: Kanal adindan emoji kaldirildi (bkz. notifications/channels.ts).
-          name: 'Acil Durum (SOS) Alarmları',
-          importance: AndroidImportance.HIGH,
-          sound: 'sound_urgent_alert',
-          vibration: true,
-          vibrationPattern: [0, 800, 400, 800, 400, 1200],
-          bypassDnd: true,
-        });
-
-        await notifee.createChannel({
-          id: 'caregiver-live-alerts-v6',
-          name: 'Bakıcı Canlı Bildirimleri',
-          importance: AndroidImportance.HIGH,
-          sound: 'default',
-          vibration: true,
-        });
-
-        await notifee.createChannel({
-          id: 'patient-remote-reminders-v1',
-          name: 'Hasta Canlı Hatırlatıcıları',
-          importance: AndroidImportance.HIGH,
-          sound: 'default',
-          vibration: true,
-        });
-      } catch (_chErr) {
-        log.debug('Channel setup skip');
-      }
     }
 
     // 1. İzin Kontrolü (FCM + Notifee)
@@ -139,39 +105,6 @@ export async function setupCaregiverNotifications(userId: string): Promise<strin
 }
 
 /**
- * Takip edilen hastaların bildirimlerine abone ol.
- *
- * ⚠️ v1.8.5 — ARTIK HİÇBİR ŞEY YAPMIYOR, ve bu bilinçli.
- *
- * Eski hâli:
- *
- *     await messaging().subscribeToTopic(`patient_${pId}`);
- *
- * FCM topic aboneliği **istemci tarafındadır ve kimlik doğrulaması
- * gerektirmez.** Bu döngü, istemcinin verdiği hasta kimliğine körlemesine
- * abone oluyordu; sunucuda da "bu kişi gerçekten bu hastanın bakıcısı mı"
- * diye soran hiçbir yer yoktu. Sonuç: bir uid'i bilen herkes
- * `subscribeToTopic('patient_<uid>')` çağırıp o hastanın ilaç
- * bildirimlerini — SOS'ta telefon numarası ve konumu da — alabiliyordu.
- *
- * Gönderim artık sunucuda `caregiverRelationships` üzerinden yetki
- * denetlenerek TOKEN'a yapılıyor (bkz. `server/functions/notify.js`).
- * İstemcinin yapması gereken tek şey token'ını ilişki dokümanına yazmak;
- * onu `setupCaregiverPushNotifications` zaten yapıyor.
- *
- * Fonksiyon SİLİNMEDİ çünkü çağıranları var ve boş bir gövde, çağrı
- * noktalarını tek tek gezmekten daha güvenli bir geçiş. Bir sonraki
- * temizlikte çağıranlarla birlikte kaldırılacak.
- */
-export async function subscribeToPatientTopics(patientIds: string[]): Promise<void> {
-  if (patientIds.length) {
-    log.debug('subscribeToPatientTopics artik no-op (v1.8.5 — topic sizintisi)', {
-      count: patientIds.length,
-    });
-  }
-}
-
-/**
  * Eski (v1.8.4 ve öncesi) topic aboneliklerini temizler.
  *
  * Güncelleyen kullanıcılar `user_{uid}` ve `patient_{...}` konularına zaten
@@ -210,19 +143,8 @@ export async function unsubscribeFromLegacyPatientTopics(patientIds: string[]): 
 }
 
 /**
- * Kayıtlı FCM token'ı getir (SecureStore)
- */
-export async function getStoredFcmToken(): Promise<string | null> {
-  try {
-    return await SecureStore.getItemAsync(FCM_TOKEN_KEY);
-  } catch (error) {
-    log.error('FCM token okuma hatası', error);
-    return null;
-  }
-}
-
-/**
  * Bakıcı bildirimlerini aktif/pasif yap
+ * @beklemede Bakıcı bildirimini kapatma ayarının arayüzü yok.
  */
 export async function setCaregiverNotificationsEnabled(enabled: boolean): Promise<void> {
   try {
@@ -391,7 +313,7 @@ export async function sendCaregiverNotification(
             body: notification.body,
             sound: 'default',
             priority: 'high',
-            channelId: 'caregiver-live-alerts-v1',
+            channelId: CAREGIVER_ALERT_CHANNEL_ID,
             data: {
               type: 'caregiver_alert',
               patientId: data.patientId,
@@ -430,6 +352,10 @@ export async function notifyCaregiversAboutMedicineStatus(
   status: 'taken' | 'skipped' | 'missed' | 'snoozed'
 ): Promise<void> {
   try {
+    // İlaç adı ve doz durumu sağlık verisidir: hastanın eşitleme rızası yoksa bakıcıya
+    // gitmez. SOS çağrısı bu yoldan geçmez ve rızadan ETKİLENMEZ (kişi düğmeye kendisi basar).
+    if (!(await isCloudSyncAllowed(patientId))) return;
+
     const enabled = await isCaregiverNotificationsEnabled();
     if (!enabled) {
       return;

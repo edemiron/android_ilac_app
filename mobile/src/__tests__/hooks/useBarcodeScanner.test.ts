@@ -161,4 +161,33 @@ describe('useBarcodeScanner - Smart Deduction Integration', () => {
       merge: true,
     });
   });
+
+  it.each(['handleConfirmMedicine', 'handleEditMedicine'] as const)(
+    'katalogdaki doz ve formu addan yeniden tahmin etmez: %s',
+    async handler => {
+      (orchestrator.searchByBarcode as jest.Mock).mockResolvedValueOnce({
+        success: true,
+        medicine: {
+          name: 'BATTICON %10 TOPIKAL COZELTI (100 ML)',
+          dosage: '%10',
+          form: 'cream',
+          fromCatalogue: true,
+        },
+        source: 'titck_cache',
+        confidence: 95,
+      });
+      const { result } = renderHook(() => useBarcodeScanner());
+      await act(async () => {
+        await result.current.handleBarCodeScanned({ data: '8699525095404' });
+      });
+      await act(async () => {
+        await result.current[handler]();
+      });
+
+      expect(mockNavigate.mock.calls[0][0].params).toMatchObject({
+        prefillForm: 'cream',
+        prefillDosage: '%10',
+      });
+    }
+  );
 });

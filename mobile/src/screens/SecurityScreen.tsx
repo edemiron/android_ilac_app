@@ -6,7 +6,6 @@
  * `useSecurityController` Presenter Hook'una devredilmiştir.
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -34,7 +33,10 @@ export default function SecurityScreen() {
 
   const {
     language,
-    settings,
+    securityEnabled,
+    activeSecurityType,
+    biometricsEnabled,
+    lockTimeout,
     isLoading,
     biometricAvailable,
     biometricType,
@@ -129,18 +131,18 @@ export default function SecurityScreen() {
       >
         {/* 1. Koruma durumu */}
         <HeroSecurityShieldCard
-          securityEnabled={settings.securityEnabled}
+          securityEnabled={securityEnabled}
           hasPin={hasPin}
-          biometricsEnabled={settings.biometricsEnabled}
+          biometricsEnabled={biometricsEnabled}
           language={language}
         />
 
         {/* 2. Güvenlik ve Biyometrik Anahtarları */}
         <SecurityToggleCard
-          securityEnabled={settings.securityEnabled}
+          securityEnabled={securityEnabled}
           onToggleSecurity={handleToggleSecurity}
           biometricAvailable={biometricAvailable}
-          biometricsEnabled={settings.biometricsEnabled}
+          biometricsEnabled={biometricsEnabled}
           biometricType={biometricType}
           onToggleBiometric={handleToggleBiometric}
           language={language}
@@ -155,7 +157,7 @@ export default function SecurityScreen() {
 
         {/* 4. Otomatik Kilit Zaman Aşımı Kartı */}
         <AutoLockCard
-          lockTimeout={settings.lockTimeout}
+          lockTimeout={lockTimeout}
           onSelectTimeout={handleTimeoutChange}
           language={language}
         />
@@ -164,7 +166,7 @@ export default function SecurityScreen() {
         <SecurityStatusCard
           hasPin={hasPin}
           biometricAvailable={biometricAvailable}
-          securityType={settings.securityType}
+          securityType={activeSecurityType}
           biometricType={biometricType}
           language={language}
         />

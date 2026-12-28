@@ -2,7 +2,6 @@
  * PricingOptionCard — Yıllık / Aylık Fiyat Paketi Seçim Kartı
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { BillingPeriod } from '../hooks/usePremiumController';

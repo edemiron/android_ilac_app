@@ -10,30 +10,6 @@
 import { getLocalDateKey, parseScheduledTime } from '../../domain/doseLog';
 
 /**
- * Belirli bir (medicineId, reminderTimeId, originalScheduledTime) icin
- * aktif snooze sayisini hesaplar. createSnooze icin kullanilir.
- */
-export function countActiveSnoozes(
-  snoozes: {
-    medicineId: string;
-    reminderTimeId: string;
-    originalScheduledTime: string;
-    isActive: boolean;
-  }[],
-  medicineId: string,
-  reminderTimeId: string,
-  originalScheduledTime: string
-): number {
-  return snoozes.filter(
-    s =>
-      s.medicineId === medicineId &&
-      s.reminderTimeId === reminderTimeId &&
-      s.originalScheduledTime === originalScheduledTime &&
-      s.isActive
-  ).length;
-}
-
-/**
  * Bugun icin verilen (medicineId, reminderTime) ikilisinin aktif snooze listesini getirir.
  */
 export function getActiveSnoozesForReminder<
@@ -108,55 +84,43 @@ export function filterSnoozesExcluding<T extends { id: string }>(
 
 // ─── Doz basina erteleme sayisi ──────────────────────────────────────────────
 //
-// `snoozes` GECICIDIR: erteleme tetiklendikten birkac dakika sonra
-// `cleanupStaleSnoozes` kaydi siler. Bu yuzden "bu doz kac kez ertelendi"
-// bilgisi sonradan `snoozes`tan turetilemez; doz KAYDEDILIRKEN sayilip ayri
-// bir haritada (`doseSnoozeCounts`) saklanir. Istatistik takvimi buradan okur.
+// "Bu doz kac kez ertelendi?" sorusunun TEK KAYNAGI `doseSnoozeCounts` haritasidir;
+// erteleme hakki da istatistik takvimi de buradan okur. Sayi ERTELEME ANINDA artar.
+// `snoozes`tan TURETILEMEZ: kayit, erteleme caldiktan birkac dakika sonra
+// `cleanupStaleSnoozes` ile silinir. Calma saatinden de turetilemez: her erteleme yeni
+// bir saatte calar, saate gore sayan kod her calmada hakki bastan baslatir.
 //
 // Harita YERELDIR (buluta gitmez): doz kaydinin semasi bulut ice aktarmada
-// kati dogrulaniyor, yeni alan eski surumlerde esitlemeyi kirardi. Bilgi bir
-// nottur; uyum oranina girmez.
+// kati dogrulaniyor, yeni alan eski surumlerde esitlemeyi kirardi. Temizlenirse
+// erteleme hakki bastan baslar. Uyum oranina girmez.
 
 /** `doseSnoozeCounts` icinde tutulan en fazla kayit. */
-export const MAX_DOSE_SNOOZE_ENTRIES = 1500;
+const MAX_DOSE_SNOOZE_ENTRIES = 1500;
 
 /**
  * Bir dozun harita anahtari: `<reminderTimeId>|<yyyy-MM-dd>` (YEREL gun).
- * Zaman ayristirilamazsa `null`.
+ * Zaman ayristirilamazsa ve test alarminda (gercek doz degildir) `null`.
  */
 export function buildDoseSnoozeKey(reminderTimeId: string, scheduledTime: string): string | null {
   const date = parseScheduledTime(scheduledTime);
-  if (!reminderTimeId || !date) return null;
+  if (!reminderTimeId || reminderTimeId === 'test-reminder' || !date) return null;
   return `${reminderTimeId}|${getLocalDateKey(date)}`;
 }
 
 /**
- * Bu doz (ayni hatirlatma, ayni YEREL gun) kac kez ertelendi?
+ * Bu doz kac kez ertelendi? `doseTime` dozun kendi zamanidir, ertelemenin caldigi an DEGIL.
  *
- * Aktif/pasif ayrimi yapilmaz: doz cozumlenirken ertelemeler pasiflestirilir
- * ama kayit hala buradadir. Onceki ertelemeler temizlenmis olabilecegi icin
- * kayit sayisi ile en buyuk `snoozeCount` degerinin BUYUGU alinir.
+ * `carriedCount` calan bildirimin tasidigi sayidir. Ana alarmda ve native yolda bulunmaz,
+ * uygulama verisi silinince de haritadan buyuk kalir; ikisinin BUYUGU gecerlidir.
  */
-export function countSnoozesForDose<
-  T extends {
-    medicineId: string;
-    reminderTimeId: string;
-    createdAt?: string;
-    originalScheduledTime?: string;
-    snoozeCount?: number;
-  },
->(snoozes: T[], medicineId: string, reminderTimeId: string, scheduledTime: string): number {
-  const doseDate = parseScheduledTime(scheduledTime);
-  if (!doseDate) return 0;
-  const doseDay = getLocalDateKey(doseDate);
-
-  const matching = (snoozes || []).filter(s => {
-    if (s.medicineId !== medicineId || s.reminderTimeId !== reminderTimeId) return false;
-    const created = parseScheduledTime(s.createdAt) ?? parseScheduledTime(s.originalScheduledTime);
-    return !!created && getLocalDateKey(created) === doseDay;
-  });
-
-  return matching.reduce((max, s) => Math.max(max, s.snoozeCount ?? 0), matching.length);
+export function getDoseSnoozeCount(
+  counts: Record<string, number> | undefined,
+  reminderTimeId: string,
+  doseTime: string,
+  carriedCount?: unknown
+): number {
+  const key = buildDoseSnoozeKey(reminderTimeId, doseTime);
+  return Math.max((key && counts?.[key]) || 0, Number(carriedCount) || 0);
 }
 
 /** Haritaya bir dozun erteleme sayisini yazar; en eski kayitlari budar. */

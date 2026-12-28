@@ -2,7 +2,6 @@
  * AlarmActionButtons — Alarm ekranı eylem butonları (Aldım, Ertele, Sesli Yanıtla, Atla)
  */
 
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { TranslationKey } from '../../../contexts/LanguageContext';
@@ -204,24 +203,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: ALARM_ACTION_TEXT,
     textDecorationLine: 'underline',
-  },
-  voiceButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    backgroundColor: 'rgba(78, 205, 196, 0.25)',
-    borderWidth: 1,
-    borderColor: '#4ECDC4',
-    borderRadius: 25,
-    marginTop: 10,
-    marginBottom: 4,
-  },
-  voiceButtonText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '600',
   },
 });
 

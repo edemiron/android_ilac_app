@@ -151,7 +151,6 @@ export function calculateSimilarity(s1: string, s2: string): number {
   }
 
   const longer = norm1.length > norm2.length ? norm1 : norm2;
-  const shorter = norm1.length > norm2.length ? norm2 : norm1;
   const longerLength = longer.length;
   if (longerLength === 0) return 1.0;
 

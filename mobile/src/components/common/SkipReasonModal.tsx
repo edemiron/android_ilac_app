@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, StyleSheet, TextInput } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -17,7 +17,7 @@ export interface SkipReasonOption {
   labelEn: string;
 }
 
-export const SKIP_REASONS: SkipReasonOption[] = [
+const SKIP_REASONS: SkipReasonOption[] = [
   {
     key: 'side_effect',
     icon: 'warning-outline',

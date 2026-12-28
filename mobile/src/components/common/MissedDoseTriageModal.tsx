@@ -2,7 +2,6 @@
  * MissedDoseTriageModal.tsx — Kaçırılan Doz Klinik Rehberlik Modalı (Sprint 104)
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { MissedDoseEvaluation } from '../../utils/clinicalSafetyEngine';

@@ -14,7 +14,7 @@ import {
 import { SELECTION_LINE_TOP_1, SELECTION_LINE_TOP_2, WHEEL_CONTAINER_HEIGHT } from './constants';
 import { WheelColumn } from './WheelColumn';
 
-export interface WheelDatePickerProps {
+interface WheelDatePickerProps {
   readonly value: string; // 'yyyy-MM-dd' veya ''
   readonly range?: { readonly min: string; readonly max: string };
   readonly onChange: (iso: string, parts: DateParts) => void;

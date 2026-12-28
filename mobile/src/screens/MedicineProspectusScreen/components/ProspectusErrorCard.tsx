@@ -2,7 +2,6 @@
  * ProspectusErrorCard — Hata durumu ve tekrar dene butonu
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { ClinicalButton } from '../../../components/common/ClinicalButton';

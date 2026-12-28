@@ -275,6 +275,49 @@ function buildMapsUrl(location) {
   return valid ? `https://maps.google.com/?q=${lat},${lng}` : '';
 }
 
+/** Bakıcı hastanın programını görebilir mi — `firestore.rules` `caregiverHasPermission` ile aynı. */
+function resolveCanViewSchedule(data) {
+  const nested = data.permissions && data.permissions.canViewSchedule;
+  return (data.canViewSchedule ?? nested ?? true) === true;
+}
+
+/**
+ * İlişkideki bakıcı cihazının token'ı, cihaz "program değişti" sessiz push'unu tanıyorsa;
+ * yoksa `null`. Tanımayan eski sürümler onu boş metinli bildirim olarak gösterir. Tanıyan
+ * sürüm token'ını `users/{bakıcı}.scheduleSyncToken` alanına da yazar; ikisi aynı olmalı.
+ */
+async function resolveScheduleSyncToken(db, { caregiverId, caregiverFcmToken: token }) {
+  if (!token || !caregiverId) return null;
+  const caregiver = await db.collection('users').doc(caregiverId).get();
+  return caregiver.exists && caregiver.data().scheduleSyncToken === token ? token : null;
+}
+
+/**
+ * "Program değişti" sessiz push'unun gideceği cihazlar. `canReceiveAlerts` ARANMAZ: mesaj
+ * uyarı değildir, o bakıcının telefonunda da kurulu doz bildirimi vardır.
+ *
+ * @returns {Promise<{ tokens: string[], relationshipRefs: Map<string, string[]> }>}
+ */
+async function getScheduleSyncTokens(db, patientId) {
+  const snapshot = await db
+    .collection('caregiverRelationships')
+    .where('patientId', '==', patientId)
+    .where('status', '==', 'active')
+    .get();
+
+  const relationshipRefs = new Map();
+  await Promise.all(
+    snapshot.docs.map(async (doc) => {
+      if (!resolveCanViewSchedule(doc.data())) return;
+      const token = await resolveScheduleSyncToken(db, doc.data());
+      if (!token) return;
+
+      relationshipRefs.set(token, [...(relationshipRefs.get(token) || []), doc.id]);
+    })
+  );
+  return { tokens: [...relationshipRefs.keys()], relationshipRefs };
+}
+
 /**
  * Token listesine gönderir; geçersiz token'ları temizler.
  *
@@ -353,6 +396,18 @@ async function pruneDeadCaregiverTokens(db, deadTokens, relationshipRefs) {
   }
 }
 
+/**
+ * Uygulamanın kurduğu bildirim kanalları; tek kaynak
+ * mobile/src/utils/notifications/channels.ts, ayrışırsa `notifications.channelIds.test.ts`
+ * kırılır. Olmayan kanala giden push varsayılan ilaç kanalına düşer: SOS, siren yerine
+ * hatırlatma sesiyle çalar.
+ */
+const NOTIFICATION_CHANNELS = {
+  SOS: 'emergency-sos-r1',
+  CAREGIVER_ALERT: 'caregiver-live-alerts-r1',
+  PATIENT_REMINDER: 'patient-remote-reminders-r1',
+};
+
 /** FCM `data` kimlik/zaman alanları için üst sınır (hasta yazımı alan; şişirilemez). */
 const DOSE_FIELD_MAX_LENGTH = 128;
 
@@ -381,14 +436,38 @@ function buildDoseActionData(logData) {
   };
 }
 
+/** Bu süreden eski doz kaydı bakıcıya "az önce aldı" diye bildirilmez. */
+const DOSE_ALERT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Hasta bulut eşitlemesi iznini sonradan verince telefonda biriken 30 günlük kayıt topluca
+ * yazılır ve her biri `onMedicineLogCreated`'i tetikler; bakıcının telefonu eski dozlar için
+ * onlarca kez çalardı. İstemcideki karşılığı: `mobile/src/domain/doseLogFreshness.ts`.
+ *
+ * Zamanı okunamayan kayıt ESKİ SAYILMAZ: gerçek bir doz uyarısını susturmak daha kötüdür.
+ */
+function isStaleDoseLog(logData, nowMs = Date.now()) {
+  const log = logData && typeof logData === 'object' ? logData : {};
+  const value = log.takenAt ?? log.createdAt ?? log.scheduledTime;
+  const recordedAt =
+    value && typeof value.toMillis === 'function' ? value.toMillis() : Date.parse(value);
+  return nowMs - recordedAt > DOSE_ALERT_MAX_AGE_MS;
+}
+
 module.exports = {
   MULTICAST_BATCH,
+  DOSE_ALERT_MAX_AGE_MS,
+  isStaleDoseLog,
+  NOTIFICATION_CHANNELS,
   DOSE_FIELD_MAX_LENGTH,
   buildDoseActionData,
   DEAD_TOKEN_ERRORS,
   resolveCanReceiveAlerts,
+  resolveCanViewSchedule,
   isActiveAlertRecipient,
   getAuthorizedCaregiverTokens,
+  getScheduleSyncTokens,
+  resolveScheduleSyncToken,
   getPatientToken,
   getPatientIdentity,
   sanitizeAlertNote,

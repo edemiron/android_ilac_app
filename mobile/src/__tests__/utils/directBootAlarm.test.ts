@@ -17,7 +17,6 @@ jest.mock('../../utils/logger', () => ({
 
 import { NativeModules } from 'react-native';
 import {
-  getDirectBootAlarmCount,
   getAlarmStreamVolume,
   ensureSafeAlarmVolume,
   restoreAlarmVolume,
@@ -27,29 +26,6 @@ describe('DirectBoot and Volume Shield Bridge', () => {
   beforeEach(() => {
     NativeModules.AlarmModule = undefined;
     jest.clearAllMocks();
-  });
-
-  describe('getDirectBootAlarmCount', () => {
-    it('returns 0 when AlarmModule is unavailable', async () => {
-      const count = await getDirectBootAlarmCount();
-      expect(count).toBe(0);
-    });
-
-    it('returns stored alarm count from native module', async () => {
-      NativeModules.AlarmModule = {
-        getDirectBootAlarmCount: jest.fn().mockResolvedValue(5),
-      };
-      const count = await getDirectBootAlarmCount();
-      expect(count).toBe(5);
-    });
-
-    it('handles native exception gracefully and returns 0', async () => {
-      NativeModules.AlarmModule = {
-        getDirectBootAlarmCount: jest.fn().mockRejectedValue(new Error('DE storage error')),
-      };
-      const count = await getDirectBootAlarmCount();
-      expect(count).toBe(0);
-    });
   });
 
   describe('getAlarmStreamVolume', () => {
@@ -144,4 +120,3 @@ describe('DirectBoot and Volume Shield Bridge', () => {
     });
   });
 });
-

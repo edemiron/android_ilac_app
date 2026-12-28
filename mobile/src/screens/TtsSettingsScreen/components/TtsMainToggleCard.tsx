@@ -4,7 +4,6 @@
  * Tek ToggleRow; tüm satır dokunulabilir. İkinci satır şimdiki durumu söyler (emoji ve ●/○ yok).
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { ToggleRow } from '../../../components/common/ToggleRow';
 import { SettingIcon } from '../../../components/settings/SettingIcon';

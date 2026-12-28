@@ -30,9 +30,9 @@ import { createScopedLogger } from '../utils/logger';
 
 const log = createScopedLogger('OemShieldStatus');
 
-export type OemShieldPhase = 'unknown' | 'loading' | 'resolved';
+type OemShieldPhase = 'unknown' | 'loading' | 'resolved';
 
-export interface OemShieldState {
+interface OemShieldState {
   /** unknown: hiç okunmadı · loading: ilk okuma sürüyor · resolved: veri var */
   phase: OemShieldPhase;
   status: OEMShieldStatus | null;
@@ -43,7 +43,7 @@ export interface OemShieldState {
 }
 
 /** Android 'active' olayını arka arkaya atabildiği için yenileme kısıtlaması. */
-export const OEM_SHIELD_REFRESH_THROTTLE_MS = 1500;
+const OEM_SHIELD_REFRESH_THROTTLE_MS = 1500;
 
 /** İzin ekranından dönüşte OS'in izni yazmasını beklemek için kısa gecikme. */
 const SETTINGS_RETURN_SETTLE_MS = 700;
@@ -75,17 +75,13 @@ function emit(patch: Partial<OemShieldState>): void {
   }
 }
 
-export function getOemShieldState(): OemShieldState {
-  return sharedState;
-}
-
 /**
  * Durumu yenile.
  *
  * `force` verilmezse throttle uygulanır. Devam eden bir okuma varsa yenisi
  * başlatılmaz; çağıran mevcut okumanın sonucunu bekler (tek native çağrı).
  */
-export function refreshOemShieldStatus(options: { force?: boolean } = {}): Promise<OemShieldState> {
+function refreshOemShieldStatus(options: { force?: boolean } = {}): Promise<OemShieldState> {
   const { force = false } = options;
 
   if (inFlight) {
@@ -179,7 +175,7 @@ function releaseAppStateListener(): void {
   appStateSubscription = null;
 }
 
-export interface UseOemShieldStatusResult extends OemShieldState {
+interface UseOemShieldStatusResult extends OemShieldState {
   /** Veri hazır ve güvenilir — UI uyarıları yalnızca bu true iken gösterilmeli. */
   isResolved: boolean;
   /** Kullanıcı tetiklemeli yenileme (throttle atlanır). */
@@ -219,17 +215,4 @@ export function useOemShieldStatus(): UseOemShieldStatusResult {
     refresh: () => refreshOemShieldStatus({ force: true }),
     notifySettingsOpened,
   };
-}
-
-/** Yalnızca testler için: paylaşımlı state'i sıfırla. */
-export function __resetOemShieldStatusForTests(): void {
-  sharedState = INITIAL_STATE;
-  listeners.clear();
-  inFlight = null;
-  forceNextForegroundRefresh = false;
-  subscriberCount = 0;
-  if (appStateSubscription) {
-    appStateSubscription.remove();
-    appStateSubscription = null;
-  }
 }

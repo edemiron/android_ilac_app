@@ -194,7 +194,7 @@ const WheelColumn: React.FC<WheelColumnProps> = ({
   );
 };
 
-export interface WheelTimePickerProps {
+interface WheelTimePickerProps {
   value: Date | string; // 'HH:mm' veya Date
   onChange: (timeString: string, hours: number, minutes: number) => void;
 }

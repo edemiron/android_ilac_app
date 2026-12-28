@@ -37,3 +37,14 @@ it.each([
 ])('%s sessizce kaybolmaz ya da birleşmez', (_, count, toLine) => {
   expect(silentLosses(toLine, count)).toEqual([]);
 });
+
+/** Gücü yazmayan ad: "PAROL 500 MG 20 TABLET" → "PAROL". */
+const brandOf = (name: string) => name.split(/\s/)[0];
+
+it.each([
+  ['listedeki', (name: string) => `Ilaclariniz: PAROL, ${brandOf(name)}, MAJEZIK. Gecmis olsun`],
+  ['tek başına yazılan', (name: string) => `${brandOf(name)}. Gecmis olsun`],
+])('%s dozsuz ad, dilek metniyle aynı satırda diye boş liste vermez', (_, toLine) => {
+  const empty = sample.map(toLine).filter(line => !parseEReceteInput(line)!.medicines.length);
+  expect(empty).toEqual([]);
+});

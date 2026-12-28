@@ -16,11 +16,6 @@ import { createNotificationChannels } from './channels';
 
 const log = createScopedLogger('NotificationPermissions');
 
-export interface PowerManagerInfo {
-  manufacturer?: string;
-  activity?: string | null;
-}
-
 export interface PermissionStatus {
   notifications: boolean;
   exactAlarm: boolean;
@@ -30,25 +25,6 @@ export interface PermissionStatus {
   powerManagerRestricted: boolean;
   manufacturer: string | null;
   isMIUI: boolean;
-}
-
-/**
- * Power Manager bilgisi (MIUI, EMUI, ColorOS vb.)
- */
-export async function getPowerManagerInfo(): Promise<PowerManagerInfo | null> {
-  if (Platform.OS !== 'android') return null;
-
-  try {
-    const info = await notifee.getPowerManagerInfo();
-    log.debug('Power Manager bilgisi', {
-      manufacturer: info.manufacturer,
-      activity: info.activity,
-    });
-    return info;
-  } catch (error) {
-    log.error('Power Manager bilgisi alinamadi', error);
-    return null;
-  }
 }
 
 /**
@@ -202,20 +178,6 @@ export async function requestExactAlarmPermission(): Promise<void> {
 export async function requestBatteryOptimizationPermission(): Promise<void> {
   if (Platform.OS === 'android') {
     await notifee.openBatteryOptimizationSettings();
-  }
-}
-
-/**
- * DND (Rahatsiz Etmeyin) izin ayarlarini ac
- */
-export async function openDndSettings(): Promise<void> {
-  if (Platform.OS === 'android') {
-    try {
-      await Linking.sendIntent('android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS');
-    } catch (_error) {
-      // Fallback: Genel ayarlari ac
-      await Linking.openSettings();
-    }
   }
 }
 

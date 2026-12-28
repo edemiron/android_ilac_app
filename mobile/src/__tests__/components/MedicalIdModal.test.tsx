@@ -298,4 +298,32 @@ describe('MedicalIdModal', () => {
     );
     expect(radios).toHaveLength(8);
   });
+
+  // Kart hiçbir yerde kilit ekranına yazılmıyor: ekran bunu vaat etmemeli.
+  it.each([
+    {
+      language: 'tr' as const,
+      edit: 'Kimlik bilgilerini düzenle',
+      removedLabel: 'Kilit ekranında göster',
+      note: 'Bu kart telefon kilitliyken görünmez. 112 ekiplerinin görebilmesi için bilgilerinizi telefonunuzun kendi acil durum bilgilerine de ekleyin.',
+    },
+    {
+      language: 'en' as const,
+      edit: 'Edit medical ID',
+      removedLabel: 'Show on lock screen',
+      note: "This card is not visible while your phone is locked. To let first responders see it, also add your details to your phone's own emergency information.",
+    },
+  ])(
+    'kilit ekranı anahtarı yok, kartın kilitliyken görünmediği yazıyor ($language)',
+    ({ language, edit, removedLabel, note }) => {
+      const { getByText, queryByText, UNSAFE_queryAllByProps } = render(
+        <MedicalIdModal visible={true} onClose={jest.fn()} language={language} />
+      );
+      fireEvent.press(getByText(edit));
+
+      expect(queryByText(removedLabel)).toBeNull();
+      expect(UNSAFE_queryAllByProps({ accessibilityRole: 'switch' })).toHaveLength(0);
+      expect(getByText(note)).toBeTruthy();
+    }
+  );
 });

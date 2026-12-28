@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import { OptionRow } from '../../../components/common/OptionRow';
@@ -7,7 +6,7 @@ import { getMenuColors, MENU } from '../../../theme/menu';
 /** Adım rozeti — rozet için 12–13sp aralığı. */
 const BADGE_FONT_SIZE = 13;
 
-export interface QuizOption {
+interface QuizOption {
   id: string;
   icon: string;
   titleTr: string;

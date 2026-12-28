@@ -86,7 +86,7 @@ export function parseSnoozeTriggerTime(triggerTime: string): Date | null {
   return Number.isNaN(parsedTriggerTime.getTime()) ? null : parsedTriggerTime;
 }
 
-export interface RescheduleState {
+interface RescheduleState {
   medicines: Medicine[];
   reminderTimes: ReminderTime[];
   snoozes: Snooze[];

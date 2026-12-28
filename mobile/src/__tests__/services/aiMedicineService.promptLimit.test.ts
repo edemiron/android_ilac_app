@@ -23,6 +23,7 @@ jest.mock('../../utils/logger', () => ({
 }));
 
 import { analyzeClinicalAndFoodInteractionsWithAI } from '../../services/aiMedicineService';
+import { grantConsent } from '../helpers/consent';
 
 /** Sunucudaki sınır (server/functions/aiGuard.js — aiGuard.test.ts ile kilitli). */
 const SERVER_MAX_PROMPT_CHARS = 8000;
@@ -38,6 +39,8 @@ const makeMedicines = (count: number, instructionLength: number) =>
     instructions: 'Yemekten sonra bol su ile alınız. '.repeat(40).slice(0, instructionLength),
     frequency: 3,
   }));
+
+beforeEach(() => grantConsent('ai'));
 
 describe('analyzeClinicalAndFoodInteractionsWithAI — prompt sınırı', () => {
   beforeEach(() => {

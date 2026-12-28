@@ -103,7 +103,10 @@ export function requestFullReschedule(runner: Runner, reason: string): void {
   }, COALESCE_WINDOW_MS);
 }
 
-/** Yalnizca testler icin. */
+/**
+ * Yalnizca testler icin.
+ * @internal
+ */
 export function __resetRescheduleCoalescerForTests(): void {
   if (pendingTimer) clearTimeout(pendingTimer);
   pendingTimer = null;

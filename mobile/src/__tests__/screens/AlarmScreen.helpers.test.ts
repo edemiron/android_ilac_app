@@ -4,16 +4,10 @@
 
 import {
   getInstructionDisplay,
-  formatCountdownText,
-  formatSnoozeRemainingText,
-  resolveSnoozeSettings,
   resolveSnoozeRights,
   INSTRUCTION_DISPLAY_TEXTS,
   INSTRUCTION_ICONS,
   getInstructionIcon,
-  ALARM_TAKE_ACTION_LABELS,
-  DEFAULT_SNOOZE_DURATION,
-  DEFAULT_MAX_SNOOZE_COUNT,
   CRITICAL_ALARM_VOLUME_FLOOR,
   resolveAlarmVolumeFloor,
 } from '../../screens/AlarmScreen/helpers';
@@ -56,59 +50,6 @@ describe('getInstructionDisplay', () => {
       expect(getInstructionDisplay(inst, 'tr')).toBe(INSTRUCTION_DISPLAY_TEXTS[inst].tr);
       expect(getInstructionDisplay(inst, 'en')).toBe(INSTRUCTION_DISPLAY_TEXTS[inst].en);
     }
-  });
-});
-
-describe('formatCountdownText', () => {
-  it('returns "Şimdi" for 0/negative', () => {
-    expect(formatCountdownText(0, 'tr')).toBe('Şimdi');
-    expect(formatCountdownText(-5, 'en')).toBe('Now');
-  });
-
-  it('formats seconds-only TR/EN', () => {
-    expect(formatCountdownText(30, 'tr')).toBe('30 sn');
-    expect(formatCountdownText(30, 'en')).toBe('30s');
-  });
-
-  it('formats minutes+seconds TR/EN', () => {
-    expect(formatCountdownText(125, 'tr')).toBe('2 dk 5 sn');
-    expect(formatCountdownText(125, 'en')).toBe('2m 5s');
-  });
-});
-
-describe('formatSnoozeRemainingText', () => {
-  it('returns remaining count with TR/EN labels', () => {
-    expect(formatSnoozeRemainingText(0, 3, 'tr')).toMatch(/3/);
-    expect(formatSnoozeRemainingText(0, 3, 'en')).toMatch(/3/);
-  });
-
-  it('handles exhausted (current >= max)', () => {
-    const result = formatSnoozeRemainingText(5, 3, 'tr');
-    expect(result).toMatch(/0/);
-  });
-
-  it('clamps negative remaining to 0', () => {
-    expect(formatSnoozeRemainingText(10, 3, 'en')).toMatch(/0/);
-  });
-});
-
-describe('resolveSnoozeSettings', () => {
-  it('returns provided values', () => {
-    expect(resolveSnoozeSettings(10, 5)).toEqual({ snoozeDuration: 10, maxSnoozeCount: 5 });
-  });
-
-  it('uses defaults for undefined', () => {
-    expect(resolveSnoozeSettings(undefined, undefined)).toEqual({
-      snoozeDuration: DEFAULT_SNOOZE_DURATION,
-      maxSnoozeCount: DEFAULT_MAX_SNOOZE_COUNT,
-    });
-  });
-
-  it('handles partial undefined', () => {
-    expect(resolveSnoozeSettings(undefined, 5)).toEqual({
-      snoozeDuration: DEFAULT_SNOOZE_DURATION,
-      maxSnoozeCount: 5,
-    });
   });
 });
 
@@ -159,14 +100,6 @@ describe('getInstructionIcon', () => {
   it('bilinmeyen/tanimsiz talimatta null doner (rozet ikonsuz cizilir)', () => {
     expect(getInstructionIcon('xyz' as MedicineInstruction)).toBeNull();
     expect(getInstructionIcon(undefined)).toBeNull();
-  });
-});
-
-describe('ALARM_TAKE_ACTION_LABELS', () => {
-  it('has TR/EN for taken/skipped titles', () => {
-    expect(ALARM_TAKE_ACTION_LABELS.takenTitle.tr).toBe('İlaç alındı');
-    expect(ALARM_TAKE_ACTION_LABELS.takenTitle.en).toBe('Medicine taken');
-    expect(ALARM_TAKE_ACTION_LABELS.skippedTitle.tr).toBe('İlaç atlandı');
   });
 });
 
@@ -233,7 +166,7 @@ describe('resolveSnoozeRights (N hak = N erteleme)', () => {
 });
 
 describe('resolveDoseLogTime — log gunu alarmin PLANLANDIGI gundur', () => {
-  const { resolveDoseLogTime } = require('../../screens/AlarmScreen/helpers');
+  const { resolveDoseLogTime } = require('../../domain/alarmDose');
 
   it('ayni gun yanitlanan alarm: bugun + hatirlatma saati', () => {
     const now = new Date(2026, 10, 12, 8, 3, 0);

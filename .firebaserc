@@ -1,5 +1,14 @@
 {
   "projects": {
     "default": "ilachatirlatici-15a71"
+  },
+  "targets": {
+    "ilachatirlatici-15a71": {
+      "hosting": {
+        "admin": [
+          "ilachatirlatici-yonetim"
+        ]
+      }
+    }
   }
 }
