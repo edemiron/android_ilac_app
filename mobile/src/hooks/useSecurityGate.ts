@@ -29,6 +29,11 @@ interface UseSecurityGateOptions {
    * App.tsx'teki `resumeDeferredSecurityAfterAlarmAbort` ile birebir aynı mantık.
    */
   onPinSuccess?: () => void;
+  /**
+   * Doğrulama şu an istenebilir mi? `false` iken kapı KAPALI kalır, yalnız PIN ekranı ve
+   * biyometrik istem bekletilir (biyometrik pencere çalan alarmın üstünü kapatırdı).
+   */
+  canAsk?: boolean;
 }
 
 /**
@@ -45,6 +50,7 @@ interface UseSecurityGateOptions {
  *   varsa kapı KAPALI; PIN yokken PIN isteyen kayıt geçersiz).
  * - Otomatik kilit: uygulama arka plandan döndüğünde `lockTimeout` dolmuşsa
  *   kapı yeniden kapanır. Eskiden ayar ekranda vardı ama hiç uygulanmıyordu.
+ * - Alarm ekranı açıkken doğrulama istenmez (`canAsk`), alarm kapanınca istenir.
  */
 
 /**
@@ -54,6 +60,7 @@ interface UseSecurityGateOptions {
  */
 export const AUTO_LOCK_MIN_BACKGROUND_MS = 3000;
 export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecurityGateResult {
+  const { canAsk = true } = options;
   const { isAuthenticated } = useAuth();
   const { language } = useLanguage();
   const { showError } = useAlert();
@@ -62,6 +69,7 @@ export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecuri
   const [showPinEntry, setShowPinEntry] = useState(false);
   const [pinInput, setPinInput] = useState('');
   const [securitySettings, setSecuritySettings] = useState<SecuritySettings | null>(null);
+  const [isAskPending, setIsAskPending] = useState(false);
 
   // Biyometrik istem açıkken gelen AppState geçişleri kilit SAYILMAZ.
   const authInProgressRef = useRef(false);
@@ -77,7 +85,10 @@ export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecuri
     }
 
     setSecuritySettings(secSettings);
+    setIsAskPending(true);
+  }, []);
 
+  const askForUnlock = useCallback(async (secSettings: SecuritySettings) => {
     // Biyometrik kontrol
     if (secSettings.securityType === 'biometric' || secSettings.securityType === 'both') {
       authInProgressRef.current = true;
@@ -104,6 +115,12 @@ export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecuri
       setShowPinEntry(true);
     }
   }, []);
+
+  useEffect(() => {
+    if (!isAskPending || !canAsk || !securitySettings) return;
+    setIsAskPending(false);
+    void askForUnlock(securitySettings);
+  }, [isAskPending, canAsk, securitySettings, askForUnlock]);
 
   // Güvenlik kontrolü - app açılışında
   useEffect(() => {

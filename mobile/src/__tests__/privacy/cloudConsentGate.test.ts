@@ -52,9 +52,7 @@ jest.mock('../../services/caregiverService', () => ({
   updateCaregiverFcmToken: jest.fn(),
 }));
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }), { virtual: true });
-jest.mock('@react-native-firebase/messaging', () => ({ __esModule: true, default: jest.fn() }), {
-  virtual: true,
-});
+jest.mock('@react-native-firebase/messaging', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('@react-native-community/netinfo', () => ({
   __esModule: true,
   default: { addEventListener: jest.fn(() => jest.fn()) },

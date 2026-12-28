@@ -2,6 +2,15 @@
 
 **Son güncelleme:** 2026-12-28
 
+## ✅ 2026-12-28 Uygulama kilidi çalan alarmı örtmüyor
+- ✅ PIN katmanı açık ekrana göre çiziliyor; tek istisna alarm ekranı (`AppLockLayer`). Biyometrik istem alarm kapanınca açılıyor.
+- [ ] **Cihaz:** PIN kur → uygulamayı kapat → doz alarmı çalınca PIN'siz "Aldım" de → uygulama PIN istiyor.
+- [ ] **Cihaz (biyometrik):** aynı deneme parmak izi açıkken; pencere alarm kapandıktan sonra açılmalı.
+- [x] Rıza ekranlarını içeren `master` ile birleştirildi ([kayıt](../archive/v2.5.1_2026-12-28_12-06_pin-duzeltmesi-master-birlesimi.md))
+- [ ] **Biyometrik yarış (kod okuması, denenmedi):** alarm bildirime dokunularak açılırsa parmak izi penceresi alarm ekranından önce çıkıp üstünde kalabilir; `canAsk` yalnız açık ekrana bakıyor
+- [ ] **Kilit ve pencereler:** RN `Modal` pencereleri (rıza, bakıcı uyarısı) PIN katmanının üstünde kalıyor; rıza kararı PIN'siz verilebilir. Eskiden beri var
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_10-42_pin-calan-alarmi-ortmuyor.md`](../archive/v2.5.1_2026-12-28_10-42_pin-calan-alarmi-ortmuyor.md)
+
 ## ✅ 2026-12-28 Alarm dalı master'a alındı
 - [x] Alarm, erteleme, SOS, bakıcı düzeltmeleri ve ölü kod temizliği açık rıza akışıyla birleştirildi
 - [x] Bağımsız inceleme (birleşme kusuru yok), tam test

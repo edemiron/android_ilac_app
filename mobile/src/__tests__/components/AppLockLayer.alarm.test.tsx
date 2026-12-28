@@ -1,0 +1,354 @@
+/**
+ * Uygulama kilidi açıkken doz alarmı.
+ *
+ * PIN katmanı çalan alarmın üstünde kalıyordu: ses çalıyor, "Aldım / Ertele" düğmeli bildirimler
+ * kapanıyor, kullanıcı PIN girmeden alarmı yanıtlayamıyordu. Alarm artık PIN istemez; ama alarm
+ * yoluyla uygulamanın başka hiçbir ekranı PIN'siz açılmamalı.
+ *
+ * Gezinme ve kapı gerçek; yalnız React Native bileşenleri ve güvenlik deposu taklit.
+ */
+/* global __dirname */
+import fs from 'fs';
+import path from 'path';
+import React, { useState } from 'react';
+
+const mockAppStateListeners: Array<(state: string) => void> = [];
+jest.mock('react-native', () => ({
+  __esModule: true,
+  View: 'View',
+  Text: 'Text',
+  TouchableOpacity: 'TouchableOpacity',
+  ActivityIndicator: 'ActivityIndicator',
+  StyleSheet: {
+    create: <T,>(s: T): T => s,
+    flatten: <T,>(s: T): T => s,
+    absoluteFillObject: {},
+  },
+  Platform: { OS: 'android', select: (o: Record<string, unknown>) => o.android ?? o.default },
+  I18nManager: { getConstants: () => ({ isRTL: false }) },
+  BackHandler: { addEventListener: () => ({ remove: () => undefined }) },
+  Linking: {
+    getInitialURL: () => Promise.resolve(null),
+    addEventListener: () => ({ remove: () => undefined }),
+  },
+  Animated: {},
+  AppState: {
+    addEventListener: (_event: string, listener: (state: string) => void) => {
+      mockAppStateListeners.push(listener);
+      return {
+        remove: () => {
+          const index = mockAppStateListeners.indexOf(listener);
+          if (index >= 0) mockAppStateListeners.splice(index, 1);
+        },
+      };
+    },
+  },
+}));
+jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
+jest.mock('../../contexts/LanguageContext', () => ({ useLanguage: () => ({ language: 'tr' }) }));
+jest.mock('../../contexts/AlertContext', () => ({ useAlert: () => ({ showError: jest.fn() }) }));
+jest.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ colors: {} }) }));
+jest.mock('../../utils/security', () => ({
+  resolveEffectiveSecuritySettings: jest.fn(),
+  authenticateWithBiometrics: jest.fn(),
+  verifyPin: jest.fn(),
+  updateLastActiveTime: jest.fn().mockResolvedValue(undefined),
+  getLastActiveTime: jest.fn().mockResolvedValue(null),
+  shouldLockApp: jest.fn().mockResolvedValue(true),
+}));
+
+import {
+  BaseNavigationContainer,
+  createNavigationContainerRef,
+  createNavigatorFactory,
+  StackRouter,
+  useNavigationBuilder,
+} from '@react-navigation/native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+
+import { AppLockLayer, AppLockScreen } from '../../components/AppLockLayer';
+import { AUTO_LOCK_MIN_BACKGROUND_MS, useSecurityGate } from '../../hooks/useSecurityGate';
+import * as security from '../../utils/security';
+
+const mockedSecurity = security as jest.Mocked<typeof security>;
+const PIN_SETTINGS = {
+  securityEnabled: true,
+  securityType: 'pin' as const,
+  biometricsEnabled: false,
+  lockTimeout: 0,
+};
+const BIOMETRIC_SETTINGS = {
+  ...PIN_SETTINGS,
+  securityType: 'biometric' as const,
+  biometricsEnabled: true,
+};
+
+// --- App.tsx'teki kök Stack'in yerine geçen en küçük yığın ------------------
+function TestStackNavigator(props: any) {
+  const { state, descriptors, NavigationContent } = useNavigationBuilder(StackRouter, props);
+  return (
+    <NavigationContent>
+      {state.routes.map(route => (
+        <React.Fragment key={route.key}>{descriptors[route.key].render()}</React.Fragment>
+      ))}
+    </NavigationContent>
+  );
+}
+const Stack = (createNavigatorFactory(TestStackNavigator) as any)();
+const SCREENS = ['Main', 'Alarm', 'Security'];
+const screenOf = (name: string) => () => React.createElement('Text', null, `ekran:${name}`);
+const components = Object.fromEntries(SCREENS.map(name => [name, screenOf(name)]));
+
+const navigation = createNavigationContainerRef<any>();
+
+function TestApp({ routes }: { routes: string[] }) {
+  const [canAsk, setCanAsk] = useState(false);
+  const gate = useSecurityGate({ canAsk });
+  return (
+    <BaseNavigationContainer
+      ref={navigation}
+      initialState={{ index: routes.length - 1, routes: routes.map(name => ({ name })) }}
+    >
+      <Stack.Navigator
+        layout={({ state, children }: any) => (
+          <AppLockLayer
+            gate={gate}
+            activeRouteName={state.routes[state.index]?.name}
+            onCanAskChange={setCanAsk}
+          >
+            {children}
+          </AppLockLayer>
+        )}
+        screenLayout={({ route, children }: any) => (
+          <AppLockScreen gate={gate} routeName={route.name}>
+            {children}
+          </AppLockScreen>
+        )}
+      >
+        {SCREENS.map(name => (
+          <Stack.Screen key={name} name={name} component={components[name]} />
+        ))}
+      </Stack.Navigator>
+    </BaseNavigationContainer>
+  );
+}
+
+const flush = () =>
+  act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 10));
+  });
+const openApp = async (...routes: string[]) => {
+  render(<TestApp routes={routes} />);
+  await flush();
+};
+const emitAppState = async (state: string) => {
+  await act(async () => {
+    [...mockAppStateListeners].forEach(listener => listener(state));
+  });
+  await flush();
+};
+const enterPin = async () => {
+  mockedSecurity.verifyPin.mockResolvedValueOnce({ success: true });
+  for (const digit of ['2', '5', '8', '0']) fireEvent.press(screen.getByText(digit));
+  await act(async () => {
+    fireEvent.press(screen.getByText('✓'));
+  });
+  await flush();
+};
+/** AlarmScreen'in kapanış yolu: `closeAlarmScreen` yığını Main ile sıfırlar. */
+const closeAlarm = () => act(() => navigation.reset({ index: 0, routes: [{ name: 'Main' }] }));
+
+const pinPad = () => screen.queryByText(/Uygulama Kilitli/);
+const spinner = () => screen.UNSAFE_queryByType('ActivityIndicator' as any);
+const isCovered = () => pinPad() !== null || spinner() !== null;
+/** Kendi içinde örtülü ekran sayısı (alarm açılırken altta kalan ekranlar). */
+const coveredScreens = () => screen.queryAllByTestId('app-lock-screen-cover').length;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockAppStateListeners.length = 0;
+  mockedSecurity.resolveEffectiveSecuritySettings.mockResolvedValue(PIN_SETTINGS);
+  mockedSecurity.authenticateWithBiometrics.mockResolvedValue({ success: false });
+  mockedSecurity.shouldLockApp.mockResolvedValue(true);
+});
+
+describe('kilit açıkken çalan alarm yanıtlanabilir', () => {
+  it('soğuk açılış: alarmla açılan uygulamada PIN alarmı örtmez', async () => {
+    await openApp('Alarm');
+
+    expect(screen.getByText('ekran:Alarm')).toBeTruthy();
+    expect(isCovered()).toBe(false);
+  });
+
+  it('kilit ayarı okunurken bekleme katmanı da alarmı örtmez', async () => {
+    mockedSecurity.resolveEffectiveSecuritySettings.mockReturnValue(new Promise(() => undefined));
+    await openApp('Alarm');
+
+    expect(isCovered()).toBe(false);
+  });
+
+  it('PIN ekranı açıkken gelen alarm öne çıkar', async () => {
+    await openApp('Main');
+    expect(pinPad()).not.toBeNull();
+
+    act(() => navigation.navigate('Alarm'));
+
+    expect(isCovered()).toBe(false);
+  });
+
+  it('arka planda kilit süresi dolunca da alarm örtülmez', async () => {
+    const nowSpy = jest.spyOn(Date, 'now');
+    try {
+      await openApp('Main');
+      await enterPin();
+      expect(isCovered()).toBe(false);
+
+      const leftAt = Date.now();
+      nowSpy.mockReturnValue(leftAt);
+      await emitAppState('background');
+      act(() => navigation.navigate('Alarm'));
+      nowSpy.mockReturnValue(leftAt + AUTO_LOCK_MIN_BACKGROUND_MS + 1);
+      await emitAppState('active');
+
+      expect(isCovered()).toBe(false);
+
+      closeAlarm();
+      expect(isCovered()).toBe(true);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it('biyometrik istem alarmın üstüne açılmaz, alarm kapanınca sorulur', async () => {
+    mockedSecurity.resolveEffectiveSecuritySettings.mockResolvedValue(BIOMETRIC_SETTINGS);
+    await openApp('Alarm');
+    expect(mockedSecurity.authenticateWithBiometrics).not.toHaveBeenCalled();
+
+    closeAlarm();
+    expect(isCovered()).toBe(true);
+    await flush();
+
+    expect(mockedSecurity.authenticateWithBiometrics).toHaveBeenCalledTimes(1);
+    expect(pinPad()).not.toBeNull();
+  });
+});
+
+describe('kilit alarm yoluyla atlatılamaz', () => {
+  it('alarm kapanınca uygulama kilitlidir ve PIN ister', async () => {
+    await openApp('Alarm');
+
+    closeAlarm();
+    // Beklemeden: ana ekran bir an bile kilitsiz kalmamalı.
+    expect(isCovered()).toBe(true);
+    await flush();
+
+    expect(pinPad()).not.toBeNull();
+    await enterPin();
+    expect(isCovered()).toBe(false);
+  });
+
+  it('geri tuşuyla alarmdan çıkınca da kilitlidir', async () => {
+    await openApp('Main', 'Alarm');
+    expect(isCovered()).toBe(false);
+
+    act(() => navigation.goBack());
+
+    expect(isCovered()).toBe(true);
+  });
+
+  // Emülatör kaydı: PIN katmanı kalkıyor, Android alarm ekranını ~280 ms sonra yerleştiriyordu;
+  // arada ana ekrandaki ilaçlar görünüyordu.
+  it('alarm açılırken altındaki ekran PIN`siz görünmez', async () => {
+    await openApp('Main');
+
+    act(() => navigation.navigate('Alarm'));
+
+    expect(isCovered()).toBe(false);
+    expect(coveredScreens()).toBe(1);
+  });
+
+  it('PIN girilince ekranların örtüsü kalkar, alarm hiç örtülmez', async () => {
+    await openApp('Alarm');
+    expect(coveredScreens()).toBe(0);
+
+    closeAlarm();
+    await flush();
+    expect(coveredScreens()).toBe(1);
+
+    await enterPin();
+    expect(coveredScreens()).toBe(0);
+  });
+
+  it('alarmın üstüne açılan başka bir ekran kilitlidir', async () => {
+    await openApp('Alarm');
+
+    act(() => navigation.navigate('Security'));
+
+    expect(screen.getByText('ekran:Security')).toBeTruthy();
+    expect(isCovered()).toBe(true);
+  });
+
+  it('alarm açıkken arka plana gidip dönmek kilidi açmaz', async () => {
+    await openApp('Alarm');
+    await emitAppState('background');
+    await emitAppState('active');
+
+    closeAlarm();
+    await flush();
+
+    expect(pinPad()).not.toBeNull();
+    expect(mockedSecurity.updateLastActiveTime).not.toHaveBeenCalled();
+  });
+
+  it('alarmdan sonra yanlış PIN kapıyı açmaz', async () => {
+    await openApp('Alarm');
+    closeAlarm();
+    await flush();
+
+    mockedSecurity.verifyPin.mockResolvedValueOnce({ success: false, error: 'Yanlış PIN' });
+    for (const digit of ['1', '1', '1', '1']) fireEvent.press(screen.getByText(digit));
+    await act(async () => {
+      fireEvent.press(screen.getByText('✓'));
+    });
+
+    expect(pinPad()).not.toBeNull();
+  });
+
+  it('alarmsız açılışta her ekran kilitlidir', async () => {
+    for (const name of ['Main', 'Security']) {
+      const { unmount } = render(<TestApp routes={[name]} />);
+      expect(isCovered()).toBe(true);
+      await flush();
+      expect(pinPad()).not.toBeNull();
+      unmount();
+    }
+  });
+});
+
+it('kilit kapalıyken alarm öncesi ve sonrası hiçbir katman çıkmaz', async () => {
+  mockedSecurity.resolveEffectiveSecuritySettings.mockResolvedValue(null as any);
+  await openApp('Alarm');
+  expect(isCovered()).toBe(false);
+
+  closeAlarm();
+
+  expect(isCovered()).toBe(false);
+});
+
+describe('App.tsx bağlantısı', () => {
+  const app = fs.readFileSync(path.resolve(__dirname, '../../../App.tsx'), 'utf8');
+
+  it('kilit katmanı kök Stack`in layout`unda, açık ekrana göre çizilir', () => {
+    expect(app).toMatch(
+      /<Stack\.Navigator\s+layout=\{\(\{ state, children \}\) => \(\s+<AppLockLayer/
+    );
+    expect(app).toContain('activeRouteName={state.routes[state.index]?.name}');
+    expect(app).toContain('useSecurityGate({ canAsk: canAskForUnlock })');
+  });
+
+  it('alarm dışındaki ekranlar kilitliyken kendi içinde de örtülür', () => {
+    expect(app).toMatch(
+      /screenLayout=\{\(\{ route, children \}\) => \(\s+<AppLockScreen gate=\{securityGate\} routeName=\{route\.name\}>/
+    );
+  });
+});
