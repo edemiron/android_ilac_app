@@ -29,8 +29,10 @@ jest.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
   StyleSheet: { create: (s: any) => s, hairlineWidth: 1, flatten: (s: any) => s },
   Linking: { openURL: jest.fn() },
-  Alert: { alert: jest.fn() },
   Platform: { OS: 'android', select: (obj: any) => obj.android ?? obj.default },
+}));
+jest.mock('../../contexts/AlertContext', () => ({
+  useAlert: () => ({ showAlert: jest.fn() }),
 }));
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('react-native-safe-area-context', () => ({

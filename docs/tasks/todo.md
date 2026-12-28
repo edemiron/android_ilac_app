@@ -8,10 +8,17 @@
 - [ ] **Cihaz (iki telefon):** bakıcının telefonu ve uygulaması kilitliyken hasta SOS'a basar → çağrı PIN'siz görünür → ara / kapat → uygulama PIN ister.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-28_21-16_sos-cagrisi-pin-beklemiyor.md`](../archive/v2.5.1_2026-12-28_21-16_sos-cagrisi-pin-beklemiyor.md)
 
+## ✅ 2026-12-28 Uyarı kutuları da uygulama kilidine uyuyor
+- [x] 36 `Alert.alert` çağrısı `useAlert`'e taşındı; kutular kilitliyken görünmüyor, kilit açılınca geri geliyor (emülatörde siren ve e-Reçete onayıyla denendi). Yerel `Alert` artık lint hatası.
+- [x] Son kullanma tarihi takvimi kilitlenince kapanıyor.
+- [ ] **Karar:** siren çalarken uygulama kilitlenirse susturmak PIN istiyor. PIN'siz susturulabilsin mi?
+- [ ] **Cihaz:** e-Reçete onayı açıkken uygulamadan çık, dön → yalnız PIN görünüyor → PIN'den sonra onay geri geliyor.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_21-08_kilitliyken-uyari-kutulari.md`](../archive/v2.5.1_2026-12-28_21-08_kilitliyken-uyari-kutulari.md)
+
 ## ✅ 2026-12-28 Kilitliyken açık pencereler ve PIN'i olmayan kişi
 - [x] Açık pencereler kilitliyken görünmüyor, kilit açılınca yazılanlarla geri geliyor; alarm PIN'siz yanıtlanıyor (emülatörde önce/sonra denendi).
 - [x] PIN'i olmayan kişi parmak izi penceresini yeniden açabiliyor (emülatörde önce/sonra denendi).
-- [ ] **Yerel uyarı kutuları:** `Alert.alert` (10 dosyada 36 yer) kilidin üstünde kalıyor, emülatörde görüldü. `AlertContext`'e taşınmalı; `ExpirySection` içindeki yerel tarih seçici de denenmeli.
+- [x] **Yerel uyarı kutuları** ve son kullanma tarihi takvimi de kilide uyuyor ([kayıt](../archive/v2.5.1_2026-12-28_21-08_kilitliyken-uyari-kutulari.md)).
 - [x] **Karar:** bakıcının SOS penceresi alarm gibi PIN'siz görünür ([kayıt](../archive/v2.5.1_2026-12-28_21-16_sos-cagrisi-pin-beklemiyor.md)).
 - [ ] **Cihaz:** rıza ya da melodi penceresi açıkken uygulamadan çık, dön → yalnız PIN görünüyor → PIN'den sonra pencere geri geliyor.
 - [ ] **Cihaz (yalnız parmak izi, PIN yok):** pencereyi kapat → "Parmak iziyle aç" ile gir.

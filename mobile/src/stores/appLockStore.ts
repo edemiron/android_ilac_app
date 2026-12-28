@@ -1,8 +1,9 @@
 /**
  * Uygulama kilidi ile kök Stack'in DIŞINDA çizilen pencerelerin birbirine bildirdiği hâl.
  *
- * Kilidi yalnız `AppLockLayer` yazar, yalnız `AppModal` okur. Kilidin kaynağı burası değildir; kapı
- * `useSecurityGate` içindedir. Katman ekranda değilken (giriş, izin, tanıtım) kilit yok sayılır.
+ * Kilidi yalnız `AppLockLayer` yazar; `AppModal` ve sistem penceresi açan `ExpirySection` okur.
+ * Kilidin kaynağı burası değildir; kapı `useSecurityGate` içindedir. Katman ekranda değilken
+ * (giriş, izin, tanıtım) kilit yok sayılır.
  */
 import { create } from 'zustand';
 

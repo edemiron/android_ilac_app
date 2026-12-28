@@ -16,6 +16,7 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - Uygulama kilitlendiğinde açık kalan pencereler (rıza sorusu, bakıcı uyarısı, seçim pencereleri) PIN girmeden kullanılabiliyordu. Artık kilitliyken görünmüyor, kilit açılınca yazılanlarla birlikte geri geliyor. Çalan alarm yine PIN'siz yanıtlanıyor.
 - Yalnız parmak izi kullanan kişi doğrulama penceresini kapatınca olmayan PIN'i soruluyor ve uygulamaya giremiyordu. Artık "Parmak iziyle aç" düğmesiyle yeniden deneyebiliyor.
 - Kilit ekranında geri tuşu alttaki ekranı kapatıp yarım kalan formu silmiyor.
+- Uyarı kutuları ve son kullanma tarihi takvimi kilitliyken PIN ekranının üstünde kalıyordu; ilaç kaydetme, 112'yi arama ve siren düğmeleri PIN'siz çalışıyordu. Kutular artık kilitliyken gizleniyor ve kilit açılınca geri geliyor, takvim ise kapanıyor.
 - Bakıcıya gelen SOS çağrısı uygulama kilitliyken de PIN'siz görünüyor; hasta aranabiliyor ve siren susturulabiliyor. Diğer bakıcı bildirimleri PIN bekliyor.
 - SOS ekrandayken gelen "ilaç alındı / atlandı" bildirimi SOS'un yerine geçmiyor. Eskiden çağrı kayboluyor, siren çalmaya devam ediyordu.
 - Aranmak istenen hastanın numarası yoksa uyarı telefon kilitliyken de okunabiliyor.

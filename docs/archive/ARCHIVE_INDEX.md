@@ -9,6 +9,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
 | `v2.5.1` | **2026-12-28 21:16** | v2.5.1 — Bakıcıya gelen SOS çağrısı PIN beklemiyor | [`v2.5.1_2026-12-28_21-16_sos-cagrisi-pin-beklemiyor.md`](./v2.5.1_2026-12-28_21-16_sos-cagrisi-pin-beklemiyor.md) | Güvenlik / Bakıcı |
+| `v2.5.1` | **2026-12-28 21:08** | v2.5.1 — Uyarı kutuları da uygulama kilidine uyuyor | [`v2.5.1_2026-12-28_21-08_kilitliyken-uyari-kutulari.md`](./v2.5.1_2026-12-28_21-08_kilitliyken-uyari-kutulari.md) | Güvenlik |
 | `v2.5.1` | **2026-12-28 20:48** | v2.5.1 — Kilit pencereleri düzeltmesi master ile birleştirildi | [`v2.5.1_2026-12-28_20-48_kilit-duzeltmeleri-birlestirme.md`](./v2.5.1_2026-12-28_20-48_kilit-duzeltmeleri-birlestirme.md) | Birleştirme |
 | `v2.5.1` | **2026-12-28 19:02** | v2.5.1 — Kilitliyken açık pencereler gizleniyor, PIN'i olmayan kişi yeniden deneyebiliyor | [`v2.5.1_2026-12-28_19-02_kilitliyken-acik-pencereler-ve-pinsiz-kullanici.md`](./v2.5.1_2026-12-28_19-02_kilitliyken-acik-pencereler-ve-pinsiz-kullanici.md) | Güvenlik |
 | `v2.5.1` | **2026-12-28 18:26** | v2.5.1 — PIN belirleme alanı rakamları açık vermiyor | [`v2.5.1_2026-12-28_18-26_pin-alani-rakamlari-sizdirmiyor.md`](./v2.5.1_2026-12-28_18-26_pin-alani-rakamlari-sizdirmiyor.md) | Güvenlik / Erişilebilirlik |

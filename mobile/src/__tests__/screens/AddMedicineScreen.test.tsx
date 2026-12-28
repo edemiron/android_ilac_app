@@ -40,6 +40,10 @@ jest.mock('../../contexts/ThemeContext', () => ({
   }),
 }));
 
+jest.mock('../../contexts/AlertContext', () => ({
+  useAlert: () => ({ showAlert: jest.fn() }),
+}));
+
 jest.mock('../../stores/medicineStore', () => ({
   useMedicineStore: jest.fn((selector?: (state: { medicines: unknown[] }) => unknown) =>
     selector ? selector({ medicines: [] }) : { medicines: [] }

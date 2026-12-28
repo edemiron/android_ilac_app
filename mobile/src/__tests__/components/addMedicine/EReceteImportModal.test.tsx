@@ -1,6 +1,5 @@
 import React from 'react';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
-import { Alert } from 'react-native';
 
 jest.mock('react-native', () => ({
   __esModule: true,
@@ -19,7 +18,6 @@ jest.mock('react-native', () => ({
   TextInput: 'TextInput',
   ScrollView: 'ScrollView',
   ActivityIndicator: 'ActivityIndicator',
-  Alert: { alert: jest.fn() },
   Keyboard: {
     addListener: jest.fn(() => ({ remove: jest.fn() })),
     dismiss: jest.fn(),
@@ -30,6 +28,10 @@ jest.mock('react-native', () => ({
       updateWidgetData: jest.fn(),
     },
   },
+}));
+const mockShowAlert = jest.fn();
+jest.mock('../../../contexts/AlertContext', () => ({
+  useAlert: () => ({ showAlert: mockShowAlert }),
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
@@ -219,13 +221,13 @@ describe('EReceteImportModal', () => {
     fireEvent.press(batchAddBtn);
 
     await waitFor(() => {
-      expect(Alert.alert).toHaveBeenCalled();
+      expect(mockShowAlert).toHaveBeenCalled();
     });
 
-    const alertCalls = (Alert.alert as jest.Mock).mock.calls;
+    const alertCalls = mockShowAlert.mock.calls;
     // If interaction alert was shown, click the confirm button (index 1), then click OK on the success alert
     for (const call of alertCalls) {
-      const buttons = call[2];
+      const { buttons } = call[0];
       if (buttons && buttons.length > 1 && buttons[1].onPress) {
         buttons[1].onPress();
       } else if (buttons && buttons.length === 1 && buttons[0].onPress) {
@@ -261,10 +263,10 @@ describe('EReceteImportModal', () => {
     fireEvent.press(getByText(/Reçetedeki tüm ilaçları toplu ekle/));
 
     await waitFor(() => {
-      expect(Alert.alert).toHaveBeenCalled();
+      expect(mockShowAlert).toHaveBeenCalled();
     });
-    for (const call of (Alert.alert as jest.Mock).mock.calls) {
-      const buttons = call[2];
+    for (const call of mockShowAlert.mock.calls) {
+      const { buttons } = call[0];
       if (buttons && buttons.length > 1 && buttons[1].onPress) buttons[1].onPress();
       else if (buttons && buttons.length === 1 && buttons[0].onPress) buttons[0].onPress();
     }
@@ -344,10 +346,10 @@ describe('EReceteImportModal', () => {
       fireEvent.press(getByText(/Reçetedeki tüm ilaçları toplu ekle/));
 
       await waitFor(() => {
-        expect(Alert.alert).toHaveBeenCalled();
+        expect(mockShowAlert).toHaveBeenCalled();
       });
-      for (const call of (Alert.alert as jest.Mock).mock.calls) {
-        const buttons = call[2];
+      for (const call of mockShowAlert.mock.calls) {
+        const { buttons } = call[0];
         if (buttons && buttons.length > 1 && buttons[1].onPress) buttons[1].onPress();
       }
       await waitFor(() => {
@@ -357,12 +359,12 @@ describe('EReceteImportModal', () => {
       expect(saved[0].name).toMatch(/MAJEZIK/);
       expect(saved.some(m => /PAROL/.test(m.name))).toBe(false);
 
-      const successCall = (Alert.alert as jest.Mock).mock.calls.find(c =>
-        String(c[1]).includes('1 ilacın dozu kontrol gerektiriyor')
+      const successCall = mockShowAlert.mock.calls.find(c =>
+        String(c[0].message).includes('1 ilacın dozu kontrol gerektiriyor')
       );
       expect(successCall).toBeDefined();
       act(() => {
-        successCall![2][0].onPress();
+        successCall![0].buttons[0].onPress();
       });
 
       expect(mockOnClose).not.toHaveBeenCalled();
@@ -380,10 +382,11 @@ describe('EReceteImportModal', () => {
       fireEvent.press(getByText(/Reçetedeki tüm ilaçları toplu ekle/));
 
       await waitFor(() => {
-        expect(Alert.alert).toHaveBeenCalledWith(
-          'Doz kontrolü gerekli',
-          expect.stringContaining('tek tek ekleyin'),
-          [{ text: 'Tamam' }]
+        expect(mockShowAlert).toHaveBeenCalledWith(
+          expect.objectContaining({
+            title: 'Doz kontrolü gerekli',
+            message: expect.stringContaining('tek tek ekleyin'),
+          })
         );
       });
       expect(mockAddMedicine).not.toHaveBeenCalled();

@@ -13,7 +13,6 @@ import {
   TouchableOpacity,
   Linking,
   ActivityIndicator,
-  Alert,
   Vibration,
   ScrollView,
   AccessibilityInfo,
@@ -31,6 +30,7 @@ import { pickOnColor } from '../../theme/contrast';
 import { getMenuColors, MENU } from '../../theme/menu';
 import { layout, spacing } from '../../theme/tokens';
 import { ClinicalButton } from './ClinicalButton';
+import { useAlert } from '../../contexts/AlertContext';
 
 interface SosRowProps {
   icon: string;
@@ -111,6 +111,7 @@ export function EmergencySosModal({
 }: EmergencySosModalProps) {
   // Modal statusBarTranslucent: kart kısa pencerede durum/gezinme çubuğunun altına
   // girmesin diye üst/alt boşluğa güvenli alan eklenir.
+  const { showAlert } = useAlert();
   const insets = useSafeAreaInsets();
   const [sendingSos, setSendingSos] = useState(false);
   const [sosSent, setSosSent] = useState(false);
@@ -131,12 +132,13 @@ export function EmergencySosModal({
     // deneme (canOpenURL/openURL) hata verirse doğrudan openURL bir kez daha
     // denenir; o da olmazsa kullanıcıya numarayı elle çevirmesi söylenir.
     const showCannotDial = () =>
-      Alert.alert(
-        isTr ? 'Arama Başlatılamadı' : 'Cannot Dial',
-        isTr
+      showAlert({
+        type: 'error',
+        title: isTr ? 'Arama Başlatılamadı' : 'Cannot Dial',
+        message: isTr
           ? 'Lütfen telefonunuzun tuş takımından doğrudan 112 numarasını arayınız.'
-          : 'Please dial emergency services directly from your phone keypad.'
-      );
+          : 'Please dial emergency services directly from your phone keypad.',
+      });
     const telUrl = 'tel:112';
     try {
       const supported = await Linking.canOpenURL(telUrl);
@@ -156,28 +158,36 @@ export function EmergencySosModal({
 
   const handleCallCaregiver = async () => {
     if (!caregiverPhone) {
-      Alert.alert(
-        isTr ? 'Kayıtlı Numara Yok' : 'No Phone Number',
-        isTr
+      showAlert({
+        type: 'warning',
+        title: isTr ? 'Kayıtlı Numara Yok' : 'No Phone Number',
+        message: isTr
           ? 'Henüz bir bakıcı telefon numarası kaydedilmemiş. Ayarlar ekranından numara ekleyebilirsiniz.'
-          : 'No caregiver phone number registered yet.'
-      );
+          : 'No caregiver phone number registered yet.',
+      });
       return;
     }
     try {
       const telUrl = getTelUri(caregiverPhone);
       await Linking.openURL(telUrl);
     } catch {
-      Alert.alert(isTr ? 'Hata' : 'Error', isTr ? 'Arama başlatılamadı.' : 'Could not start call.');
+      showAlert({
+        type: 'error',
+        title: isTr ? 'Hata' : 'Error',
+        message: isTr ? 'Arama başlatılamadı.' : 'Could not start call.',
+      });
     }
   };
 
   const handleSendSosToCaregivers = async () => {
     if (!userId) {
-      Alert.alert(
-        isTr ? 'Giriş Gerekli' : 'Login Required',
-        isTr ? 'Bakıcılara SOS göndermek için oturum açmalısınız.' : 'Please log in to send SOS.'
-      );
+      showAlert({
+        type: 'warning',
+        title: isTr ? 'Giriş Gerekli' : 'Login Required',
+        message: isTr
+          ? 'Bakıcılara SOS göndermek için oturum açmalısınız.'
+          : 'Please log in to send SOS.',
+      });
       return;
     }
 
@@ -195,34 +205,38 @@ export function EmergencySosModal({
       if (res.success) {
         setSosSent(true);
         Vibration.vibrate([0, 500, 200, 500]);
-        Alert.alert(
-          isTr ? '🚨 SOS Bildirimi İletildi' : '🚨 SOS Alert Dispatched',
-          isTr
+        showAlert({
+          type: 'success',
+          title: isTr ? '🚨 SOS Bildirimi İletildi' : '🚨 SOS Alert Dispatched',
+          message: isTr
             ? `${res.sentCount} bağlı bakıcınıza yüksek öncelikli acil durum alarmı ve bildirimi gönderildi.`
-            : `Emergency SOS dispatched to ${res.sentCount} caregiver(s).`
-        );
+            : `Emergency SOS dispatched to ${res.sentCount} caregiver(s).`,
+        });
       } else if (res.reason === 'unconfirmed') {
-        Alert.alert(
-          isTr ? 'SOS Ulaşmamış Olabilir' : 'SOS May Not Have Been Delivered',
-          isTr
+        showAlert({
+          type: 'error',
+          title: isTr ? 'SOS Ulaşmamış Olabilir' : 'SOS May Not Have Been Delivered',
+          message: isTr
             ? "Acil bildirimin yakınlarınıza ulaştığı doğrulanamadı. İnternet bağlantınız kopmuş olabilir. Beklemeyin: 112'yi ya da bir yakınınızı telefonla arayın."
             : 'We could not confirm that your alert reached your caregivers. You may be offline. Do not wait: call emergency services or a relative.',
-          [
+          buttons: [
             { text: isTr ? 'Kapat' : 'Close', style: 'cancel' },
             { text: isTr ? "112'yi Ara" : 'Call 112', onPress: handleCall112 },
-          ]
-        );
+          ],
+        });
       } else {
-        Alert.alert(
-          isTr ? 'Uyarı' : 'Notice',
-          res.error || (isTr ? 'Çağrı gönderilemedi.' : 'Could not dispatch SOS.')
-        );
+        showAlert({
+          type: 'warning',
+          title: isTr ? 'Uyarı' : 'Notice',
+          message: res.error || (isTr ? 'Çağrı gönderilemedi.' : 'Could not dispatch SOS.'),
+        });
       }
     } catch (err: any) {
-      Alert.alert(
-        isTr ? 'Hata' : 'Error',
-        err?.message || (isTr ? 'İletim başarısız.' : 'Failed to deliver.')
-      );
+      showAlert({
+        type: 'error',
+        title: isTr ? 'Hata' : 'Error',
+        message: err?.message || (isTr ? 'İletim başarısız.' : 'Failed to deliver.'),
+      });
     } finally {
       setSendingSos(false);
     }
@@ -257,12 +271,13 @@ export function EmergencySosModal({
       });
       // 2. Agresif acil durum titreşim paterni: [bekle, titre, bekle, titre...]
       Vibration.vibrate([0, 800, 300, 800, 300, 800, 300, 1000], true);
-      Alert.alert(
-        isTr ? '🔊 Panik Sireni Aktif' : '🔊 Panic Siren Active',
-        isTr
+      showAlert({
+        type: 'warning',
+        title: isTr ? '🔊 Panik Sireni Aktif' : '🔊 Panic Siren Active',
+        message: isTr
           ? 'Cihaz çevredeki insanların dikkatini çekmek için yüksek sesli siren ve acil durum sinyali veriyor.'
           : 'Device is emitting a loud emergency siren and vibration alert.',
-        [
+        buttons: [
           {
             text: isTr ? 'Sireni Sustur' : 'Stop Siren',
             onPress: () => {
@@ -271,8 +286,9 @@ export function EmergencySosModal({
               setSirenActive(false);
             },
           },
-        ]
-      );
+        ],
+        cancelable: false,
+      });
     }
   };
 

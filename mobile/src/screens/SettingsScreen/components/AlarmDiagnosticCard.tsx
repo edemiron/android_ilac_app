@@ -13,7 +13,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   NativeModules,
-  Alert,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SettingRow } from '../../../components/settings';
@@ -81,6 +80,7 @@ export function AlarmDiagnosticCard({
   const alertContext = useAlert();
   const showInfo = alertContext?.showInfo ?? (() => {});
   const showError = alertContext?.showError ?? (() => {});
+  const showAlert = alertContext?.showAlert ?? (() => {});
 
   // v1.7.1: burada eskiden kosullu olarak `useMedicineStore()` cagriliyordu
   // (try/if icinde) — bu bir HOOK cagrisi oldugu icin React'in hook sirasi
@@ -166,19 +166,20 @@ export function AlarmDiagnosticCard({
   };
 
   const handleOpenLockScreenPermission = () => {
-    Alert.alert(
-      isTr ? 'Kilit ekranı izni' : 'Lock screen permission',
-      isTr
+    showAlert({
+      type: 'info',
+      title: isTr ? 'Kilit ekranı izni' : 'Lock screen permission',
+      message: isTr
         ? 'Açılan sistem ayarları sayfasında:\n\n1. "Diğer İzinler" bölümüne dokunun.\n2. "Kilit ekranında göster" ve "Arka planda açılır pencereler" izinlerini etkinleştirin.\n\nBöylece telefonunuz kilitliyken alarmlarınız güvenle tam ekran çalacaktır.'
         : 'In the system settings page:\n\n1. Tap "Other Permissions".\n2. Enable "Show on Lock Screen" and "Display pop-up windows while running in the background".',
-      [
+      buttons: [
         { text: isTr ? 'Vazgeç' : 'Cancel', style: 'cancel' },
         {
           text: isTr ? 'Ayarları aç' : 'Open settings',
           onPress: proceedToLockScreenPermission,
         },
-      ]
-    );
+      ],
+    });
   };
 
   const handleTestAlarm = async () => {

@@ -7,6 +7,8 @@ interface AlertOptions {
   message?: string;
   items?: AlertItem[];
   buttons?: AlertButton[];
+  /** `false`: geri tuşu kutuyu kapatmaz, yalnız düğmeleri kapatır. */
+  cancelable?: boolean;
 }
 
 interface AlertContextType {
@@ -150,6 +152,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
         message={alertOptions.message}
         items={alertOptions.items}
         buttons={alertOptions.buttons}
+        cancelable={alertOptions.cancelable}
         onClose={hideAlert}
       />
     </AlertContext.Provider>

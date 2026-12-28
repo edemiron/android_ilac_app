@@ -8,6 +8,7 @@ import { ThemeColors } from '../../contexts/ThemeContext';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { getMenuColors, MENU } from '../../theme/menu';
 import { Chip } from '../common/Chip';
+import { useAppLockStore } from '../../stores/appLockStore';
 
 interface ExpirySectionProps {
   expiryDate: string | null;
@@ -36,6 +37,7 @@ export function ExpirySection({
   language,
 }: ExpirySectionProps) {
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const isLocked = useAppLockStore(state => state.isLocked);
   const styles = createStyles(colors);
   const menu = getMenuColors(colors);
 
@@ -170,8 +172,8 @@ export function ExpirySection({
         )}
       </View>
 
-      {/* DateTimePicker Modal */}
-      {showDatePicker && (
+      {/* Sistemin takvim penceresi: PIN ekranı örtemez, kilitlenince kaldırılır. */}
+      {showDatePicker && !isLocked && (
         <DateTimePicker
           testID="expiryDatePicker"
           value={getInitialDate()}

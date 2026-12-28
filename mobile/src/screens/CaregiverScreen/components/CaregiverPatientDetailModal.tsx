@@ -11,7 +11,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, Linking, TextInput, Alert } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, Linking, TextInput } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { PatientInfo } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
@@ -36,6 +36,7 @@ import { ClinicalButton } from '../../../components/common/ClinicalButton';
 import { HeaderIconButton } from '../../../components/common/HeaderIconButton';
 import { OptionRow } from '../../../components/common/OptionRow';
 import { SegmentTabs, type SegmentTabItem } from '../../../components/common/SegmentTabs';
+import { useAlert } from '../../../contexts/AlertContext';
 
 type DetailTab = 'today' | 'history' | 'medicines';
 
@@ -60,6 +61,7 @@ export function CaregiverPatientDetailModal({
   const { user } = useAuth();
 
   const [activeTab, setActiveTab] = useState<DetailTab>('today');
+  const { showAlert } = useAlert();
   const [isLoading, setIsLoading] = useState(true);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [scheduleData, setScheduleData] = useState<Omit<PatientFullSchedule, 'todayKey'>>({
@@ -126,18 +128,22 @@ export function CaregiverPatientDetailModal({
     if (phoneNumber) {
       const uri = getTelUri(phoneNumber);
       Linking.openURL(uri).catch(() => {
-        Alert.alert(
-          isTr ? 'Arama Başlatılamadı' : 'Could Not Start Call',
-          isTr ? 'Cihazınızda arama uygulaması açılamadı.' : 'Could not open the dialer app.'
-        );
+        showAlert({
+          type: 'error',
+          title: isTr ? 'Arama Başlatılamadı' : 'Could Not Start Call',
+          message: isTr
+            ? 'Cihazınızda arama uygulaması açılamadı.'
+            : 'Could not open the dialer app.',
+        });
       });
     } else {
-      Alert.alert(
-        isTr ? 'Telefon Numarası Yok' : 'No Phone Number',
-        isTr
+      showAlert({
+        type: 'warning',
+        title: isTr ? 'Telefon Numarası Yok' : 'No Phone Number',
+        message: isTr
           ? `${patientName} henüz profiline bir telefon numarası eklememiş. Acil durumlarda hastanıza doğrudan ulaşabilmek için hastanızın Ayarlar > Hesap Bilgileri ekranından telefon numarasını eklemesini isteyebilirsiniz.`
-          : `${patientName} has not added a phone number yet. Please ask the patient to add their number in Settings > Account Details.`
-      );
+          : `${patientName} has not added a phone number yet. Please ask the patient to add their number in Settings > Account Details.`,
+      });
     }
   };
 
@@ -209,15 +215,20 @@ export function CaregiverPatientDetailModal({
 
     if (result.success) {
       haptics.trigger('success');
-      Alert.alert(
-        isTr ? '📢 Hatırlatma İletildi!' : '📢 Reminder Sent!',
-        isTr
+      showAlert({
+        type: 'success',
+        title: isTr ? '📢 Hatırlatma İletildi!' : '📢 Reminder Sent!',
+        message: isTr
           ? `${patientName} kullanıcısının telefonuna tam ekran canlı hatırlatma mesajı gönderildi.`
-          : `A live full-screen reminder has been sent to ${patientName}'s phone.`
-      );
+          : `A live full-screen reminder has been sent to ${patientName}'s phone.`,
+      });
     } else {
       haptics.trigger('error');
-      Alert.alert(isTr ? 'Hata' : 'Error', result.error || 'Hatırlatma iletilemedi.');
+      showAlert({
+        type: 'error',
+        title: isTr ? 'Hata' : 'Error',
+        message: result.error || 'Hatırlatma iletilemedi.',
+      });
     }
   };
 

@@ -3,15 +3,14 @@
  *
  * v1.9.1 çağrı noktası davranış doğrulaması:
  * 1. `capture.ok === false` durumunda `isLoading` spinner'ı kilitlenmez (false kalır).
- * 2. `cancelled` (kullanıcı vazgeçti) durumunda SESSİZCE çıkılır (Alert.alert açılmaz).
- * 3. `too-large` veya `permission-denied` durumlarında Alert.alert ile kullanıcı uyarılır.
+ * 2. `cancelled` (kullanıcı vazgeçti) durumunda SESSİZCE çıkılır (uyarı açılmaz).
+ * 3. `too-large` veya `permission-denied` durumlarında kullanıcı uyarılır.
  * 4. `ok: true` ve OCR başarı/hata/exception durumlarında spinner temizlenir ve doğru UI durumu oluşur.
  */
 
 import React from 'react';
 import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
 
-const mockAlert = jest.fn();
 jest.mock('react-native', () => ({
   View: 'View',
   Text: 'Text',
@@ -21,8 +20,11 @@ jest.mock('react-native', () => ({
   Modal: 'Modal',
   Switch: 'Switch',
   ActivityIndicator: 'ActivityIndicator',
-  Alert: { alert: (...args: unknown[]) => mockAlert(...args) },
   StyleSheet: { create: <T,>(s: T): T => s, flatten: <T,>(s: T): T => s, hairlineWidth: 1 },
+}));
+const mockShowAlert = jest.fn();
+jest.mock('../../contexts/AlertContext', () => ({
+  useAlert: () => ({ showAlert: mockShowAlert }),
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
@@ -111,7 +113,7 @@ describe('BatchMedicineImportModal — AI Fotoğraf Yakalama Davranışı', () =
 
   beforeEach(() => {
     jest.clearAllMocks();
-    mockAlert.mockClear();
+    mockShowAlert.mockClear();
   });
 
   it('0. rıza yok: kamera açılmaz, fotoğraf gönderilmez', async () => {
@@ -123,7 +125,7 @@ describe('BatchMedicineImportModal — AI Fotoğraf Yakalama Davranışı', () =
 
     expect(mockedCapture).not.toHaveBeenCalled();
     expect(mockedRecognize).not.toHaveBeenCalled();
-    expect(mockAlert).not.toHaveBeenCalled();
+    expect(mockShowAlert).not.toHaveBeenCalled();
   });
 
   it('1. cancelled: kullanıcı fotoğraftan vazgeçtiğinde Alert açılmaz ve sessizce çıkılır', async () => {
@@ -136,7 +138,7 @@ describe('BatchMedicineImportModal — AI Fotoğraf Yakalama Davranışı', () =
 
     await waitFor(() => {
       expect(mockedCapture).toHaveBeenCalledWith('camera');
-      expect(mockAlert).not.toHaveBeenCalled();
+      expect(mockShowAlert).not.toHaveBeenCalled();
       expect(mockedRecognize).not.toHaveBeenCalled();
     });
   });
@@ -150,9 +152,11 @@ describe('BatchMedicineImportModal — AI Fotoğraf Yakalama Davranışı', () =
     fireEvent.press(cameraButton);
 
     await waitFor(() => {
-      expect(mockAlert).toHaveBeenCalledWith(
-        'Fotoğraf',
-        expect.stringContaining('Fotoğraf çok büyük')
+      expect(mockShowAlert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Fotoğraf',
+          message: expect.stringContaining('Fotoğraf çok büyük'),
+        })
       );
       expect(mockedRecognize).not.toHaveBeenCalled();
     });
@@ -167,7 +171,12 @@ describe('BatchMedicineImportModal — AI Fotoğraf Yakalama Davranışı', () =
     fireEvent.press(cameraButton);
 
     await waitFor(() => {
-      expect(mockAlert).toHaveBeenCalledWith('Fotoğraf', expect.stringContaining('kamera izni'));
+      expect(mockShowAlert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Fotoğraf',
+          message: expect.stringContaining('kamera izni'),
+        })
+      );
     });
   });
 
@@ -220,7 +229,9 @@ describe('BatchMedicineImportModal — AI Fotoğraf Yakalama Davranışı', () =
     fireEvent.press(cameraButton);
 
     await waitFor(() => {
-      expect(mockAlert).toHaveBeenCalledWith('Hata', 'Fotoğraf işlenirken bir hata oluştu.');
+      expect(mockShowAlert).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Hata', message: 'Fotoğraf işlenirken bir hata oluştu.' })
+      );
     });
   });
 });
