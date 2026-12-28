@@ -474,9 +474,13 @@ duruyor:
       `PRIVACY_POLICY_URL`. **Adres henüz belli değil**; boşken bağlantı
       görünmez, https adresi yazılınca Ayarlar → Gizlilik'te ve rıza
       ekranında çıkar
-- [ ] `firebase deploy --only functions` — **uygulamadan önce**. Bulut eşitlemesi
-      izni sonradan verilince 30 günlük doz kaydı topluca yüklenir; yeni sunucu
-      kodu olmadan bakıcıya her eski doz için bildirim gider (`isStaleDoseLog`)
+- [x] Eski doz bildirimi kuralı (`isStaleDoseLog`) canlıda (2026-12-28), yalnız
+      `onMedicineLogCreated`: [kayıt](archive/v2.5.1_2026-12-28_09-48_eski-doz-bildirimi-yayini.md)
+- [ ] ⚠️ `master`'dan tam `firebase deploy --only functions` **yapma**: canlıdaki
+      fonksiyonların bir bölümü daha yeni; 6 fonksiyonu silmek ister, SOS kanalını
+      bozar. Önce `claude/youthful-bhaskara-70894f` `master`'a alınmalı
+- [ ] Canlıdaki yapay zekâ hâlâ `gemini-2.0-flash` çağırıyor; düzeltmesi
+      (`6923e4d`) aynı dalda, yayınlanmadı: [kayıt](archive/v2.5.1_2026-12-28_09-48_eski-doz-bildirimi-yayini.md)
 - [ ] Rıza metninin hukukçu onayı (`components/privacy/consentCopy.ts`).
       Onaydan sonra `CONSENT_TEXT_APPROVED = true`; anlam değiştiyse
       `CONSENT_TEXT_VERSION` artırılır ve herkese yeniden sorulur

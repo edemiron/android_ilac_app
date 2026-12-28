@@ -22,7 +22,8 @@
 - [x] İzin ekranına SOS cümlesi
 - [x] Eşitleme reddedilince ya da kapatılınca "buluttaki kopya da silinsin mi?" sorusu; Ayarlar → Gizlilik'te silme satırı
 - [x] 24 saatten eski doz kaydı bakıcıya bildirilmez (sunucu ve bakıcı uygulaması)
-- [ ] **Yayın:** `firebase deploy --only functions`, uygulamadan önce
+- [x] **Yayın:** kural canlıda, yalnız `onMedicineLogCreated` ([kayıt](../archive/v2.5.1_2026-12-28_09-48_eski-doz-bildirimi-yayini.md))
+- [ ] ⚠️ `master`'daki sunucu kodu canlıdan eski: `claude/youthful-bhaskara-70894f` alınmadan tam functions yayını yapılmaz
 
 - ⏳ **Açık (hukuk):** rıza metinlerinin onayı; buluttaki kopyayı sormanın yeterli olup olmadığı; SOS'un dayanağı; rıza kaydının sunucuda da tutulup tutulmayacağı.
 - ⏳ **Açık:** politika adresi (`PRIVACY_POLICY_URL` boş, bağlantı görünmüyor).
