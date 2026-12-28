@@ -334,6 +334,13 @@ android {
             ]
         }
     }
+    lint {
+        // CI `:app:lintRelease` calistirir; YENI bir lint hatasi derlemeyi dusurur.
+        // Baseline yalnizca adim eklendiginde var olan, zararsiz 3 hatayi icerir (uyarilar
+        // bilerek disarida: raporda gorunmeye devam etsinler). Yeni hatayi buraya
+        // eklemek yerine duzeltin; duzelttiginiz kaydi da dosyadan silin.
+        baseline = file('lint-baseline.xml')
+    }
     androidResources {
         ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'
         // v1.8.1 — Uygulama yalnizca TR ve EN konusuyor (bkz. LanguageContext).

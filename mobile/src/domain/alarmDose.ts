@@ -77,6 +77,24 @@ export function resolveRingingDoseAt(
   return resolveSlot(anchor, reminderTime, isSnoozeRing(ring));
 }
 
+/**
+ * Çalmanın ait olduğu dozun PLANLANAN anı; bilinmiyorsa `null`.
+ *
+ * Yukarıdaki kararların tersine "bugün"e ya da "şimdi"ye DÜŞMEZ: ekranda "planlanan saatten şu
+ * kadar geçti" diye yazılan süre buradan hesaplanır ve uydurma bir zaman uydurma bir süre üretir.
+ */
+export function resolvePlannedDoseAt(
+  ring: AlarmRing,
+  reminderTime: string | null | undefined
+): Date | null {
+  const planned = parseScheduledTime(ring.originalScheduledTime);
+  if (planned) return planned;
+  const rangAt = parseScheduledTime(ring.scheduledTime);
+  if (!rangAt || !isSnoozeRing(ring)) return rangAt;
+  // Asıl zamanı taşımayan (native) erteleme: `rangAt` erteleme anıdır, doz saati hatırlatmadan gelir.
+  return atClockTime(rangAt, reminderTime) && resolveSlot(rangAt, reminderTime, true);
+}
+
 interface DoseLogTimeInput extends AlarmRing {
   /** Hatırlatmanın "HH:mm" saati. */
   reminderTime?: string | null;

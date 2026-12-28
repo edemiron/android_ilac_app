@@ -410,6 +410,20 @@ export function checkDuplicateTherapy(
   };
 }
 
+/** "1 gün 2 sa 30 dk" / "1 day 2 h 30 min"; sifir olan birimler yazilmaz. */
+function formatElapsed(totalMinutes: number, language: 'tr' | 'en'): string {
+  const days = Math.floor(totalMinutes / 1440);
+  const units: [number, string][] = [
+    [days, language === 'tr' ? 'gün' : days === 1 ? 'day' : 'days'],
+    [Math.floor((totalMinutes % 1440) / 60), language === 'tr' ? 'sa' : 'h'],
+    [totalMinutes % 60, language === 'tr' ? 'dk' : 'min'],
+  ];
+  return units
+    .filter(([value]) => value > 0)
+    .map(([value, unit]) => `${value} ${unit}`)
+    .join(' ');
+}
+
 /**
  * Geciken doz icin BILGILENDIRME (talimat DEGIL).
  *
@@ -429,29 +443,36 @@ export function checkDuplicateTherapy(
  *
  * `action` her zaman `CONSULT_DOCTOR` doner. `TAKE_NOW` / `SKIP_DOSE` tipte
  * geriye donuk uyum icin duruyor; bu fonksiyon onlari URETMEZ.
+ *
+ * Sure yalniz doz GERCEKTEN geciktiyse yazilir: zaman bilinmiyorsa ya da saat
+ * henuz gelmediyse ne sure ne de "saati gecti" basligi uydurulur.
  */
 export function evaluateMissedDoseAction(options: {
-  scheduledMinutesOfDay: number; // 0..1439 (Örn: 09:00 = 540)
-  currentMinutesOfDay: number; // 0..1439 (Örn: 12:30 = 750)
-  /** Geriye donuk uyum icin kabul edilir; karar uretmekte KULLANILMAZ. */
-  frequencyPerDay?: number;
+  /** Dozun planlanan ani; bilinmiyorsa `null`. */
+  scheduledAt: Date | null;
+  now?: Date;
+  /** Verilmezse (ad bilinmiyor ya da kilit ekraninda gizleniyor) cumle adsiz kurulur. */
   medicineName?: string;
 }): MissedDoseEvaluation {
-  const { scheduledMinutesOfDay, currentMinutesOfDay, medicineName = 'İlacınız' } = options;
+  const { scheduledAt, now = new Date(), medicineName } = options;
+  const lateMinutes = scheduledAt
+    ? Math.floor((now.getTime() - scheduledAt.getTime()) / 60_000)
+    : NaN;
+  const isLate = lateMinutes >= 1; // bilinmeyen (NaN) ve saati gelmemis doz icin false
 
-  // Kaç dakika gecikildi?
-  let diffMinutes = currentMinutesOfDay - scheduledMinutesOfDay;
-  if (diffMinutes < 0) diffMinutes += 1440; // Gece yarısı geçişi
-
-  const hours = Math.floor(diffMinutes / 60);
-  const minutes = diffMinutes % 60;
+  const elapsedTr = isLate
+    ? `${medicineName ? `${medicineName} için planlanan` : 'Planlanan'} saatten ${formatElapsed(lateMinutes, 'tr')} geçti. `
+    : '';
+  const elapsedEn = isLate
+    ? `The scheduled time${medicineName ? ` for ${medicineName}` : ''} was ${formatElapsed(lateMinutes, 'en')} ago. `
+    : '';
 
   return {
     action: 'CONSULT_DOCTOR',
-    titleTr: 'Doz Saati Geçti',
-    titleEn: 'Dose Time Has Passed',
-    descriptionTr: `${medicineName} için planlanan saatten ${hours} sa ${minutes} dk geçti. Geciken dozun alınıp alınmayacağı ilaca göre değişir; bu uygulama bu kararı veremez.`,
-    descriptionEn: `${hours} h ${minutes} min have passed since the scheduled time for ${medicineName}. Whether a late dose should still be taken depends on the medicine; this app cannot make that decision.`,
+    titleTr: isLate ? 'Doz Saati Geçti' : 'Geciken Doz Hakkında',
+    titleEn: isLate ? 'Dose Time Has Passed' : 'About Late Doses',
+    descriptionTr: `${elapsedTr}Geciken dozun alınıp alınmayacağı ilaca göre değişir; bu uygulama bu kararı veremez.`,
+    descriptionEn: `${elapsedEn}Whether a late dose should still be taken depends on the medicine; this app cannot make that decision.`,
     safetyTipTr:
       'İlacınızın kullanma talimatındaki "unutulan doz" bölümüne bakın veya doktorunuza ya da eczacınıza danışın. Size özel olarak söylenmediyse unutulan dozu telafi etmek için çift doz almayın.',
     safetyTipEn:

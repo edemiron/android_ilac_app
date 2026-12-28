@@ -133,8 +133,9 @@ scripts/*
 !scripts/ask_qwen.ps1
 !scripts/generate_wheel_tick.js
 
-# Claude Code oturum dosyalari
-.claude/
+# Claude Code oturum dosyalari (yalniz ekip ajanlari izlenir)
+.claude/*
+!.claude/agents/
 
 # Temizlik: silinecekler burada bekler (2026-09-05 raporu)
 _to_delete/
