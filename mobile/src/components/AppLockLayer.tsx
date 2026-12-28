@@ -6,6 +6,7 @@
  *
  * Tek istisna alarm ekranıdır: çalan doz PIN beklemeden yanıtlanır (bildirimdeki "Aldım / Ertele"
  * düğmeleri de PIN istemez). Katman alarm için kalkarken alttaki ekranı `AppLockScreen` örter.
+ * Bakıcıya gelen SOS da PIN beklemez; o ayrı pencere olduğu için katman yerinde kalır.
  *
  * Örtmek ekran okuyucuya yetmez: üstü örtülü öge Android için hâlâ görünürdür. Katman açıkken
  * altındaki her şey hem okunmaz işaretlenir hem çizilmez; işareti yok sayan hizmetler de okuyamaz.
@@ -26,7 +27,7 @@ import {
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTheme } from '../contexts/ThemeContext';
 import type { useSecurityGate } from '../hooks/useSecurityGate';
-import { clearAppLockState, setAppLockState } from '../stores/appLockStore';
+import { clearAppLockState, setAppLockState, useAppLockStore } from '../stores/appLockStore';
 import { ModalOwnerContext } from './common/AppModal';
 import CustomAlert from './common/CustomAlert';
 
@@ -53,6 +54,8 @@ export function AppLockLayer({
   const isAlarmOpen = isAlarm(activeRouteName);
   const isGateLocked = isLocked(gate);
   const isCovering = isGateLocked && !isAlarmOpen;
+  const isSosOpen = useAppLockStore(state => state.isSosOpen);
+  const canAsk = !isAlarmOpen && !isSosOpen;
 
   // Boyamadan önce: kilit ekranı ile pencerelerin gizlenmesi aynı karede olmalı.
   useLayoutEffect(() => {
@@ -61,9 +64,9 @@ export function AppLockLayer({
   useLayoutEffect(() => clearAppLockState, []);
 
   useEffect(() => {
-    onCanAskChange(!isAlarmOpen);
+    onCanAskChange(canAsk);
     return () => onCanAskChange(false);
-  }, [isAlarmOpen, onCanAskChange]);
+  }, [canAsk, onCanAskChange]);
 
   return (
     <>

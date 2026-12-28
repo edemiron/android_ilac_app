@@ -3,12 +3,16 @@
  *
  * Takip edilen hasta ilacını aldığında veya atladığında ekranda tam ekran
  * canlı kutlama/bilgilendirme modalı olarak belirir.
+ *
+ * SOS çağrısı ve ondan başlatılan arama uygulama kilitliyken de PIN'siz kullanılır; diğer
+ * bildirimler PIN bekler.
  */
 
-import { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Dimensions, StatusBar, Linking, Alert } from 'react-native';
+import { useState, useEffect, useLayoutEffect } from 'react';
+import { View, Text, StyleSheet, Dimensions, StatusBar, Linking } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppModal } from '../../../components/common/AppModal';
+import { AppModal, ModalOwnerContext } from '../../../components/common/AppModal';
+import CustomAlert from '../../../components/common/CustomAlert';
 import {
   subscribeToLiveCaregiverAlerts,
   clearCurrentActiveAlert,
@@ -17,6 +21,7 @@ import {
   type LiveCaregiverAlertData,
 } from '../../../services/caregiverLiveAlertService';
 import { getPatientPhoneNumber } from '../../../services/caregiverService';
+import { setSosOpen } from '../../../stores/appLockStore';
 import { setSosModalVisible } from '../../../utils/notifications/wake';
 import { getTelUri } from '../../../utils/phoneHelpers';
 import { useHaptics } from '../../../hooks/useHaptics';
@@ -31,6 +36,8 @@ export function CaregiverFullScreenAlertModal() {
     getCurrentActiveAlert()
   );
   const [isCalling, setIsCalling] = useState(false);
+  /** Aranmak istenen ama numarası kayıtlı olmayan hasta. */
+  const [patientWithoutPhone, setPatientWithoutPhone] = useState<string | null>(null);
   const haptics = useHaptics();
 
   useEffect(() => {
@@ -60,15 +67,21 @@ export function CaregiverFullScreenAlertModal() {
   const isTaken = alertData?.status === 'taken';
   const isSos = alertData?.status === 'sos';
 
-  // Arama sürerken bırakılmaz: uygulama kilit ekranının arkasına düşerse telefon ekranı açılamaz.
-  const holdsLockScreenWindow = isSos || isCalling;
+  // Arama sürerken bırakılmaz: uygulama kilit ekranının arkasına düşerse telefon ekranı açılamaz,
+  // "numara yok" uyarısı da okunmadan kaybolur.
+  const isSosInProgress = isSos || isCalling || patientWithoutPhone !== null;
   useEffect(() => {
-    if (!holdsLockScreenWindow) return undefined;
+    if (!isSosInProgress) return undefined;
     void setSosModalVisible(true);
     return () => {
       void setSosModalVisible(false);
     };
-  }, [holdsLockScreenWindow]);
+  }, [isSosInProgress]);
+  useLayoutEffect(() => {
+    if (!isSosInProgress) return undefined;
+    setSosOpen(true);
+    return () => setSosOpen(false);
+  }, [isSosInProgress]);
 
   const handleDismiss = () => {
     haptics.trigger('selection');
@@ -117,11 +130,7 @@ export function CaregiverFullScreenAlertModal() {
         const telUrl = getTelUri(phone);
         await Linking.openURL(telUrl);
       } else {
-        const patientName = alertData.patientName || 'Hastanız';
-        Alert.alert(
-          'Telefon Numarası Yok',
-          `${patientName} henüz profiline bir telefon numarası eklememiş. Acil durumlarda hastanıza doğrudan ulaşabilmek için hastanızın Ayarlar > Hesap Bilgileri ekranından numara eklemesini isteyebilirsiniz.`
-        );
+        setPatientWithoutPhone(alertData.patientName || 'Hastanız');
       }
     } catch {
       // ignore
@@ -170,178 +179,190 @@ export function CaregiverFullScreenAlertModal() {
   })();
 
   if (!alertData) {
+    if (patientWithoutPhone === null) return null;
     return (
-      <AppModal visible={false} transparent>
-        <View />
-      </AppModal>
+      <ModalOwnerContext.Provider value="sos">
+        <CustomAlert
+          visible
+          type="warning"
+          title="Telefon Numarası Yok"
+          message={`${patientWithoutPhone} henüz profiline bir telefon numarası eklememiş. Acil durumlarda hastanıza doğrudan ulaşabilmek için hastanızın Ayarlar > Hesap Bilgileri ekranından numara eklemesini isteyebilirsiniz.`}
+          onClose={() => setPatientWithoutPhone(null)}
+        />
+      </ModalOwnerContext.Provider>
     );
   }
 
   return (
-    <AppModal
-      visible={true}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      onRequestClose={handleDismiss}
-    >
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor={isSos ? 'rgba(153, 27, 27, 0.95)' : 'rgba(0,0,0,0.85)'}
-      />
-      <View style={[styles.overlay, isSos && { backgroundColor: 'rgba(69, 10, 10, 0.92)' }]}>
-        <View
-          style={[
-            styles.cardContainer,
-            { width: Math.min(screenWidth - 36, 420) },
-            isSos && { borderColor: 'rgba(239, 68, 68, 0.6)', backgroundColor: '#2A0E0E' },
-          ]}
-        >
-          {/* Üst İkon Rozeti */}
+    <ModalOwnerContext.Provider value={isSos ? 'sos' : 'app'}>
+      <AppModal
+        visible={true}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={handleDismiss}
+      >
+        <StatusBar
+          barStyle="light-content"
+          backgroundColor={isSos ? 'rgba(153, 27, 27, 0.95)' : 'rgba(0,0,0,0.85)'}
+        />
+        <View style={[styles.overlay, isSos && { backgroundColor: 'rgba(69, 10, 10, 0.92)' }]}>
           <View
             style={[
-              styles.iconCircle,
-              {
-                backgroundColor: isSos
-                  ? 'rgba(239, 68, 68, 0.35)'
-                  : isTaken
-                    ? 'rgba(16, 185, 129, 0.2)'
-                    : 'rgba(239, 68, 68, 0.2)',
-              },
+              styles.cardContainer,
+              { width: Math.min(screenWidth - 36, 420) },
+              isSos && { borderColor: 'rgba(239, 68, 68, 0.6)', backgroundColor: '#2A0E0E' },
             ]}
           >
-            <Text style={styles.emojiText}>{isSos ? '🚨' : isTaken ? '🎉' : '⚠️'}</Text>
-          </View>
-
-          {/* Başlık ve Açıklama */}
-          <Text
-            style={[
-              styles.titleText,
-              isSos ? { color: '#FCA5A5', fontSize: 24 } : !isTaken && { color: '#F87171' },
-            ]}
-          >
-            {isSos ? '🚨 ACİL DURUM ÇAĞRISI!' : isTaken ? 'Harika Haber!' : '⚠️ İlaç Atlandı'}
-          </Text>
-          <Text style={[styles.subtitleText, isSos && { color: '#FECACA' }]}>
-            {isSos
-              ? `${alertData.patientName} acil durum butonuna basarak yardım talep etti. Lütfen hemen iletişime geçin!`
-              : isTaken
-                ? 'Takip ettiğiniz yakınınız ilacını zamanında aldı.'
-                : 'Takip ettiğiniz yakınınız planlanan ilaç dozunu atladı.'}
-          </Text>
-
-          {/* Hasta Bilgi Kartı */}
-          <View
-            style={[styles.patientBadge, isSos && { backgroundColor: 'rgba(239, 68, 68, 0.15)' }]}
-          >
-            <View
-              style={[styles.patientAvatar, isSos && { backgroundColor: 'rgba(239, 68, 68, 0.4)' }]}
-            >
-              <Text
-                {...AVATAR_INITIALS_TEXT_PROPS}
-                style={[styles.patientAvatarText, isSos && { color: '#FFFFFF' }]}
-              >
-                {getInitials(alertData.patientName)}
-              </Text>
-            </View>
-            <View style={styles.patientInfo}>
-              <Text style={styles.patientName}>{alertData.patientName}</Text>
-              <Text
-                style={[
-                  styles.liveTrackText,
-                  isSos ? { color: '#EF4444' } : !isTaken && { color: '#EF4444' },
-                ]}
-              >
-                {isSos ? '• ACİL PANİK ALARMI' : '• CANLI SAĞLIK BİLDİRİMİ'}
-              </Text>
-            </View>
-          </View>
-
-          {/* İlaç ve Doz / Acil Çağrı Detayı */}
-          <View
-            style={[
-              styles.medicineCard,
-              isSos
-                ? {
-                    backgroundColor: 'rgba(239, 68, 68, 0.2)',
-                    borderColor: 'rgba(239, 68, 68, 0.5)',
-                  }
-                : !isTaken && {
-                    backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                    borderColor: 'rgba(239, 68, 68, 0.3)',
-                  },
-            ]}
-          >
+            {/* Üst İkon Rozeti */}
             <View
               style={[
-                styles.medIconBox,
-                isSos
-                  ? { backgroundColor: 'rgba(239, 68, 68, 0.4)' }
-                  : !isTaken && { backgroundColor: 'rgba(239, 68, 68, 0.25)' },
+                styles.iconCircle,
+                {
+                  backgroundColor: isSos
+                    ? 'rgba(239, 68, 68, 0.35)'
+                    : isTaken
+                      ? 'rgba(16, 185, 129, 0.2)'
+                      : 'rgba(239, 68, 68, 0.2)',
+                },
               ]}
             >
-              <Ionicons
-                name={isSos ? 'warning' : 'medical'}
-                size={24}
-                color={isSos ? '#FCA5A5' : isTaken ? '#0D9488' : '#EF4444'}
-              />
+              <Text style={styles.emojiText}>{isSos ? '🚨' : isTaken ? '🎉' : '⚠️'}</Text>
             </View>
-            <View style={styles.medDetails}>
-              <Text style={styles.medName}>
-                {isSos ? 'Acil Yardım İstendi' : alertData.medicineName}
-              </Text>
-              <View style={styles.timeRow}>
-                <Ionicons
-                  name={isSos ? 'time' : isTaken ? 'checkmark-circle' : 'close-circle'}
-                  size={15}
-                  color={isSos ? '#FCA5A5' : isTaken ? '#10B981' : '#EF4444'}
-                />
+
+            {/* Başlık ve Açıklama */}
+            <Text
+              style={[
+                styles.titleText,
+                isSos ? { color: '#FCA5A5', fontSize: 24 } : !isTaken && { color: '#F87171' },
+              ]}
+            >
+              {isSos ? '🚨 ACİL DURUM ÇAĞRISI!' : isTaken ? 'Harika Haber!' : '⚠️ İlaç Atlandı'}
+            </Text>
+            <Text style={[styles.subtitleText, isSos && { color: '#FECACA' }]}>
+              {isSos
+                ? `${alertData.patientName} acil durum butonuna basarak yardım talep etti. Lütfen hemen iletişime geçin!`
+                : isTaken
+                  ? 'Takip ettiğiniz yakınınız ilacını zamanında aldı.'
+                  : 'Takip ettiğiniz yakınınız planlanan ilaç dozunu atladı.'}
+            </Text>
+
+            {/* Hasta Bilgi Kartı */}
+            <View
+              style={[styles.patientBadge, isSos && { backgroundColor: 'rgba(239, 68, 68, 0.15)' }]}
+            >
+              <View
+                style={[
+                  styles.patientAvatar,
+                  isSos && { backgroundColor: 'rgba(239, 68, 68, 0.4)' },
+                ]}
+              >
+                <Text
+                  {...AVATAR_INITIALS_TEXT_PROPS}
+                  style={[styles.patientAvatarText, isSos && { color: '#FFFFFF' }]}
+                >
+                  {getInitials(alertData.patientName)}
+                </Text>
+              </View>
+              <View style={styles.patientInfo}>
+                <Text style={styles.patientName}>{alertData.patientName}</Text>
                 <Text
                   style={[
-                    styles.timeText,
-                    { color: isSos ? '#FCA5A5' : isTaken ? '#10B981' : '#EF4444' },
+                    styles.liveTrackText,
+                    isSos ? { color: '#EF4444' } : !isTaken && { color: '#EF4444' },
                   ]}
                 >
-                  {timeFormatted}{' '}
-                  {isSos ? 'Acil Çağrı Zamanı' : isTaken ? 'Dozu Alındı' : 'Dozu Atlandı'}
+                  {isSos ? '• ACİL PANİK ALARMI' : '• CANLI SAĞLIK BİLDİRİMİ'}
                 </Text>
               </View>
             </View>
-          </View>
 
-          {/* Güvence / Yönlendirme Metni */}
-          <Text style={[styles.footerNote, isSos && { color: '#FCA5A5' }]}>
-            {isSos
-              ? '🚨 Acil durumlarda hastayı hemen arayabilir veya 112 Acil Servis ile iletişime geçebilirsiniz.'
-              : isTaken
-                ? '✅ Tedavi süreci eksiksiz ve planlandığı şekilde devam ediyor.'
-                : 'ℹ️ Hastanız ilacını atladı. Gerekirse hastanızla iletişime geçebilirsiniz.'}
-          </Text>
+            {/* İlaç ve Doz / Acil Çağrı Detayı */}
+            <View
+              style={[
+                styles.medicineCard,
+                isSos
+                  ? {
+                      backgroundColor: 'rgba(239, 68, 68, 0.2)',
+                      borderColor: 'rgba(239, 68, 68, 0.5)',
+                    }
+                  : !isTaken && {
+                      backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                      borderColor: 'rgba(239, 68, 68, 0.3)',
+                    },
+              ]}
+            >
+              <View
+                style={[
+                  styles.medIconBox,
+                  isSos
+                    ? { backgroundColor: 'rgba(239, 68, 68, 0.4)' }
+                    : !isTaken && { backgroundColor: 'rgba(239, 68, 68, 0.25)' },
+                ]}
+              >
+                <Ionicons
+                  name={isSos ? 'warning' : 'medical'}
+                  size={24}
+                  color={isSos ? '#FCA5A5' : isTaken ? '#0D9488' : '#EF4444'}
+                />
+              </View>
+              <View style={styles.medDetails}>
+                <Text style={styles.medName}>
+                  {isSos ? 'Acil Yardım İstendi' : alertData.medicineName}
+                </Text>
+                <View style={styles.timeRow}>
+                  <Ionicons
+                    name={isSos ? 'time' : isTaken ? 'checkmark-circle' : 'close-circle'}
+                    size={15}
+                    color={isSos ? '#FCA5A5' : isTaken ? '#10B981' : '#EF4444'}
+                  />
+                  <Text
+                    style={[
+                      styles.timeText,
+                      { color: isSos ? '#FCA5A5' : isTaken ? '#10B981' : '#EF4444' },
+                    ]}
+                  >
+                    {timeFormatted}{' '}
+                    {isSos ? 'Acil Çağrı Zamanı' : isTaken ? 'Dozu Alındı' : 'Dozu Atlandı'}
+                  </Text>
+                </View>
+              </View>
+            </View>
 
-          {/* Düğmeler: ortak düğme bileşeni. Kart tema dışı koyu kalır; ikincil düğme koyu
+            {/* Güvence / Yönlendirme Metni */}
+            <Text style={[styles.footerNote, isSos && { color: '#FCA5A5' }]}>
+              {isSos
+                ? '🚨 Acil durumlarda hastayı hemen arayabilir veya 112 Acil Servis ile iletişime geçebilirsiniz.'
+                : isTaken
+                  ? '✅ Tedavi süreci eksiksiz ve planlandığı şekilde devam ediyor.'
+                  : 'ℹ️ Hastanız ilacını atladı. Gerekirse hastanızla iletişime geçebilirsiniz.'}
+            </Text>
+
+            {/* Düğmeler: ortak düğme bileşeni. Kart tema dışı koyu kalır; ikincil düğme koyu
               karta okunmadığı için SOS'ta çerçeveli vurgu düğmesi kullanılır. */}
-          <View style={styles.buttons}>
-            {isSos && (
+            <View style={styles.buttons}>
+              {isSos && (
+                <ClinicalButton
+                  title={isCalling ? 'Aranıyor...' : 'Hastayı hemen ara'}
+                  variant="danger"
+                  icon="call"
+                  onPress={handleCallPatient}
+                  fullWidth
+                />
+              )}
+
               <ClinicalButton
-                title={isCalling ? 'Aranıyor...' : 'Hastayı hemen ara'}
-                variant="danger"
-                icon="call"
-                onPress={handleCallPatient}
+                title={isSos ? 'Bildirimi kapat' : isTaken ? 'Harika, teşekkürler!' : 'Anladım'}
+                variant={isSos ? 'outlined' : 'primary'}
+                icon={isSos ? 'close' : 'checkmark-sharp'}
+                onPress={handleDismiss}
                 fullWidth
               />
-            )}
-
-            <ClinicalButton
-              title={isSos ? 'Bildirimi kapat' : isTaken ? 'Harika, teşekkürler!' : 'Anladım'}
-              variant={isSos ? 'outlined' : 'primary'}
-              icon={isSos ? 'close' : 'checkmark-sharp'}
-              onPress={handleDismiss}
-              fullWidth
-            />
+            </View>
           </View>
         </View>
-      </View>
-    </AppModal>
+      </AppModal>
+    </ModalOwnerContext.Provider>
   );
 }
 

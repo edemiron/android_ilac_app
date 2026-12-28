@@ -2,11 +2,17 @@
 
 **Son güncelleme:** 2026-12-28
 
+## ✅ 2026-12-28 Bakıcıya gelen SOS PIN beklemiyor
+- [x] SOS kilitliyken PIN'siz görünüyor; "ilaç alındı / atlandı" bildirimleri PIN bekliyor. Parmak izi penceresi SOS'u örtmüyor (emülatörde denendi).
+- [x] SOS ekrandayken gelen doz bildirimi onun yerine geçmiyor.
+- [ ] **Cihaz (iki telefon):** bakıcının telefonu ve uygulaması kilitliyken hasta SOS'a basar → çağrı PIN'siz görünür → ara / kapat → uygulama PIN ister.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_21-16_sos-cagrisi-pin-beklemiyor.md`](../archive/v2.5.1_2026-12-28_21-16_sos-cagrisi-pin-beklemiyor.md)
+
 ## ✅ 2026-12-28 Kilitliyken açık pencereler ve PIN'i olmayan kişi
 - [x] Açık pencereler kilitliyken görünmüyor, kilit açılınca yazılanlarla geri geliyor; alarm PIN'siz yanıtlanıyor (emülatörde önce/sonra denendi).
 - [x] PIN'i olmayan kişi parmak izi penceresini yeniden açabiliyor (emülatörde önce/sonra denendi).
 - [ ] **Yerel uyarı kutuları:** `Alert.alert` (10 dosyada 36 yer) kilidin üstünde kalıyor, emülatörde görüldü. `AlertContext`'e taşınmalı; `ExpirySection` içindeki yerel tarih seçici de denenmeli.
-- [ ] **Karar:** bakıcının SOS penceresi de artık PIN bekliyor. SOS, alarm gibi PIN'siz görünsün mü?
+- [x] **Karar:** bakıcının SOS penceresi alarm gibi PIN'siz görünür ([kayıt](../archive/v2.5.1_2026-12-28_21-16_sos-cagrisi-pin-beklemiyor.md)).
 - [ ] **Cihaz:** rıza ya da melodi penceresi açıkken uygulamadan çık, dön → yalnız PIN görünüyor → PIN'den sonra pencere geri geliyor.
 - [ ] **Cihaz (yalnız parmak izi, PIN yok):** pencereyi kapat → "Parmak iziyle aç" ile gir.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-28_19-02_kilitliyken-acik-pencereler-ve-pinsiz-kullanici.md`](../archive/v2.5.1_2026-12-28_19-02_kilitliyken-acik-pencereler-ve-pinsiz-kullanici.md)
