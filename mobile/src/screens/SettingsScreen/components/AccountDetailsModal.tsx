@@ -17,7 +17,6 @@ import {
   Platform,
   Share,
   TextInput,
-  Alert,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ClinicalButton } from '../../../components/common/ClinicalButton';
@@ -32,6 +31,7 @@ import {
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../../theme/a11y';
 import { getMenuColors, MENU } from '../../../theme/menu';
 import { spacing } from '../../../theme/tokens';
+import { useAlert } from '../../../contexts/AlertContext';
 
 interface AccountDetailsModalProps {
   visible: boolean;
@@ -68,6 +68,7 @@ export function AccountDetailsModal({
 }: AccountDetailsModalProps) {
   const isTr = language === 'tr';
   const menu = getMenuColors(colors);
+  const { showAlert } = useAlert();
   const [copiedUid, setCopiedUid] = useState(false);
   const [copiedPhone, setCopiedPhone] = useState(false);
 
@@ -142,7 +143,11 @@ export function AccountDetailsModal({
       if (Platform.OS === 'android') {
         ToastAndroid.show(successMsg, ToastAndroid.SHORT);
       } else {
-        Alert.alert(isTr ? 'Başarılı' : 'Success', successMsg);
+        showAlert({
+          type: 'success',
+          title: isTr ? 'Başarılı' : 'Success',
+          message: successMsg,
+        });
       }
     } catch (err: unknown) {
       const errMsg =
@@ -236,7 +241,11 @@ export function AccountDetailsModal({
         if (Platform.OS === 'android') {
           ToastAndroid.show(successMsg, ToastAndroid.SHORT);
         } else {
-          Alert.alert(isTr ? 'Başarılı' : 'Success', successMsg);
+          showAlert({
+            type: 'success',
+            title: isTr ? 'Başarılı' : 'Success',
+            message: successMsg,
+          });
         }
       } else {
         setPhoneError(res.error || (isTr ? 'Kayıt başarısız oldu' : 'Failed to save'));

@@ -17,10 +17,13 @@ jest.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
   Modal: 'Modal',
   StatusBar: 'StatusBar',
-  Alert: { alert: jest.fn() },
   Linking: { openURL: jest.fn().mockResolvedValue(undefined) },
 }));
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+jest.mock('../../../components/common/CustomAlert', () => ({
+  __esModule: true,
+  default: 'CustomAlert',
+}));
 jest.mock('../../../contexts/ThemeContext', () => ({
   useTheme: () => ({ colors: {}, isDark: false }),
 }));

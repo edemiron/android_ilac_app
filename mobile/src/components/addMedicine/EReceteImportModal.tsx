@@ -6,7 +6,7 @@
  */
 
 import { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, Keyboard, Alert } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, Keyboard } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { parseEReceteInput } from '../../utils/ereceteParser';
@@ -20,6 +20,7 @@ import { MIN_FONT_SIZE } from '../../theme/a11y';
 import { getMenuColors, MENU } from '../../theme/menu';
 import { ClinicalButton } from '../common/ClinicalButton';
 import { ModalSheet } from '../common/ModalSheet';
+import { useAlert } from '../../contexts/AlertContext';
 
 const FORM_BADGES: Record<MedicineForm, { labelTr: string; labelEn: string; icon: string }> = {
   tablet: { labelTr: 'Tablet', labelEn: 'Tablet', icon: 'tablet-portrait-outline' },
@@ -83,6 +84,7 @@ export function EReceteImportModal({
   colors,
   language,
 }: EReceteImportModalProps) {
+  const { showAlert } = useAlert();
   const [inputText, setInputText] = useState('');
   const [parsedData, setParsedData] = useState<EReceteData | null>(null);
   // Klavye açılınca sayfa klavyenin üstüne çıkar (ModalSheet alt boşluğu).
@@ -153,15 +155,16 @@ export function EReceteImportModal({
     }
 
     if (medicinesToSave.length === 0) {
-      Alert.alert(
-        isTr ? 'Doz kontrolü gerekli' : 'Dose check required',
-        `${reviewItems.map(m => `• ${m.name}: ${m.doseReviewNote ?? ''}`).join('\n')}\n\n${
+      showAlert({
+        type: 'warning',
+        title: isTr ? 'Doz kontrolü gerekli' : 'Dose check required',
+        message: `${reviewItems.map(m => `• ${m.name}: ${m.doseReviewNote ?? ''}`).join('\n')}\n\n${
           isTr
             ? 'Bu ilaçlara dokunup formda dozu doğrulayarak tek tek ekleyin.'
             : 'Tap each medicine and add it one by one after verifying the dose in the form.'
         }`,
-        [{ text: isTr ? 'Tamam' : 'OK' }]
-      );
+        buttons: [{ text: isTr ? 'Tamam' : 'OK' }],
+      });
       return;
     }
 
@@ -215,9 +218,10 @@ export function EReceteImportModal({
         }
 
         setIsSaving(false);
-        Alert.alert(
-          isTr ? '🎉 Başarılı!' : '🎉 Success!',
-          isTr
+        showAlert({
+          type: 'success',
+          title: isTr ? '🎉 Başarılı!' : '🎉 Success!',
+          message: isTr
             ? `${medicinesToSave.length} ilaç başarıyla eklendi ve tüm alarmları kuruldu!${
                 reviewItems.length > 0
                   ? `\n\n${reviewItems.length} ilacın dozu kontrol gerektiriyor; bunları tek tek ekleyin.`
@@ -228,7 +232,7 @@ export function EReceteImportModal({
                   ? `\n\n${reviewItems.length} medicine(s) need a dose check; add them one by one.`
                   : ''
               }`,
-          [
+          buttons: [
             {
               text: isTr ? 'Tamam' : 'OK',
               onPress: () => {
@@ -244,37 +248,40 @@ export function EReceteImportModal({
                 if (onBatchSuccess) onBatchSuccess(medicinesToSave.length);
               },
             },
-          ]
-        );
+          ],
+          cancelable: false,
+        });
       } catch (_err) {
         setIsSaving(false);
-        Alert.alert(
-          isTr ? 'Hata' : 'Error',
-          isTr
+        showAlert({
+          type: 'error',
+          title: isTr ? 'Hata' : 'Error',
+          message: isTr
             ? 'İlaçlar kaydedilirken bir hata oluştu.'
-            : 'An error occurred while saving medicines.'
-        );
+            : 'An error occurred while saving medicines.',
+        });
       }
     };
 
     if (foundInteractions.length > 0) {
-      Alert.alert(
-        isTr ? '⚠️ Klinik Etkileşim Bildirimi' : '⚠️ Clinical Interaction Notice',
-        isTr
+      showAlert({
+        type: 'warning',
+        title: isTr ? 'Klinik Etkileşim Bildirimi' : 'Clinical Interaction Notice',
+        message: isTr
           ? `Reçetenizdeki ilaçlar arasında hekim kontrolü gereken etkileşim tespit edildi:\n\n${foundInteractions
               .map(it => `• ${it.drug1} ↔ ${it.drug2}: ${it.description}`)
               .join('\n\n')}\n\nTüm ilaçları alarmlarıyla eklemek istiyor musunuz?`
           : `Drug interactions detected:\n\n${foundInteractions
               .map(it => `• ${it.drug1} ↔ ${it.drug2}: ${it.description}`)
               .join('\n\n')}\n\nDo you want to proceed and save?`,
-        [
+        buttons: [
           { text: isTr ? 'Vazgeç' : 'Cancel', style: 'cancel' },
           {
             text: isTr ? 'Onayla ve Tümünü Ekle' : 'Confirm & Add All',
             onPress: () => saveMedicinesDirectly(),
           },
-        ]
-      );
+        ],
+      });
     } else {
       await saveMedicinesDirectly();
     }

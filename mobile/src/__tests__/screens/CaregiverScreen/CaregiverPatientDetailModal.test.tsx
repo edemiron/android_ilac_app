@@ -21,8 +21,10 @@ jest.mock('react-native', () => ({
   KeyboardAvoidingView: 'KeyboardAvoidingView',
   ActivityIndicator: 'ActivityIndicator',
   Modal: 'Modal',
-  Alert: { alert: jest.fn() },
   Linking: { openURL: jest.fn() },
+}));
+jest.mock('../../../contexts/AlertContext', () => ({
+  useAlert: () => ({ showAlert: jest.fn() }),
 }));
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('react-native-safe-area-context', () => ({

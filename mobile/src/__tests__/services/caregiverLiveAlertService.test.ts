@@ -1,3 +1,5 @@
+import notifee from '@notifee/react-native';
+
 import {
   triggerCaregiverLiveAlert,
   subscribeToLiveCaregiverAlerts,
@@ -108,5 +110,43 @@ describe('caregiverLiveAlertService', () => {
     expect(listener).not.toHaveBeenCalled();
 
     unsub();
+  });
+
+  // SOS yerini doz bildirimine bırakırsa çağrı ekrandan kalkıyor, siren ise çalmaya devam ediyordu.
+  describe('SOS ekrandayken', () => {
+    const alertFor = (status: LiveCaregiverAlertData['status'], patientId: string) => ({
+      alertId: `${status}-${patientId}`,
+      patientId,
+      patientName: 'Ahmet',
+      medicineName: 'Aspirin',
+      status,
+      scheduledTime: '10:00',
+      timestamp: Date.now(),
+    });
+
+    it.each(['taken', 'skipped'] as const)(
+      'doz bildirimi (%s) onun yerine geçmez, yalnız sistem bildirimi olur',
+      async status => {
+        const sos = alertFor('sos', 'hasta-1');
+        await triggerCaregiverLiveAlert(sos);
+        const listener = jest.fn();
+        const unsub = subscribeToLiveCaregiverAlerts(listener);
+        (notifee.displayNotification as jest.Mock).mockClear();
+
+        await triggerCaregiverLiveAlert(alertFor(status, 'hasta-2'));
+
+        expect(listener).not.toHaveBeenCalled();
+        expect(getCurrentActiveAlert()).toEqual(sos);
+        expect(notifee.displayNotification).toHaveBeenCalledTimes(1);
+        unsub();
+      }
+    );
+
+    it('başka hastanın SOS çağrısı gösterilir', async () => {
+      await triggerCaregiverLiveAlert(alertFor('sos', 'hasta-3'));
+      const second = alertFor('sos', 'hasta-4');
+      await triggerCaregiverLiveAlert(second);
+      expect(getCurrentActiveAlert()).toEqual(second);
+    });
   });
 });

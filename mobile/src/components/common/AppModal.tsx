@@ -18,9 +18,10 @@ import { useAppLockStore } from '../../stores/appLockStore';
  * Pencere kime ait?
  * - `app`: kapı kapalıyken görünmez.
  * - `alarm`: çalan alarm ekranınındır; alarm gibi PIN'siz kullanılır, alarm örtülünce gizlenir.
+ * - `sos`: bakıcıya gelen acil çağrıdır; PIN'siz kullanılır, her zaman görünür.
  * - `lock`: kilit ekranının kendi uyarısıdır; her zaman görünür.
  */
-export type ModalOwner = 'app' | 'alarm' | 'lock';
+export type ModalOwner = 'app' | 'alarm' | 'sos' | 'lock';
 export const ModalOwnerContext = createContext<ModalOwner>('app');
 
 export function AppModal({ visible = true, ...props }: ModalProps) {

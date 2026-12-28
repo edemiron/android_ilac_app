@@ -26,13 +26,13 @@ jest.mock('react-native', () => ({
   Linking: {
     openURL: jest.fn().mockResolvedValue(true),
   },
-  Alert: {
-    alert: jest.fn(),
-  },
   Platform: {
     OS: 'android',
     select: (obj: any) => obj.android ?? obj.default,
   },
+}));
+jest.mock('../../contexts/AlertContext', () => ({
+  useAlert: () => ({ showAlert: jest.fn() }),
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');

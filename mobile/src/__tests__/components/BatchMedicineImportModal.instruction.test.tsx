@@ -3,7 +3,6 @@
  * adımında "Belirtilmemiş" görünür.
  */
 import React from 'react';
-import { Alert } from 'react-native';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 
 jest.mock('react-native', () => ({
@@ -15,8 +14,11 @@ jest.mock('react-native', () => ({
   Modal: 'Modal',
   Switch: 'Switch',
   ActivityIndicator: 'ActivityIndicator',
-  Alert: { alert: jest.fn() },
   StyleSheet: { create: <T,>(s: T): T => s, flatten: <T,>(s: T): T => s, hairlineWidth: 1 },
+}));
+const mockShowAlert = jest.fn();
+jest.mock('../../contexts/AlertContext', () => ({
+  useAlert: () => ({ showAlert: mockShowAlert }),
 }));
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 // Chip dokunma bileşeni reanimated'a bağlı: testte düz host bileşeni.
@@ -116,12 +118,11 @@ describe('BatchMedicineImportModal — ilaç formu', () => {
 });
 
 describe('BatchMedicineImportModal — günlük doz sayısı', () => {
-  const mockAlert = Alert.alert as jest.Mock;
   const UNREAD = 'Fotoğraftan okunamadı. Günde kaç doz alındığını seçin.';
 
   beforeEach(() => {
     mockAddMedicine.mockClear();
-    mockAlert.mockClear();
+    mockShowAlert.mockClear();
   });
 
   const openWith = async (...medicines: { name: string; frequency?: number }[]) => {
@@ -154,8 +155,8 @@ describe('BatchMedicineImportModal — günlük doz sayısı', () => {
     const utils = await openWith({ name: 'Betmiga' }, { name: 'Parol', frequency: 2 });
     save(utils);
 
-    await waitFor(() => expect(mockAlert).toHaveBeenCalledTimes(1));
-    const message = mockAlert.mock.calls[0][1] as string;
+    await waitFor(() => expect(mockShowAlert).toHaveBeenCalledTimes(1));
+    const message = mockShowAlert.mock.calls[0][0].message as string;
     expect(message).toContain('Betmiga');
     expect(message).not.toContain('Parol');
     expect(mockAddMedicine).not.toHaveBeenCalled();

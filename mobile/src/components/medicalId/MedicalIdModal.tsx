@@ -14,7 +14,6 @@ import {
   TextInput,
   ScrollView,
   Linking,
-  Alert,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { format, parse, isValid, differenceInYears } from 'date-fns';
@@ -36,6 +35,7 @@ import { layout, spacing } from '../../theme/tokens';
 import { ClinicalButton } from '../common/ClinicalButton';
 import { Chip } from '../common/Chip';
 import { HeaderIconButton } from '../common/HeaderIconButton';
+import { useAlert } from '../../contexts/AlertContext';
 
 function calculateAge(birthDateStr?: string): number | null {
   if (!birthDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(birthDateStr)) return null;
@@ -87,6 +87,7 @@ export function MedicalIdModal({ visible, onClose, language }: MedicalIdModalPro
   const addEmergencyContact = useMedicalIdStore(s => s.addEmergencyContact);
   const removeEmergencyContact = useMedicalIdStore(s => s.removeEmergencyContact);
 
+  const { showAlert } = useAlert();
   const medicines = useMedicineStore(s => s.medicines);
   const criticalMedicines = medicines.filter(
     m => m.isActive && (m.isCritical || m.category === 'heart' || m.category === 'diabetes')
@@ -147,12 +148,13 @@ export function MedicalIdModal({ visible, onClose, language }: MedicalIdModalPro
 
   const handleAddContact = () => {
     if (!newContactName.trim() || !newContactPhone.trim()) {
-      Alert.alert(
-        isTr ? 'Eksik Bilgi' : 'Missing Info',
-        isTr
+      showAlert({
+        type: 'warning',
+        title: isTr ? 'Eksik Bilgi' : 'Missing Info',
+        message: isTr
           ? 'Lütfen kişi adı ve telefon numarasını giriniz.'
-          : 'Please enter contact name and phone number.'
-      );
+          : 'Please enter contact name and phone number.',
+      });
       return;
     }
 
@@ -169,13 +171,21 @@ export function MedicalIdModal({ visible, onClose, language }: MedicalIdModalPro
 
   const handleCall = (phone: string) => {
     Linking.openURL(`tel:${phone.replace(/\s+/g, '')}`).catch(() => {
-      Alert.alert(isTr ? 'Hata' : 'Error', isTr ? 'Arama başlatılamadı.' : 'Could not make call.');
+      showAlert({
+        type: 'error',
+        title: isTr ? 'Hata' : 'Error',
+        message: isTr ? 'Arama başlatılamadı.' : 'Could not make call.',
+      });
     });
   };
 
   const handleCall112 = () => {
     Linking.openURL('tel:112').catch(() => {
-      Alert.alert(isTr ? 'Hata' : 'Error', isTr ? '112 aranamadı.' : 'Could not dial 112.');
+      showAlert({
+        type: 'error',
+        title: isTr ? 'Hata' : 'Error',
+        message: isTr ? '112 aranamadı.' : 'Could not dial 112.',
+      });
     });
   };
 

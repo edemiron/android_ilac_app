@@ -8,9 +8,13 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-28 22:41** | v2.5.1 — Tasarım ekibi rolleri Claude Code ajanlarına dönüştürüldü | [`v2.5.1_2026-12-28_22-41_tasarim-ekibi-ajanlari.md`](./v2.5.1_2026-12-28_22-41_tasarim-ekibi-ajanlari.md) | Ajanlar / Belge |
 | `v2.5.1` | **2026-12-28 22:21** | v2.5.1 — Hesap silme işlevi canlıya alındı | [`v2.5.1_2026-12-28_22-21_hesap-silme-islevi-yayini.md`](./v2.5.1_2026-12-28_22-21_hesap-silme-islevi-yayini.md) | Sunucu / Hesap silme |
+| `v2.5.1` | **2026-12-28 21:51** | v2.5.1 — SOS ve uyarı kutusu düzeltmeleri birleştirildi | [`v2.5.1_2026-12-28_21-51_sos-ve-uyari-kutulari-birlestirme.md`](./v2.5.1_2026-12-28_21-51_sos-ve-uyari-kutulari-birlestirme.md) | Birleştirme |
 | `v2.5.1` | **2026-12-28 21:42** | v2.5.1 — Hesap silmenin iki veritabanı dizini canlıya alındı | [`v2.5.1_2026-12-28_21-42_hesap-silme-dizinleri-yayini.md`](./v2.5.1_2026-12-28_21-42_hesap-silme-dizinleri-yayini.md) | Sunucu / Firestore |
 | `v2.5.1` | **2026-12-28 21:35** | v2.5.1 — Bakıcı davetinin iki sunucu işlevi canlıya alındı | [`v2.5.1_2026-12-28_21-35_bakici-daveti-yayini.md`](./v2.5.1_2026-12-28_21-35_bakici-daveti-yayini.md) | Sunucu / Bakıcı |
+| `v2.5.1` | **2026-12-28 21:16** | v2.5.1 — Bakıcıya gelen SOS çağrısı PIN beklemiyor | [`v2.5.1_2026-12-28_21-16_sos-cagrisi-pin-beklemiyor.md`](./v2.5.1_2026-12-28_21-16_sos-cagrisi-pin-beklemiyor.md) | Güvenlik / Bakıcı |
+| `v2.5.1` | **2026-12-28 21:08** | v2.5.1 — Uyarı kutuları da uygulama kilidine uyuyor | [`v2.5.1_2026-12-28_21-08_kilitliyken-uyari-kutulari.md`](./v2.5.1_2026-12-28_21-08_kilitliyken-uyari-kutulari.md) | Güvenlik |
 | `v2.5.1` | **2026-12-28 20:48** | v2.5.1 — Kilit pencereleri düzeltmesi master ile birleştirildi | [`v2.5.1_2026-12-28_20-48_kilit-duzeltmeleri-birlestirme.md`](./v2.5.1_2026-12-28_20-48_kilit-duzeltmeleri-birlestirme.md) | Birleştirme |
 | `v2.5.1` | **2026-12-28 19:02** | v2.5.1 — Kilitliyken açık pencereler gizleniyor, PIN'i olmayan kişi yeniden deneyebiliyor | [`v2.5.1_2026-12-28_19-02_kilitliyken-acik-pencereler-ve-pinsiz-kullanici.md`](./v2.5.1_2026-12-28_19-02_kilitliyken-acik-pencereler-ve-pinsiz-kullanici.md) | Güvenlik |
 | `v2.5.1` | **2026-12-28 18:26** | v2.5.1 — PIN belirleme alanı rakamları açık vermiyor | [`v2.5.1_2026-12-28_18-26_pin-alani-rakamlari-sizdirmiyor.md`](./v2.5.1_2026-12-28_18-26_pin-alani-rakamlari-sizdirmiyor.md) | Güvenlik / Erişilebilirlik |

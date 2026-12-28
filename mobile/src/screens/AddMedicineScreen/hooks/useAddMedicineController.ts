@@ -7,7 +7,6 @@
  */
 
 import { useState, useMemo, useCallback } from 'react';
-import { Alert } from 'react-native';
 import { useAddMedicine } from '../../../hooks/useAddMedicine';
 import { useMedicineStore } from '../../../stores/medicineStore';
 import type { MedicineInstruction, EReceteItem } from '../../../types';
@@ -17,9 +16,11 @@ import {
   getTitckKubKtUrl,
 } from '../../../utils/clinicalSafetyEngine';
 import { getInitialAutoTimes } from '../../../hooks/useAddMedicineHelpers';
+import { useAlert } from '../../../contexts/AlertContext';
 
 export function useAddMedicineController() {
   const addMedicineData = useAddMedicine();
+  const { showAlert } = useAlert();
   const medicines = useMedicineStore(s => s.medicines);
 
   // E-Reçete İçe Aktarma Modalı State'i
@@ -83,10 +84,14 @@ export function useAddMedicineController() {
       addMedicineData.handleAutoTimes(autoTimes);
       // NxM kapsam dışı/belirsizse doz sessizce varsayılana düşmüş olabilir: kullanıcıya doğrulat.
       if (item.needsDoseReview && item.doseReviewNote) {
-        Alert.alert('Dozu kontrol edin', item.doseReviewNote);
+        showAlert({
+          type: 'warning',
+          title: 'Dozu kontrol edin',
+          message: item.doseReviewNote,
+        });
       }
     },
-    [addMedicineData]
+    [addMedicineData, showAlert]
   );
 
   return {

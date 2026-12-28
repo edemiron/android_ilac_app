@@ -37,6 +37,8 @@ interface CustomAlertProps {
   message?: string;
   items?: AlertItem[];
   buttons?: AlertButton[];
+  /** `false`: geri tuşu kapatmaz; düğmesi iş yapan kutu yanıtsız kapanmasın. */
+  cancelable?: boolean;
   onClose: () => void;
 }
 
@@ -69,6 +71,7 @@ function CustomAlert({
   message,
   items,
   buttons,
+  cancelable = true,
   onClose,
 }: CustomAlertProps) {
   const { colors } = useTheme();
@@ -100,12 +103,9 @@ function CustomAlert({
   };
 
   const handleButtonPress = (button: AlertButton) => {
-    if (button.onPress) {
-      button.onPress();
-    }
-    if (button.style !== 'cancel' || !button.onPress) {
-      onClose();
-    }
+    // Önce kapat: düğmenin işi yeni bir uyarı açarsa o uyarı ekranda kalmalı.
+    onClose();
+    button.onPress?.();
   };
 
   return (
@@ -113,7 +113,7 @@ function CustomAlert({
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={onClose}
+      onRequestClose={() => cancelable && onClose()}
       statusBarTranslucent
     >
       <View style={styles.overlay}>
