@@ -2,6 +2,12 @@
 
 **Son güncelleme:** 2026-12-28
 
+## ✅ 2026-12-28 Tasarım ekibi ajanları
+- [x] On rol `.claude/agents/` altında ajan oldu; ortak kurallar ve akış [`docs/agents/TASARIM_EKIBI.md`](../agents/TASARIM_EKIBI.md) içinde.
+- [ ] Akışı gerçek bir ekran işinde baştan sona dene (şimdiye dek yalnız klinik denetçi denendi).
+- [ ] **Hata (denemede bulundu):** ilaç adını gizle ayarı açıkken "Geç mi Kaldım?" penceresi adı kilit ekranında yazıyor; aynı pencere süreyi tarihe bakmadan hesaplıyor (`useAlarmController.ts`, `clinicalSafetyEngine.ts`).
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_22-41_tasarim-ekibi-ajanlari.md`](../archive/v2.5.1_2026-12-28_22-41_tasarim-ekibi-ajanlari.md)
+
 ## ✅ 2026-12-28 Bakıcıya gelen SOS PIN beklemiyor
 - [x] SOS kilitliyken PIN'siz görünüyor; "ilaç alındı / atlandı" bildirimleri PIN bekliyor. Parmak izi penceresi SOS'u örtmüyor (emülatörde denendi).
 - [x] SOS ekrandayken gelen doz bildirimi onun yerine geçmiyor.
