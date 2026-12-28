@@ -2,6 +2,12 @@
 
 **Son güncelleme:** 2026-12-28
 
+## ✅ 2026-12-28 "Geç mi Kaldım?" penceresi: ad gizliliği ve süre
+- [x] Ayar açık ve telefon kilitliyken pencerede ad yok, kilit açılınca geri geliyor (emülatörde denendi).
+- [x] Süre dozun tam tarihinden; bilinmiyorsa ya da doz gecikmediyse yazılmıyor.
+- [ ] **Karar bekliyor:** "çift doz almayın" cümlesi eczacı ya da hekim onayında; metnine dokunulmadı.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_23-02_gec-kaldim-penceresi-ad-ve-sure.md`](../archive/v2.5.1_2026-12-28_23-02_gec-kaldim-penceresi-ad-ve-sure.md)
+
 ## ✅ 2026-12-28 Bakıcıya gelen SOS PIN beklemiyor
 - [x] SOS kilitliyken PIN'siz görünüyor; "ilaç alındı / atlandı" bildirimleri PIN bekliyor. Parmak izi penceresi SOS'u örtmüyor (emülatörde denendi).
 - [x] SOS ekrandayken gelen doz bildirimi onun yerine geçmiyor.

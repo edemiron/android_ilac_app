@@ -53,7 +53,11 @@ import {
 // kopya, `medicineId` OR dali yuzunden cok dozlu ilaclarin ikinci alarm
 // ekranini aninda kapatiyordu (bkz. src/domain/doseLog.ts).
 import { isDoseLogged } from '../../../domain/doseLog';
-import { resolveDoseLogTime, resolveRingingDoseAt } from '../../../domain/alarmDose';
+import {
+  resolveDoseLogTime,
+  resolvePlannedDoseAt,
+  resolveRingingDoseAt,
+} from '../../../domain/alarmDose';
 import { getDoseSnoozeCount } from '../../../stores/helpers/snoozes';
 import { useAlarmHandover } from './useAlarmHandover';
 // Alarm cozumlendiginde giris tekillestirme kaydini BIRAK: aksi halde ayni
@@ -72,7 +76,6 @@ import {
   resolveSnoozeRights,
   resolveAlarmVolumeFloor,
 } from '../helpers';
-import { evaluateMissedDoseAction } from '../../../utils/clinicalSafetyEngine';
 import type { RootStackParamList, ReminderTime, Medicine } from '../../../types';
 
 const log = createScopedLogger('AlarmController');
@@ -1015,26 +1018,16 @@ export function useAlarmController() {
   // v1.8.7: gorsel isaret metinden ayrildi (emoji -> ikon fontu).
   const instructionIconName = medicine ? getInstructionIcon(medicine.instructions) : null;
 
-  // Kaçırılan Doz Klinik Değerlendirmesi
-  const missedDoseEvaluation = useMemo(() => {
-    const now = new Date();
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
-
-    let scheduledMinutes = currentMinutes;
-    if (scheduledTime) {
-      const schedDate = new Date(scheduledTime);
-      if (!isNaN(schedDate.getTime())) {
-        scheduledMinutes = schedDate.getHours() * 60 + schedDate.getMinutes();
-      }
-    }
-
-    return evaluateMissedDoseAction({
-      scheduledMinutesOfDay: scheduledMinutes,
-      currentMinutesOfDay: currentMinutes,
-      frequencyPerDay: medicine?.frequency || 1,
-      medicineName: medicine?.name || 'İlacınız',
-    });
-  }, [scheduledTime, medicine]);
+  // "Geç mi Kaldım?" penceresindeki sürenin dayanağı. Yukarıdaki `scheduledTime` DEĞİL, route'un ham
+  // değeri okunur: o, bilinmeyen zamanı "şimdi" sayar.
+  const plannedDoseAt = resolvePlannedDoseAt(
+    {
+      scheduledTime: routeScheduledTime,
+      originalScheduledTime: routeOriginalScheduledTime,
+      isSnooze: isSnoozeAlarm,
+    },
+    doseClockTime
+  );
 
   return {
     navigation,
@@ -1055,7 +1048,7 @@ export function useAlarmController() {
     handleCancelSkip,
     missedDoseModalVisible,
     setMissedDoseModalVisible,
-    missedDoseEvaluation,
+    plannedDoseAt,
     handleTake,
     handleSkip,
     handleConfirmSkip,

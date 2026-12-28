@@ -78,7 +78,7 @@ function renderAlarm() {
     handleCancelSkip: jest.fn(),
     missedDoseModalVisible: false,
     setMissedDoseModalVisible: jest.fn(),
-    missedDoseEvaluation: null,
+    plannedDoseAt: null,
     handleTake: jest.fn(),
     handleSkip: jest.fn(),
     handleConfirmSkip: jest.fn(),

@@ -126,19 +126,21 @@ describe('clinicalSafetyEngine', () => {
   describe('evaluateMissedDoseAction', () => {
     // Uygulama tibbi karar / doz onerisi VERMEZ. Eskiden bu fonksiyon genel
     // bir kuralla "hemen al" ya da "bu dozu atla" diyordu.
+    const NOW = new Date(2026, 11, 28, 10, 30);
+    const at = (day: number, hh: number, mm: number) => new Date(2026, 11, day, hh, mm);
+    const evaluate = (scheduledAt: Date | null, medicineName?: string) =>
+      evaluateMissedDoseAction({ scheduledAt, now: NOW, medicineName });
+    const DURATION = /\d+ (gün|sa|dk|days?|h|min)\b/;
+
     const cases = [
-      { label: 'kucuk gecikme', scheduled: 540, current: 600, frequency: 2 },
-      { label: 'buyuk gecikme', scheduled: 540, current: 1140, frequency: 2 },
-      { label: 'gece yarisi gecisi', scheduled: 1380, current: 30, frequency: 1 },
+      { label: 'kucuk gecikme', scheduledAt: at(28, 9, 30) },
+      { label: 'buyuk gecikme', scheduledAt: at(27, 8, 0) },
+      { label: 'zamani bilinmeyen doz', scheduledAt: null },
+      { label: 'saati gelmemis doz', scheduledAt: at(28, 11, 0) },
     ];
 
     it.each(cases)('$label: al/atla KARARI vermez, danismaya yonlendirir', c => {
-      const evaluation = evaluateMissedDoseAction({
-        scheduledMinutesOfDay: c.scheduled,
-        currentMinutesOfDay: c.current,
-        frequencyPerDay: c.frequency,
-        medicineName: 'Test',
-      });
+      const evaluation = evaluate(c.scheduledAt, 'Test');
 
       expect(evaluation.action).toBe('CONSULT_DOCTOR');
       const text = [
@@ -156,24 +158,44 @@ describe('clinicalSafetyEngine', () => {
       expect(evaluation.safetyTipEn).toMatch(/doctor or pharmacist/);
     });
 
-    it('gecikme suresini olgu olarak bildirir', () => {
-      const evaluation = evaluateMissedDoseAction({
-        scheduledMinutesOfDay: 540,
-        currentMinutesOfDay: 690,
-        medicineName: 'Parol',
-      });
+    it.each([
+      ['ayni gun', at(28, 8, 0), '2 sa 30 dk', '2 h 30 min'],
+      ['bir saatten az', at(28, 10, 25), '5 dk', '5 min'],
+      ['gece yarisini gecen', at(27, 23, 0), '11 sa 30 dk', '11 h 30 min'],
+      ['dun kalan', at(27, 8, 0), '1 gün 2 sa 30 dk', '1 day 2 h 30 min'],
+      ['tam iki gun', at(26, 10, 30), '2 gün', '2 days'],
+    ])('%s dozda gecen sureyi tam tarihten hesaplar', (_label, scheduledAt, tr, en) => {
+      const evaluation = evaluate(scheduledAt, 'Parol');
 
-      expect(evaluation.descriptionTr).toContain('Parol');
-      expect(evaluation.descriptionTr).toContain('2 sa 30 dk');
+      expect(evaluation.titleTr).toBe('Doz Saati Geçti');
+      expect(evaluation.descriptionTr).toContain(`Parol için planlanan saatten ${tr} geçti.`);
+      expect(evaluation.descriptionEn).toContain(`The scheduled time for Parol was ${en} ago.`);
     });
 
-    it('gece yarisini gecen gecikmeyi dogru hesaplar', () => {
-      const evaluation = evaluateMissedDoseAction({
-        scheduledMinutesOfDay: 1380,
-        currentMinutesOfDay: 30,
-      });
+    it.each([
+      ['zamani bilinmeyen', null],
+      ['gecersiz tarihli', new Date('bozuk')],
+      ['saati gelmemis', at(28, 11, 0)],
+      ['yarin calacak', at(29, 9, 0)],
+      ['tam simdi calan', NOW],
+    ])('%s dozda sure yazmaz, saatin gectigini de soylemez', (_label, scheduledAt) => {
+      const evaluation = evaluate(scheduledAt, 'Parol');
 
-      expect(evaluation.descriptionTr).toContain('1 sa 30 dk');
+      expect(evaluation.descriptionTr).not.toMatch(DURATION);
+      expect(evaluation.descriptionEn).not.toMatch(DURATION);
+      expect(evaluation.descriptionTr).not.toMatch(/planlanan saatten/i);
+      expect(evaluation.descriptionEn).not.toMatch(/scheduled time/);
+      expect(evaluation.titleTr).not.toMatch(/Geçti/);
+      expect(evaluation.titleEn).not.toMatch(/Passed/);
+      expect(evaluation.descriptionTr).toMatch(/bu uygulama bu kararı veremez/);
+    });
+
+    it('ad verilmezse iki dilde de adsiz cumle kurar', () => {
+      const evaluation = evaluate(at(28, 8, 0));
+
+      expect(evaluation.descriptionTr).toMatch(/^Planlanan saatten 2 sa 30 dk geçti\./);
+      expect(evaluation.descriptionEn).toMatch(/^The scheduled time was 2 h 30 min ago\./);
+      expect(evaluation.descriptionEn).not.toMatch(/İlacınız|undefined/);
     });
   });
 
