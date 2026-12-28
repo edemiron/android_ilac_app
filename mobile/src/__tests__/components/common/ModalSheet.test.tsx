@@ -127,7 +127,7 @@ describe('ModalSheet', () => {
   });
 
   it('renders children inside body', () => {
-    const { getByText } = render(
+    render(
       <ModalSheet visible onClose={() => {}}>
         <></>
       </ModalSheet>
@@ -137,11 +137,7 @@ describe('ModalSheet', () => {
 
   it('renders actions slot when provided', () => {
     const { getByText } = render(
-      <ModalSheet
-        visible
-        onClose={() => {}}
-        actions={<></>}
-      >
+      <ModalSheet visible onClose={() => {}} actions={<></>}>
         <></>
       </ModalSheet>
     );

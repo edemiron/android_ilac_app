@@ -12,7 +12,6 @@ import {
   isDeviceLocalSettingKey,
   stripDeviceLocalSettings,
   stripDeviceLocalSettingsFromCloud,
-  findLeakedDeviceLocalKeys,
 } from '../../domain/settingsScope';
 
 describe('DEVICE_LOCAL_SETTING_KEYS', () => {
@@ -88,17 +87,5 @@ describe('stripDeviceLocalSettingsFromCloud — INDIRME tarafi', () => {
 
   it('undefined bulut ayarinda bos doner', () => {
     expect(stripDeviceLocalSettingsFromCloud(undefined)).toEqual({});
-  });
-});
-
-describe('findLeakedDeviceLocalKeys', () => {
-  it('sizan alanlari isimleriyle bildirir', () => {
-    expect(
-      findLeakedDeviceLocalKeys({ wakeUpTime: '08:00', securityPin: 'x', lockTimeout: 2 }).sort()
-    ).toEqual(['lockTimeout', 'securityPin']);
-  });
-
-  it('temiz yukte bos liste doner', () => {
-    expect(findLeakedDeviceLocalKeys({ wakeUpTime: '08:00' })).toEqual([]);
   });
 });

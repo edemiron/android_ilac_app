@@ -1,4 +1,3 @@
-import React from 'react';
 import { View } from 'react-native';
 import { ClinicalButton } from '../common/ClinicalButton';
 import { useLanguage } from '../../contexts/LanguageContext';

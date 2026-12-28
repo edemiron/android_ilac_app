@@ -64,5 +64,3 @@ const styles = StyleSheet.create({
     marginTop: -1,
   },
 });
-
-export default SettingsSection;

@@ -2,7 +2,6 @@
  * PharmacySearchBar — Eczane, ilçe veya mahalle arama çubuğu
  */
 
-import React from 'react';
 import { View, TextInput, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { ThemeColors } from '../../../contexts/ThemeContext';

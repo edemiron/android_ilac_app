@@ -26,10 +26,6 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
-jest.mock('react-native-chart-kit', () => ({
-  LineChart: 'LineChart',
-  PieChart: 'PieChart',
-}));
 
 // Sprint 87A: CircularProgress import zincirinde react-native-svg yüklüyor
 // (Babel transform problemi). Test ortaminda stub olarak kullan.

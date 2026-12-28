@@ -6,7 +6,7 @@
  * tatmin edici haptik titreşim eşliğinde görsel bir onay deneyimi sunar.
  */
 
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated, Easing, Linking, Share } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';

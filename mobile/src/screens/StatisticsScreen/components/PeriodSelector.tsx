@@ -5,7 +5,6 @@
  * ikinci bir segment üst üste konmaz.
  */
 
-import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Chip } from '../../../components/common/Chip';
 import type { Period } from '../helpers';

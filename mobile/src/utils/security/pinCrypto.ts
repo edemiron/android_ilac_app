@@ -11,8 +11,6 @@ import * as Crypto from 'expo-crypto';
 
 const PIN_HASH_ROUNDS = 10_000;
 const PIN_HASH_ALGO = Crypto.CryptoDigestAlgorithm.SHA256;
-const PIN_MIN_LENGTH = 4;
-const PIN_MAX_LENGTH = 6;
 
 /**
  * 32 byte rastgele salt uret (hex encode).
@@ -52,16 +50,6 @@ export function constantTimeEqual(a: string, b: string): boolean {
     diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
   return diff === 0;
-}
-
-/**
- * PIN form validasyonu.
- * Sadece rakam, 4-6 hane uzunlugunda.
- */
-export function isValidPin(pin: string): boolean {
-  if (typeof pin !== 'string') return false;
-  if (pin.length < PIN_MIN_LENGTH || pin.length > PIN_MAX_LENGTH) return false;
-  return /^[0-9]+$/.test(pin);
 }
 
 /**

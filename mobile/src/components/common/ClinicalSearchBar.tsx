@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   View,
   TextInput,
@@ -12,7 +11,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { radius, spacing } from '../../theme/tokens';
 import { touchTargetHitSlop, TARGET_TOUCH_TARGET } from '../../theme/a11y';
 
-export interface ClinicalSearchBarProps {
+interface ClinicalSearchBarProps {
   value: string;
   onChangeText: (text: string) => void;
   placeholder?: string;

@@ -166,14 +166,28 @@
 
 ---
 
-## 20. Ayrıştırılmış Değeri Yeniden Tahmin Etme, Kaynağını Taşı (2026-12-27)
+## 20. Yayından Önce Canlıdaki Kodun Hangi Commit Olduğunu Bul (2026-12-24)
+**Sorun:** Dört sunucu işlevi, farkın yalnız kanal adları olduğu varsayılarak yayınlandı; canlıda ise 2026-09-06 kodu vardı ve aradaki SOS/bakıcı değişiklikleri de incelenmeden canlıya gitti.
+
+**Pratik kural:** Farkı son commit ile değil, canlıdaki sürümle al. Yöntem: [yayın kaydı](../archive/v2.5.1_2026-12-24_12-24_sos-ve-bakici-islevleri-yayini.md).
+
+---
+
+## 21. Tam Ekran Bildirimini Susturma, Görünmeden Devralma (2026-12-24)
+**Sorun:** Kilitli telefonda doz alarmı bazen kilidin arkasında kalıyordu. Taşıyıcı bildirimdeki `setSilent(true)` tam ekranı tamamen kapatıyordu; AlarmScreen de görünmeden bildirimleri iptal edip ses servisini durduruyordu. İlk teşhis yalnız zamanlamaya bakıp nedeni eksik buldu.
+
+**Pratik kural:** Tam ekran bildirimini susturmak için kanalı sessiz yap, `setSilent` kullanma. Ekran görünmeden (`useAlarmHandover`) native alarmın hiçbir parçasını kapatma. Tam ekran açılmıyorsa tahmin etme, SystemUI'nin kararını oku: `adb shell dumpsys activity service com.android.systemui/.SystemUIService NotifInterruptLog`.
+
+---
+
+## 22. Ayrıştırılmış Değeri Yeniden Tahmin Etme, Kaynağını Taşı (2026-12-27)
 **Sorun:** Katalogdaki doz ve form ekrana giderken addan yeniden tahmin ediliyor, "10/160/25 MG" kırpılıyor, "çiğneme" iğne oluyordu. İlk düzeltme her geçerli formu kesin saydı; bu kez de Firebase'in `other` yer tutucusu addaki "TABLET"i ezdi.
 
 **Pratik kural:** Bir değerin kesin mi tahmin mi olduğunu değerin kendisinden anlamaya çalışma; kaydın nereden geldiğini taşı (`fromCatalogue`). Kısa kalıpları kelime sınırıyla yaz ve yeni kuralı listenin tamamında eski/yeni farkına bakarak dene.
 
 ---
 
-## 21. Tipteki Listeyi Elle Kopyalama (2026-12-27)
+## 23. Tipteki Listeyi Elle Kopyalama (2026-12-27)
 **Sorun:** `MedicineForm` tipine `inhaler` eklenirken ekran seçicileri ve yedek şeması ayrı ayrı elle yazılmış listelerdi. Seçicide form eksik kaldı; şemada eksik kalan tek form, inhaler kullananın bütün yedeğini reddettirdi. Hiçbir araç uyarmadı.
 
 **Pratik kural:** Bir birleşim tipinin bütün değerlerini gezen liste `Record<Tip, …>` olsun; eksik değer `tsc` hatası verir. Zod şemasını ve testlerdeki beklenen listeyi de oradan türet. Yeni değer eklerken `git grep "'<var olan değer>'"` ile kopyaları ara.

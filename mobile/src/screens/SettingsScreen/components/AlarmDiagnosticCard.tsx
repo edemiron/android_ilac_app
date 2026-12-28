@@ -5,7 +5,7 @@
  * gerçekten çaldığını ancak test alarmı gösterir. Altında izinler liste satırı olarak, 14 günlük plan özeti ve kilit ekranı test alarmı durur.
  */
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   View,
   Text,

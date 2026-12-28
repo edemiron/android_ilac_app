@@ -12,9 +12,9 @@ import { createScopedLogger } from './logger';
 
 const log = createScopedLogger('DiagnosticTelemetry');
 
-export type DiagnosticLevel = 'debug' | 'info' | 'warn' | 'error';
+type DiagnosticLevel = 'debug' | 'info' | 'warn' | 'error';
 
-export interface DiagnosticEvent {
+interface DiagnosticEvent {
   scope: string;
   level: DiagnosticLevel;
   message: string;

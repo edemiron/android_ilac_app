@@ -62,7 +62,7 @@ export function useAddMedicineController() {
 
   // E-Reçeteden seçilen ilacı forma otomatik yerleştir
   const handleSelectEReceteMedicine = useCallback(
-    (item: EReceteItem, recipeNo: string) => {
+    (item: EReceteItem) => {
       addMedicineData.updateFormField('name', item.name);
       addMedicineData.updateFormField('frequency', item.frequency);
       if (item.form) {

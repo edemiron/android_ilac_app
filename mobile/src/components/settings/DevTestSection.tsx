@@ -94,5 +94,3 @@ export const DevTestSection: React.FC<DevTestSectionProps> = ({
     </SettingsSection>
   );
 };
-
-export default DevTestSection;

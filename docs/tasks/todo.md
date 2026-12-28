@@ -2,6 +2,14 @@
 
 **Son güncelleme:** 2026-12-28
 
+## ✅ 2026-12-28 Alarm dalı master'a alındı
+- [x] Alarm, erteleme, SOS, bakıcı düzeltmeleri ve ölü kod temizliği açık rıza akışıyla birleştirildi
+- [x] Bağımsız inceleme (birleşme kusuru yok), tam test
+- [ ] **Rıza geri alınınca bakıcı:** hasta eşitlemeyi kapatıp buluttaki kopyayı silmezse bakıcının telefonu eski programla çalmayı sürdürür; rıza metni "bakıcınız bildirim almaz" diyor
+- [ ] **Rıza penceresi ve alarm:** alarm ekranı bağlantıyla açılırsa açık kalan rıza penceresi üstünde durabilir (`closeConsentPrompt` yalnız `navigateToAlarmScreen`'de)
+- [ ] **Cihaz:** birleşik koddan yeni APK derle; kilitli ekranda doz alarmı ve rıza ekranlarını birlikte dene
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_10-27_alarm-dali-master-birlesimi.md`](../archive/v2.5.1_2026-12-28_10-27_alarm-dali-master-birlesimi.md)
+
 ## ✅ 2026-12-28 Açık rıza akışı ve gizlilik politikası bağlantısı
 **Karar (kullanıcı, 2026-12-27):** bulut eşitlemesi de açık rızaya bağlanacak.
 
@@ -23,7 +31,7 @@
 - [x] Eşitleme reddedilince ya da kapatılınca "buluttaki kopya da silinsin mi?" sorusu; Ayarlar → Gizlilik'te silme satırı
 - [x] 24 saatten eski doz kaydı bakıcıya bildirilmez (sunucu ve bakıcı uygulaması)
 - [x] **Yayın:** kural canlıda, yalnız `onMedicineLogCreated` ([kayıt](../archive/v2.5.1_2026-12-28_09-48_eski-doz-bildirimi-yayini.md))
-- [ ] ⚠️ `master`'daki sunucu kodu canlıdan eski: `claude/youthful-bhaskara-70894f` alınmadan tam functions yayını yapılmaz
+- [x] `master`'daki sunucu kodu canlıdan eskiydi; alarm dalı 2026-12-28'de alındı
 
 - ⏳ **Açık (hukuk):** rıza metinlerinin onayı; buluttaki kopyayı sormanın yeterli olup olmadığı; SOS'un dayanağı; rıza kaydının sunucuda da tutulup tutulmayacağı.
 - ⏳ **Açık:** politika adresi (`PRIVACY_POLICY_URL` boş, bağlantı görünmüyor).
@@ -161,6 +169,67 @@ Ayrıntı: [docs/archive/v2.5.1_2026-12-26_10-45_ice-aktarma-talimat-tahmini.md]
 - ✅ Barkod çıkarımında BID/TID/QID yalnız sıklığı belirler; aç/tok ilacın kendi kuralından gelir.
 - ⏳ **Açık (ürün kararı):** barkod çıkarımındaki ilaç sınıfı kuralları (ör. ağrı kesici → tok) formda öneri olarak duruyor.
 - ⏳ **Açık:** inceleme ekranlarının emülatör kontrolü ve gerçek Gemini yanıtı.
+
+
+## 🧭 2026-12-25 Süper admin paneli ve yapay zekâ sağlayıcıları (1. aşama yazıldı, yayın bekliyor)
+
+Plan: [2026-12-25-super-admin-paneli-ve-ai-saglayicilari.md](../plans/2026-12-25-super-admin-paneli-ve-ai-saglayicilari.md)
+
+- [ ] 0. Hazır Gemini düzeltmesini yayınla
+- [x] 1. İstatistik paneli: kod ve testler tamam ([kayıt](../archive/v2.5.1_2026-12-25_12-10_istatistik-paneli.md))
+- [x] 1a. Panel tasarımı: "Kontrol masası" ([kayıt](../archive/v2.5.1_2026-12-25_13-20_panel-tasarimi.md))
+- [x] 1b. Paneli yayınla: site ve üç işlev canlıda (2026-12-25); panel, reCAPTCHA ve App Check canlıda; yönetici yetkisi verildi (2026-12-26); panele girildi, sayılar canlı kaynakla karşılaştırıldı; gece kaydının ilk çalışması (02:50) izlenecek
+- [ ] 2. Sağlayıcı katmanı
+- [ ] 3. Panelde yapay zekâ ayarları
+- [ ] 4. Gemini ile yeni modeli karşılaştır
+- [ ] 5. Uygulamada rıza ekranı ve metinler
+- [ ] 6. Hukuki kontrolden sonra geçiş
+
+## 🩹 2026-12-23 Temizlikte bulunan dört hata
+
+Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [arşiv kaydı](../archive/v2.5.1_2026-12-23_00-15_sos-bakici-skt-katalog-duzeltmeleri.md)
+
+- [x] SOS yalnız sunucuda onaylanan bakıcıyı sayar; doğrulanamazsa 112'yi önerir; her ağ adımı 10 sn ile sınırlı
+- [x] Bakıcı, okunamayan programda yüzde yerine nedenini görür; okunamayan doz "Bilinmiyor"
+- [x] Son kullanma etiketi ile rengi aynı takvim gününü sayar; bozuk tarihte rozet çizilmez
+- [x] Hiç çalışmayan istemci katalog yazması silindi, kural kapalı kaldı
+- [ ] Gerçek cihazda dene: SOS (internet açık, kapalı, gönderirken kesilen) ve bakıcı ekranı (izin kapalı, çevrimdışı)
+- [x] Bakıcının sayımı, doz listesi ve "İlaç saati geldi" bildirimi yalnız hastanın bugün alacağı dozları kapsar ([arşiv kaydı](../archive/v2.5.1_2026-12-23_00-45_bakici-bugunun-dozlari.md))
+- [x] Bakıcının telefonuna kurulmuş "İlaç saati geldi" bildirimi, doz alınınca ya da kapatılınca iptal edilir ([arşiv kaydı](../archive/v2.5.1_2026-12-23_02-00_bakici-bildirim-iptali.md))
+- [x] Bakıcının uygulaması kapalıyken kapatılan hatırlatma/ilaç: sunucu sessiz mesaj gönderir, telefon bildirimleri eşitler ([arşiv kaydı](../archive/v2.5.1_2026-12-23_01-45_bakici-sessiz-program-mesaji.md))
+- [x] Canlı sunucu işlevleri çalışmıyordu: kart reddedildiği için fatura hesabı kapanmıştı (günlükte ilk görülen 2026-12-21 21:49). 2026-12-23 15:07'de yeniden açıldı; 12 işlevin hepsi `ACTIVE`. Kesinti sırasındaki SOS ve doz push'ları gitmedi
+- [x] `onMedicineWritten`, `onReminderTimeWritten`, `onCaregiverRelationshipWritten` 2026-12-23 15:09'da yayınlandı; etkisi yeni uygulama sürümüyle başlar
+- [ ] Fatura hesabı kapanırsa haber verecek bir uyarı kur: kesinti iki gün fark edilmedi, SOS push'u da durdu
+- [x] Gerçek cihaz denemesi için imzalı APK derlendi, emülatörde açılışı görüldü ([arşiv kaydı](../archive/v2.5.1_2026-12-23_15-45_imzali-deneme-apk.md))
+- [x] `migrateCaregiverRelationshipIds` canlıda yoktu, 2026-12-23 22:34'te yayınlandı ([arşiv kaydı](../archive/v2.5.1_2026-12-23_22-34_iliski-tasima-islevi-yayini.md))
+- [x] Okunamayan iki eski hastanın takibi 2026-12-23 23:07'de kaldırıldı; izin hataları bitti, ilişki sonu mesajı canlıda telefona ulaştı ([arşiv kaydı](../archive/v2.5.1_2026-12-23_22-34_iliski-tasima-islevi-yayini.md))
+- [x] SOS ve bakıcı bildirimleri oluşmuyordu (0 ile başlayan titreşim deseni, eski kanal adları); kod düzeltildi ([arşiv kaydı](../archive/v2.5.1_2026-12-24_01-45_sos-ve-bakici-bildirimi-duzeltmesi.md))
+- [x] `onMedicineLogCreated`, `onRemoteReminderCreated`, `onEmergencyAlertCreated`, `onCaregiverAlertCreated` 2026-12-24 12:24'te yayınlandı ([arşiv kaydı](../archive/v2.5.1_2026-12-24_12-24_sos-ve-bakici-islevleri-yayini.md))
+- [ ] Yeni APK ile SOS ve doz bildirimini iki cihazda dene
+- [x] Canlıda eylül kodunu çalıştıran beş işlev incelendi ([arşiv kaydı](../archive/v2.5.1_2026-12-24_13-00_eski-islevlerin-yayin-incelemesi.md))
+- [x] Yapay zekâ `gemini-3.5-flash-lite`'a geçirildi, hesap silme taraması ilk adıma alındı ([arşiv kaydı](../archive/v2.5.1_2026-12-24_15-50_yapay-zeka-modeli-ve-hesap-silme-sirasi.md))
+- [ ] `geminiGenerate` ve `geminiSearch`'ü yayınla, uygulamada ilaç bilgisi ve kutu fotoğrafını dene (yeni modelin yanıtı henüz görülmedi)
+- [ ] Hesap silme: dizinleri yayınla, hazır olunca `deleteMyAccount`'u yayınla
+- [ ] `createCaregiverInvite` ve `redeemCaregiverInvite`'ı yayınla (ön koşul yok)
+- [ ] Gerçek cihazda dene: bakıcının uygulaması kapalıyken hasta dozu erken alınca, hatırlatmayı kapatınca ya da bakıcıyı kaldırınca bildirim çalmamalı (2026-12-24 denendi: mesaj kapalı telefona ulaşıyor, ama üstteki hata yüzünden silinecek bildirim yoktu; düzeltmeden sonra yinelenecek)
+- [x] İlişkisi biten, hesabını silen ya da program iznini kapatan hastanın kurulu bildirimleri bakıcının telefonundan silinir ([arşiv kaydı](../archive/v2.5.1_2026-12-23_14-46_bakici-biten-iliski-bildirimleri.md))
+- [ ] Hatırlatma günü kayıtlı olmayan ilaçta liste 7, Ana Sayfa 30 gün varsayıyor (tek varsayılan seçilmeli)
+
+## 🧹 2026-12-22 Ölü kod temizliği
+
+Kanıtlı liste: [olu-kod-raporu-2026-12-22.md](olu-kod-raporu-2026-12-22.md) · Sonuç: [arşiv kaydı](../archive/v2.5.1_2026-12-22_22-30_olu-kod-temizligi.md)
+
+- [x] Başlangıç ölçümü, aday çıkarma ve çürütme
+- [x] Kullanıcı onayı: kesin ölü listenin tamamı + K1, K5, K7, K8
+- [x] Kullanılmayan 23 dosya ve testleri
+- [x] Native yöntemler, betikler ve 3 bağımlılık
+- [x] A/B ana ekran düzeni ve sesli komut
+- [x] Servis, alarm/bildirim, ekran ve hook'lardaki ölü bildirimler
+- [x] Gereksiz `export`, `React` importu ve kullanılmayan değişkenler; kural artık `error`
+- [x] knip kuruldu, CI'a bağlandı
+- [ ] **Karar bekleyen:** K2, K3, K4, K6, K9, K10, K11, K12, K13 (kodda `@beklemede` ya da `mobile/knip.jsonc` istisnası)
+- [x] Olası hatalar incelendi (raporun 4. bölümü) ve düzeltildi (yukarıda); ses tuşu hata değil, yarım özellik (K13)
+- [ ] Gerçek cihazda duman testi (alarm, erteleme, widget, bakıcı)
 
 ## ✅ 2026-12-20 Açık işlerin kapatılması (ürün kararları + uygulama)
 

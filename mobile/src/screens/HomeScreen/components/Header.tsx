@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import {
   View,
   Text,
@@ -18,7 +18,7 @@ import { CircularProgress } from '../../../components/common/CircularProgress';
 import { HeaderIconButton } from '../../../components/common/HeaderIconButton';
 import { UserAvatar } from './UserAvatar';
 
-export interface HeaderProps {
+interface HeaderProps {
   /** Selamlama metni ("Merhaba, Ahmet" veya sadece "Günaydın"). */
   greeting: string;
   /** Tarih metni ("Bugün", "12 Ağustos Pazartesi"). */
@@ -67,7 +67,6 @@ export function shouldStackHeaderActions(
 
 export function Header({
   greeting,
-  dynamicDate,
   totalDoses,
   completedCount,
   currentStreak = 0,

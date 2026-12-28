@@ -1,30 +1,18 @@
 /**
  * Doz basina erteleme sayisi (helpers/snoozes.ts).
  *
- * Erteleme kayitlari gecicidir; "bu doz kac kez ertelendi" bilgisi doz
- * kaydedilirken sayilip `doseSnoozeCounts` haritasinda saklanir.
+ * Erteleme hakki ve istatistik notu ayni haritadan (`doseSnoozeCounts`) okunur.
  */
 
 import {
   buildDoseSnoozeKey,
-  countSnoozesForDose,
+  getDoseSnoozeCount,
   recordDoseSnoozeCount,
 } from '../../stores/helpers/snoozes';
 
 // Yerel saatle kurulur: gun anahtari YEREL gune gore hesaplaniyor.
 const at = (day: number, hour: number, minute = 0) =>
   new Date(2026, 10, day, hour, minute, 0, 0).toISOString();
-
-const snooze = (overrides: Record<string, unknown> = {}) => ({
-  id: 's-1',
-  medicineId: 'med-1',
-  reminderTimeId: 'rt-1',
-  originalScheduledTime: at(13, 8),
-  createdAt: at(13, 8, 1),
-  snoozeCount: 1,
-  isActive: true,
-  ...overrides,
-});
 
 describe('buildDoseSnoozeKey', () => {
   it('hatirlatma + YEREL gun anahtari uretir', () => {
@@ -39,44 +27,25 @@ describe('buildDoseSnoozeKey', () => {
     expect(buildDoseSnoozeKey('rt-1', 'bozuk')).toBeNull();
     expect(buildDoseSnoozeKey('', at(13, 8))).toBeNull();
   });
+
+  it('test alarmi gercek doz degildir, sayilmaz', () => {
+    expect(buildDoseSnoozeKey('test-reminder', at(13, 8))).toBeNull();
+  });
 });
 
-describe('countSnoozesForDose', () => {
-  it('ayni hatirlatmanin ayni gunku ertelemelerini sayar', () => {
-    const snoozes = [
-      snooze({ id: 'a', snoozeCount: 1 }),
-      snooze({ id: 'b', snoozeCount: 2, createdAt: at(13, 8, 6) }),
-    ];
-    expect(countSnoozesForDose(snoozes, 'med-1', 'rt-1', at(13, 8))).toBe(2);
+describe('getDoseSnoozeCount', () => {
+  const counts = { 'rt-1|2026-11-13': 2 };
+
+  it('dozun gunune gore okur; baska saat ya da baska gun karismaz', () => {
+    expect(getDoseSnoozeCount(counts, 'rt-1', '2026-11-13T08:00:00')).toBe(2);
+    expect(getDoseSnoozeCount(counts, 'rt-2', '2026-11-13T08:00:00')).toBe(0);
+    expect(getDoseSnoozeCount(counts, 'rt-1', '2026-11-14T08:00:00')).toBe(0);
   });
 
-  it('pasiflestirilmis ertelemeyi de sayar (doz cozumlenince pasif olur)', () => {
-    expect(countSnoozesForDose([snooze({ isActive: false })], 'med-1', 'rt-1', at(13, 8))).toBe(1);
-  });
-
-  it('onceki ertelemeler temizlenmis olsa da en buyuk snoozeCount esas alinir', () => {
-    // Yalnizca ucuncu erteleme kaydi kalmis.
-    expect(countSnoozesForDose([snooze({ snoozeCount: 3 })], 'med-1', 'rt-1', at(13, 8))).toBe(3);
-  });
-
-  it('baska ilacin, baska saatin ya da baska gunun ertelemesini saymaz', () => {
-    const snoozes = [
-      snooze({ medicineId: 'med-2' }),
-      snooze({ reminderTimeId: 'rt-2' }),
-      snooze({ createdAt: at(12, 8, 1), originalScheduledTime: at(12, 8) }),
-    ];
-    expect(countSnoozesForDose(snoozes, 'med-1', 'rt-1', at(13, 8))).toBe(0);
-  });
-
-  it('createdAt yoksa originalScheduledTime gunune bakar', () => {
-    expect(
-      countSnoozesForDose([snooze({ createdAt: undefined })], 'med-1', 'rt-1', at(13, 8))
-    ).toBe(1);
-  });
-
-  it('erteleme yoksa ya da doz zamani bozuksa 0', () => {
-    expect(countSnoozesForDose([], 'med-1', 'rt-1', at(13, 8))).toBe(0);
-    expect(countSnoozesForDose([snooze()], 'med-1', 'rt-1', 'bozuk')).toBe(0);
+  it('bildirimin tasidigi sayiyla buyuk olan gecerlidir', () => {
+    expect(getDoseSnoozeCount(counts, 'rt-1', at(13, 8), '3')).toBe(3);
+    expect(getDoseSnoozeCount(counts, 'rt-1', at(13, 8), 1)).toBe(2);
+    expect(getDoseSnoozeCount(undefined, 'rt-1', at(13, 8), 'bozuk')).toBe(0);
   });
 });
 

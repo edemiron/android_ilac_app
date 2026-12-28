@@ -5,7 +5,8 @@
  * modern kartlar, telefon düzenleme, kopyalama aksiyonları ve manuel eşitleme ile gösterir.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import type React from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,

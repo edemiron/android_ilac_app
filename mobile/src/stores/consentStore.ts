@@ -147,7 +147,10 @@ export async function isCloudSyncAllowed(userId: string | null | undefined): Pro
   return getConsentStatus('cloudSync', userId) === 'granted';
 }
 
-/** Yalnız testler: uygulamanın yeniden açılmasını taklit eder (disk kalır, bellek gider). */
+/**
+ * Yalnız testler: uygulamanın yeniden açılmasını taklit eder (disk kalır, bellek gider).
+ * @internal
+ */
 export function __reloadConsentsForTests(): void {
   generation += 1;
   loading = null;

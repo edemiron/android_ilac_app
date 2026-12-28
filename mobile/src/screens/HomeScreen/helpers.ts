@@ -8,7 +8,7 @@ import type { MedicineLog } from '../../types';
 import type { TodayReminder } from './types';
 import type { TimeSlotGroupData } from './components/TimeSlotGrid';
 
-export interface RelativeTimeResult {
+interface RelativeTimeResult {
   text: string;
   isNow: boolean;
   isPast: boolean;
@@ -92,7 +92,7 @@ export function getRelativeTimeText(
   };
 }
 
-export type TimeSlotKey = TimeSlotGroupData['key'];
+type TimeSlotKey = TimeSlotGroupData['key'];
 
 /** Saati zaman dilimine eşler: sabah <12, öğle <17, akşam <21, gece diğer. */
 export function getTimeSlotKey(hour: number): TimeSlotKey {

@@ -29,6 +29,22 @@ const ANDROID_MAIN = path.join(__dirname, '..', '..', '..', 'android', 'app', 's
 const readAndroidFile = (...segments: string[]) =>
   fs.readFileSync(path.join(ANDROID_MAIN, ...segments), 'utf8');
 
+const MOBILE = path.join(__dirname, '..', '..', '..');
+const SERVER_FUNCTIONS = path.join(MOBILE, '..', 'server', 'functions');
+
+/** Bildirim gönderen bütün kaynaklar: uygulama, arka plan girişi ve sunucu işlevleri. */
+const senderSources = [
+  path.join(MOBILE, 'index.ts'),
+  ...fs
+    .readdirSync(path.join(MOBILE, 'src'), { recursive: true, encoding: 'utf8' })
+    .filter(file => /\.tsx?$/.test(file) && !file.includes('__tests__'))
+    .map(file => path.join(MOBILE, 'src', file)),
+  ...fs
+    .readdirSync(SERVER_FUNCTIONS)
+    .filter(file => file.endsWith('.js'))
+    .map(file => path.join(SERVER_FUNCTIONS, file)),
+].map(file => ({ name: path.basename(file), text: fs.readFileSync(file, 'utf8') }));
+
 describe('kanal kimlikleri — JS / native / XML hizasi', () => {
   it('surum eki gecmiste kullanilmis bir deger OLMAMALI', () => {
     // v1 / v4 / v6 / v7 farkli ailelerde kullanildi; tekrar kullanmak
@@ -79,12 +95,14 @@ describe('kanal kimlikleri — JS / native / XML hizasi', () => {
   // Ihlal edildiginde `createChannel` REDDEDER; eskiden tum kanal olusturma
   // tek try/catch icinde oldugu icin bir tek hatali desen butun kanallari
   // (36 tanesini) olusturulamaz hale getiriyordu.
-  it('hicbir kanal gecersiz vibrationPattern kullanmiyor', () => {
-    const source = fs.readFileSync(
-      path.join(__dirname, '..', '..', 'utils', 'notifications', 'channels.ts'),
-      'utf8'
+  // Ayni kural bildirimin kendisi icin de gecerli: reddedilen SOS ve bakici
+  // bildirimleri hic gosterilmiyordu.
+  it('hicbir kanal ya da bildirim gecersiz vibrationPattern kullanmiyor', () => {
+    const patterns = senderSources.flatMap(({ text }) =>
+      [...text.matchAll(/vibrationPattern:[^\n]*/gi)].flatMap(([line]) => [
+        ...line.matchAll(/\[([\d,\s]+)\]/g),
+      ])
     );
-    const patterns = [...source.matchAll(/vibrationPattern:\s*\[([^\]]+)\]/g)];
 
     expect(patterns.length).toBeGreaterThan(0);
     for (const [, body] of patterns) {
@@ -98,6 +116,23 @@ describe('kanal kimlikleri — JS / native / XML hizasi', () => {
         expect(v).toBeGreaterThan(0);
       }
     }
+  });
+
+  // Android olmayan kanala gonderilen yerel bildirimi hic gostermez, push'u ise
+  // varsayilan ilac kanalina dusurur (SOS siren yerine hatirlatma sesiyle calar).
+  it('uygulama ve sunucu yalnizca kurulu kanallara bildirim gonderiyor', () => {
+    const managed = getManagedChannelIds();
+    const unknown = senderSources.flatMap(({ name, text }) =>
+      [
+        ...text.matchAll(
+          /['"]((?:medicine-(?:alarms|reminders)|emergency-sos|caregiver-live-alerts|patient-remote-reminders)-[\w-]+)['"]/g
+        ),
+      ]
+        .filter(([, id]) => !managed.includes(id))
+        .map(([, id]) => `${name}: ${id}`)
+    );
+
+    expect(unknown).toEqual([]);
   });
 
   it('olu CHANNELS sabiti constants.ts icinde kalmadi', () => {

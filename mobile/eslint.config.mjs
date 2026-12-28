@@ -60,7 +60,7 @@ export default [
       '@typescript-eslint/no-unused-vars': 'off',
       'unused-imports/no-unused-imports': 'error',
       'unused-imports/no-unused-vars': [
-        'warn',
+        'error',
         {
           argsIgnorePattern: '^_',
           varsIgnorePattern: '^_',
@@ -146,7 +146,6 @@ export default [
       'src/components/common/SkipReasonModal.tsx',
       'src/components/common/MissedDoseTriageModal.tsx',
       'src/components/common/CustomAlert.tsx',
-      'src/components/layouts/HomeScreenLayoutA.tsx',
     ],
     rules: {
       /**

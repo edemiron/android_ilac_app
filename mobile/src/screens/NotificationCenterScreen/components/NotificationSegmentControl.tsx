@@ -4,7 +4,6 @@
  * "Geçmiş" (bildirim akışı) ve "Sıradaki" (alarmlar) arasında geçiş: ortak SegmentTabs ("Dolu Göz").
  */
 
-import React from 'react';
 import { StyleSheet } from 'react-native';
 import { SegmentTabs, type SegmentTabItem } from '../../../components/common/SegmentTabs';
 import { type NotificationCenterTab } from '../hooks/useNotificationCenterController';

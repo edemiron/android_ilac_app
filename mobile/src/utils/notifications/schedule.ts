@@ -17,7 +17,7 @@ import notifee, {
 import { addMinutes } from 'date-fns';
 import { createScopedLogger } from '../logger';
 import { REMINDER_CHANNEL_ID, ALARM_FSI_CHANNEL_ID } from './channels';
-import { ALARM_ACTIONS, FULL_SCREEN_ACTION, PRESS_ACTION } from './config';
+import { ALARM_ACTIONS, ALARM_ACTIONS_EN, FULL_SCREEN_ACTION, PRESS_ACTION } from './config';
 import {
   buildAlarmTitle,
   buildAlarmSubtitle,
@@ -390,7 +390,7 @@ export async function scheduleTestAlarmNotification(
       sound: behavior.fullScreenAlarm ? undefined : behavior.sound,
       vibrationPattern: behavior.fullScreenAlarm ? undefined : behavior.vibrationPattern,
       lights: ['#0D9488', 500, 500] as [string, number, number],
-      actions: ALARM_ACTIONS,
+      actions: language === 'tr' ? ALARM_ACTIONS : ALARM_ACTIONS_EN,
       style: {
         type: AndroidStyle.BIGTEXT as never,
         text: bodyText,
@@ -446,7 +446,8 @@ export async function scheduleTestAlarmNotification(
         {
           medicineName: 'Test İlacı',
           dosage: '1 Tablet',
-          soundName: typeof settingsOrFlag === 'object' ? (settingsOrFlag as any)?.alarmSound : undefined,
+          soundName:
+            typeof settingsOrFlag === 'object' ? (settingsOrFlag as any)?.alarmSound : undefined,
         }
       );
       if (armed) {
@@ -640,7 +641,9 @@ export async function scheduleBackupAlarms(
           {
             ...resolveNativeAlarmText(medicine, behavior.hideMedicineName),
             soundName:
-              typeof settingsOrFullScreen === 'object' ? settingsOrFullScreen?.alarmSound : undefined,
+              typeof settingsOrFullScreen === 'object'
+                ? settingsOrFullScreen?.alarmSound
+                : undefined,
           }
         );
       }
@@ -790,7 +793,8 @@ export async function scheduleMedicineNotification(
         ALARM_KIND_MAIN,
         {
           ...resolveNativeAlarmText(medicine, behavior.hideMedicineName),
-          soundName: typeof settingsOrFullScreen === 'object' ? settingsOrFullScreen?.alarmSound : undefined,
+          soundName:
+            typeof settingsOrFullScreen === 'object' ? settingsOrFullScreen?.alarmSound : undefined,
         }
       );
       if (armed) {

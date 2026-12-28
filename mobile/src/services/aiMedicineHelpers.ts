@@ -8,69 +8,6 @@
 
 import type { GlobalMedicine, AISearchResult } from '../types';
 import { normalizeMedicineForm } from '../utils/clinicalMedicineDeduction';
-import { MEDICINE_FORMS } from '../utils/medicineForms';
-
-/**
- * Prompt: barcode ile ilac arama.
- */
-export function createBarcodeSearchPrompt(barcode: string): string {
-  return `
-Asagidaki barkod numarasina sahip ilaci bul ve bilgilerini JSON formatinda dondur.
-Asagidaki barkod numarasina sahip ilaci bul ve bilgilerini JSON formatinda dondur.
-
-Barkod: ${barcode}
-
-Yaniti SADECE asagidaki JSON formatinda ver, baska hicbir sey yazma:
-
-{
-  "found": true veya false,
-  "confidence": 0-100 arasi guven skoru,
-  "medicine": {
-    "name": "Ilac adi",
-    "genericName": "Etken madde adi",
-    "dosage": "Doz (orn: 500mg)",
-    "form": "${MEDICINE_FORMS.join('/')}",
-    "manufacturer": "Uretici firma",
-    "country": "Ulke kodu (TR, US, DE vb.)"
-  }
-}
-
-Eger ilac bulunamazsa:
-{
-  "found": false,
-  "confidence": 0,
-  "medicine": null
-}
-
-NOT: Sadece emin oldugun bilgileri yaz. Emin degilsen "found": false dondur.
-`;
-}
-
-/**
- * Prompt: ilac ismi ile arama (TR odakli).
- */
-export function createNameSearchPrompt(name: string): string {
-  return `
-"${name}" isimli ilaci bul ve bilgilerini JSON formatinda dondur.
-
-Yaniti SADECE asagidaki JSON formatinda ver:
-
-{
-  "found": true veya false,
-  "confidence": 0-100 arasi guven skoru,
-  "medicine": {
-    "name": "Ilac adi (tam adi)",
-    "genericName": "Etken madde adi",
-    "dosage": "Yaygin doz (orn: 500mg)",
-    "form": "${MEDICINE_FORMS.join('/')}",
-    "manufacturer": "Uretici firma (Turkiye'de satiliyorsa)",
-    "country": "TR"
-  }
-}
-
-NOT: Turkiye'de satilan ilaclari oncelikli olarak bul. Emin degilsen "found": false dondur.
-`;
-}
 
 /**
  * Prompt: ilac bilgisi (prospektus) sorgusu.
@@ -126,59 +63,6 @@ export function safeParseAiJson<T = unknown>(
 }
 
 /**
- * AI barcode-search yanitini parse et -> AISearchResult.
- */
-export function parseBarcodeSearchResponse(
-  response: string,
-  barcode: string,
-  source: string
-): AISearchResult {
-  const parsed = safeParseAiJson<{
-    found?: boolean;
-    confidence?: number;
-    medicine?: {
-      name?: string;
-      genericName?: string;
-      dosage?: string;
-      form?: string;
-      manufacturer?: string;
-      country?: string;
-    };
-  }>(response);
-
-  if (!parsed.ok) {
-    return { success: false, confidence: 0, error: parsed.error };
-  }
-
-  const { found, confidence, medicine } = parsed.data;
-
-  if (!found || !medicine) {
-    return {
-      success: false,
-      confidence: confidence ?? 0,
-      error: 'Ilac bulunamadi',
-    };
-  }
-
-  const result: Partial<GlobalMedicine> = {
-    barcode,
-    name: medicine.name,
-    genericName: medicine.genericName,
-    dosage: medicine.dosage,
-    form: normalizeMedicineForm(medicine.form) ?? 'other',
-    manufacturer: medicine.manufacturer || 'Bilinmiyor',
-    country: medicine.country || 'TR',
-  };
-
-  return {
-    success: true,
-    medicine: result,
-    confidence: confidence ?? 70,
-    source,
-  };
-}
-
-/**
  * AI name-search yanitini parse et -> AISearchResult.
  */
 export function parseNameSearchResponse(response: string, source: string): AISearchResult {
@@ -226,18 +110,6 @@ export function parseNameSearchResponse(response: string, source: string): AISea
   };
 }
 
-/**
- * Sanitize: medicine isim/icerik trim.
- */
-export function trimMedicineFields(medicine: Partial<GlobalMedicine>): Partial<GlobalMedicine> {
-  const cleaned: Partial<GlobalMedicine> = { ...medicine };
-  if (typeof cleaned.name === 'string') cleaned.name = cleaned.name.trim();
-  if (typeof cleaned.genericName === 'string') cleaned.genericName = cleaned.genericName.trim();
-  if (typeof cleaned.manufacturer === 'string') cleaned.manufacturer = cleaned.manufacturer.trim();
-  if (typeof cleaned.dosage === 'string') cleaned.dosage = cleaned.dosage.trim();
-  return cleaned;
-}
-
 // ============ KLİNİK ANALİZ — İLAÇ LİSTESİ SINIRLARI ============
 //
 // Sunucu (`geminiGenerate`) 8000 karakterden uzun prompt'u 'invalid-argument'
@@ -245,17 +117,17 @@ export function trimMedicineFields(medicine: Partial<GlobalMedicine>): Partial<G
 // (`instructions`) içerdiği için sınırsızdı: çok ilaçlı bir hastada MEŞRU akış
 // sessizce kırılıyordu. Liste bu sabitlerle sınırlanır; prompt şablonu
 // (~1,6K karakter) + MAX_MED_LIST_CHARS, 8000'in altında kalır.
-export const MAX_MED_NAME_CHARS = 80;
-export const MAX_MED_DOSAGE_CHARS = 40;
-export const MAX_MED_INSTRUCTIONS_CHARS = 100;
-export const MAX_MED_LIST_CHARS = 5500;
+const MAX_MED_NAME_CHARS = 80;
+const MAX_MED_DOSAGE_CHARS = 40;
+const MAX_MED_INSTRUCTIONS_CHARS = 100;
+const MAX_MED_LIST_CHARS = 5500;
 
 const clip = (value: string | undefined, max: number): string => {
   const text = (value ?? '').replace(/\s+/g, ' ').trim();
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 };
 
-export interface MedicationPromptList {
+interface MedicationPromptList {
   /** Prompt'a girecek, numaralı satırlar. */
   text: string;
   /** Prompt'a GİREN ilaçların adları (analiz kapsamı). */
@@ -302,16 +174,5 @@ export function buildMedicationPromptList(
   };
 }
 
-/**
- * Sprint 8.1: Eski API uyumluluk alias'lari.
- * aiMedicineService.ts icindeki inline tanimlar silindikten sonra da
- * eski import path'ler backward compat olarak kullanilabilsin.
- */
-export const createSearchPrompt = createBarcodeSearchPrompt;
 export const createInfoPrompt = createMedicineInfoPrompt;
 export const parseProspectusResponse = parseNameSearchResponse;
-/**
- * Eski API: parseAIResponse(response, barcode, source) -> parseBarcodeSearchResponse
- * Source imzasiyla ayni (barcode-search response parser).
- */
-export const parseAIResponse = parseBarcodeSearchResponse;

@@ -7,18 +7,11 @@
  * Reusable: TimelineItem, CurrentDoseCard, expiryMedicineItem.
  */
 
-import React from 'react';
-import {
-  Text,
-  Image,
-  StyleSheet,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Text, Image, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { MotiView } from 'moti';
 import { motiTransitions } from '../../../theme/moti-config';
 
-export interface MedicineAvatarProps {
+interface MedicineAvatarProps {
   /** İlacın adı — ilk karakter avatar olarak gösterilir. */
   name: string;
   /** İlacın tema rengi (hex). */

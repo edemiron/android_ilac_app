@@ -6,7 +6,6 @@
  * kalktı: durum yazıyla söylenir.
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { ClinicalButton } from '../../../components/common/ClinicalButton';
 import { SettingIcon } from '../../../components/settings/SettingIcon';

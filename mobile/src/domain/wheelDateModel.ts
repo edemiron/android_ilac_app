@@ -1,11 +1,4 @@
-import {
-  type DateParts,
-  clampInt,
-  compareParts,
-  daysInMonth,
-  isValidParts,
-  partsToIso,
-} from './dateParts';
+import { type DateParts, clampInt, compareParts, daysInMonth, isValidParts } from './dateParts';
 
 export type WheelColumnId = 'day' | 'month' | 'year';
 
@@ -15,7 +8,6 @@ export interface DateRange {
   readonly max: DateParts;
 }
 
-export const ABSOLUTE_MAX_YEAR = 2100;
 export const MAX_AGE_YEARS = 125;
 
 /** min > max ise null döner — sessizce takas ETMEZ. */
@@ -31,47 +23,27 @@ function buildContiguous(from: number, to: number): readonly number[] {
   return Object.freeze(out);
 }
 
-export function buildYearValues(range: DateRange): readonly number[] {
+function buildYearValues(range: DateRange): readonly number[] {
   return buildContiguous(range.min.year, range.max.year);
 }
 
-export const MONTH_VALUES: readonly number[] = buildContiguous(1, 12);
-export const DAY_VALUES: readonly number[] = buildContiguous(1, 31);
-
-export function isMonthSelectable(year: number, month: number, range: DateRange): boolean {
-  const lo: DateParts = { year, month, day: 1 };
-  const hi: DateParts = { year, month, day: daysInMonth(year, month) };
-  return compareParts(hi, range.min) >= 0 && compareParts(lo, range.max) <= 0;
-}
-
-export function isDaySelectable(
-  year: number,
-  month: number,
-  day: number,
-  range: DateRange
-): boolean {
-  if (day > daysInMonth(year, month)) return false;
-  const p: DateParts = { year, month, day };
-  return compareParts(p, range.min) >= 0 && compareParts(p, range.max) <= 0;
-}
-
-export interface EnabledSpan {
+interface EnabledSpan {
   readonly first: number; // indeks (değer değil)
   readonly last: number; // indeks, kapalı
 }
 
-export function yearEnabledSpan(range: DateRange): EnabledSpan {
+function yearEnabledSpan(range: DateRange): EnabledSpan {
   const len = range.max.year - range.min.year + 1;
   return { first: 0, last: len - 1 };
 }
 
-export function monthEnabledSpan(year: number, range: DateRange): EnabledSpan {
+function monthEnabledSpan(year: number, range: DateRange): EnabledSpan {
   const first = year === range.min.year ? range.min.month : 1;
   const last = year === range.max.year ? range.max.month : 12;
   return { first: first - 1, last: last - 1 };
 }
 
-export function dayEnabledSpan(year: number, month: number, range: DateRange): EnabledSpan {
+function dayEnabledSpan(year: number, month: number, range: DateRange): EnabledSpan {
   const calendarMax = daysInMonth(year, month);
   const atMin = year === range.min.year && month === range.min.month;
   const atMax = year === range.max.year && month === range.max.month;
@@ -80,7 +52,7 @@ export function dayEnabledSpan(year: number, month: number, range: DateRange): E
   return { first: firstValue - 1, last: Math.max(lastValue, firstValue) - 1 };
 }
 
-export const MONTH_LABELS_TR: readonly string[] = Object.freeze([
+const MONTH_LABELS_TR: readonly string[] = Object.freeze([
   'Oca',
   'Şub',
   'Mar',
@@ -95,7 +67,7 @@ export const MONTH_LABELS_TR: readonly string[] = Object.freeze([
   'Ara',
 ]);
 
-export const MONTH_LABELS_EN: readonly string[] = Object.freeze([
+const MONTH_LABELS_EN: readonly string[] = Object.freeze([
   'Jan',
   'Feb',
   'Mar',
@@ -110,38 +82,8 @@ export const MONTH_LABELS_EN: readonly string[] = Object.freeze([
   'Dec',
 ]);
 
-export const MONTH_LABELS_TR_FULL: readonly string[] = Object.freeze([
-  'Ocak',
-  'Şubat',
-  'Mart',
-  'Nisan',
-  'Mayıs',
-  'Haziran',
-  'Temmuz',
-  'Ağustos',
-  'Eylül',
-  'Ekim',
-  'Kasım',
-  'Aralık',
-]);
-
-export const MONTH_LABELS_EN_FULL: readonly string[] = Object.freeze([
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]);
-
 const labelCache = new Map<number, readonly string[]>();
-export function numericLabels(count: number, pad = false): readonly string[] {
+function numericLabels(count: number, pad = false): readonly string[] {
   const key = count * 2 + (pad ? 1 : 0);
   const hit = labelCache.get(key);
   if (hit) return hit;
@@ -227,7 +169,7 @@ export function createWheelDateReducer(range: DateRange) {
   };
 }
 
-export interface WheelColumnModel {
+interface WheelColumnModel {
   readonly id: WheelColumnId;
   readonly labels: readonly string[];
   readonly firstEnabled: number;
@@ -237,7 +179,7 @@ export interface WheelColumnModel {
 }
 
 const yearLabelCache = new Map<string, readonly string[]>();
-export function yearLabels(range: DateRange): readonly string[] {
+function yearLabels(range: DateRange): readonly string[] {
   const key = `${range.min.year}-${range.max.year}`;
   const hit = yearLabelCache.get(key);
   if (hit) return hit;
@@ -287,22 +229,6 @@ export function buildColumns(
   ];
 }
 
-export type WheelDateValidation =
-  | {
-      readonly ok: true;
-      readonly iso: string;
-      readonly parts: DateParts;
-      readonly age: number | null;
-    }
-  | {
-      readonly ok: false;
-      readonly code: WheelDateErrorCode;
-      readonly messageTr: string;
-      readonly messageEn: string;
-    };
-
-export type WheelDateErrorCode = 'INVALID_PARTS' | 'OUT_OF_RANGE' | 'FUTURE_DATE';
-
 export function ageFromParts(birth: DateParts, today: DateParts): number | null {
   if (compareParts(birth, today) > 0) return null;
   let age = today.year - birth.year;
@@ -310,35 +236,4 @@ export function ageFromParts(birth: DateParts, today: DateParts): number | null 
     today.month > birth.month || (today.month === birth.month && today.day >= birth.day);
   if (!hadBirthdayThisYear) age -= 1;
   return age >= 0 && age <= MAX_AGE_YEARS ? age : null;
-}
-
-export function validateParts(parts: DateParts, range: DateRange): WheelDateValidation {
-  if (!isValidParts(parts)) {
-    return {
-      ok: false,
-      code: 'INVALID_PARTS',
-      messageTr: 'Geçersiz takvim tarihi',
-      messageEn: 'Invalid calendar date',
-    };
-  }
-  if (compareParts(parts, range.min) < 0 || compareParts(parts, range.max) > 0) {
-    return {
-      ok: false,
-      code: 'OUT_OF_RANGE',
-      messageTr: 'Tarih izin verilen aralık dışında',
-      messageEn: 'Date is outside allowed range',
-    };
-  }
-  return {
-    ok: true,
-    iso: partsToIso(parts),
-    parts,
-    age: ageFromParts(parts, range.max),
-  };
-}
-
-export function shiftYears(parts: DateParts, n: number): DateParts {
-  const targetYear = parts.year + n;
-  const day = clampInt(parts.day, 1, daysInMonth(targetYear, parts.month));
-  return { year: targetYear, month: parts.month, day };
 }

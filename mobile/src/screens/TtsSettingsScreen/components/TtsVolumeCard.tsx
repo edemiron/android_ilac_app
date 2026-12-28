@@ -5,7 +5,6 @@
  * yazıyla da söylenir ve çubuk ekran okuyucuda `progressbar` değeri taşır.
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { HeaderIconButton } from '../../../components/common/HeaderIconButton';
 import { SettingsSection } from '../../../components/settings/SettingsSection';

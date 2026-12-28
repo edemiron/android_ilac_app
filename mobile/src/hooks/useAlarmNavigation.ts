@@ -16,6 +16,7 @@ import {
   isAlarmIngressDuplicate,
   markAlarmIngressNavigated,
 } from '../utils/notifications/alarmDedup';
+import { endRejectedAlarm } from '../utils/notifications/rejectedAlarm';
 
 /**
  * Bildirimden GELEN alarm verisi. Tum alanlar STRING'dir cunku notifee/FCM
@@ -27,7 +28,7 @@ import {
  * uyguluyordu (JS'te tesadufen calisiyordu). Navigation parametreleri artik
  * `AlarmScreenNavigationParams` ile tasiniyor.
  */
-export interface PendingAlarmData {
+interface PendingAlarmData {
   medicineId: string;
   reminderTimeId: string;
   scheduledTime: string;
@@ -57,7 +58,7 @@ export interface PendingAlarmData {
  *   - navigateToAlarmScreen
  *   - cancelMedicineNotifications
  */
-export interface UseAlarmNavigationOptions {
+interface UseAlarmNavigationOptions {
   /** NavigationContainerRef — App.tsx'ten gelir */
   isNavigationReady: () => boolean;
   /**
@@ -69,18 +70,14 @@ export interface UseAlarmNavigationOptions {
    * External handled check (App.tsx'te isAlarmHandled AsyncStorage'a erişir).
    * Async kabul edilir.
    */
-  isAlarmAlreadyHandled: (
-    medicineId: string,
-    reminderTimeId: string,
-    scheduledTime: string
-  ) => boolean | Promise<boolean>;
+  isAlarmAlreadyHandled: (data: AlarmNavigationData) => boolean | Promise<boolean>;
   /** Alarm screen'e navigate eder (App.tsx'ten navigation callback) */
   navigateToAlarmScreen: (params: AlarmScreenNavigationParams) => void;
   /** Tum notification'lari cancel eder */
   cancelMedicineNotifications: (medicineId: string) => void;
 }
 
-export interface UseAlarmNavigationResult {
+interface UseAlarmNavigationResult {
   /** Siradan cikmis ama henuz navigate edilmemis alarm verisi */
   pendingAlarm: PendingAlarmData | null;
   /** Pending alarm'i set et (notification listener veya initial load'dan) */
@@ -136,18 +133,9 @@ export function useAlarmNavigation(options: UseAlarmNavigationOptions): UseAlarm
 
       const deps: AlarmNavigationDependencies = {
         now: () => new Date(),
-        /**
-         * Pure function `medId::rtId::yyyy-MM-dd-HH-mm` key üretir.
-         * External isAlarmAlreadyHandled ise `medId-rtId-yyyy-MM-dd`
-         * gün-precision key bekler. Adapter burada köprü yapar.
-         */
-        isAlarmHandled: async (_alarmKey: string) => {
-          return await options.isAlarmAlreadyHandled(
-            data.medicineId,
-            data.reminderTimeId,
-            data.scheduledTime
-          );
-        },
+        // "İşlendi" işareti tekilleştirme anahtarıyla değil çalmanın günüyle tutulur
+        // (`buildHandledAlarmKey`); o yüzden çağırana çalmanın tamamı verilir.
+        isAlarmHandled: async () => await options.isAlarmAlreadyHandled(data),
         navigationReady: options.isNavigationReady(),
         isAlarmScreenOpenFor: incoming =>
           options.isAlarmScreenOpenFor?.(incoming.medicineId, incoming.reminderTimeId) ?? false,
@@ -160,6 +148,7 @@ export function useAlarmNavigation(options: UseAlarmNavigationOptions): UseAlarm
           options.navigateToAlarmScreen(params);
         },
         cancelMedicineNotifications: options.cancelMedicineNotifications,
+        endRejectedAlarm,
         storeState: {
           getMedicineById: store.getMedicineById,
           getReminderTimesForMedicine: store.getReminderTimesForMedicine,
@@ -196,20 +185,4 @@ export function useAlarmNavigation(options: UseAlarmNavigationOptions): UseAlarm
     setPendingAlarm,
     handleIncomingAlarm,
   };
-}
-
-/**
- * pendingAlarm hazir oldugunda navigateToAlarm callback'ini tetikle.
- * Bu hook, navigationRef ve navigateToAlarm callback'ini parametre alir.
- */
-export function usePendingAlarmTrigger(
-  pendingAlarm: PendingAlarmData | null,
-  onTrigger: (data: PendingAlarmData) => void,
-  isReady: () => boolean
-): void {
-  useEffect(() => {
-    if (pendingAlarm && isReady()) {
-      onTrigger(pendingAlarm);
-    }
-  }, [pendingAlarm, onTrigger, isReady]);
 }

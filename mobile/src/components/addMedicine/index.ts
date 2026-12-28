@@ -5,7 +5,6 @@ export { InstructionSelector } from './InstructionSelector';
 export { ColorPicker } from './ColorPicker';
 export { ReminderTimes } from './ReminderTimes';
 export { FormButtons } from './FormButtons';
-export { BarcodeSection } from './BarcodeSection';
 export { StockSection } from './StockSection';
 export { ExpirySection } from './ExpirySection';
 export { ImagePickerSection } from './ImagePickerSection';

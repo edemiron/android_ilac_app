@@ -27,7 +27,7 @@ const log = createScopedLogger('AccountDeletionFlow');
 
 export type AccountDeletionPhase = 'idle' | 'deleting' | 'done' | 'error';
 
-export interface UseAccountDeletionResult {
+interface UseAccountDeletionResult {
   phase: AccountDeletionPhase;
   errorMessage: string | null;
   confirmationInput: string;

@@ -419,6 +419,30 @@ describe('MedicineStore', () => {
       });
     });
 
+    it('keeps counting the same dose after stale snooze records are cleaned up', async () => {
+      const store = useMedicineStore.getState();
+      const doseTime = '2026-12-24T08:00:00';
+      const longAgo = new Date(Date.now() - 60 * 60 * 1000);
+
+      expect(
+        store.createSnooze(medicineId, reminderTimeId, doseTime, longAgo, 's-1').snoozeCount
+      ).toBe(1);
+      expect(await store.cleanupStaleSnoozes()).toBe(1);
+      expect(
+        store.createSnooze(medicineId, reminderTimeId, doseTime, longAgo, 's-2').snoozeCount
+      ).toBe(2);
+      store.countDoseSnooze(reminderTimeId, doseTime);
+
+      expect(() =>
+        store.createSnooze(medicineId, reminderTimeId, doseTime, new Date(), 's-4')
+      ).toThrow('Maximum 3');
+      // Ertesi gunun dozu kendi hakkiyla baslar.
+      expect(
+        store.createSnooze(medicineId, reminderTimeId, '2026-12-25T08:00:00', new Date(), 's-5')
+          .snoozeCount
+      ).toBe(1);
+    });
+
     it('records nothing for a dose that was never snoozed', () => {
       useMedicineStore.getState().logMedicineTaken(reminderTimeId, new Date().toISOString());
 

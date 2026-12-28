@@ -7,8 +7,6 @@ import {
   fixTurkishCharacters,
   escapeHtml,
   escapeSvgText,
-  sanitizeFilename,
-  buildReportFilename,
   TURKISH_CORRECTIONS,
 } from '../../services/pdfReportHelpers';
 
@@ -70,41 +68,6 @@ describe('escapeSvgText', () => {
 
   it('escapes HTML', () => {
     expect(escapeSvgText('<text>')).toBe('&lt;text&gt;');
-  });
-});
-
-describe('sanitizeFilename', () => {
-  it('converts Turkish chars to ASCII', () => {
-    expect(sanitizeFilename('Parol Şurup')).toBe('parol-surup');
-  });
-
-  it('removes special characters', () => {
-    expect(sanitizeFilename('Med/Name*Test')).toBe('mednametest');
-  });
-
-  it('lowercase + dash separator', () => {
-    expect(sanitizeFilename('Test Medicine')).toBe('test-medicine');
-  });
-
-  it('truncates to 100 chars', () => {
-    const long = 'a'.repeat(150);
-    expect(sanitizeFilename(long)).toHaveLength(100);
-  });
-
-  it('returns fallback for empty', () => {
-    expect(sanitizeFilename('')).toBe('medicine-report');
-  });
-});
-
-describe('buildReportFilename', () => {
-  it('builds Turkish filename', () => {
-    const filename = buildReportFilename('Parol', 7, 'tr');
-    expect(filename).toMatch(/^parol-rapor-7gun-\d{4}-\d{2}-\d{2}\.pdf$/);
-  });
-
-  it('builds English filename', () => {
-    const filename = buildReportFilename('Parol', 30, 'en');
-    expect(filename).toMatch(/^parol-report-30days-\d{4}-\d{2}-\d{2}\.pdf$/);
   });
 });
 

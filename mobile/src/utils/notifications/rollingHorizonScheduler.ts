@@ -20,7 +20,7 @@ import type { Medicine, ReminderTime } from '../../types';
 // zaten `timeCalculator` surumunu kullaniyor.
 import { isMedicineScheduledForDate } from '../timeCalculator';
 
-export interface PlannedDoseEvent {
+interface PlannedDoseEvent {
   medicineId: string;
   medicineName: string;
   dosage: string;
@@ -32,14 +32,14 @@ export interface PlannedDoseEvent {
   dayOffset: number;
 }
 
-export interface RollingHorizonOptions {
+interface RollingHorizonOptions {
   horizonDays?: number; // Varsayılan 14 gün
   maxPending?: number; // Varsayılan 60 adet (iOS limit güvenliği)
   referenceDate?: Date; // Projeksiyon başlangıç tarihi
 }
 
-export const DEFAULT_HORIZON_DAYS = 14;
-export const MAX_PENDING_NOTIFICATIONS = 60;
+const DEFAULT_HORIZON_DAYS = 14;
+const MAX_PENDING_NOTIFICATIONS = 60;
 
 /**
  * 14 günlük ufuk içinde tetiklenecek tüm dozları kronolojik olarak üretir.

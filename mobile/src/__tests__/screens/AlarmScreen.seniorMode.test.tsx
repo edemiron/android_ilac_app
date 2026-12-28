@@ -329,6 +329,21 @@ describe('Alarm ekrani - Kolay Mod ACIK', () => {
     expect(onSkip).toHaveBeenCalledTimes(1);
   });
 
+  it('Gec mi Kaldim dugmesi Ingilizce arayuzde Ingilizce', () => {
+    const { getByText, queryByText } = render(
+      <AlarmMedicineCard
+        medicine={medicine}
+        pulseAnim={{} as never}
+        instructionDisplayText={null}
+        t={(k: string) => k}
+        language="en"
+        onOpenMissedDoseGuide={jest.fn()}
+      />
+    );
+    expect(getByText('Running late? What should I do?')).toBeTruthy();
+    expect(queryByText(/Geç mi/)).toBeNull();
+  });
+
   it('Gec mi Kaldim dugmesi >=56 ve metni 17; ad 36 / doz 20 degismez', () => {
     const { missed, textStyleOf, onOpenMissedDoseGuide } = renderCard();
     expect(flat(missed.props.style).minHeight).toBeGreaterThanOrEqual(SENIOR_TOUCH_TARGET);

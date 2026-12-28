@@ -3,7 +3,7 @@ import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { type ThemeColors } from '../../../contexts/ThemeContext';
 import { type WheelItemTier, TIER_STYLE } from './constants';
 
-export interface WheelItemProps {
+interface WheelItemProps {
   readonly label: string;
   readonly tier: WheelItemTier;
   readonly enabled: boolean;

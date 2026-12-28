@@ -6,7 +6,6 @@
  * Seçenek 2 (Kronolojik Bildirim & İlaç Etkinlik Akışı) modellerinin hibrit birleşimi.
  */
 
-import React from 'react';
 import { StyleSheet, ScrollView, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';

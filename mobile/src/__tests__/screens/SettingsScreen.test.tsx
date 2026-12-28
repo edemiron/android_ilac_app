@@ -127,8 +127,7 @@ jest.mock('../../contexts/AlertContext', () => ({
 
 jest.mock('../../hooks/useUserProfile', () => ({
   useUserProfile: () => ({
-    profile: { layout: 'A', accentColor: 'mint', version: 2, updatedAt: new Date().toISOString() },
-    setLayout: jest.fn(),
+    profile: { accentColor: 'mint', version: 2, updatedAt: new Date().toISOString() },
     setAccentColor: jest.fn(),
     isLoading: false,
   }),
@@ -165,23 +164,17 @@ jest.mock('../../components/settings', () => {
     ProfileHeaderCard: simpleMock,
     SettingsSection: ({ children }: any) => children || null,
     SettingRow: simpleMock,
-    OptionPicker: simpleMock,
     PremiumCard: simpleMock,
     DailyScheduleSection: (props: any) => {
       const React = require('react');
       const { View } = require('react-native');
       return React.createElement(View, { testID: 'mock-daily-schedule-section', ...props });
     },
-    CaregiverSection: simpleMock, // Sprint 90
     AppearanceSection: simpleMock,
     AccentColorRow: simpleMock,
     // NotificationSection KALDIRILDI (v1.7.1): tam ekran alarm anahtarini
     // onay diyalogu OLMADAN degistiren olu bir ikinci bilesendi.
     DevTestSection: simpleMock,
-    AdditionalFeaturesSection: simpleMock,
-    BackupRestoreSection: simpleMock,
-    AccountSection: simpleMock,
-    AboutSection: simpleMock,
   };
 });
 
@@ -202,17 +195,6 @@ jest.mock('../../contexts/AccentContext', () => ({
       darkPrimary: '#2DD4BF',
       preview: '#14B8A6',
     },
-  }),
-}));
-
-jest.mock('../../hooks/useLowStockDismiss', () => ({
-  useLowStockDismiss: () => ({
-    isLoading: false,
-    isDismissed: false,
-    dismissedAt: null,
-    checkDismissed: () => false,
-    dismiss: jest.fn(),
-    reset: jest.fn(),
   }),
 }));
 

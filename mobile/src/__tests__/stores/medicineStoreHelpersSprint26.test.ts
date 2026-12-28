@@ -5,11 +5,7 @@
  * findMedicineById, removeMedicineById, filterMedicinesByIds.
  */
 
-import {
-  findMedicineById,
-  removeMedicineById,
-  filterMedicinesByIds,
-} from '../../stores/medicineStoreHelpers';
+import { findMedicineById, removeMedicineById } from '../../stores/medicineStoreHelpers';
 
 describe('findMedicineById', () => {
   const meds = [
@@ -51,29 +47,5 @@ describe('removeMedicineById', () => {
 
   it('returns empty for empty list', () => {
     expect(removeMedicineById([], 'm1')).toEqual([]);
-  });
-});
-
-describe('filterMedicinesByIds', () => {
-  const meds = [
-    { id: 'm1', name: 'A' },
-    { id: 'm2', name: 'B' },
-    { id: 'm3', name: 'C' },
-  ];
-
-  it('removes medicines matching ids', () => {
-    expect(filterMedicinesByIds(meds, ['m1', 'm3'])).toEqual([{ id: 'm2', name: 'B' }]);
-  });
-
-  it('returns full list when no ids match', () => {
-    expect(filterMedicinesByIds(meds, ['nope'])).toEqual(meds);
-  });
-
-  it('returns empty for matching all ids', () => {
-    expect(filterMedicinesByIds(meds, ['m1', 'm2', 'm3'])).toEqual([]);
-  });
-
-  it('returns empty for empty ids', () => {
-    expect(filterMedicinesByIds(meds, [])).toEqual(meds);
   });
 });

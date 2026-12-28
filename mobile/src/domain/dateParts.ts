@@ -45,7 +45,7 @@ export function partsToIso(p: DateParts): string {
   );
 }
 
-export const ISO_DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
+const ISO_DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** Geçersizse null. Asla throw etmez, asla Date kurmaz. */
 export function isoToParts(iso: string): DateParts | null {

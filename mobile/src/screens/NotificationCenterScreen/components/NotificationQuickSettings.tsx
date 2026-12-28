@@ -4,7 +4,6 @@
  * TTS, alarm melodisi ve izin ekranlarına hızlı erişim: ortak ayar grubu ve satırları.
  */
 
-import React from 'react';
 import { SettingsSection } from '../../../components/settings/SettingsSection';
 import { SettingRow } from '../../../components/settings/SettingRow';
 import { useMedicineStore } from '../../../stores/medicineStore';

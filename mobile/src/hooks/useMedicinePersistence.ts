@@ -54,15 +54,8 @@ export function useMedicinePersistence({
 }: UseMedicinePersistenceProps) {
   const navigation = useNavigation<NavigationProp>();
   const { showAlert, showError } = useAlert();
-  const {
-    addMedicine,
-    updateMedicine,
-    // eslint-disable-next-line unused-imports/no-unused-vars
-    getMedicineById,
-    settings,
-    getReminderTimesForMedicine,
-    medicines,
-  } = useMedicineStore();
+  const { addMedicine, updateMedicine, settings, getReminderTimesForMedicine, medicines } =
+    useMedicineStore();
   const { canAddMedicine: checkCanAddMedicine, canUseBarcodeScanner } = useSubscription();
 
   // Saat cakisma kontrolu — pure helper'a delege.

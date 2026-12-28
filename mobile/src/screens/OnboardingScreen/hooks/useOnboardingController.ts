@@ -14,7 +14,7 @@ import { useLanguage } from '../../../contexts/LanguageContext';
 import { useOnboarding, type SlideIndex } from '../../../hooks/useOnboarding';
 import type { QuizStepData } from '../components/OnboardingQuizStep';
 
-export const QUIZ_STORAGE_KEY = '@onboarding_quiz_answers';
+const QUIZ_STORAGE_KEY = '@onboarding_quiz_answers';
 
 export const ONBOARDING_QUIZ_STEPS: QuizStepData[] = [
   {

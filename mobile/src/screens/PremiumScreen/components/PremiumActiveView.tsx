@@ -2,7 +2,6 @@
  * PremiumActiveView — Aktif Premium Kullanıcı Görünümü (Kalan gün, özellikler)
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 

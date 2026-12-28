@@ -2,7 +2,6 @@
  * InteractionDetailCard — Tekil İlaç Etkileşim Detayı Kartı
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
 import {

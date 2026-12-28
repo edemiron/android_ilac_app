@@ -11,7 +11,7 @@
 import type { MedicineForm, MedicineInstruction } from '../types';
 import { getInitialAutoTimes } from '../hooks/useAddMedicineHelpers';
 
-export interface DeduceMedicineInput {
+interface DeduceMedicineInput {
   name?: string;
   rawDosage?: string;
   titckForm?: string;
@@ -25,7 +25,7 @@ export interface DeduceMedicineInput {
   fromCatalogue?: boolean;
 }
 
-export interface DeduceMedicineResult {
+interface DeduceMedicineResult {
   form: MedicineForm;
   dosage: string;
   dosageAmount: string;

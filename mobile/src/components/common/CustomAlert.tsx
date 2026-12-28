@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -30,7 +29,7 @@ export interface AlertItem {
   subtitle?: string;
 }
 
-export interface CustomAlertProps {
+interface CustomAlertProps {
   visible: boolean;
   type?: AlertType;
   title: string;
@@ -62,7 +61,7 @@ function getAlertInk(type: AlertType, colors: ThemeColors): string {
   }
 }
 
-export function CustomAlert({
+function CustomAlert({
   visible,
   type = 'info',
   title,

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SkipReasonModal } from '../components/common/SkipReasonModal';
 import { MissedDoseTriageModal } from '../components/common/MissedDoseTriageModal';
@@ -24,7 +24,7 @@ const FALLBACK_HOME_BTN_BG = '#4ECDC4';
 const FALLBACK_HOME_BTN_TEXT = pickOnColor(FALLBACK_HOME_BTN_BG);
 
 /** Ekran okuyucunun mesajı okuyup "Ana Ekrana Dön" düğmesine ulaşması için tanınan süre. */
-export const ALARM_NOT_FOUND_RETURN_DELAY_MS = 4000;
+const ALARM_NOT_FOUND_RETURN_DELAY_MS = 4000;
 
 export function AlarmMedicineNotFound({
   language,

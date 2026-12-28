@@ -21,7 +21,6 @@ jest.mock('react-native', () => ({
 }));
 
 jest.mock('react-native-svg', () => {
-  const React = require('react');
   return {
     __esModule: true,
     default: 'Svg',

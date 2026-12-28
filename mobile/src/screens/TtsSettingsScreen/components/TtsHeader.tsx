@@ -2,7 +2,6 @@
  * TtsHeader — Sesli bildirimler başlığı: ortak ScreenHeader ("Dolu Göz" menü dili).
  */
 
-import React from 'react';
 import { ScreenHeader } from '../../../components/common/ScreenHeader';
 
 interface TtsHeaderProps {

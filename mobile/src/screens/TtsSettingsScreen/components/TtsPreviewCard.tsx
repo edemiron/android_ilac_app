@@ -6,7 +6,6 @@
  * eylemdir, durdurmak değil. Çalarken düğme ikincil biçime döner.
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { ClinicalButton } from '../../../components/common/ClinicalButton';
 import { SettingsSection } from '../../../components/settings/SettingsSection';

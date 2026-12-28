@@ -116,13 +116,3 @@ export function getSyncQueue(): SyncQueue {
   }
   return globalSyncQueue;
 }
-
-/**
- * Resets the global sync queue (useful for testing).
- */
-export function resetSyncQueue(): void {
-  if (globalSyncQueue) {
-    globalSyncQueue.dispose();
-    globalSyncQueue = null;
-  }
-}

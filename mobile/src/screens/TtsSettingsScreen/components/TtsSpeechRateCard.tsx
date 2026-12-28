@@ -5,7 +5,6 @@
  * çiplerin altında yazar (emoji ve ikinci satırlı büyük düğmeler kalktı).
  */
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Chip } from '../../../components/common/Chip';
 import { SettingsSection } from '../../../components/settings/SettingsSection';

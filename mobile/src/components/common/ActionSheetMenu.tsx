@@ -6,7 +6,6 @@
  * genişlik "Vazgeç".
  */
 
-import React from 'react';
 import { TouchableOpacity, Text, View, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -27,7 +26,7 @@ export interface ActionSheetMenuAction {
   onPress: () => void;
 }
 
-export interface ActionSheetMenuProps {
+interface ActionSheetMenuProps {
   visible: boolean;
   title?: string;
   message?: string;

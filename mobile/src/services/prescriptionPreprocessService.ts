@@ -28,24 +28,6 @@ export interface ImageValidationResult {
 }
 
 /**
- * 11 Haneli T.C. Kimlik No algoritması basit doğrulama / tespit
- */
-const TCKN_REGEX = /\b([1-9][0-9]{10})\b/g;
-
-/**
- * Hasta ve Doktor adı kalıpları
- */
-const PATIENT_NAME_PREFIX_REGEX =
-  /(?:Sn\.|Sayın|Hasta(?:\s*Adı)?[:\s]+)([A-ZÇĞİÖŞÜa-zçğıöşü]{2,}(?:\s+[A-ZÇĞİÖŞÜa-zçğıöşü]{2,})+)/gi;
-const DOCTOR_NAME_PREFIX_REGEX =
-  /(?:Dr\.|Doktor|Uzm\.\s*Dr\.|Prof\.\s*Dr\.|Doç\.\s*Dr\.|Op\.\s*Dr\.)\s*([A-ZÇĞİÖŞÜa-zçğıöşü]{2,}(?:\s+[A-ZÇĞİÖŞÜa-zçğıöşü]{2,})+)/gi;
-
-/**
- * Türkiye Telefon Numarası Kalıbı
- */
-const PHONE_REGEX = /(?:\+?90\s*|0)?5[0-9]{2}[\s-]?[0-9]{3}[\s-]?[0-9]{2}[\s-]?[0-9]{2}\b/g;
-
-/**
  * Ham reçete / SMS metnindeki kişisel verileri (KVKK/HIPAA) API'ye gitmeden önce maskeler.
  */
 export function maskPII(text: string | null | undefined): PIIMaskingResult {

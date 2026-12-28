@@ -6,11 +6,4 @@
 
 export type ExpiryStatus = 'expired' | 'expiring' | 'ok' | 'unknown';
 
-export type MedicinIconInfo = { lib: 'mci'; name: string } | { lib: 'ion'; name: string };
-
 export const DEFAULT_REMINDER_DAYS = 7;
-
-export interface ExpiryResult {
-  status: ExpiryStatus;
-  daysUntil: number | null;
-}

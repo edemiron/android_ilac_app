@@ -132,12 +132,10 @@ describe('index.js — Gemini callable sertleştirmesi (kaynak kapısı)', () =>
     expect(code).not.toMatch(/enforceAppCheck:\s*true/);
   });
 
-  it('⚠️ izinli model listesi pahalı gemini-1.5-* modellerini İÇERMEZ', () => {
-    const list = /const ALLOWED_GEMINI_MODELS = new Set\(\[([\s\S]*?)\]\)/.exec(code);
-    expect(list).not.toBeNull();
-    expect(list?.[1]).not.toMatch(/gemini-1\.5/);
-    expect(list?.[1]).toMatch(/'gemini-2\.0-flash'/);
-    expect(list?.[1]).toMatch(/'gemini-2\.0-flash-lite'/);
+  it('⚠️ kapatılmış ya da pahalı model adı geçmiyor; iki işlev aynı sabit modeli çağırıyor', () => {
+    // gemini-2.0-* 2026-06-01'de kapatıldı, gemini-pro daha önce; 1.5 pahalı.
+    expect(code).not.toMatch(/['"/]gemini-(pro|1\.|2\.0)/);
+    expect(code.match(/axios\.post\(\s*GEMINI_URL,/g)?.length).toBe(2);
   });
 
   it('maxOutputTokens üst sınırı 4096 (8192 değil); tanımsızsa 2048', () => {
