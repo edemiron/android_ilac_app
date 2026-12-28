@@ -10,6 +10,7 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ### Fixed (2026-12-28 uygulama kilidi ve doz alarmı, yayınlanmadı)
 - Uygulama kilidi açıkken çalan doz alarmının üstünü PIN ekranı kapatıyordu; ses çalıyor ama PIN girmeden "Aldım" ya da "Ertele" denemiyordu. Alarm artık PIN istemeden yanıtlanıyor; alarm kapanınca uygulama yine kilitli.
 - Parmak izi / yüz doğrulama penceresi çalan alarmın üstüne açılmıyor; alarm kapanınca soruluyor.
+- PIN ekranı açıkken altındaki ekran TalkBack'e açık kalıyordu; ekran okuyucu kullanan biri PIN girmeden düğmeleri duyabiliyor ve çalıştırabiliyordu. Kilitliyken artık yalnız PIN ekranı okunuyor.
 
 ### Added (2026-12-28 açık rıza, yayınlanmadı)
 - Yapay zekâ özellikleri ilk kullanımda açık rıza istiyor. İzin verilmezse fotoğraf ve ilaç listesi hiçbir yere gönderilmiyor; elle giriş, barkod, alarmlar ve doz takibi aynen çalışıyor.

@@ -25,7 +25,7 @@ Uygulama, çoklu yapay zeka müdahalelerinden ve legacy kod kalıntılarından k
    * Şifreli veriler Android Keystore / iOS Keychain donanımında `expo-secure-store` ile saklanır.
    * Yan kanal (side-channel) saldırılarına karşı `constantTimeEqual` karşılaştırma kullanılır.
    * 5 ardışık başarısız denemede 5 dakika otomatik kilitleme (lockout) devreye girer.
-   * Kilit katmanı (`AppLockLayer`) kök Stack'in `layout`'unda, açık ekrana göre çizilir. Tek istisna `Alarm` ekranıdır: çalan doz PIN'siz yanıtlanır; bu sırada alttaki ekranları `AppLockScreen` örter. `Alarm`'a ilaç yanıtlamak dışında içerik ya da başka ekrana geçiş ekleme.
+   * Kilit katmanı (`AppLockLayer`) kök Stack'in `layout`'unda, açık ekrana göre çizilir. Tek istisna `Alarm` ekranıdır: çalan doz PIN'siz yanıtlanır; bu sırada alttaki ekranları `AppLockScreen` örter. Katman açıkken altındaki ekranlar ekran okuyucuya da kapalıdır: hem okunmaz işaretlenir (`importantForAccessibility`) hem çizilmez (`opacity: 0`). Kök Stack'in dışındaki içerik ve RN `Modal` pencereleri bu korumanın dışındadır. `Alarm`'a ilaç yanıtlamak dışında içerik ya da başka ekrana geçiş ekleme.
 
 ---
 

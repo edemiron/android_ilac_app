@@ -205,3 +205,10 @@
 **Sorun:** `cloudConsentGate.test.ts` kurulu olan `@react-native-firebase/messaging`'i `{ virtual: true }` ile taklit ediyordu. Jest modül kimliğini bu bilgi olmadan önbelleğe aldığı için aynı işlemde sonra koşan `caregiverNotificationFormat` gerçek paketi yükleyip düştü; tek başına geçiyordu.
 
 **Pratik kural:** `virtual: true` yalnız kurulu olmayan modül içindir. Tek başına geçip tam koşuda düşen testi "rastgele" sayma; şüpheli testle aynı işlemde (`--runInBand`), ondan sonra koş.
+
+---
+
+## 26. Erişilebilirliği Birim Testiyle Bitirme, TalkBack'le Dene (2026-12-28)
+**Sorun:** `importantForAccessibility="no-hide-descendants"` birim testini geçti, ama emülatörde `uiautomator dump` kilit altındaki ekranı listelemeye devam etti: bazı hizmetler okunmaz işaretli ögeleri de ister. Android yalnız çizilmeyen ögeyi görünmez sayar.
+
+**Pratik kural:** İçeriği ekran okuyucudan saklarken hem varsayılan hem `--compressed` dökümüne bak ve TalkBack ile gez. TalkBack'i yalnız gerçek dokunma olayları (`/dev/input`) sürer; `adb shell input` süzgeci atlar.

@@ -2,13 +2,19 @@
 
 **Son güncelleme:** 2026-12-28
 
+## ✅ 2026-12-28 Kilit altındaki ekran ekran okuyucuya kapalı
+- ✅ PIN ekranı açıkken alttaki ekran okunmuyor ve TalkBack ile çalıştırılamıyor; çalan alarm okunuyor (emülatörde TalkBack ile denendi).
+- [ ] **PIN kuralı metni:** `25` ya da `26` ile biten veya ardışık rakamlı PIN "4-6 haneli olmalı" hatasıyla reddediliyor; gerçek neden yazmıyor.
+- [ ] **Cihaz:** TalkBack açıkken kilitli ekranda yalnız PIN okunuyor.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_12-49_kilit-altindaki-ekran-okuyucuya-kapali.md`](../archive/v2.5.1_2026-12-28_12-49_kilit-altindaki-ekran-okuyucuya-kapali.md)
+
 ## ✅ 2026-12-28 Uygulama kilidi çalan alarmı örtmüyor
 - ✅ PIN katmanı açık ekrana göre çiziliyor; tek istisna alarm ekranı (`AppLockLayer`). Biyometrik istem alarm kapanınca açılıyor.
 - [ ] **Cihaz:** PIN kur → uygulamayı kapat → doz alarmı çalınca PIN'siz "Aldım" de → uygulama PIN istiyor.
 - [ ] **Cihaz (biyometrik):** aynı deneme parmak izi açıkken; pencere alarm kapandıktan sonra açılmalı.
 - [x] Rıza ekranlarını içeren `master` ile birleştirildi ([kayıt](../archive/v2.5.1_2026-12-28_12-06_pin-duzeltmesi-master-birlesimi.md))
 - [ ] **Biyometrik yarış (kod okuması, denenmedi):** alarm bildirime dokunularak açılırsa parmak izi penceresi alarm ekranından önce çıkıp üstünde kalabilir; `canAsk` yalnız açık ekrana bakıyor
-- [ ] **Kilit ve pencereler:** RN `Modal` pencereleri (rıza, bakıcı uyarısı) PIN katmanının üstünde kalıyor; rıza kararı PIN'siz verilebilir. Eskiden beri var
+- [ ] **Kilit ve pencereler:** RN `Modal` pencereleri (rıza, bakıcı uyarısı, alarm melodisi) kilitlenince PIN'in üstünde kalıyor ve kullanılabiliyor; rıza kararı PIN'siz verilebilir. Eskiden beri var
 - Kayıt: [`docs/archive/v2.5.1_2026-12-28_10-42_pin-calan-alarmi-ortmuyor.md`](../archive/v2.5.1_2026-12-28_10-42_pin-calan-alarmi-ortmuyor.md)
 
 ## ✅ 2026-12-28 Alarm dalı master'a alındı
