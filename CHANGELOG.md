@@ -7,6 +7,13 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Fixed (2026-12-28 İlaçlarım, yayınlanmadı)
+- Toplu silme yalnız ekranda görünen ilaçları kapsıyor. Eskiden süzgeç ya da arama açıkken "Tümü", görünmeyen ilaçları da seçip silebiliyordu.
+- Arama Türkçe harflere takılmıyor ("ibuprofen" → "İbuprofen") ve etken maddeyle de buluyor ("parasetamol" → Parol).
+- Sonuç yokken boş liste yerine açıklama ve "Tüm ilaçları göster" düğmesi çıkıyor; klavye açıkken ilk dokunuş çalışıyor.
+- Stok ve son kullanma rozetlerinin yazıları daha okunaklı.
+- Kamerası olmayan cihazlar mağazada elenmiyor.
+
 ### Fixed (2026-12-28 uygulama kilidi ve doz alarmı, yayınlanmadı)
 - Uygulama kilidi açıkken çalan doz alarmının üstünü PIN ekranı kapatıyordu; ses çalıyor ama PIN girmeden "Aldım" ya da "Ertele" denemiyordu. Alarm artık PIN istemeden yanıtlanıyor; alarm kapanınca uygulama yine kilitli.
 - Parmak izi / yüz doğrulama penceresi çalan alarmın üstünde kalmıyor: alarm gelince kapanıyor, alarm yanıtlanınca yeniden soruluyor.

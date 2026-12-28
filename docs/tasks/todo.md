@@ -2,6 +2,12 @@
 
 **Son güncelleme:** 2026-12-28
 
+## ✅ 2026-12-28 PR 8 master'a alındı
+- [x] İlaçlarım'da toplu silme, arama ve boş sonuç düzeltmeleri; CI'a Kotlin testi ve Android Lint.
+- [ ] **Hata (telefonda görüldü, incelenmedi):** Bugün ekranında hafta şeridi "1/2 alındı" derken kart "0/2" gösterdi; hiç doz alınmamıştı.
+- [ ] **Hata (telefonda görüldü, incelenmedi):** "İlaç başarıyla eklendi" penceresi kapandıktan sonra alt menüye ilk dokunuş iki kez yutuldu.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_23-24_pr8-birlestirme.md`](../archive/v2.5.1_2026-12-28_23-24_pr8-birlestirme.md)
+
 ## ✅ 2026-12-28 "Geç mi Kaldım?" penceresi: ad gizliliği ve süre
 - [x] Ayar açık ve telefon kilitliyken pencerede ad yok, kilit açılınca geri geliyor (emülatörde denendi).
 - [x] Süre dozun tam tarihinden; bilinmiyorsa ya da doz gecikmediyse yazılmıyor.

@@ -11,6 +11,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMedicineStore } from '../../../stores/medicineStore';
 import { filterLowStockMedicines } from '../../../stores/helpers/dateTime';
+import { matchesMedicineSearch } from '../helpers';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { useSubscription } from '../../../contexts/SubscriptionContext';
@@ -33,7 +34,7 @@ export function useMedicinesController() {
 
   // Selection mode state
   const [isSelectionMode, setIsSelectionMode] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [rawSelectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   // Delete confirmation modal state (bulk delete)
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
@@ -55,18 +56,30 @@ export function useMedicinesController() {
     let list = medicines.filter(m => m.isActive);
     if (filterMode === 'inactive') list = [];
     if (filterMode === 'lowStock') list = filterLowStockMedicines(list);
-    const q = searchQuery.trim().toLowerCase();
-    if (q.length > 0) list = list.filter(m => m.name.toLowerCase().includes(q));
-    return list;
+    return list.filter(m => matchesMedicineSearch(m, searchQuery));
   }, [medicines, filterMode, searchQuery]);
 
   const inactiveMedicines = useMemo(() => {
     let list = medicines.filter(m => !m.isActive);
     if (filterMode === 'active' || filterMode === 'lowStock') list = [];
-    const q = searchQuery.trim().toLowerCase();
-    if (q.length > 0) list = list.filter(m => m.name.toLowerCase().includes(q));
-    return list;
+    return list.filter(m => matchesMedicineSearch(m, searchQuery));
   }, [medicines, filterMode, searchQuery]);
+
+  // Seçim yalnız ekranda görünen ilaçları kapsar: süzgeç ya da arama değişince gizlenen
+  // ilaç sayaca, onay penceresine ve toplu silmeye girmez.
+  const visibleIds = useMemo(
+    () => [...activeMedicines, ...inactiveMedicines].map(m => m.id),
+    [activeMedicines, inactiveMedicines]
+  );
+  const selectedIds = useMemo(
+    () => new Set(visibleIds.filter(id => rawSelectedIds.has(id))),
+    [visibleIds, rawSelectedIds]
+  );
+
+  const clearFilters = useCallback(() => {
+    setSearchQuery('');
+    setFilterMode('all');
+  }, []);
 
   // Çoklu seçim yönetimi
   const toggleSelection = useCallback((id: string) => {
@@ -92,9 +105,8 @@ export function useMedicinesController() {
   }, []);
 
   const selectAll = useCallback(() => {
-    const allIds = medicines.map(m => m.id);
-    setSelectedIds(new Set(allIds));
-  }, [medicines]);
+    setSelectedIds(new Set(visibleIds));
+  }, [visibleIds]);
 
   // Toplu silme
   const showDeleteModal = useCallback(() => {
@@ -250,6 +262,7 @@ export function useMedicinesController() {
     setSearchQuery,
     filterMode,
     setFilterMode,
+    clearFilters,
     activeMedicines,
     inactiveMedicines,
     isSelectionMode,

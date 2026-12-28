@@ -210,6 +210,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install server dependencies
+        # src/__tests__/server/* testleri server/functions modullerini yukler (firebase-admin).
+        working-directory: server
+        run: npm ci
+
       - name: Run ESLint
         id: mobile_lint
         shell: bash
@@ -412,7 +417,7 @@ jobs:
     needs: [changes, validate-mobile]
     if: needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: mobile/android
@@ -465,9 +470,29 @@ jobs:
           fi
           ./gradlew -m assembleRelease --no-daemon -PallowDebugSigning=true
 
+      - name: Run Kotlin unit tests
+        # Release varyanti: derlenen siniflari asagidaki APK adimi yeniden kullanir.
+        run: ./gradlew :app:testReleaseUnitTest --no-daemon
+
       - name: Build Android Release APK
         # CI dogrulama derlemesi: release keystore secret'i yok -> debug imza acik opt-in (dagitima UYGUN DEGIL)
         run: ./gradlew assembleRelease --no-daemon -PallowDebugSigning=true
+
+      - name: Run Android Lint
+        # APK'dan sonra: ayni derleme ciktilarini kullanir. Bilinen hatalar
+        # app/lint-baseline.xml'de; yeni bir lint hatasi bu adimi dusurur.
+        run: ./gradlew :app:lintRelease --no-daemon
+
+      - name: Upload Kotlin test and Android Lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-test-lint-reports
+          path: |
+            mobile/android/app/build/reports/tests/
+            mobile/android/app/build/reports/lint-results-release.*
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Verify release AdMob metadata
         shell: bash

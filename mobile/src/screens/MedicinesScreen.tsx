@@ -21,6 +21,7 @@ import { MedicineRow } from './MedicinesScreen/components/MedicineRow';
 import { FilterChipRow } from './MedicinesScreen/components/FilterChipRow';
 import { MedicineSummaryCard } from './MedicinesScreen/components/MedicineSummaryCard';
 import { MedicineEmptyState } from './MedicinesScreen/components/MedicineEmptyState';
+import { MedicineNoResults } from './MedicinesScreen/components/MedicineNoResults';
 import { SelectionActionBar } from './MedicinesScreen/components/SelectionActionBar';
 
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
@@ -48,6 +49,7 @@ export default function MedicinesScreen() {
     setSearchQuery,
     filterMode,
     setFilterMode,
+    clearFilters,
     activeMedicines,
     inactiveMedicines,
     isSelectionMode,
@@ -145,6 +147,8 @@ export default function MedicinesScreen() {
         style={styles.scrollView}
         contentContainerStyle={[styles.scrollContent, isTablet && styles.tabletScrollContent]}
         showsVerticalScrollIndicator={false}
+        // Arama klavyesi açıkken listeye ilk dokunuş yutulmasın.
+        keyboardShouldPersistTaps="handled"
       >
         {/* 4A. Hero Sağlık & İlaç Özeti Kartı */}
         {medicines.length > 0 && !isSelectionMode && !searchQuery.trim() && (
@@ -169,6 +173,16 @@ export default function MedicinesScreen() {
           />
         ) : (
           <>
+            {activeMedicines.length + inactiveMedicines.length === 0 && (
+              <MedicineNoResults
+                filterMode={filterMode}
+                searchQuery={searchQuery}
+                onShowAll={clearFilters}
+                colors={colors}
+                language={language}
+              />
+            )}
+
             {activeMedicines.length > 0 && (
               <View style={styles.sectionContainer}>
                 <Text
