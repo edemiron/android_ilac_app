@@ -10,7 +10,7 @@
 /* global __dirname */
 import fs from 'fs';
 import path from 'path';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 const mockAppStateListeners: Array<(state: string) => void> = [];
 jest.mock('react-native', () => ({
@@ -64,11 +64,15 @@ import {
   StackRouter,
   useNavigationBuilder,
 } from '@react-navigation/native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, configure, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { AppLockLayer, AppLockScreen } from '../../components/AppLockLayer';
 import { AUTO_LOCK_MIN_BACKGROUND_MS, useSecurityGate } from '../../hooks/useSecurityGate';
 import * as security from '../../utils/security';
+
+// Kilit altındaki ekranlar ekran okuyucuya kapalıdır ve sorgular öyle ögeleri varsayılan olarak
+// atlar. Buradaki sorgular "ekran kurulu mu, örtülü mü" diye bakar; okunabilirliği `isReadable` ölçer.
+configure({ defaultIncludeHiddenElements: true });
 
 const mockedSecurity = security as jest.Mocked<typeof security>;
 const PIN_SETTINGS = {
@@ -96,7 +100,14 @@ function TestStackNavigator(props: any) {
 }
 const Stack = (createNavigatorFactory(TestStackNavigator) as any)();
 const SCREENS = ['Main', 'Alarm', 'Security'];
-const screenOf = (name: string) => () => React.createElement('Text', null, `ekran:${name}`);
+/** Kurulan ekranlar; kilit açılıp kapanırken ekran yeniden kurulursa adı ikinci kez eklenir. */
+const mountedScreens: string[] = [];
+const screenOf = (name: string) => () => {
+  useEffect(() => {
+    mountedScreens.push(name);
+  }, []);
+  return React.createElement('Text', null, `ekran:${name}`);
+};
 const components = Object.fromEntries(SCREENS.map(name => [name, screenOf(name)]));
 
 const navigation = createNavigationContainerRef<any>();
@@ -163,10 +174,21 @@ const spinner = () => screen.UNSAFE_queryByType('ActivityIndicator' as any);
 const isCovered = () => pinPad() !== null || spinner() !== null;
 /** Kendi içinde örtülü ekran sayısı (alarm açılırken altta kalan ekranlar). */
 const coveredScreens = () => screen.queryAllByTestId('app-lock-screen-cover').length;
+/** Ekran okuyucu bu metne ulaşabiliyor mu? */
+const isReadable = (text: string) =>
+  screen.queryByText(text, { includeHiddenElements: false }) !== null;
+/** Ekran çiziliyor mu, yoksa bir üst öge onu saydam mı yapıyor? */
+const isDrawn = (text: string) => {
+  for (let node = screen.getByText(text).parent; node; node = node.parent) {
+    if ([node.props.style].flat().some(style => style && style.opacity === 0)) return false;
+  }
+  return true;
+};
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockAppStateListeners.length = 0;
+  mountedScreens.length = 0;
   mockedSecurity.resolveEffectiveSecuritySettings.mockResolvedValue(PIN_SETTINGS);
   mockedSecurity.authenticateWithBiometrics.mockResolvedValue({ success: false });
   mockedSecurity.shouldLockApp.mockResolvedValue(true);
@@ -322,6 +344,65 @@ describe('kilit alarm yoluyla atlatılamaz', () => {
       expect(pinPad()).not.toBeNull();
       unmount();
     }
+  });
+});
+
+// Emülatör: PIN ekranı açıkken `uiautomator dump` ana ekranın yazılarını listeliyordu; katman
+// yalnız görsel olarak örtüyor, TalkBack altındaki ekranı okuyabiliyordu.
+describe('kilitliyken alttaki ekranlar ekran okuyucuya kapalıdır', () => {
+  it('PIN ekranı açıkken alttaki ekran okunamaz, PIN tuşları okunur', async () => {
+    await openApp('Main');
+
+    expect(isReadable('ekran:Main')).toBe(false);
+    for (const key of ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '✓']) {
+      expect(isReadable(key)).toBe(true);
+    }
+  });
+
+  // Emülatör: bazı hizmetler (`uiautomator dump` gibi) okunmaz işaretli ögeleri de listeler;
+  // Android yalnız çizilmeyen ögeyi "kullanıcıya görünmüyor" sayar.
+  it('PIN ekranı açıkken alttaki ekran çizilmez, PIN girilince ve alarmda çizilir', async () => {
+    await openApp('Main');
+    expect(isDrawn('ekran:Main')).toBe(false);
+    expect(isDrawn('5')).toBe(true);
+
+    act(() => navigation.navigate('Alarm'));
+    expect(isDrawn('ekran:Alarm')).toBe(true);
+
+    closeAlarm();
+    await enterPin();
+    expect(isDrawn('ekran:Main')).toBe(true);
+  });
+
+  it('kilit ayarı okunurken de alttaki ekran okunamaz', async () => {
+    mockedSecurity.resolveEffectiveSecuritySettings.mockReturnValue(new Promise(() => undefined));
+    await openApp('Main');
+
+    expect(isReadable('ekran:Main')).toBe(false);
+  });
+
+  it('PIN girilince ekran yeniden kurulmadan okunur', async () => {
+    await openApp('Main');
+    await enterPin();
+
+    expect(isReadable('ekran:Main')).toBe(true);
+    expect(mountedScreens).toEqual(['Main']);
+  });
+
+  it('çalan alarm okunur, kapanınca altından gelen ekran okunamaz', async () => {
+    await openApp('Main', 'Alarm');
+    expect(isReadable('ekran:Alarm')).toBe(true);
+
+    act(() => navigation.goBack());
+
+    expect(isReadable('ekran:Main')).toBe(false);
+  });
+
+  it('kilit kapalıyken her ekran okunur', async () => {
+    mockedSecurity.resolveEffectiveSecuritySettings.mockResolvedValue(null as any);
+    await openApp('Main');
+
+    expect(isReadable('ekran:Main')).toBe(true);
   });
 });
 

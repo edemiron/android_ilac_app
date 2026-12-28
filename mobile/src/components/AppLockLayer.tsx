@@ -6,6 +6,9 @@
  *
  * Tek istisna alarm ekranıdır: çalan doz PIN beklemeden yanıtlanır (bildirimdeki "Aldım / Ertele"
  * düğmeleri de PIN istemez). Katman alarm için kalkarken alttaki ekranı `AppLockScreen` örter.
+ *
+ * Örtmek ekran okuyucuya yetmez: üstü örtülü öge Android için hâlâ görünürdür. Katman açıkken
+ * altındaki her şey hem okunmaz işaretlenir hem çizilmez; işareti yok sayan hizmetler de okuyamaz.
  */
 import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -35,6 +38,7 @@ export function AppLockLayer({
   children,
 }: AppLockLayerProps) {
   const isAlarmOpen = isAlarm(activeRouteName);
+  const isCovering = isLocked(gate) && !isAlarmOpen;
 
   useEffect(() => {
     onCanAskChange(!isAlarmOpen);
@@ -43,8 +47,15 @@ export function AppLockLayer({
 
   return (
     <>
-      {children}
-      {isLocked(gate) && !isAlarmOpen && <LockCover gate={gate} />}
+      {/* Her zaman çizilir ve düzleştirilmez; yoksa kilit açılıp kapanırken ekranlar taşınır. */}
+      <View
+        style={[styles.content, isCovering && styles.hiddenContent]}
+        collapsable={false}
+        importantForAccessibility={isCovering ? 'no-hide-descendants' : 'auto'}
+      >
+        {children}
+      </View>
+      {isCovering && <LockCover gate={gate} />}
     </>
   );
 }
@@ -164,6 +175,12 @@ function LockCover({ gate }: Pick<AppLockLayerProps, 'gate'>) {
 }
 
 const styles = StyleSheet.create({
+  content: {
+    flex: 1,
+  },
+  hiddenContent: {
+    opacity: 0,
+  },
   pinOverlay: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: 'center',

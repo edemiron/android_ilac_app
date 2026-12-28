@@ -198,3 +198,8 @@
 **Sorun:** PIN katmanı alarm için kalkınca birim testleri ve ekran görüntüsü temizdi. Ekran kaydı, Android alarm ekranını yerleştirene kadar ana ekrandaki ilaçların ~280 ms göründüğünü gösterdi.
 
 **Pratik kural:** Bir örtüyü kaldıran ya da ekran değiştiren güvenlik işini `screenrecord` ile kaydet, sahne değişen karelere tek tek bak. Örtüyü zamanlamaya değil ekranın kendisine bağla.
+
+## 25. Erişilebilirliği Birim Testiyle Bitirme, TalkBack'le Dene (2026-12-28)
+**Sorun:** `importantForAccessibility="no-hide-descendants"` birim testini geçti, ama emülatörde `uiautomator dump` kilit altındaki ekranı listelemeye devam etti: bazı hizmetler okunmaz işaretli ögeleri de ister. Android yalnız çizilmeyen ögeyi görünmez sayar.
+
+**Pratik kural:** İçeriği ekran okuyucudan saklarken hem varsayılan hem `--compressed` dökümüne bak ve TalkBack ile gez. TalkBack'i yalnız gerçek dokunma olayları (`/dev/input`) sürer; `adb shell input` süzgeci atlar.

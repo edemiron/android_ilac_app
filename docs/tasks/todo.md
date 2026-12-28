@@ -38,6 +38,13 @@
 - [ ] **Cihaz:** hesapla gir → izin verme → ilaç ekle, alarm çalıyor ve doz kaydediliyor → Ayarlar → Gizlilik'ten aç → ilaç bakıcıda görünüyor.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-28_00-26_acik-riza-akisi.md`](../archive/v2.5.1_2026-12-28_00-26_acik-riza-akisi.md), [`docs/archive/v2.5.1_2026-12-28_02-08_bulut-kopyasi-silme.md`](../archive/v2.5.1_2026-12-28_02-08_bulut-kopyasi-silme.md)
 
+## ✅ 2026-12-28 Kilit altındaki ekran ekran okuyucuya kapalı
+- ✅ PIN ekranı açıkken alttaki ekran okunmuyor ve TalkBack ile çalıştırılamıyor; çalan alarm okunuyor (emülatörde TalkBack ile denendi).
+- [ ] **Açık pencere:** kilitlenme anında açık olan pencere (`Modal`, ör. alarm melodisi) PIN'in üstünde kalıyor, görülüyor ve kullanılabiliyor.
+- [ ] **PIN kuralı metni:** `25` ya da `26` ile biten veya ardışık rakamlı PIN "4-6 haneli olmalı" hatasıyla reddediliyor; gerçek neden yazmıyor.
+- [ ] **Cihaz:** TalkBack açıkken kilitli ekranda yalnız PIN okunuyor.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_12-49_kilit-altindaki-ekran-okuyucuya-kapali.md`](../archive/v2.5.1_2026-12-28_12-49_kilit-altindaki-ekran-okuyucuya-kapali.md)
+
 ## ✅ 2026-12-28 Uygulama kilidi çalan alarmı örtmüyor
 - ✅ PIN katmanı açık ekrana göre çiziliyor; tek istisna alarm ekranı (`AppLockLayer`). Biyometrik istem alarm kapanınca açılıyor.
 - [ ] **Cihaz:** PIN kur → uygulamayı kapat → doz alarmı çalınca PIN'siz "Aldım" de → uygulama PIN istiyor.
