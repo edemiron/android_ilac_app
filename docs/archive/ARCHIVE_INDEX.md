@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-28 23:12** | v2.5.1 — Yapay zekâ `gpt-6.1-sol` ile canlıya yayınlandı | [`v2.5.1_2026-12-28_23-12_yeni-yapay-zeka-yayini.md`](./v2.5.1_2026-12-28_23-12_yeni-yapay-zeka-yayini.md) | Sunucu / Yapay zekâ |
 | `v2.5.1` | **2026-12-28 22:30** | v2.5.1 — Yeni yapay zekâ izin metniyle imzalı APK | [`v2.5.1_2026-12-28_22-30_yeni-saglayici-apk.md`](./v2.5.1_2026-12-28_22-30_yeni-saglayici-apk.md) | Derleme / Yapay zekâ |
 | `v2.5.1` | **2026-12-28 22:15** | v2.5.1 — Gemini kaldırıldı, yapay zekâ `gpt-6.1-sol` ile çalışıyor (yayınlanmadı) | [`v2.5.1_2026-12-28_22-15_yapay-zeka-saglayicisi-degisti.md`](./v2.5.1_2026-12-28_22-15_yapay-zeka-saglayicisi-degisti.md) | Sunucu / Yapay zekâ / Gizlilik |
 | `v2.5.1` | **2026-12-28 21:51** | v2.5.1 — SOS ve uyarı kutusu düzeltmeleri birleştirildi | [`v2.5.1_2026-12-28_21-51_sos-ve-uyari-kutulari-birlestirme.md`](./v2.5.1_2026-12-28_21-51_sos-ve-uyari-kutulari-birlestirme.md) | Birleştirme |
