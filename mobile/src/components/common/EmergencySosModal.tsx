@@ -22,7 +22,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppModal } from './AppModal';
 import { sendEmergencySosToCaregivers } from '../../services/caregiverService';
-import { playAlarmSound, stopAlarmSound } from '../../utils/alarmSoundManager';
+import { startSiren, stopSiren, useSirenStore } from '../../stores/sirenStore';
 import { getTelUri } from '../../utils/phoneHelpers';
 import type { ThemeColors } from '../../contexts/ThemeContext';
 import { MIN_FONT_SIZE } from '../../theme/a11y';
@@ -31,6 +31,8 @@ import { getMenuColors, MENU } from '../../theme/menu';
 import { layout, spacing } from '../../theme/tokens';
 import { ClinicalButton } from './ClinicalButton';
 import { useAlert } from '../../contexts/AlertContext';
+
+const SIREN_ALERT_ID = 'panik-sireni';
 
 interface SosRowProps {
   icon: string;
@@ -111,11 +113,11 @@ export function EmergencySosModal({
 }: EmergencySosModalProps) {
   // Modal statusBarTranslucent: kart kısa pencerede durum/gezinme çubuğunun altına
   // girmesin diye üst/alt boşluğa güvenli alan eklenir.
-  const { showAlert } = useAlert();
+  const { showAlert, hideAlert } = useAlert();
   const insets = useSafeAreaInsets();
   const [sendingSos, setSendingSos] = useState(false);
   const [sosSent, setSosSent] = useState(false);
-  const [sirenActive, setSirenActive] = useState(false);
+  const sirenActive = useSirenStore(state => state.isPlaying);
 
   const isTr = language === 'tr';
   const titleRef = useRef<Text>(null);
@@ -244,34 +246,22 @@ export function EmergencySosModal({
 
   // Modal kapandığında veya unmount olduğunda çalan sireni ve titreşimi temizle
   useEffect(() => {
-    if (!visible && sirenActive) {
-      stopAlarmSound().catch(() => {});
-      Vibration.cancel();
-      setSirenActive(false);
-    }
-  }, [visible, sirenActive]);
+    if (!visible) stopSiren();
+  }, [visible]);
+  useEffect(() => stopSiren, []);
 
+  // Siren kilit ekranından da susturulabilir; kutusu kilit açılınca geri gelmesin.
   useEffect(() => {
-    return () => {
-      stopAlarmSound().catch(() => {});
-      Vibration.cancel();
-    };
-  }, []);
+    if (!sirenActive) hideAlert(SIREN_ALERT_ID);
+  }, [sirenActive, hideAlert]);
 
   const handleToggleSiren = () => {
     if (sirenActive) {
-      stopAlarmSound().catch(() => {});
-      Vibration.cancel();
-      setSirenActive(false);
+      stopSiren();
     } else {
-      setSirenActive(true);
-      // 1. Yüksek sesli acil siren sesini loop olarak çal (%100 ses seviyesi)
-      playAlarmSound(100, 'urgent_alert', true).catch(err => {
-        console.error('[EmergencySosModal] Siren sesi çalma hatası:', err);
-      });
-      // 2. Agresif acil durum titreşim paterni: [bekle, titre, bekle, titre...]
-      Vibration.vibrate([0, 800, 300, 800, 300, 800, 300, 1000], true);
+      startSiren();
       showAlert({
+        id: SIREN_ALERT_ID,
         type: 'warning',
         title: isTr ? '🔊 Panik Sireni Aktif' : '🔊 Panic Siren Active',
         message: isTr
@@ -280,11 +270,7 @@ export function EmergencySosModal({
         buttons: [
           {
             text: isTr ? 'Sireni Sustur' : 'Stop Siren',
-            onPress: () => {
-              stopAlarmSound().catch(() => {});
-              Vibration.cancel();
-              setSirenActive(false);
-            },
+            onPress: stopSiren,
           },
         ],
         cancelable: false,
@@ -293,11 +279,7 @@ export function EmergencySosModal({
   };
 
   const handleClose = () => {
-    if (sirenActive) {
-      stopAlarmSound().catch(() => {});
-      Vibration.cancel();
-      setSirenActive(false);
-    }
+    stopSiren();
     setSosSent(false);
     onClose();
   };

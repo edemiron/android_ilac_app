@@ -20,6 +20,7 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - Bakıcıya gelen SOS çağrısı uygulama kilitliyken de PIN'siz görünüyor; hasta aranabiliyor ve siren susturulabiliyor. Diğer bakıcı bildirimleri PIN bekliyor.
 - SOS ekrandayken gelen "ilaç alındı / atlandı" bildirimi SOS'un yerine geçmiyor. Eskiden çağrı kayboluyor, siren çalmaya devam ediyordu.
 - Aranmak istenen hastanın numarası yoksa uyarı telefon kilitliyken de okunabiliyor.
+- Acil durum ekranından başlatılan siren, uygulama kilitlenince PIN girmeden susturulamıyordu; kilit ekranına "Sireni sustur" düğmesi eklendi.
 
 ### Added (2026-12-28 açık rıza, yayınlanmadı)
 - Yapay zekâ özellikleri ilk kullanımda açık rıza istiyor. İzin verilmezse fotoğraf ve ilaç listesi hiçbir yere gönderilmiyor; elle giriş, barkod, alarmlar ve doz takibi aynen çalışıyor.

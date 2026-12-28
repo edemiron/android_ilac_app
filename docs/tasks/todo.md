@@ -18,7 +18,8 @@
 - [x] 36 `Alert.alert` çağrısı `useAlert`'e taşındı; kutular kilitliyken görünmüyor, kilit açılınca geri geliyor (emülatörde siren ve e-Reçete onayıyla denendi). Yerel `Alert` artık lint hatası.
 - [x] Son kullanma tarihi takvimi kilitlenince kapanıyor.
 - [x] PIN'den sonra uyarı, açıldığı pencerenin üstünde geri geliyor ([kayıt](../archive/v2.5.1_2026-12-28_21-51_sos-ve-uyari-kutulari-birlestirme.md)).
-- [ ] **Karar:** siren çalarken uygulama kilitlenirse susturmak PIN istiyor. PIN'siz susturulabilsin mi?
+- [x] **Karar:** siren çalarken uygulama kilitlenirse kilit ekranından PIN'siz susturulur ([kayıt](../archive/v2.5.1_2026-12-28_23-17_siren-kilit-ekranindan-susturuluyor.md)).
+- [ ] **Cihaz:** acil durum ekranından siren çal → uygulamadan çık, dön → "Sireni sustur" → ses kesiliyor, uygulama PIN istiyor.
 - [ ] **Cihaz:** e-Reçete onayı açıkken uygulamadan çık, dön → yalnız PIN görünüyor → PIN'den sonra onay geri geliyor.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-28_21-08_kilitliyken-uyari-kutulari.md`](../archive/v2.5.1_2026-12-28_21-08_kilitliyken-uyari-kutulari.md)
 
