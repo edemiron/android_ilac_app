@@ -176,6 +176,7 @@ export default function MedicinesScreen() {
                 filterMode={filterMode}
                 searchQuery={searchQuery}
                 onShowAll={clearFilters}
+                colors={colors}
                 language={language}
               />
             )}

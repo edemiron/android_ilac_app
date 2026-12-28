@@ -1,46 +1,43 @@
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { render } from '@testing-library/react-native';
 
 jest.mock('react-native', () => ({
+  __esModule: true,
   View: 'View',
   Text: 'Text',
-  TouchableOpacity: 'TouchableOpacity',
-  StyleSheet: { create: (styles: unknown) => styles, flatten: (style: unknown) => style },
+  StyleSheet: { create: <T,>(s: T): T => s, flatten: <T,>(s: T): T => s },
 }));
-jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
-jest.mock('../../../components/common/PillboxIllustration', () => ({
-  PillboxIllustration: () => null,
+jest.mock('../../../components/common/ClinicalButton', () => ({
+  ClinicalButton: 'ClinicalButton',
 }));
-jest.mock('../../../contexts/ThemeContext', () => ({
-  useTheme: () => ({ colors: {}, isDark: false }),
-}));
-jest.mock('../../../contexts/LanguageContext', () => ({
-  useLanguage: () => ({ language: 'tr' }),
-}));
-jest.mock('../../../hooks/useHaptics', () => ({ useHaptics: () => ({ medium: jest.fn() }) }));
 
 import { MedicineNoResults } from '../../../screens/MedicinesScreen/components/MedicineNoResults';
+import type { ThemeColors } from '../../../contexts/ThemeContext';
+
+const renderNoResults = (searchQuery: string, language: string, onShowAll = jest.fn()) =>
+  render(
+    <MedicineNoResults
+      filterMode="lowStock"
+      searchQuery={searchQuery}
+      onShowAll={onShowAll}
+      colors={{} as ThemeColors}
+      language={language}
+    />
+  );
 
 describe('MedicineNoResults', () => {
   it('süzgece uygun başlığı gösterir, düğme bütün ilaçlara döndürür', () => {
     const onShowAll = jest.fn();
-    const { getByText } = render(
-      <MedicineNoResults filterMode="lowStock" searchQuery="" onShowAll={onShowAll} language="tr" />
-    );
-    getByText('Stoku azalan ilaç yok');
-    fireEvent.press(getByText('Tüm ilaçları göster'));
+    const screen = renderNoResults('', 'tr', onShowAll);
+    screen.getByText('Stoku azalan ilaç yok');
+
+    const button = screen.UNSAFE_root.findByType('ClinicalButton' as never).props;
+    expect(button.title).toBe('Tüm ilaçları göster');
+    button.onPress();
     expect(onShowAll).toHaveBeenCalledTimes(1);
   });
 
   it('arama varsa aranan metni gösterir', () => {
-    const { getByText } = render(
-      <MedicineNoResults
-        filterMode="lowStock"
-        searchQuery=" xyz "
-        onShowAll={jest.fn()}
-        language="en"
-      />
-    );
-    getByText('No results for "xyz"');
+    renderNoResults(' xyz ', 'en').getByText('No results for "xyz"');
   });
 });

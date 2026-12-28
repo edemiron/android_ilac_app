@@ -3,14 +3,16 @@
  */
 
 import React from 'react';
-import { View } from 'react-native';
-import { EmptyState } from '../../../components/common/EmptyState';
+import { StyleSheet, Text, View } from 'react-native';
+import { ClinicalButton } from '../../../components/common/ClinicalButton';
+import type { ThemeColors } from '../../../contexts/ThemeContext';
 import type { FilterMode } from '../hooks/useMedicinesController';
 
 interface MedicineNoResultsProps {
   filterMode: FilterMode;
   searchQuery: string;
   onShowAll: () => void;
+  colors: ThemeColors;
   language: string;
 }
 
@@ -25,6 +27,7 @@ export function MedicineNoResults({
   filterMode,
   searchQuery,
   onShowAll,
+  colors,
   language,
 }: MedicineNoResultsProps) {
   const lang = language === 'tr' ? 'tr' : 'en';
@@ -32,14 +35,29 @@ export function MedicineNoResults({
   const searchTitle = lang === 'tr' ? `"${query}" bulunamadı` : `No results for "${query}"`;
 
   return (
-    <View accessibilityLiveRegion="polite">
-      <EmptyState
-        variant="simple"
-        title={query ? searchTitle : FILTER_TITLES[filterMode][lang]}
-        actionLabel={lang === 'tr' ? 'Tüm ilaçları göster' : 'Show all medicines'}
-        onAction={onShowAll}
-        testID="medicines-no-results"
+    <View style={styles.container} testID="medicines-no-results">
+      <Text style={[styles.title, { color: colors.text }]} accessibilityLiveRegion="polite">
+        {query ? searchTitle : FILTER_TITLES[filterMode][lang]}
+      </Text>
+      <ClinicalButton
+        title={lang === 'tr' ? 'Tüm ilaçları göster' : 'Show all medicines'}
+        onPress={onShowAll}
+        variant="secondary"
       />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    alignItems: 'center',
+    paddingVertical: 40,
+    paddingHorizontal: 16,
+    gap: 16,
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+});
