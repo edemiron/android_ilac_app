@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-28 22:01** | v2.5.1 — PR 8 gerçek telefonda denendi: toplu silme, arama ve bildirim izni kapalı alarm | [`v2.5.1_2026-12-28_22-01_pr8-telefon-denemesi.md`](./v2.5.1_2026-12-28_22-01_pr8-telefon-denemesi.md) | İlaçlarım / Alarm |
 | `v2.5.1` | **2026-12-28 11:05** | v2.5.1 — Açık rıza penceresi alarmın üstünde kalmıyor | [`v2.5.1_2026-12-28_11-05_riza-penceresi-alarmin-ustunde-kalmiyor.md`](./v2.5.1_2026-12-28_11-05_riza-penceresi-alarmin-ustunde-kalmiyor.md) | Alarm / Gizlilik |
 | `v2.5.1` | **2026-12-28 10:27** | v2.5.1 — Alarm dalı güncel master ile birleştirildi | [`v2.5.1_2026-12-28_10-27_alarm-dali-master-birlesimi.md`](./v2.5.1_2026-12-28_10-27_alarm-dali-master-birlesimi.md) | Alarm / Bakıcı / Gizlilik |
 | `v2.5.1` | **2026-12-28 09:48** | v2.5.1 — Eski doz bildirimi kuralı canlıya yayınlandı | [`v2.5.1_2026-12-28_09-48_eski-doz-bildirimi-yayini.md`](./v2.5.1_2026-12-28_09-48_eski-doz-bildirimi-yayini.md) | Sunucu / Bakıcı |

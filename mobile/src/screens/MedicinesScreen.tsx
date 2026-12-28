@@ -147,6 +147,8 @@ export default function MedicinesScreen() {
         style={styles.scrollView}
         contentContainerStyle={[styles.scrollContent, isTablet && styles.tabletScrollContent]}
         showsVerticalScrollIndicator={false}
+        // Arama klavyesi açıkken listeye ilk dokunuş yutulmasın.
+        keyboardShouldPersistTaps="handled"
       >
         {/* 4A. Hero Sağlık & İlaç Özeti Kartı */}
         {medicines.length > 0 && !isSelectionMode && !searchQuery.trim() && (
