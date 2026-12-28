@@ -4,14 +4,12 @@ import 'react-native-get-random-values';
 // alarm arka plan giris noktasina (index.ts) degil burada yuklenir.
 import './src/utils/iconA11y';
 
-import React, { useCallback, useEffect, useRef, Suspense, lazy } from 'react';
+import React, { useCallback, useEffect, useRef, Suspense, lazy, useState } from 'react';
 import {
   StatusBar,
   View,
   ActivityIndicator,
   StyleSheet,
-  TouchableOpacity,
-  Text,
   AppState,
   PanResponder,
   Dimensions,
@@ -86,6 +84,7 @@ import { AlertProvider } from './src/contexts/AlertContext';
 import ErrorBoundary from './src/components/common/ErrorBoundary';
 import { BottomTabBar } from './src/components/navigation/BottomTabBar';
 import { StackHeader } from './src/components/navigation/StackHeader';
+import { AppLockLayer, AppLockScreen } from './src/components/AppLockLayer';
 import { CaregiverEventBridge } from './src/components/CaregiverEventBridge'; // Sprint 72
 import { usePermissionsGate } from './src/hooks/usePermissionsGate';
 import { useSecurityGate } from './src/hooks/useSecurityGate';
@@ -362,7 +361,7 @@ function AppContent() {
   // pure fonksiyonuna delege edilir. Hook kendisi useMedicineStore.getState()
   // ile store action'larına erişir, dolayısıyla App.tsx options yüzeyi
   // 8 callback'ten 4'e indi.
-  const { pendingAlarm, handleIncomingAlarm } = useAlarmNavigation({
+  const { handleIncomingAlarm } = useAlarmNavigation({
     isNavigationReady: () => navigationRef.current?.isReady() ?? false,
     // v1.7.4 — KESİN yinelenme kontrolü. Aynı çalma 5 ayrı yoldan geliyor;
     // ekran zaten bu doz için açıksa ikinci yol yeni bir ekran AÇMAMALI.
@@ -438,14 +437,9 @@ function AppContent() {
   const { isLoading: onboardingLoading, isCompleted: onboardingCompleted } = useOnboarding();
 
   // Güvenlik kapısı (App.tsx'ten çıkartıldı, useSecurityGate hook'una taşındı)
-  const {
-    securityCheckComplete,
-    showPinEntry,
-    pinInput,
-    setPinInput,
-    securitySettings,
-    handlePinVerify,
-  } = useSecurityGate();
+  // Doğrulama, kök Stack çizilene kadar ve alarm ekranı açıkken istenmez (AppLockLayer bildirir).
+  const [canAskForUnlock, setCanAskForUnlock] = useState(false);
+  const securityGate = useSecurityGate({ canAsk: canAskForUnlock });
 
   // Auth durumu değiştiğinde store'u güncelle ve sync yap
   useEffect(() => {
@@ -1088,100 +1082,6 @@ function AppContent() {
     );
   }
 
-  // PIN giriş ekranı - Overlay olarak göster
-  const renderPinOverlay = () => {
-    if (!showPinEntry) return null;
-    if (pendingAlarm) return null;
-
-    return (
-      <View style={[styles.pinOverlay, { backgroundColor: colors.background }]}>
-        <View style={styles.pinContainer}>
-          <Text style={[styles.pinTitle, { color: colors.text }]}>
-            🔒 {language === 'tr' ? 'Uygulama Kilitli' : 'App Locked'}
-          </Text>
-          <Text style={[styles.pinSubtitle, { color: colors.textMuted }]}>
-            {securitySettings?.securityType === 'biometric'
-              ? language === 'tr'
-                ? 'Biyometrik doğrulama başarısız. PIN girin.'
-                : 'Biometric failed. Enter PIN.'
-              : language === 'tr'
-                ? 'Devam etmek için PIN girin'
-                : 'Enter PIN to continue'}
-          </Text>
-
-          <View
-            style={styles.pinInputContainer}
-            accessible
-            accessibilityLiveRegion="polite"
-            accessibilityLabel={
-              language === 'tr'
-                ? `${pinInput.length} hane girildi`
-                : `${pinInput.length} digits entered`
-            }
-          >
-            {/* Noktalar gorsel; TalkBack "siyah daire" yerine hane sayisini okur. */}
-            <Text style={styles.pinDots} importantForAccessibility="no">
-              {Array(pinInput.length).fill('●').join('')}
-            </Text>
-          </View>
-
-          <View style={styles.pinPad}>
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(num => (
-              <TouchableOpacity
-                key={num}
-                style={[styles.pinButton, { backgroundColor: colors.card }]}
-                onPress={() => pinInput.length < 6 && setPinInput(pinInput + num)}
-                accessibilityRole="button"
-                accessibilityLabel={String(num)}
-              >
-                <Text style={[styles.pinButtonText, { color: colors.text }]}>{num}</Text>
-              </TouchableOpacity>
-            ))}
-            <TouchableOpacity
-              style={[styles.pinButton, { backgroundColor: colors.card }]}
-              onPress={() => setPinInput('')}
-              accessibilityRole="button"
-              accessibilityLabel={language === 'tr' ? 'Temizle' : 'Clear'}
-            >
-              <Text style={[styles.pinButtonText, { color: colors.text }]}>C</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.pinButton, { backgroundColor: colors.card }]}
-              onPress={() => pinInput.length < 6 && setPinInput(pinInput + '0')}
-              accessibilityRole="button"
-              accessibilityLabel="0"
-            >
-              <Text style={[styles.pinButtonText, { color: colors.text }]}>0</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                styles.pinButton,
-                styles.pinConfirmButton,
-                { backgroundColor: colors.primary },
-              ]}
-              onPress={handlePinVerify}
-              accessibilityRole="button"
-              accessibilityLabel={language === 'tr' ? 'PIN onayla' : 'Confirm PIN'}
-            >
-              <Text style={styles.pinConfirmText}>✓</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </View>
-    );
-  };
-
-  // Güvenlik kontrolü loading - Overlay olarak
-  const renderSecurityLoading = () => {
-    if (securityCheckComplete || !isAuthenticated) return null;
-
-    return (
-      <View style={[styles.pinOverlay, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
-  };
-
   // Giriş yapılmışsa ana uygulamayı göster
   // Sprint 60: Onboarding gate — yeni kullanıcılar için
   if (!onboardingLoading && !onboardingCompleted) {
@@ -1220,6 +1120,20 @@ function AppContent() {
     >
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <Stack.Navigator
+        layout={({ state, children }) => (
+          <AppLockLayer
+            gate={securityGate}
+            activeRouteName={state.routes[state.index]?.name}
+            onCanAskChange={setCanAskForUnlock}
+          >
+            {children}
+          </AppLockLayer>
+        )}
+        screenLayout={({ route, children }) => (
+          <AppLockScreen gate={securityGate} routeName={route.name}>
+            {children}
+          </AppLockScreen>
+        )}
         screenOptions={{
           header: props => <StackHeader {...props} />,
         }}
@@ -1356,10 +1270,6 @@ function AppContent() {
         />
       </Stack.Navigator>
 
-      {/* Güvenlik Overlay'leri - App arka planda çalışmaya devam etsin */}
-      {renderSecurityLoading()}
-      {renderPinOverlay()}
-
       {/* Canlı Bakıcı & Hasta Acil Durum / Doz Modalları — Ekranın en üstünde gösterilir */}
       <CaregiverFullScreenAlertModal />
       <PatientFullScreenReminderModal />
@@ -1428,68 +1338,5 @@ const styles = StyleSheet.create({
   // bu view icinde render edilir.
   gestureRoot: {
     flex: 1,
-  },
-  pinOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 9999,
-  },
-  pinContainer: {
-    alignItems: 'center',
-    padding: 32,
-    width: '100%',
-  },
-  pinTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 8,
-  },
-  pinSubtitle: {
-    fontSize: 14,
-    marginBottom: 32,
-    textAlign: 'center',
-  },
-  pinInputContainer: {
-    height: 60,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 32,
-  },
-  pinDots: {
-    fontSize: 32,
-    letterSpacing: 16,
-    color: '#4ECDC4',
-  },
-  pinPad: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 16,
-    width: 280,
-  },
-  pinButton: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  pinButtonText: {
-    fontSize: 24,
-    fontWeight: '600',
-  },
-  pinConfirmButton: {
-    backgroundColor: '#4ECDC4',
-  },
-  pinConfirmText: {
-    fontSize: 28,
-    color: '#fff',
-    fontWeight: 'bold',
   },
 });

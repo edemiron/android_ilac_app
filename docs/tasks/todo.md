@@ -1,6 +1,12 @@
 # Proje TODO ve Sprint Durumu
 
-**Son güncelleme:** 2026-12-27
+**Son güncelleme:** 2026-12-28
+
+## ✅ 2026-12-28 Uygulama kilidi çalan alarmı örtmüyor
+- ✅ PIN katmanı açık ekrana göre çiziliyor; tek istisna alarm ekranı (`AppLockLayer`). Biyometrik istem alarm kapanınca açılıyor.
+- [ ] **Cihaz:** PIN kur → uygulamayı kapat → doz alarmı çalınca PIN'siz "Aldım" de → uygulama PIN istiyor.
+- [ ] **Cihaz (biyometrik):** aynı deneme parmak izi açıkken; pencere alarm kapandıktan sonra açılmalı.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_10-42_pin-calan-alarmi-ortmuyor.md`](../archive/v2.5.1_2026-12-28_10-42_pin-calan-alarmi-ortmuyor.md)
 
 ## ✅ 2026-12-27 Uygulama kilidinin durumu tek kaynaktan
 - ✅ `securityEnabled` cihaza özel; bulut ve yedekteki değer yok sayılıyor. Güvenlik ekranı durumu kapının okuduğu kayıttan alıyor.
