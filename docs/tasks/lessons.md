@@ -191,3 +191,10 @@
 **Sorun:** `MedicineForm` tipine `inhaler` eklenirken ekran seçicileri ve yedek şeması ayrı ayrı elle yazılmış listelerdi. Seçicide form eksik kaldı; şemada eksik kalan tek form, inhaler kullananın bütün yedeğini reddettirdi. Hiçbir araç uyarmadı.
 
 **Pratik kural:** Bir birleşim tipinin bütün değerlerini gezen liste `Record<Tip, …>` olsun; eksik değer `tsc` hatası verir. Zod şemasını ve testlerdeki beklenen listeyi de oradan türet. Yeni değer eklerken `git grep "'<var olan değer>'"` ile kopyaları ara.
+
+---
+
+## 24. Kısa Süren Ekran Sızıntısını Kayıtla Ara (2026-12-28)
+**Sorun:** PIN katmanı alarm için kalkınca birim testleri ve ekran görüntüsü temizdi. Ekran kaydı, Android alarm ekranını yerleştirene kadar ana ekrandaki ilaçların ~280 ms göründüğünü gösterdi.
+
+**Pratik kural:** Bir örtüyü kaldıran ya da ekran değiştiren güvenlik işini `screenrecord` ile kaydet, sahne değişen karelere tek tek bak. Örtüyü zamanlamaya değil ekranın kendisine bağla.
