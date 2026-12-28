@@ -2,6 +2,11 @@
 
 **Son güncelleme:** 2026-12-28
 
+## ✅ 2026-12-28 Parmak izi penceresi çalan alarmı örtmüyor
+- ✅ Alarm gelince açık doğrulama penceresi kapanıyor, alarm kapanınca yeniden soruluyor. Telefon kilitliyken ya da uygulama arka plandayken pencere açılmıyor (dört senaryo emülatörde denendi).
+- [ ] **Yalnız parmak izi, PIN yok (kod okuması, denenmedi):** kişi pencereyi kendisi kapatırsa PIN ekranında kalıyor ama PIN'i yok; "yeniden dene" yolu gerekiyor.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_17-37_parmak-izi-penceresi-calan-alarmi-ortmuyor.md`](../archive/v2.5.1_2026-12-28_17-37_parmak-izi-penceresi-calan-alarmi-ortmuyor.md)
+
 ## ✅ 2026-12-28 Kilit altındaki ekran ekran okuyucuya kapalı
 - ✅ PIN ekranı açıkken alttaki ekran okunmuyor ve TalkBack ile çalıştırılamıyor; çalan alarm okunuyor (emülatörde TalkBack ile denendi).
 - [ ] **PIN kuralı metni:** `25` ya da `26` ile biten veya ardışık rakamlı PIN "4-6 haneli olmalı" hatasıyla reddediliyor; gerçek neden yazmıyor.
@@ -13,7 +18,7 @@
 - [ ] **Cihaz:** PIN kur → uygulamayı kapat → doz alarmı çalınca PIN'siz "Aldım" de → uygulama PIN istiyor.
 - [ ] **Cihaz (biyometrik):** aynı deneme parmak izi açıkken; pencere alarm kapandıktan sonra açılmalı.
 - [x] Rıza ekranlarını içeren `master` ile birleştirildi ([kayıt](../archive/v2.5.1_2026-12-28_12-06_pin-duzeltmesi-master-birlesimi.md))
-- [ ] **Biyometrik yarış (kod okuması, denenmedi):** alarm bildirime dokunularak açılırsa parmak izi penceresi alarm ekranından önce çıkıp üstünde kalabilir; `canAsk` yalnız açık ekrana bakıyor
+- [x] **Biyometrik yarış:** emülatörde kanıtlandı ve düzeltildi ([kayıt](../archive/v2.5.1_2026-12-28_17-37_parmak-izi-penceresi-calan-alarmi-ortmuyor.md))
 - [ ] **Kilit ve pencereler:** RN `Modal` pencereleri (rıza, bakıcı uyarısı, alarm melodisi) kilitlenince PIN'in üstünde kalıyor ve kullanılabiliyor; rıza kararı PIN'siz verilebilir. Eskiden beri var
 - Kayıt: [`docs/archive/v2.5.1_2026-12-28_10-42_pin-calan-alarmi-ortmuyor.md`](../archive/v2.5.1_2026-12-28_10-42_pin-calan-alarmi-ortmuyor.md)
 

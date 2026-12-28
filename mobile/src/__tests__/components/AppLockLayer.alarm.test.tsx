@@ -51,11 +51,14 @@ jest.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ colors: {} 
 jest.mock('../../utils/security', () => ({
   resolveEffectiveSecuritySettings: jest.fn(),
   authenticateWithBiometrics: jest.fn(),
+  cancelBiometricPrompt: jest.fn(),
   verifyPin: jest.fn(),
   updateLastActiveTime: jest.fn().mockResolvedValue(undefined),
   getLastActiveTime: jest.fn().mockResolvedValue(null),
   shouldLockApp: jest.fn().mockResolvedValue(true),
 }));
+
+jest.mock('../../utils/notifications/nativeAlarm', () => ({ isDeviceLocked: jest.fn() }));
 
 import {
   BaseNavigationContainer,
@@ -68,6 +71,7 @@ import { act, configure, fireEvent, render, screen } from '@testing-library/reac
 
 import { AppLockLayer, AppLockScreen } from '../../components/AppLockLayer';
 import { AUTO_LOCK_MIN_BACKGROUND_MS, useSecurityGate } from '../../hooks/useSecurityGate';
+import { isDeviceLocked } from '../../utils/notifications/nativeAlarm';
 import * as security from '../../utils/security';
 
 // Kilit altındaki ekranlar ekran okuyucuya kapalıdır ve sorgular öyle ögeleri varsayılan olarak
@@ -75,6 +79,7 @@ import * as security from '../../utils/security';
 configure({ defaultIncludeHiddenElements: true });
 
 const mockedSecurity = security as jest.Mocked<typeof security>;
+const mockIsDeviceLocked = isDeviceLocked as jest.Mock;
 const PIN_SETTINGS = {
   securityEnabled: true,
   securityType: 'pin' as const,
@@ -192,6 +197,8 @@ beforeEach(() => {
   mockedSecurity.resolveEffectiveSecuritySettings.mockResolvedValue(PIN_SETTINGS);
   mockedSecurity.authenticateWithBiometrics.mockResolvedValue({ success: false });
   mockedSecurity.shouldLockApp.mockResolvedValue(true);
+  mockedSecurity.cancelBiometricPrompt.mockResolvedValue(undefined);
+  mockIsDeviceLocked.mockResolvedValue(false);
 });
 
 describe('kilit açıkken çalan alarm yanıtlanabilir', () => {
@@ -403,6 +410,141 @@ describe('kilitliyken alttaki ekranlar ekran okuyucuya kapalıdır', () => {
     await openApp('Main');
 
     expect(isReadable('ekran:Main')).toBe(true);
+  });
+});
+
+describe('doğrulama penceresi çalan alarmı kapatmaz', () => {
+  const prompt = mockedSecurity.authenticateWithBiometrics;
+  const wait = (ms: number) =>
+    act(async () => {
+      await new Promise(resolve => setTimeout(resolve, ms));
+    });
+  /** Gerçek pencere gibi: kullanıcı ya da uygulama kapatana kadar yanıt dönmez. */
+  const openPrompt = () => {
+    let close: (result: { success: boolean }) => void = () => undefined;
+    prompt.mockImplementationOnce(() => new Promise(resolve => (close = resolve)));
+    return {
+      answer: (result: { success: boolean }) => act(async () => close(result)),
+      cancel: async () => close({ success: false }),
+    };
+  };
+
+  beforeEach(() => {
+    mockedSecurity.resolveEffectiveSecuritySettings.mockResolvedValue(BIOMETRIC_SETTINGS);
+  });
+
+  it('pencere açıkken alarm çalarsa pencere kapanır, alarm kapanınca yeniden sorulur', async () => {
+    const firstPrompt = openPrompt();
+    mockedSecurity.cancelBiometricPrompt.mockImplementationOnce(firstPrompt.cancel);
+    await openApp('Main');
+    expect(prompt).toHaveBeenCalledTimes(1);
+    expect(mockedSecurity.cancelBiometricPrompt).not.toHaveBeenCalled();
+
+    act(() => navigation.navigate('Alarm'));
+    await flush();
+    expect(mockedSecurity.cancelBiometricPrompt).toHaveBeenCalled();
+    expect(prompt).toHaveBeenCalledTimes(1);
+
+    const nextPrompt = openPrompt();
+    closeAlarm();
+    await flush();
+    // Kapatılan pencere kullanıcının başarısızlığı sayılmaz: PIN değil, parmak izi sorulur.
+    expect(prompt).toHaveBeenCalledTimes(2);
+    expect(pinPad()).toBeNull();
+    expect(isCovered()).toBe(true);
+
+    await nextPrompt.answer({ success: true });
+    expect(isCovered()).toBe(false);
+  });
+
+  it('alarm, iptalin yanıtı gelmeden kapanırsa PIN istenmez, yeniden sorulur', async () => {
+    const firstPrompt = openPrompt();
+    await openApp('Main');
+    act(() => navigation.navigate('Alarm'));
+    closeAlarm();
+
+    openPrompt();
+    await firstPrompt.answer({ success: false });
+    await flush();
+
+    expect(prompt).toHaveBeenCalledTimes(2);
+    expect(pinPad()).toBeNull();
+  });
+
+  it('pencere alarmdan sonra belirirse de kapatılır', async () => {
+    const latePrompt = openPrompt();
+    // İlk iptal boşa gider: sistem pencereyi henüz çizmemiştir.
+    mockedSecurity.cancelBiometricPrompt
+      .mockResolvedValueOnce(undefined)
+      .mockImplementationOnce(latePrompt.cancel);
+    await openApp('Main');
+
+    act(() => navigation.navigate('Alarm'));
+    await wait(400);
+    expect(mockedSecurity.cancelBiometricPrompt).toHaveBeenCalledTimes(2);
+
+    // Pencere kapandı; artık uğraşılmaz.
+    await wait(400);
+    expect(mockedSecurity.cancelBiometricPrompt).toHaveBeenCalledTimes(2);
+  });
+
+  it('telefon kilitliyken sorulmaz, telefon açılınca parmak izi sorulur', async () => {
+    mockIsDeviceLocked.mockResolvedValue(true);
+    await openApp('Alarm');
+    closeAlarm();
+    await emitAppState('background');
+    expect(prompt).not.toHaveBeenCalled();
+
+    // Kilit ekranı uygulama öne geldikten sonra da bir an kilitli görünebilir.
+    await emitAppState('active');
+    expect(prompt).not.toHaveBeenCalled();
+    expect(isCovered()).toBe(true);
+
+    mockIsDeviceLocked.mockResolvedValue(false);
+    openPrompt();
+    await wait(700);
+    expect(prompt).toHaveBeenCalledTimes(1);
+    expect(pinPad()).toBeNull();
+  });
+
+  it('pencere açıkken telefon kilitlenirse PIN istenmez, yeniden sorulur', async () => {
+    const firstPrompt = openPrompt();
+    await openApp('Main');
+
+    mockIsDeviceLocked.mockResolvedValue(true);
+    await emitAppState('background');
+    await firstPrompt.answer({ success: false });
+    await flush();
+    expect(pinPad()).toBeNull();
+    expect(isCovered()).toBe(true);
+
+    mockIsDeviceLocked.mockResolvedValue(false);
+    openPrompt();
+    await emitAppState('active');
+    expect(prompt).toHaveBeenCalledTimes(2);
+  });
+
+  it('uygulama arka plandayken sorulmaz', async () => {
+    let finishReading: (value: typeof BIOMETRIC_SETTINGS) => void = () => undefined;
+    mockedSecurity.resolveEffectiveSecuritySettings.mockReturnValue(
+      new Promise(resolve => (finishReading = resolve))
+    );
+    await openApp('Main');
+    await emitAppState('background');
+    await act(async () => finishReading(BIOMETRIC_SETTINGS));
+    await flush();
+    expect(prompt).not.toHaveBeenCalled();
+
+    await emitAppState('active');
+    expect(prompt).toHaveBeenCalledTimes(1);
+  });
+
+  it('kullanıcının kapattığı pencere yeniden açılmaz, PIN istenir', async () => {
+    await openApp('Main');
+    await flush();
+
+    expect(prompt).toHaveBeenCalledTimes(1);
+    expect(pinPad()).not.toBeNull();
   });
 });
 

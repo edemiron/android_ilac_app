@@ -3,8 +3,10 @@ import { AppState } from 'react-native';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useAlert } from '../contexts/AlertContext';
+import { isDeviceLocked } from '../utils/notifications/nativeAlarm';
 import {
   authenticateWithBiometrics,
+  cancelBiometricPrompt,
   getLastActiveTime,
   resolveEffectiveSecuritySettings,
   shouldLockApp,
@@ -50,7 +52,11 @@ interface UseSecurityGateOptions {
  *   varsa kapı KAPALI; PIN yokken PIN isteyen kayıt geçersiz).
  * - Otomatik kilit: uygulama arka plandan döndüğünde `lockTimeout` dolmuşsa
  *   kapı yeniden kapanır. Eskiden ayar ekranda vardı ama hiç uygulanmıyordu.
- * - Alarm ekranı açıkken doğrulama istenmez (`canAsk`), alarm kapanınca istenir.
+ * - Alarm ekranı açıkken doğrulama istenmez (`canAsk`), alarm kapanınca istenir. Pencere
+ *   açıkken alarm gelirse pencere kapatılır: hangisinin önce geldiği belli değildir (alarm
+ *   bildirime dokunularak açılınca pencere hep önce çıkıyordu).
+ * - Telefon kilitliyken ya da uygulama arka plandayken pencere açılmaz; sistem onu hemen iptal
+ *   eder ve bu, kullanıcının başarısızlığı sayılırdı.
  */
 
 /**
@@ -59,6 +65,15 @@ interface UseSecurityGateOptions {
  * geçişi üretir; bunların her biri kilit tetiklerse kullanıcı döngüye girer.
  */
 export const AUTO_LOCK_MIN_BACKGROUND_MS = 3000;
+
+/** Sistem pencereyi geç çizerse ilk kapatma boşa gider; pencere kapanana kadar yinelenir. */
+const PROMPT_CLOSE_RETRY_MS = 250;
+/** Telefon açıldığı olay olarak gelmez; uygulama öndeyken bu aralıkla sorulur. */
+const PHONE_LOCK_RETRY_MS = 500;
+
+const usesBiometrics = (settings: SecuritySettings) =>
+  settings.securityType === 'biometric' || settings.securityType === 'both';
+
 export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecurityGateResult {
   const { canAsk = true } = options;
   const { isAuthenticated } = useAuth();
@@ -70,10 +85,15 @@ export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecuri
   const [pinInput, setPinInput] = useState('');
   const [securitySettings, setSecuritySettings] = useState<SecuritySettings | null>(null);
   const [isAskPending, setIsAskPending] = useState(false);
+  const [isPromptOpen, setIsPromptOpen] = useState(false);
+  const [isAppActive, setIsAppActive] = useState(AppState.currentState !== 'background');
 
   // Biyometrik istem açıkken gelen AppState geçişleri kilit SAYILMAZ.
   const authInProgressRef = useRef(false);
   const backgroundedAtRef = useRef<number | null>(null);
+  // Pencere açıkken alarm açıldı mı? Alarm, iptalin yanıtı gelmeden kapanmış olabilir.
+  const wasInterruptedByAlarmRef = useRef(false);
+  if (!canAsk) wasInterruptedByAlarmRef.current = true;
   const securityCheckCompleteRef = useRef(securityCheckComplete);
   securityCheckCompleteRef.current = securityCheckComplete;
 
@@ -90,17 +110,25 @@ export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecuri
 
   const askForUnlock = useCallback(async (secSettings: SecuritySettings) => {
     // Biyometrik kontrol
-    if (secSettings.securityType === 'biometric' || secSettings.securityType === 'both') {
+    if (usesBiometrics(secSettings)) {
       authInProgressRef.current = true;
+      wasInterruptedByAlarmRef.current = false;
+      setIsPromptOpen(true);
       let bioResult: Awaited<ReturnType<typeof authenticateWithBiometrics>>;
       try {
         bioResult = await authenticateWithBiometrics();
       } finally {
         authInProgressRef.current = false;
+        setIsPromptOpen(false);
       }
       if (bioResult.success) {
         await updateLastActiveTime();
         setSecurityCheckComplete(true);
+        return;
+      }
+      // Pencereyi kullanıcı değil alarm ya da telefonun kilidi kapattı: uygun olunca yeniden sor.
+      if (wasInterruptedByAlarmRef.current || (await isDeviceLocked())) {
+        setIsAskPending(true);
         return;
       }
       // Biyometrik başarısız ve "biometric" modundaysa, PIN gerekli
@@ -117,10 +145,46 @@ export function useSecurityGate(options: UseSecurityGateOptions = {}): UseSecuri
   }, []);
 
   useEffect(() => {
-    if (!isAskPending || !canAsk || !securitySettings) return;
-    setIsAskPending(false);
-    void askForUnlock(securitySettings);
-  }, [isAskPending, canAsk, securitySettings, askForUnlock]);
+    if (!isAskPending || !canAsk || !isAppActive || !securitySettings) return undefined;
+
+    let isStale = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    const ask = async () => {
+      const isPhoneLocked = usesBiometrics(securitySettings) && (await isDeviceLocked());
+      if (isStale) return;
+      if (isPhoneLocked) {
+        retryTimer = setTimeout(() => void ask(), PHONE_LOCK_RETRY_MS);
+        return;
+      }
+      setIsAskPending(false);
+      void askForUnlock(securitySettings);
+    };
+    void ask();
+
+    return () => {
+      isStale = true;
+      clearTimeout(retryTimer);
+    };
+  }, [isAskPending, canAsk, isAppActive, securitySettings, askForUnlock]);
+
+  // Alarm açıldı ama doğrulama penceresi üstünde: kapat.
+  useEffect(() => {
+    if (canAsk || !isPromptOpen) return undefined;
+
+    void cancelBiometricPrompt();
+    const timer = setInterval(() => void cancelBiometricPrompt(), PROMPT_CLOSE_RETRY_MS);
+    return () => clearInterval(timer);
+  }, [canAsk, isPromptOpen]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', nextState => {
+      if (nextState === 'background') setIsAppActive(false);
+      if (nextState === 'active') setIsAppActive(true);
+    });
+    // İlk render ile bu etki arasında uygulama öne gelmiş olabilir.
+    setIsAppActive(AppState.currentState !== 'background');
+    return () => subscription.remove();
+  }, []);
 
   // Güvenlik kontrolü - app açılışında
   useEffect(() => {

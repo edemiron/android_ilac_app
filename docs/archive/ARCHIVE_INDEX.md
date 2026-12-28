@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-28 17:37** | v2.5.1 — Parmak izi penceresi çalan alarmı örtmüyor | [`v2.5.1_2026-12-28_17-37_parmak-izi-penceresi-calan-alarmi-ortmuyor.md`](./v2.5.1_2026-12-28_17-37_parmak-izi-penceresi-calan-alarmi-ortmuyor.md) | Alarm / Güvenlik |
 | `v2.5.1` | **2026-12-28 12:49** | v2.5.1 — Kilit altındaki ekran TalkBack'e kapalı | [`v2.5.1_2026-12-28_12-49_kilit-altindaki-ekran-okuyucuya-kapali.md`](./v2.5.1_2026-12-28_12-49_kilit-altindaki-ekran-okuyucuya-kapali.md) | Güvenlik / Erişilebilirlik |
 | `v2.5.1` | **2026-12-28 12:06** | v2.5.1 — PIN düzeltmesi rıza ekranlarını içeren master ile birleştirildi | [`v2.5.1_2026-12-28_12-06_pin-duzeltmesi-master-birlesimi.md`](./v2.5.1_2026-12-28_12-06_pin-duzeltmesi-master-birlesimi.md) | Alarm / Güvenlik |
 | `v2.5.1` | **2026-12-28 11:05** | v2.5.1 — Açık rıza penceresi alarmın üstünde kalmıyor | [`v2.5.1_2026-12-28_11-05_riza-penceresi-alarmin-ustunde-kalmiyor.md`](./v2.5.1_2026-12-28_11-05_riza-penceresi-alarmin-ustunde-kalmiyor.md) | Alarm / Gizlilik |
