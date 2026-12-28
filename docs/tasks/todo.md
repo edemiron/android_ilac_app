@@ -2,10 +2,22 @@
 
 **Son güncelleme:** 2026-12-28
 
+## ✅ 2026-12-28 PR 8 master'a alındı
+- [x] İlaçlarım'da toplu silme, arama ve boş sonuç düzeltmeleri; CI'a Kotlin testi ve Android Lint.
+- [ ] **Hata (telefonda görüldü, incelenmedi):** Bugün ekranında hafta şeridi "1/2 alındı" derken kart "0/2" gösterdi; hiç doz alınmamıştı.
+- [ ] **Hata (telefonda görüldü, incelenmedi):** "İlaç başarıyla eklendi" penceresi kapandıktan sonra alt menüye ilk dokunuş iki kez yutuldu.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_23-24_pr8-birlestirme.md`](../archive/v2.5.1_2026-12-28_23-24_pr8-birlestirme.md)
+
+## ✅ 2026-12-28 "Geç mi Kaldım?" penceresi: ad gizliliği ve süre
+- [x] Ayar açık ve telefon kilitliyken pencerede ad yok, kilit açılınca geri geliyor (emülatörde denendi).
+- [x] Süre dozun tam tarihinden; bilinmiyorsa ya da doz gecikmediyse yazılmıyor.
+- [ ] **Karar bekliyor:** "çift doz almayın" cümlesi eczacı ya da hekim onayında; metnine dokunulmadı.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_23-02_gec-kaldim-penceresi-ad-ve-sure.md`](../archive/v2.5.1_2026-12-28_23-02_gec-kaldim-penceresi-ad-ve-sure.md)
+
 ## ✅ 2026-12-28 Tasarım ekibi ajanları
 - [x] On rol `.claude/agents/` altında ajan oldu; ortak kurallar ve akış [`docs/agents/TASARIM_EKIBI.md`](../agents/TASARIM_EKIBI.md) içinde.
 - [ ] Akışı gerçek bir ekran işinde baştan sona dene (şimdiye dek yalnız klinik denetçi denendi).
-- [ ] **Hata (denemede bulundu):** ilaç adını gizle ayarı açıkken "Geç mi Kaldım?" penceresi adı kilit ekranında yazıyor; aynı pencere süreyi tarihe bakmadan hesaplıyor (`useAlarmController.ts`, `clinicalSafetyEngine.ts`).
+- [x] **Denemede bulunan hata düzeltildi:** "Geç mi Kaldım?" penceresinde ad gizliliği ve süre ([kayıt](../archive/v2.5.1_2026-12-28_23-02_gec-kaldim-penceresi-ad-ve-sure.md)).
 - Kayıt: [`docs/archive/v2.5.1_2026-12-28_22-41_tasarim-ekibi-ajanlari.md`](../archive/v2.5.1_2026-12-28_22-41_tasarim-ekibi-ajanlari.md)
 
 ## ✅ 2026-12-28 Bakıcıya gelen SOS PIN beklemiyor
@@ -260,8 +272,10 @@ Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [
 - [x] Canlıda eylül kodunu çalıştıran beş işlev incelendi ([arşiv kaydı](../archive/v2.5.1_2026-12-24_13-00_eski-islevlerin-yayin-incelemesi.md))
 - [x] Yapay zekâ `gemini-3.5-flash-lite`'a geçirildi, hesap silme taraması ilk adıma alındı ([arşiv kaydı](../archive/v2.5.1_2026-12-24_15-50_yapay-zeka-modeli-ve-hesap-silme-sirasi.md))
 - [ ] `geminiGenerate` ve `geminiSearch`'ü yayınla, uygulamada ilaç bilgisi ve kutu fotoğrafını dene (yeni modelin yanıtı henüz görülmedi)
-- [ ] Hesap silme: dizinleri yayınla, hazır olunca `deleteMyAccount`'u yayınla
-- [ ] `createCaregiverInvite` ve `redeemCaregiverInvite`'ı yayınla (ön koşul yok)
+- [x] Hesap silme: iki dizin yayınlandı ve hazır (2026-12-28) ([arşiv kaydı](../archive/v2.5.1_2026-12-28_21-42_hesap-silme-dizinleri-yayini.md))
+- [x] Hesap silme: `deleteMyAccount` yayınlandı (2026-12-28) ([arşiv kaydı](../archive/v2.5.1_2026-12-28_22-21_hesap-silme-islevi-yayini.md))
+- [ ] Hesap silmeyi uygulamadan bir deneme hesabıyla sına; çok kayıtlı hesapta süreye bak (60 sn sınırı)
+- [x] `createCaregiverInvite` ve `redeemCaregiverInvite`'ı yayınla (2026-12-28) (ön koşul yok)
 - [ ] Gerçek cihazda dene: bakıcının uygulaması kapalıyken hasta dozu erken alınca, hatırlatmayı kapatınca ya da bakıcıyı kaldırınca bildirim çalmamalı (2026-12-24 denendi: mesaj kapalı telefona ulaşıyor, ama üstteki hata yüzünden silinecek bildirim yoktu; düzeltmeden sonra yinelenecek)
 - [x] İlişkisi biten, hesabını silen ya da program iznini kapatan hastanın kurulu bildirimleri bakıcının telefonundan silinir ([arşiv kaydı](../archive/v2.5.1_2026-12-23_14-46_bakici-biten-iliski-bildirimleri.md))
 - [ ] Hatırlatma günü kayıtlı olmayan ilaçta liste 7, Ana Sayfa 30 gün varsayıyor (tek varsayılan seçilmeli)

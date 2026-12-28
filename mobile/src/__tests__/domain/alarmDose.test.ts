@@ -1,6 +1,7 @@
 import {
   buildHandledAlarmKey,
   resolveDoseLogTime,
+  resolvePlannedDoseAt,
   resolveRingingDoseAt,
 } from '../../domain/alarmDose';
 
@@ -120,5 +121,37 @@ describe('buildHandledAlarmKey', () => {
 
   it('zaman yoksa bugünün gününü kullanır', () => {
     expect(buildHandledAlarmKey(dose, at(13, 9, 0))).toBe('m-r-2026-11-13');
+  });
+});
+
+describe('resolvePlannedDoseAt — dozun planlanan anı', () => {
+  it('ISO, yerel ve epoch-ms zamanı aynı ana çevirir', () => {
+    const expected = at(12, 8, 0);
+    for (const scheduledTime of [
+      iso(12, 8, 0),
+      '2026-11-12T08:00:00',
+      String(expected.getTime()),
+    ]) {
+      expect(resolvePlannedDoseAt({ scheduledTime }, '08:00')).toEqual(expected);
+    }
+  });
+
+  it('zaman yoksa ya da bozuksa uydurmaz', () => {
+    expect(resolvePlannedDoseAt({}, '08:00')).toBeNull();
+    expect(resolvePlannedDoseAt({ scheduledTime: 'bozuk' }, '08:00')).toBeNull();
+  });
+
+  it('ertelemede asıl dozun zamanını verir', () => {
+    const ring = { scheduledTime: iso(13, 0, 7), isSnooze: 'true' };
+    expect(
+      resolvePlannedDoseAt({ ...ring, originalScheduledTime: iso(12, 23, 59) }, '23:59')
+    ).toEqual(at(12, 23, 59));
+    // Native yol asıl zamanı taşımaz: dozun saati hatırlatmadan bulunur.
+    expect(resolvePlannedDoseAt(ring, '23:59')).toEqual(at(12, 23, 59));
+  });
+
+  it('ertelemenin asıl saati bulunamıyorsa erteleme anını doz saati saymaz', () => {
+    const ring = { scheduledTime: iso(13, 0, 7), isSnooze: true };
+    expect(resolvePlannedDoseAt(ring, undefined)).toBeNull();
   });
 });

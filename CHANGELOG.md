@@ -7,6 +7,13 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Fixed (2026-12-28 İlaçlarım, yayınlanmadı)
+- Toplu silme yalnız ekranda görünen ilaçları kapsıyor. Eskiden süzgeç ya da arama açıkken "Tümü", görünmeyen ilaçları da seçip silebiliyordu.
+- Arama Türkçe harflere takılmıyor ("ibuprofen" → "İbuprofen") ve etken maddeyle de buluyor ("parasetamol" → Parol).
+- Sonuç yokken boş liste yerine açıklama ve "Tüm ilaçları göster" düğmesi çıkıyor; klavye açıkken ilk dokunuş çalışıyor.
+- Stok ve son kullanma rozetlerinin yazıları daha okunaklı.
+- Kamerası olmayan cihazlar mağazada elenmiyor.
+
 ### Fixed (2026-12-28 uygulama kilidi ve doz alarmı, yayınlanmadı)
 - Uygulama kilidi açıkken çalan doz alarmının üstünü PIN ekranı kapatıyordu; ses çalıyor ama PIN girmeden "Aldım" ya da "Ertele" denemiyordu. Alarm artık PIN istemeden yanıtlanıyor; alarm kapanınca uygulama yine kilitli.
 - Parmak izi / yüz doğrulama penceresi çalan alarmın üstünde kalmıyor: alarm gelince kapanıyor, alarm yanıtlanınca yeniden soruluyor.
@@ -21,6 +28,8 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - SOS ekrandayken gelen "ilaç alındı / atlandı" bildirimi SOS'un yerine geçmiyor. Eskiden çağrı kayboluyor, siren çalmaya devam ediyordu.
 - Aranmak istenen hastanın numarası yoksa uyarı telefon kilitliyken de okunabiliyor.
 - Acil durum ekranından başlatılan siren, uygulama kilitlenince PIN girmeden susturulamıyordu; kilit ekranına "Sireni sustur" düğmesi eklendi.
+- "Hatırlatmalarda ilaç adını gizle" açık ve telefon kilitliyken alarm ekranındaki "Geç mi Kaldım?" penceresi ilaç adını yazıyordu. Ad artık kilit açılınca görünüyor.
+- Aynı pencere kilit ekranında açılan alarmda hep "0 sa 0 dk geçti" diyor, dünden kalan ya da saati gelmemiş dozda yanlış süre yazıyordu. Süre artık dozun gerçek tarihinden hesaplanıyor; bilinmiyorsa ya da doz gecikmemişse yazılmıyor.
 
 ### Added (2026-12-28 açık rıza, yayınlanmadı)
 - Yapay zekâ özellikleri ilk kullanımda açık rıza istiyor. İzin verilmezse fotoğraf ve ilaç listesi hiçbir yere gönderilmiyor; elle giriş, barkod, alarmlar ve doz takibi aynen çalışıyor.
