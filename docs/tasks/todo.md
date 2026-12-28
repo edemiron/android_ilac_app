@@ -1,6 +1,11 @@
 # Proje TODO ve Sprint Durumu
 
-**Son güncelleme:** 2026-12-28
+**Son güncelleme:** 2026-12-29
+
+## ✅ 2026-12-29 Alarm kartındaki rozetler de gizleniyor
+- [x] Ayar açık ve telefon kilitliyken "Hayati İlaç" ve kullanım talimatı rozetleri yok, kilit açılınca geri geliyor (testle doğrulandı).
+- [ ] **Cihaz:** ayar açıkken hayati bir ilacın alarmını kilitli telefonda çaldır → rozet yok → kilidi aç → ad ve rozetler görünür.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-29_02-00_alarm-karti-rozet-gizliligi.md`](../archive/v2.5.1_2026-12-29_02-00_alarm-karti-rozet-gizliligi.md)
 
 ## ✅ 2026-12-28 PR 8 master'a alındı
 - [x] İlaçlarım'da toplu silme, arama ve boş sonuç düzeltmeleri; CI'a Kotlin testi ve Android Lint.

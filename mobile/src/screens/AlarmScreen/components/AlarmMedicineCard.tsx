@@ -100,7 +100,7 @@ export function AlarmMedicineCard({
       )}
 
       {/* Hayati / Kritik İlaç Rozeti */}
-      {medicine.isCritical && (
+      {!concealed && medicine.isCritical && (
         <View style={styles.criticalBadge}>
           <Ionicons
             name="shield-checkmark"
@@ -115,7 +115,7 @@ export function AlarmMedicineCard({
       )}
 
       <View style={styles.badgesWrapper}>
-        {instructionDisplayText && (
+        {!concealed && instructionDisplayText && (
           <View style={[styles.instructionBadge, { backgroundColor: ink.chipSurface }]}>
             {instructionIconName ? (
               <Ionicons
