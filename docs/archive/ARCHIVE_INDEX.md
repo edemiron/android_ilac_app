@@ -8,8 +8,11 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-29 02:44** | v2.5.1 — Yeni yapay zekâ sağlayıcısı ve siren düzeltmesi GitHub'a gönderildi | [`v2.5.1_2026-12-29_02-44_github-gonderimi.md`](./v2.5.1_2026-12-29_02-44_github-gonderimi.md) | Birleştirme |
+| `v2.5.1` | **2026-12-29 02:33** | v2.5.1 — Alarm kartı rozet gizliliği master'a alındı | [`v2.5.1_2026-12-29_02-33_rozet-gizliligi-birlestirme.md`](./v2.5.1_2026-12-29_02-33_rozet-gizliligi-birlestirme.md) | Birleştirme |
 | `v2.5.1` | **2026-12-29 02:26** | v2.5.1 — Yeni yapay zekâ sağlayıcılı sürüm telefona kuruldu | [`v2.5.1_2026-12-29_02-26_telefona-kurulum.md`](./v2.5.1_2026-12-29_02-26_telefona-kurulum.md) | APK / Kurulum |
 | `v2.5.1` | **2026-12-29 02:02** | v2.5.1 — Yeni yapay zekâ sağlayıcısı master'a alındı | [`v2.5.1_2026-12-29_02-02_yapay-zeka-dali-birlestirme.md`](./v2.5.1_2026-12-29_02-02_yapay-zeka-dali-birlestirme.md) | Birleştirme |
+| `v2.5.1` | **2026-12-29 02:00** | v2.5.1 — Alarm kartındaki ilaç rozetleri de ad gizliyken görünmüyor | [`v2.5.1_2026-12-29_02-00_alarm-karti-rozet-gizliligi.md`](./v2.5.1_2026-12-29_02-00_alarm-karti-rozet-gizliligi.md) | Alarm / Gizlilik |
 | `v2.5.1` | **2026-12-28 23:24** | v2.5.1 — PR 8 (İlaçlarım düzeltmeleri, Kotlin testi ve Android Lint) master'a alındı | [`v2.5.1_2026-12-28_23-24_pr8-birlestirme.md`](./v2.5.1_2026-12-28_23-24_pr8-birlestirme.md) | Birleştirme |
 | `v2.5.1` | **2026-12-28 23:17** | v2.5.1 — Siren kilit ekranından PIN'siz susturuluyor | [`v2.5.1_2026-12-28_23-17_siren-kilit-ekranindan-susturuluyor.md`](./v2.5.1_2026-12-28_23-17_siren-kilit-ekranindan-susturuluyor.md) | Güvenlik / Acil durum |
 | `v2.5.1` | **2026-12-28 23:12** | v2.5.1 — Yapay zekâ `gpt-6.1-sol` ile canlıya yayınlandı | [`v2.5.1_2026-12-28_23-12_yeni-yapay-zeka-yayini.md`](./v2.5.1_2026-12-28_23-12_yeni-yapay-zeka-yayini.md) | Sunucu / Yapay zekâ |
