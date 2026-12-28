@@ -476,11 +476,12 @@ duruyor:
       ekranında çıkar
 - [x] Eski doz bildirimi kuralı (`isStaleDoseLog`) canlıda (2026-12-28), yalnız
       `onMedicineLogCreated`: [kayıt](archive/v2.5.1_2026-12-28_09-48_eski-doz-bildirimi-yayini.md)
-- [ ] ⚠️ `master`'dan tam `firebase deploy --only functions` **yapma**: canlıdaki
-      fonksiyonların bir bölümü daha yeni; 6 fonksiyonu silmek ister, SOS kanalını
-      bozar. Önce `claude/youthful-bhaskara-70894f` `master`'a alınmalı
+- [x] Canlıdaki 16 fonksiyonun hepsi ve eski doz kuralı artık `master`'da (2026-12-28);
+      tam yayın fonksiyon silmez: [kayıt](archive/v2.5.1_2026-12-28_10-27_alarm-dali-master-birlesimi.md)
+- [ ] ⚠️ Yine de adıyla yayınla (`--only functions:<ad>`): `deleteMyAccount`
+      `firestore:indexes` hazır olmadan yayınlanmamalı
 - [ ] Canlıdaki yapay zekâ hâlâ `gemini-2.0-flash` çağırıyor; düzeltmesi
-      (`6923e4d`) aynı dalda, yayınlanmadı: [kayıt](archive/v2.5.1_2026-12-28_09-48_eski-doz-bildirimi-yayini.md)
+      (`6923e4d`) `master`'da, yayınlanmadı: [kayıt](archive/v2.5.1_2026-12-28_09-48_eski-doz-bildirimi-yayini.md)
 - [ ] Rıza metninin hukukçu onayı (`components/privacy/consentCopy.ts`).
       Onaydan sonra `CONSENT_TEXT_APPROVED = true`; anlam değiştiyse
       `CONSENT_TEXT_VERSION` artırılır ve herkese yeniden sorulur

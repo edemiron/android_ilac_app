@@ -43,7 +43,7 @@ Bakıcı hesabı silme cümlesi (Türkçe ve İngilizce) değişmedi. İngilizce
 | "dev 28px yazı, 64px buton" | "daha büyük yazılar ve düğmeler" | `theme/a11y.ts:186` (1,2 kat) ve `:192` (56) |
 | Form "saniyeler içinde otomatik dolsun" | Fotoğrafın Google'a gittiği, internet ve giriş gerektiği yazıldı | 1. bölümdeki fotoğraf satırı |
 | Nöbetçi eczaneleri adres ve telefonla listeler (iki yerde) | Google Haritalar araması açar | `services/pharmacyService.ts:58` ve `:245` |
-| Tehlikeli ilaçları "ekler eklemez tespit eder" | Bilinen birliktelikleri kontrol eder; her etkileşimi yakalayamaz | `hooks/useAddMedicine.ts:472`, `services/drugInteraction.ts:426` (kapsam "limited") |
+| Tehlikeli ilaçları "ekler eklemez tespit eder" | Bilinen birliktelikleri kontrol eder; her etkileşimi yakalayamaz | `hooks/useAddMedicine.ts:471`, `services/drugInteraction.ts:426` (kapsam "limited") |
 | "resmi bir klinik rapor" | "PDF rapor" | Raporu uygulama üretiyor: `services/pdfReportService.ts` |
 | "%100 çevrimdışı çalışır", "kusursuz çalışır" | Alarm ve kayıt çevrimdışı; fotoğraf, bakıcı ve eczane için internet gerekir | 1. bölümdeki Gemini, bakıcı ve harita satırları |
 | "%100 GİZLİLİK VE VERİ GÜVENLİĞİ", "cihazınızda güvenle saklanır" | "GİZLİLİK VE UYGULAMA KİLİDİ"; misafir ve hesaplı kullanım ayrı yazıldı | `firestoreSync.ts:223`, `AuthContext.tsx:311`, `caregiverService.ts:167` |

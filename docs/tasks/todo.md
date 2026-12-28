@@ -2,15 +2,13 @@
 
 **Son güncelleme:** 2026-12-28
 
-## ✅ 2026-12-28 Alarm/bakıcı dalı ile açık rızanın birleştirilmesi
-- [x] `d85f184` bu dala alındı, 9 çakışma çözüldü, satır kaybı denetlendi
-- [x] Dalın yeni veri yolları rıza kapılarına karşı tarandı; kapıyı atlayan yol yok (SOS bilerek bağımsız)
-- [x] Rıza penceresi, bağlantıyla açılan alarmın üstünde kalmıyor
-- [x] Tam test, emülatörlü sunucu ve kural testleri, `tsc`, ESLint, `knip`; kod kanıtı atıfları yenilendi
-- [ ] **Karar (kullanıcı):** `master`'a alma ve push
-- [ ] **Karar (kullanıcı):** `geminiGenerate` ve `geminiSearch` yayını. Canlıda hâlâ `gemini-2.0-flash`; yeni modelin yanıtı görülmedi, yayından sonra gerçek fotoğrafla denenmeli
-- [ ] **Cihaz:** birleşik sürümle APK; rıza penceresi açıkken alarm çalınca alarm ekranı üstte kalıyor
-- Kayıt: [`docs/archive/v2.5.1_2026-12-28_10-24_alarm-dali-ve-riza-birlesimi.md`](../archive/v2.5.1_2026-12-28_10-24_alarm-dali-ve-riza-birlesimi.md)
+## ✅ 2026-12-28 Alarm dalı master'a alındı
+- [x] Alarm, erteleme, SOS, bakıcı düzeltmeleri ve ölü kod temizliği açık rıza akışıyla birleştirildi
+- [x] Bağımsız inceleme (birleşme kusuru yok), tam test
+- [ ] **Rıza geri alınınca bakıcı:** hasta eşitlemeyi kapatıp buluttaki kopyayı silmezse bakıcının telefonu eski programla çalmayı sürdürür; rıza metni "bakıcınız bildirim almaz" diyor
+- [x] **Rıza penceresi ve alarm:** alarm ekranı bağlantıyla açılsa da açık rıza penceresi üstünde kalmıyor ([kayıt](../archive/v2.5.1_2026-12-28_11-05_riza-penceresi-alarmin-ustunde-kalmiyor.md))
+- [ ] **Cihaz:** birleşik koddan yeni APK derle; kilitli ekranda doz alarmı ve rıza ekranlarını birlikte dene
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_10-27_alarm-dali-master-birlesimi.md`](../archive/v2.5.1_2026-12-28_10-27_alarm-dali-master-birlesimi.md)
 
 ## ✅ 2026-12-28 Açık rıza akışı ve gizlilik politikası bağlantısı
 **Karar (kullanıcı, 2026-12-27):** bulut eşitlemesi de açık rızaya bağlanacak.
@@ -33,7 +31,7 @@
 - [x] Eşitleme reddedilince ya da kapatılınca "buluttaki kopya da silinsin mi?" sorusu; Ayarlar → Gizlilik'te silme satırı
 - [x] 24 saatten eski doz kaydı bakıcıya bildirilmez (sunucu ve bakıcı uygulaması)
 - [x] **Yayın:** kural canlıda, yalnız `onMedicineLogCreated` ([kayıt](../archive/v2.5.1_2026-12-28_09-48_eski-doz-bildirimi-yayini.md))
-- [ ] ⚠️ `master`'daki sunucu kodu canlıdan eski: birleşik dal (`claude/silly-kilby-fb45eb`) alınmadan `master`'dan tam functions yayını yapılmaz
+- [x] `master`'daki sunucu kodu canlıdan eskiydi; alarm dalı 2026-12-28'de alındı
 
 - ⏳ **Açık (hukuk):** rıza metinlerinin onayı; buluttaki kopyayı sormanın yeterli olup olmadığı; SOS'un dayanağı; rıza kaydının sunucuda da tutulup tutulmayacağı.
 - ⏳ **Açık:** politika adresi (`PRIVACY_POLICY_URL` boş, bağlantı görünmüyor).

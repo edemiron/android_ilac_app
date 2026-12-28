@@ -106,6 +106,24 @@ describe('useCaregiverRealtimeWatcher', () => {
     );
   });
 
+  it('izin sonradan verilince topluca gelen eski dozlar uyarmaz, yeni doz uyarır', () => {
+    const HOUR = 60 * 60 * 1000;
+    const dose = (id: string, ageMs: number): Row => ({
+      id,
+      status: 'taken',
+      medicineName: 'Parol',
+      takenAt: new Date(Date.now() - ageMs).toISOString(),
+    });
+    mount();
+    emit('medicineLogs', []);
+
+    const old = Array.from({ length: 30 }, (_, day) => dose(`eski-${day}`, (day + 2) * 24 * HOUR));
+    emit('medicineLogs', [...old, dose('yeni', HOUR / 60)]);
+
+    const alerts = (triggerCaregiverLiveAlert as jest.Mock).mock.calls;
+    expect(alerts.map(([alert]) => alert.alertId)).toEqual(['yeni']);
+  });
+
   it('hasta program iznini kapattıysa doz uyarıları çalışmaya devam eder', () => {
     mount();
     listeners.get('users/p1/medicines')!.error(new Error('permission-denied'));
@@ -114,25 +132,5 @@ describe('useCaregiverRealtimeWatcher', () => {
     emit('medicineLogs', []);
     emit('medicineLogs', [{ id: 'yeni', status: 'taken', medicineName: 'Aspirin' }]);
     expect(triggerCaregiverLiveAlert).toHaveBeenCalledTimes(1);
-  });
-
-  // Hasta eşitleme iznini sonradan verince telefonda biriken 30 günlük kayıt topluca yazılır.
-  it('topluca yüklenen eski dozlar için uyarmaz, yeni doz için uyarır', () => {
-    const DAY = 24 * 60 * 60 * 1000;
-    const taken = (id: string, ageMs: number) => ({
-      id,
-      status: 'taken',
-      medicineName: 'Parol',
-      takenAt: new Date(Date.now() - ageMs).toISOString(),
-    });
-    mount();
-    emit('medicineLogs', []);
-    const old = Array.from({ length: 30 }, (_, day) => taken(`eski-${day}`, (day + 2) * DAY));
-    emit('medicineLogs', [...old, taken('yeni', 60_000)]);
-
-    const alerted = (triggerCaregiverLiveAlert as jest.Mock).mock.calls.map(
-      ([alert]) => alert.alertId
-    );
-    expect(alerted).toEqual(['yeni']);
   });
 });
