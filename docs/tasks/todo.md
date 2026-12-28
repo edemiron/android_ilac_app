@@ -208,7 +208,8 @@ Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [
 - [ ] Yeni APK ile SOS ve doz bildirimini iki cihazda dene
 - [x] Canlıda eylül kodunu çalıştıran beş işlev incelendi ([arşiv kaydı](../archive/v2.5.1_2026-12-24_13-00_eski-islevlerin-yayin-incelemesi.md))
 - [x] Yapay zekâ `gemini-3.5-flash-lite`'a geçirildi, hesap silme taraması ilk adıma alındı ([arşiv kaydı](../archive/v2.5.1_2026-12-24_15-50_yapay-zeka-modeli-ve-hesap-silme-sirasi.md))
-- [ ] `geminiGenerate` ve `geminiSearch`'ü yayınla, uygulamada ilaç bilgisi ve kutu fotoğrafını dene (yeni modelin yanıtı henüz görülmedi)
+- [x] `geminiGenerate` ve `geminiSearch` 2026-12-28 11:12'de yayınlandı ([arşiv kaydı](../archive/v2.5.1_2026-12-28_11-12_yapay-zeka-modeli-yayini.md))
+- [ ] Uygulamada ilaç bilgisi ve kutu fotoğrafını dene (yeni modelin yanıtı henüz görülmedi)
 - [ ] Hesap silme: dizinleri yayınla, hazır olunca `deleteMyAccount`'u yayınla
 - [ ] `createCaregiverInvite` ve `redeemCaregiverInvite`'ı yayınla (ön koşul yok)
 - [ ] Gerçek cihazda dene: bakıcının uygulaması kapalıyken hasta dozu erken alınca, hatırlatmayı kapatınca ya da bakıcıyı kaldırınca bildirim çalmamalı (2026-12-24 denendi: mesaj kapalı telefona ulaşıyor, ama üstteki hata yüzünden silinecek bildirim yoktu; düzeltmeden sonra yinelenecek)
