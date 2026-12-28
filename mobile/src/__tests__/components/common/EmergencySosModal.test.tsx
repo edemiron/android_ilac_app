@@ -31,7 +31,7 @@ jest.mock('react-native', () => ({
 }));
 const mockShowAlert = jest.fn();
 jest.mock('../../../contexts/AlertContext', () => ({
-  useAlert: () => ({ showAlert: mockShowAlert }),
+  useAlert: () => ({ showAlert: mockShowAlert, hideAlert: jest.fn() }),
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');

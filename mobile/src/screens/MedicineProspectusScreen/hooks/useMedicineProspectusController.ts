@@ -44,7 +44,7 @@ export function useMedicineProspectusController() {
         }
       }
 
-      // İlacın adı ve dozu Gemini'ye gider: açık rıza yoksa sorgu yapılmaz.
+      // İlacın adı ve dozu yapay zekâ sağlayıcısına gider: açık rıza yoksa sorgu yapılmaz.
       if (!(await requestConsent('ai'))) {
         setIsAiDeclined(true);
         return;

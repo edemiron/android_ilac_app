@@ -4,7 +4,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 import { createScopedLogger } from '../utils/logger';
 // K6 — AI çıktısının şema doğrulaması. Zod projede daha önce YALNIZCA
 // `utils/syncDataValidator.ts` içinde kullanılıyordu ve bu akışa hiç bağlı
-// değildi; Gemini çıktısı ham `JSON.parse` + tek bir `typeof` kontrolüyle
+// değildi; model çıktısı ham `JSON.parse` + tek bir `typeof` kontrolüyle
 // hastaya gösteriliyordu.
 import { z } from 'zod';
 import {
@@ -67,7 +67,7 @@ export class AiConsentRequiredError extends Error {
  * İstemcide API anahtarı YOKTUR; doğrudan sağlayıcıya istek atılmaz.
  * Açık rıza yoksa istek HİÇ atılmaz (bkz. `stores/consentStore.ts`).
  */
-async function callGeminiGenerate(params: {
+async function callAiGenerate(params: {
   prompt: string;
   imageBase64?: string;
   imageMimeType?: string;
@@ -111,7 +111,7 @@ async function callGeminiGenerate(params: {
  *     hiçbir ekrandan yazılmıyordu (ölü yol), ama doğrudan-sağlayıcı
  *     çağrısını meşrulaştırıyordu.
  *
- * Artık TÜM AI çağrıları `callGeminiGenerate` üzerinden kimlik doğrulamalı
+ * Artık TÜM AI çağrıları `callAiGenerate` üzerinden kimlik doğrulamalı
  * Cloud Function'a gider. İstemcide anahtar yoktur; sağlayıcıya doğrudan
  * istek atan kod bilinçli olarak SİLİNDİ (OpenAI yolu dahil — o da istemcide
  * anahtar tutmayı gerektiriyordu).
@@ -130,7 +130,7 @@ export async function getMedicineInfoAI(
   dosage?: string
 ): Promise<AISearchResult> {
   try {
-    const text = await callGeminiGenerate({
+    const text = await callAiGenerate({
       prompt: createInfoPrompt(medicineName, dosage),
       temperature: 0.2,
       maxOutputTokens: 4096,
@@ -193,7 +193,7 @@ export interface MedicineBoxOcrResult {
 }
 
 /**
- * İlaç kutusu fotoğrafından (Base64) isim, dozaj ve form çıkarır (Multimodal Gemini Vision)
+ * İlaç kutusu fotoğrafından (Base64) isim, dozaj ve form çıkarır (görsel model)
  */
 export async function recognizeMedicineBoxPhotoAI(
   base64Image: string
@@ -211,7 +211,7 @@ Sadece geçerli bir JSON çıktısı üret:
 ${FORM_PROMPT_RULE}
 ${INSTRUCTION_PROMPT_RULE}`;
 
-    const textResponse = await callGeminiGenerate({
+    const textResponse = await callAiGenerate({
       prompt,
       imageBase64: base64Image,
       imageMimeType: 'image/jpeg',
@@ -286,7 +286,7 @@ ${FORM_PROMPT_RULE}
 ${FREQUENCY_PROMPT_RULE}
 ${INSTRUCTION_PROMPT_RULE}`;
 
-    const textResponse = await callGeminiGenerate({
+    const textResponse = await callAiGenerate({
       prompt,
       imageBase64: base64Image,
       imageMimeType: 'image/jpeg',
@@ -335,7 +335,7 @@ ${INSTRUCTION_PROMPT_RULE}`;
 // ============ KLİNİK & GIDA ETKİLEŞİMİ AI ANALİZİ ============
 
 /**
- * K6 — Gemini çıktısının şema doğrulaması.
+ * K6 — Model çıktısının şema doğrulaması.
  *
  * ── Neden ─────────────────────────────────────────────────────────────────
  * AI'ın ürettiği klinik tavsiye (etkileşim uyarıları, "güvenlik skoru",
@@ -439,7 +439,7 @@ export interface ClinicalInteractionAIReport {
 }
 
 /**
- * Kullanıcının tüm kayıtlı ilaçlarını Gemini 3.6 Flash ile analiz ederek
+ * Kullanıcının tüm kayıtlı ilaçlarını yapay zekâ ile analiz ederek
  * kişiselleştirilmiş klinik güvenlik, gıda/içecek ve yaşam tarzı raporu üretir.
  */
 export async function analyzeClinicalAndFoodInteractionsWithAI(
@@ -505,7 +505,7 @@ Tüm metinleri ${language === 'tr' ? 'Türkçe' : 'İngilizce'} yaz. JSON dış�
 
     // v1.7.4: kimlik doğrulamalı Cloud Function üzerinden — hasta ilaç listesi
     // artık istemciye gömülü anahtarla doğrudan Google'a gönderilmiyor.
-    const textResponse = await callGeminiGenerate({
+    const textResponse = await callAiGenerate({
       prompt,
       temperature: 0.2,
       maxOutputTokens: 2048,

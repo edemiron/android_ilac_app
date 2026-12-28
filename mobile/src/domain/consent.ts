@@ -2,7 +2,7 @@
  * Açık rıza kararı — saf kurallar (depolama ve arayüz yok).
  *
  * İki rıza AYRIDIR ve birbirinin yerine geçmez:
- *  - `ai`        : fotoğraf, ilaç listesi veya ilaç adının Gemini'ye gitmesi.
+ *  - `ai`        : fotoğraf, ilaç listesi veya ilaç adının yapay zekâ sağlayıcısına gitmesi.
  *  - `cloudSync` : ilaç, saat, doz kaydı ve ayarların hesaba (Firestore) kopyalanması
  *                  ve bakıcıya doz bildirimi gitmesi.
  *

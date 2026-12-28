@@ -7,6 +7,10 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Changed (2026-12-28 yapay zekâ sağlayıcısı; sunucu yayınlandı, uygulama yayınlanmadı)
+- Yapay zekâ özellikleri Google Gemini yerine yuanyuaicloud.cn üzerinden `gpt-6.1-sol` modelini kullanıyor. İzin metni yeni hizmeti söylüyor ve izin yeniden soruluyor.
+- Çok ilaçlı listede etkileşim raporu yarıda kesilmiyor.
+
 ### Fixed (2026-12-28 İlaçlarım, yayınlanmadı)
 - Toplu silme yalnız ekranda görünen ilaçları kapsıyor. Eskiden süzgeç ya da arama açıkken "Tümü", görünmeyen ilaçları da seçip silebiliyordu.
 - Arama Türkçe harflere takılmıyor ("ibuprofen" → "İbuprofen") ve etken maddeyle de buluyor ("parasetamol" → Parol).
@@ -27,6 +31,7 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - Bakıcıya gelen SOS çağrısı uygulama kilitliyken de PIN'siz görünüyor; hasta aranabiliyor ve siren susturulabiliyor. Diğer bakıcı bildirimleri PIN bekliyor.
 - SOS ekrandayken gelen "ilaç alındı / atlandı" bildirimi SOS'un yerine geçmiyor. Eskiden çağrı kayboluyor, siren çalmaya devam ediyordu.
 - Aranmak istenen hastanın numarası yoksa uyarı telefon kilitliyken de okunabiliyor.
+- Acil durum ekranından başlatılan siren, uygulama kilitlenince PIN girmeden susturulamıyordu; kilit ekranına "Sireni sustur" düğmesi eklendi.
 - "Hatırlatmalarda ilaç adını gizle" açık ve telefon kilitliyken alarm ekranındaki "Geç mi Kaldım?" penceresi ilaç adını yazıyordu. Ad artık kilit açılınca görünüyor.
 - Aynı pencere kilit ekranında açılan alarmda hep "0 sa 0 dk geçti" diyor, dünden kalan ya da saati gelmemiş dozda yanlış süre yazıyordu. Süre artık dozun gerçek tarihinden hesaplanıyor; bilinmiyorsa ya da doz gecikmemişse yazılmıyor.
 - "Hatırlatmalarda ilaç adını gizle" açık ve telefon kilitliyken alarm ekranındaki "Hayati İlaç" ve kullanım talimatı rozetleri de görünmüyor; kilit açılınca geri geliyor.
@@ -143,7 +148,7 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - Süper admin istatistik paneli (`admin/`): kullanıcı, bakıcı ilişkisi, SOS ve yapay zekâ çağrısı sayıları. Yalnız toplu sayılar gösterilir; yetki sunucuda canlı denetlenir.
 
 ### Fixed (2026-12-24, sunucu; yayınlanmadı)
-- İlaç bilgisi, kutu fotoğrafı tanıma ve etkileşim analizi Google'ın kapattığı bir modeli çağırıyordu; `gemini-3.5-flash-lite`'a geçildi.
+- İlaç bilgisi, kutu fotoğrafı tanıma ve etkileşim analizi Google'ın kapattığı bir modeli çağırıyordu; `gemini-3.5-flash-lite`'a geçildi. Sunucuda 2026-12-28'de yayınlandı.
 - Hesap silme, veritabanı dizini eksikse kullanıcının verisini sildikten sonra yarıda kalabiliyordu; artık veri silinmeden duruyor.
 
 ### Fixed (2026-12-24, sunucu yayınlandı; uygulama yayınlanmadı)

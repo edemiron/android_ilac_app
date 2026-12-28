@@ -29,7 +29,7 @@ const COPY: Record<ConsentKind, Record<Lang, ConsentCopy>> = {
         },
         {
           heading: 'Nereye gider?',
-          body: 'Sunucumuz üzerinden Google Gemini hizmetine. Bu, verinizin yurt dışına aktarılması demektir.',
+          body: 'Sunucumuz üzerinden, yurt dışındaki yuanyuaicloud.cn adlı aracı yapay zekâ hizmetine. Aracı, isteği başka bir şirketin modeline iletir. Verinizi ne kadar sakladığını ve model eğitiminde kullanıp kullanmadığını doğrulayamadık.',
         },
         {
           heading: 'İzin vermezseniz',
@@ -52,7 +52,7 @@ const COPY: Record<ConsentKind, Record<Lang, ConsentCopy>> = {
         },
         {
           heading: 'Where does it go?',
-          body: 'To the Google Gemini service, through our server. This means your data is transferred abroad.',
+          body: 'Through our server, to yuanyuaicloud.cn, an intermediary AI service outside Turkey. It passes the request on to another company’s model. We could not verify how long it keeps your data or whether it is used to train models.',
         },
         {
           heading: 'If you do not allow it',

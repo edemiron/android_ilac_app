@@ -7,6 +7,7 @@
  * Tek istisna alarm ekranıdır: çalan doz PIN beklemeden yanıtlanır (bildirimdeki "Aldım / Ertele"
  * düğmeleri de PIN istemez). Katman alarm için kalkarken alttaki ekranı `AppLockScreen` örter.
  * Bakıcıya gelen SOS da PIN beklemez; o ayrı pencere olduğu için katman yerinde kalır.
+ * Elle başlatılan siren kilit ekranından susturulur; bu, uygulamayı açmaz.
  *
  * Örtmek ekran okuyucuya yetmez: üstü örtülü öge Android için hâlâ görünürdür. Katman açıkken
  * altındaki her şey hem okunmaz işaretlenir hem çizilmez; işareti yok sayan hizmetler de okuyamaz.
@@ -24,11 +25,15 @@ import {
   View,
 } from 'react-native';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTheme } from '../contexts/ThemeContext';
 import type { useSecurityGate } from '../hooks/useSecurityGate';
 import { clearAppLockState, setAppLockState, useAppLockStore } from '../stores/appLockStore';
+import { stopSiren, useSirenStore } from '../stores/sirenStore';
 import { ModalOwnerContext } from './common/AppModal';
+import { ClinicalButton } from './common/ClinicalButton';
 import CustomAlert from './common/CustomAlert';
 
 type SecurityGate = ReturnType<typeof useSecurityGate>;
@@ -128,6 +133,7 @@ function LockCover({ gate }: Pick<AppLockLayerProps, 'gate'>) {
   if (showBiometricRetry) {
     return (
       <View style={[styles.pinOverlay, { backgroundColor: colors.background }]}>
+        <StopSirenButton />
         <View style={styles.pinContainer}>
           <Text style={[styles.pinTitle, { color: colors.text }]}>
             🔒 {language === 'tr' ? 'Uygulama Kilitli' : 'App Locked'}
@@ -155,13 +161,17 @@ function LockCover({ gate }: Pick<AppLockLayerProps, 'gate'>) {
   if (!showPinEntry) {
     return (
       <View style={[styles.pinOverlay, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <StopSirenButton />
+        <View style={styles.pinContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
       </View>
     );
   }
 
   return (
     <View style={[styles.pinOverlay, { backgroundColor: colors.background }]}>
+      <StopSirenButton />
       <View style={styles.pinContainer}>
         <Text style={[styles.pinTitle, { color: colors.text }]}>
           🔒 {language === 'tr' ? 'Uygulama Kilitli' : 'App Locked'}
@@ -245,6 +255,25 @@ function LockCover({ gate }: Pick<AppLockLayerProps, 'gate'>) {
   );
 }
 
+/** Acil durum ekranından başlatılan siren kilitliyken de çalar; PIN girmeden susturulabilir. */
+function StopSirenButton() {
+  const { language } = useLanguage();
+  const insets = useSafeAreaInsets();
+  const isPlaying = useSirenStore(state => state.isPlaying);
+  if (!isPlaying) return null;
+
+  return (
+    <ClinicalButton
+      title={language === 'tr' ? 'Sireni sustur' : 'Stop siren'}
+      variant="danger"
+      size="lg"
+      icon="volume-mute"
+      onPress={stopSiren}
+      style={[styles.stopSirenButton, { marginTop: insets.top }]}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
   content: {
     flex: 1,
@@ -309,6 +338,10 @@ const styles = StyleSheet.create({
   },
   pinConfirmButton: {
     backgroundColor: '#4ECDC4',
+  },
+  // Altındaki kutunun 32 birimlik boşluğunu paylaşır; yoksa küçük ekranda durum çubuğuna taşıyor.
+  stopSirenButton: {
+    marginBottom: -16,
   },
   retryButton: {
     minHeight: 56,

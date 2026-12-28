@@ -1,5 +1,5 @@
 /**
- * AIClinicalShieldCard — Gemini 3.6 Flash Klinik ve Yaşam Tarzı Rapor Kartı
+ * AIClinicalShieldCard — Yapay zekâ Klinik ve Yaşam Tarzı Rapor Kartı
  */
 
 import React from 'react';
@@ -54,7 +54,7 @@ export const AIClinicalShieldCard: React.FC<AIClinicalShieldCardProps> = ({
       >
         <View style={styles.heroHeader}>
           <View style={styles.heroTitleRow}>
-            <Text style={styles.aiBadge}>🤖 Gemini 3.6 Flash</Text>
+            <Text style={styles.aiBadge}>{isTr ? '🤖 Yapay zekâ' : '🤖 AI'}</Text>
             <Text style={[styles.heroTitle, { color: colors.text }]}>
               {isTr ? 'Klinik Güvenlik Analizi' : 'Clinical Safety Analysis'}
             </Text>
@@ -323,7 +323,7 @@ export const AIClinicalShieldCard: React.FC<AIClinicalShieldCardProps> = ({
           {/* ⚠️ K6 — ZORUNLU FERAGAT METNİ.
               Denetimde bu kartta HİÇBİR "hekime/eczacıya danışın" veya
               "tıbbi tavsiye değildir" ibaresi yoktu (grep ile doğrulanmıştı);
-              tek AI işareti "🤖 Gemini 3.6 Flash" rozetiydi. Oysa kart
+              tek AI işareti model adını yazan rozetti. Oysa kart
               "🚨 Kritik Etkileşim Uyarıları", ⏰ zamanlama kuralları
               ("ilaç saatinden 2 saat önce süt almayınız") ve 0-100 bir
               "güvenlik skoru" gösteriyor — ve prompt modeli "klinik

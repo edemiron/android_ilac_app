@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   useCallback,
   type ComponentProps,
@@ -11,6 +12,8 @@ import CustomAlert, { AlertType, AlertButton, AlertItem } from '../components/co
 import { useAppLockStore } from '../stores/appLockStore';
 
 interface AlertOptions {
+  /** Kutuyu yanıtlanmadan kapatabilecek yer verir: `hideAlert(id)`. */
+  id?: string;
   type?: AlertType;
   title: string;
   message?: string;
@@ -36,7 +39,8 @@ interface AlertContextType {
   showSuccess: (title: string, message?: string) => void;
   showWarning: (title: string, message?: string, onOk?: () => void) => void;
   showInfo: (title: string, message?: string) => void;
-  hideAlert: () => void;
+  /** `id` verilirse yalnız o kutuyu kapatır; yerini başka bir uyarı aldıysa ona dokunmaz. */
+  hideAlert: (id?: string) => void;
 }
 
 const AlertContext = createContext<AlertContextType | undefined>(undefined);
@@ -60,7 +64,10 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     title: '',
   });
 
-  const hideAlert = useCallback(() => {
+  const shownIdRef = useRef<string | undefined>(undefined);
+  shownIdRef.current = alertOptions.id;
+  const hideAlert = useCallback((id?: string) => {
+    if (id !== undefined && id !== shownIdRef.current) return;
     setVisible(false);
   }, []);
 

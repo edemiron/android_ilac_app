@@ -96,7 +96,7 @@ Hemen ücretsiz indirin, sağlığınızı ve sevdiklerinizi güvenceye alın!
 1. **`SCHEDULE_EXACT_ALARM` / `USE_EXACT_ALARM`:**  
    *Gerekçe:* Hayati önem taşıyan reçeteli ilaçların tam zamanında (dakikası dakikasına) kullanıcıya bildirilmesi için tam zamanlı alarm izni zorunludur.
 2. **`CAMERA`:**  
-   *Gerekçe:* Barkod taramak ve ilaç kutusunun fotoğrafını çekmek için kullanılır. Barkod telefonda okunur; fotoğraf, ilaç bilgisini okumak üzere sunucumuz üzerinden Google Gemini'ye gönderilir.
+   *Gerekçe:* Barkod taramak ve ilaç kutusunun fotoğrafını çekmek için kullanılır. Barkod telefonda okunur; fotoğraf, ilaç bilgisini okumak üzere sunucumuz üzerinden bir aracı yapay zekâ hizmetine (yuanyuaicloud.cn) gönderilir.
 3. **`POST_NOTIFICATIONS`:**  
    *Gerekçe:* İlaç alma saatlerinde sesli, titreşimli ve kalıcı hatırlatıcı bildirimler göndermek için kullanılır.
 4. **`ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`:**  

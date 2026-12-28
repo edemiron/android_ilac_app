@@ -35,7 +35,8 @@
 - [x] 36 `Alert.alert` çağrısı `useAlert`'e taşındı; kutular kilitliyken görünmüyor, kilit açılınca geri geliyor (emülatörde siren ve e-Reçete onayıyla denendi). Yerel `Alert` artık lint hatası.
 - [x] Son kullanma tarihi takvimi kilitlenince kapanıyor.
 - [x] PIN'den sonra uyarı, açıldığı pencerenin üstünde geri geliyor ([kayıt](../archive/v2.5.1_2026-12-28_21-51_sos-ve-uyari-kutulari-birlestirme.md)).
-- [ ] **Karar:** siren çalarken uygulama kilitlenirse susturmak PIN istiyor. PIN'siz susturulabilsin mi?
+- [x] **Karar:** siren çalarken uygulama kilitlenirse kilit ekranından PIN'siz susturulur ([kayıt](../archive/v2.5.1_2026-12-28_23-17_siren-kilit-ekranindan-susturuluyor.md)).
+- [ ] **Cihaz:** acil durum ekranından siren çal → uygulamadan çık, dön → "Sireni sustur" → ses kesiliyor, uygulama PIN istiyor.
 - [ ] **Cihaz:** e-Reçete onayı açıkken uygulamadan çık, dön → yalnız PIN görünüyor → PIN'den sonra onay geri geliyor.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-28_21-08_kilitliyken-uyari-kutulari.md`](../archive/v2.5.1_2026-12-28_21-08_kilitliyken-uyari-kutulari.md)
 
@@ -275,7 +276,13 @@ Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [
 - [ ] Yeni APK ile SOS ve doz bildirimini iki cihazda dene
 - [x] Canlıda eylül kodunu çalıştıran beş işlev incelendi ([arşiv kaydı](../archive/v2.5.1_2026-12-24_13-00_eski-islevlerin-yayin-incelemesi.md))
 - [x] Yapay zekâ `gemini-3.5-flash-lite`'a geçirildi, hesap silme taraması ilk adıma alındı ([arşiv kaydı](../archive/v2.5.1_2026-12-24_15-50_yapay-zeka-modeli-ve-hesap-silme-sirasi.md))
-- [ ] `geminiGenerate` ve `geminiSearch`'ü yayınla, uygulamada ilaç bilgisi ve kutu fotoğrafını dene (yeni modelin yanıtı henüz görülmedi)
+- [x] `geminiGenerate` ve `geminiSearch` 2026-12-28 11:12'de yayınlandı ([arşiv kaydı](../archive/v2.5.1_2026-12-28_11-12_yapay-zeka-modeli-yayini.md))
+- [x] Yapay zekâ Google 403 yüzünden çalışmıyordu; Gemini koddan kaldırıldı, `gpt-6.1-sol` (yuanyuaicloud.cn) bağlandı ([arşiv kaydı](../archive/v2.5.1_2026-12-28_22-15_yapay-zeka-saglayicisi-degisti.md))
+- [x] Gizlilik uyarısından sonra yayın onaylandı; iki işlev 2026-12-28 23:12'de yayınlandı ([arşiv kaydı](../archive/v2.5.1_2026-12-28_23-12_yeni-yapay-zeka-yayini.md))
+- [ ] ⚠️ Hukukçuya sor: sağlayıcının gizlilik politikası yok, KVKK taslağındaki eğitim teyidi alınamadı
+- [x] Yeni izin metniyle imzalı APK hazır, emülatörde açıldı ([arşiv kaydı](../archive/v2.5.1_2026-12-28_22-30_yeni-saglayici-apk.md))
+- [ ] Yeni APK'yı telefona kur (izin metni doğru olan sürüm), kutu fotoğrafını canlıda dene
+- [ ] Yapay zekâlı "ilaç bilgisi" ekranı (`MedicineProspectus`) hiçbir düğmeden açılmıyor: bağlansın mı, kaldırılsın mı?
 - [x] Hesap silme: iki dizin yayınlandı ve hazır (2026-12-28) ([arşiv kaydı](../archive/v2.5.1_2026-12-28_21-42_hesap-silme-dizinleri-yayini.md))
 - [x] Hesap silme: `deleteMyAccount` yayınlandı (2026-12-28) ([arşiv kaydı](../archive/v2.5.1_2026-12-28_22-21_hesap-silme-islevi-yayini.md))
 - [ ] Hesap silmeyi uygulamadan bir deneme hesabıyla sına; çok kayıtlı hesapta süreye bak (60 sn sınırı)
