@@ -20,6 +20,8 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - Bakıcıya gelen SOS çağrısı uygulama kilitliyken de PIN'siz görünüyor; hasta aranabiliyor ve siren susturulabiliyor. Diğer bakıcı bildirimleri PIN bekliyor.
 - SOS ekrandayken gelen "ilaç alındı / atlandı" bildirimi SOS'un yerine geçmiyor. Eskiden çağrı kayboluyor, siren çalmaya devam ediyordu.
 - Aranmak istenen hastanın numarası yoksa uyarı telefon kilitliyken de okunabiliyor.
+- "Hatırlatmalarda ilaç adını gizle" açık ve telefon kilitliyken alarm ekranındaki "Geç mi Kaldım?" penceresi ilaç adını yazıyordu. Ad artık kilit açılınca görünüyor.
+- Aynı pencere kilit ekranında açılan alarmda hep "0 sa 0 dk geçti" diyor, dünden kalan ya da saati gelmemiş dozda yanlış süre yazıyordu. Süre artık dozun gerçek tarihinden hesaplanıyor; bilinmiyorsa ya da doz gecikmemişse yazılmıyor.
 
 ### Added (2026-12-28 açık rıza, yayınlanmadı)
 - Yapay zekâ özellikleri ilk kullanımda açık rıza istiyor. İzin verilmezse fotoğraf ve ilaç listesi hiçbir yere gönderilmiyor; elle giriş, barkod, alarmlar ve doz takibi aynen çalışıyor.

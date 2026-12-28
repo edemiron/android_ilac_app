@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-28 23:02** | v2.5.1 — "Geç mi Kaldım?" penceresi kilitliyken ilaç adını yazmıyor, süreyi doğru hesaplıyor | [`v2.5.1_2026-12-28_23-02_gec-kaldim-penceresi-ad-ve-sure.md`](./v2.5.1_2026-12-28_23-02_gec-kaldim-penceresi-ad-ve-sure.md) | Alarm / Gizlilik |
 | `v2.5.1` | **2026-12-28 22:41** | v2.5.1 — Tasarım ekibi rolleri Claude Code ajanlarına dönüştürüldü | [`v2.5.1_2026-12-28_22-41_tasarim-ekibi-ajanlari.md`](./v2.5.1_2026-12-28_22-41_tasarim-ekibi-ajanlari.md) | Ajanlar / Belge |
 | `v2.5.1` | **2026-12-28 22:21** | v2.5.1 — Hesap silme işlevi canlıya alındı | [`v2.5.1_2026-12-28_22-21_hesap-silme-islevi-yayini.md`](./v2.5.1_2026-12-28_22-21_hesap-silme-islevi-yayini.md) | Sunucu / Hesap silme |
 | `v2.5.1` | **2026-12-28 21:51** | v2.5.1 — SOS ve uyarı kutusu düzeltmeleri birleştirildi | [`v2.5.1_2026-12-28_21-51_sos-ve-uyari-kutulari-birlestirme.md`](./v2.5.1_2026-12-28_21-51_sos-ve-uyari-kutulari-birlestirme.md) | Birleştirme |
