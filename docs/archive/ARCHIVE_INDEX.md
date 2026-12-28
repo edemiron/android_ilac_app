@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-28 20:48** | v2.5.1 — Yapay zekâ telefonda denendi: Google 403 veriyor | [`v2.5.1_2026-12-28_20-48_yapay-zeka-telefon-denemesi-403.md`](./v2.5.1_2026-12-28_20-48_yapay-zeka-telefon-denemesi-403.md) | Sunucu / Yapay zekâ |
 | `v2.5.1` | **2026-12-28 11:12** | v2.5.1 — Yapay zekâ işlevleri yeni modelle canlıya yayınlandı | [`v2.5.1_2026-12-28_11-12_yapay-zeka-modeli-yayini.md`](./v2.5.1_2026-12-28_11-12_yapay-zeka-modeli-yayini.md) | Sunucu / Yapay zekâ |
 | `v2.5.1` | **2026-12-28 11:05** | v2.5.1 — Açık rıza penceresi alarmın üstünde kalmıyor | [`v2.5.1_2026-12-28_11-05_riza-penceresi-alarmin-ustunde-kalmiyor.md`](./v2.5.1_2026-12-28_11-05_riza-penceresi-alarmin-ustunde-kalmiyor.md) | Alarm / Gizlilik |
 | `v2.5.1` | **2026-12-28 10:27** | v2.5.1 — Alarm dalı güncel master ile birleştirildi | [`v2.5.1_2026-12-28_10-27_alarm-dali-master-birlesimi.md`](./v2.5.1_2026-12-28_10-27_alarm-dali-master-birlesimi.md) | Alarm / Bakıcı / Gizlilik |

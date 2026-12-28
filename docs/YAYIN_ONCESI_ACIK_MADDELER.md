@@ -481,7 +481,8 @@ duruyor:
 - [ ] ⚠️ Yine de adıyla yayınla (`--only functions:<ad>`): `deleteMyAccount`
       `firestore:indexes` hazır olmadan yayınlanmamalı
 - [x] Yapay zekâ canlıda `gemini-3.5-flash-lite`'a geçti (2026-12-28 11:12): [kayıt](archive/v2.5.1_2026-12-28_11-12_yapay-zeka-modeli-yayini.md)
-- [ ] Yeni modelin gerçek yanıtı: uygulamada ilaç bilgisi ve kutu fotoğrafını dene
+- [ ] ⚠️ Yapay zekâ çalışmıyor: Google anahtarın projesine 403 veriyor (telefonda denendi);
+      AI Studio'da proje durumu düzeltilmeli: [kayıt](archive/v2.5.1_2026-12-28_20-48_yapay-zeka-telefon-denemesi-403.md)
 - [ ] Rıza metninin hukukçu onayı (`components/privacy/consentCopy.ts`).
       Onaydan sonra `CONSENT_TEXT_APPROVED = true`; anlam değiştiyse
       `CONSENT_TEXT_VERSION` artırılır ve herkese yeniden sorulur
