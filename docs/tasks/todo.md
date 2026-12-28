@@ -276,7 +276,7 @@ Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [
 - [x] Gizlilik uyarısından sonra yayın onaylandı; iki işlev 2026-12-28 23:12'de yayınlandı ([arşiv kaydı](../archive/v2.5.1_2026-12-28_23-12_yeni-yapay-zeka-yayini.md))
 - [ ] ⚠️ Hukukçuya sor: sağlayıcının gizlilik politikası yok, KVKK taslağındaki eğitim teyidi alınamadı
 - [x] Yeni izin metniyle imzalı APK hazır, emülatörde açıldı ([arşiv kaydı](../archive/v2.5.1_2026-12-28_22-30_yeni-saglayici-apk.md))
-- [ ] Yeni APK'yı telefona kur (izin metni doğru olan sürüm), kutu fotoğrafını canlıda dene
+- [ ] Yeni APK'yı telefona kur (izin metni doğru olan sürüm), kutu fotoğrafını canlıda dene. **2026-12-29:** kullanıcı onayladı; telefonun USB bağlantısı koptuğu için kurulamadı. Kod paketi `aa91c0c` (siren düzeltmesi dahil) `C:/dev/ilac-kur-2912-is/master.hbc` olarak hazır; telefon bağlanınca `base.apk` çekilip `paketle.sh` ile imzalanacak
 - [ ] Yapay zekâlı "ilaç bilgisi" ekranı (`MedicineProspectus`) hiçbir düğmeden açılmıyor: bağlansın mı, kaldırılsın mı?
 - [x] Hesap silme: iki dizin yayınlandı ve hazır (2026-12-28) ([arşiv kaydı](../archive/v2.5.1_2026-12-28_21-42_hesap-silme-dizinleri-yayini.md))
 - [x] Hesap silme: `deleteMyAccount` yayınlandı (2026-12-28) ([arşiv kaydı](../archive/v2.5.1_2026-12-28_22-21_hesap-silme-islevi-yayini.md))

@@ -22,7 +22,7 @@ Yollar `mobile/src/` altındadır; başka yerdeyse tam yazılmıştır. Kod okun
 | Crashlytics ve Analytics "anonim" | "Anonim" sözü kaldırıldı; ne toplandığı yazıldı (3) | `components/common/ErrorBoundary.tsx:53`; `mobile/android/app/build.gradle:369` (Analytics ekli, manifest'te kapatan ayar yok) |
 | Reklam gösterilir, Premium ile kaldırılır | Bu sürümde reklam gösterilmez (3) | Reklam bileşenini (`components/common/AdBanner.tsx`) hiçbir ekran kullanmıyor; onu gösteren tek düzen silindi. Satın alma bağlı değil |
 | "En yakın nöbetçi eczaneleri haritada gösterir" | Google Haritalar'da arama açar (5) | `services/pharmacyService.ts:58` (liste bilerek boş) ve `:245` |
-| "Geçmiş konum kaydı tutulmaz" | Konum kaydedilmez, sunucuya gitmez; SOS konum göndermez (5) | Konumu yalnız `useDutyPharmacyController.ts:59` alıyor; SOS: `EmergencySosModal.tsx:187` |
+| "Geçmiş konum kaydı tutulmaz" | Konum kaydedilmez, sunucuya gitmez; SOS konum göndermez (5) | Konumu yalnız `useDutyPharmacyController.ts:59` alıyor; SOS: `EmergencySosModal.tsx:199` |
 | *(yoktu)* Bakıcı bölümü | (6) | `firestore.rules:130-191`, `caregiverService.ts:167`, `server/functions/inviteService.js:53`, `server/functions/index.js:296`, `:472` ve `:536` |
 | PIN "donanımsal anahtarlıkta", Zod doğrulaması | Özet güvenli depoda, buluta gitmez (7); Zod cümlesi çıkarıldı, gizlilikle ilgisi yok | `utils/security/pinCrypto.ts:12`, `utils/security.ts:19`, `domain/settingsScope.ts:45` |
 | *(yoktu)* HTTPS, Android yedeği kapalı | (7) | `network_security_config.xml:4`, `AndroidManifest.xml:57` |
