@@ -1,5 +1,14 @@
-import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 import CustomAlert, { AlertType, AlertButton, AlertItem } from '../components/common/CustomAlert';
+import { useAppLockStore } from '../stores/appLockStore';
 
 interface AlertOptions {
   type?: AlertType;
@@ -31,6 +40,18 @@ interface AlertContextType {
 }
 
 const AlertContext = createContext<AlertContextType | undefined>(undefined);
+
+/**
+ * Kilit açılınca bütün pencereler aynı anda geri gelir ve Android sıralarını korumaz. Uyarı bir
+ * sonraki çizimde gösterilir; yoksa üstünde açıldığı pencerenin arkasında kalıyordu.
+ */
+function TopmostAlert({ visible, ...props }: ComponentProps<typeof CustomAlert>) {
+  const isLocked = useAppLockStore(state => state.isLocked);
+  const [areWindowsBack, setAreWindowsBack] = useState(!isLocked);
+  useEffect(() => setAreWindowsBack(!isLocked), [isLocked]);
+
+  return <CustomAlert {...props} visible={visible && areWindowsBack} />;
+}
 
 export function AlertProvider({ children }: { children: ReactNode }) {
   const [visible, setVisible] = useState(false);
@@ -145,7 +166,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      <CustomAlert
+      <TopmostAlert
         visible={visible}
         type={alertOptions.type}
         title={alertOptions.title}

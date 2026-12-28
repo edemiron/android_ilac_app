@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-28 21:51** | v2.5.1 — SOS ve uyarı kutusu düzeltmeleri birleştirildi | [`v2.5.1_2026-12-28_21-51_sos-ve-uyari-kutulari-birlestirme.md`](./v2.5.1_2026-12-28_21-51_sos-ve-uyari-kutulari-birlestirme.md) | Birleştirme |
 | `v2.5.1` | **2026-12-28 21:16** | v2.5.1 — Bakıcıya gelen SOS çağrısı PIN beklemiyor | [`v2.5.1_2026-12-28_21-16_sos-cagrisi-pin-beklemiyor.md`](./v2.5.1_2026-12-28_21-16_sos-cagrisi-pin-beklemiyor.md) | Güvenlik / Bakıcı |
 | `v2.5.1` | **2026-12-28 21:08** | v2.5.1 — Uyarı kutuları da uygulama kilidine uyuyor | [`v2.5.1_2026-12-28_21-08_kilitliyken-uyari-kutulari.md`](./v2.5.1_2026-12-28_21-08_kilitliyken-uyari-kutulari.md) | Güvenlik |
 | `v2.5.1` | **2026-12-28 20:48** | v2.5.1 — Kilit pencereleri düzeltmesi master ile birleştirildi | [`v2.5.1_2026-12-28_20-48_kilit-duzeltmeleri-birlestirme.md`](./v2.5.1_2026-12-28_20-48_kilit-duzeltmeleri-birlestirme.md) | Birleştirme |
