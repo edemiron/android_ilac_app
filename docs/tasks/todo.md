@@ -255,7 +255,8 @@ Kök nedenler: [raporun 4. bölümü](olu-kod-raporu-2026-12-22.md) · Sonuç: [
 - [x] `geminiGenerate` ve `geminiSearch` 2026-12-28 11:12'de yayınlandı ([arşiv kaydı](../archive/v2.5.1_2026-12-28_11-12_yapay-zeka-modeli-yayini.md))
 - [x] Yapay zekâ Google 403 yüzünden çalışmıyordu; Gemini koddan kaldırıldı, `gpt-6.1-sol` (yuanyuaicloud.cn) bağlandı ([arşiv kaydı](../archive/v2.5.1_2026-12-28_22-15_yapay-zeka-saglayicisi-degisti.md))
 - [ ] ⚠️ **Karar:** bu servisin gizlilik politikası yok; ilaç fotoğrafı ve listesi gerçek kullanıcıdan bu servise gitsin mi?
-- [ ] Karar olumluysa: yeni APK, `YUANYU_API_KEY` sırrı, iki işlevin yayını, telefonda kutu fotoğrafı denemesi
+- [x] Yeni izin metniyle imzalı APK hazır, emülatörde açıldı ([arşiv kaydı](../archive/v2.5.1_2026-12-28_22-30_yeni-saglayici-apk.md))
+- [ ] Karar olumluysa: APK'yı kur, `YUANYU_API_KEY` sırrını gir (hesap sahibi), iki işlevi yayınla, telefonda kutu fotoğrafını dene
 - [ ] Yapay zekâlı "ilaç bilgisi" ekranı (`MedicineProspectus`) hiçbir düğmeden açılmıyor: bağlansın mı, kaldırılsın mı?
 - [ ] Hesap silme: dizinleri yayınla, hazır olunca `deleteMyAccount`'u yayınla
 - [ ] `createCaregiverInvite` ve `redeemCaregiverInvite`'ı yayınla (ön koşul yok)

@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-28 22:30** | v2.5.1 — Yeni yapay zekâ izin metniyle imzalı APK | [`v2.5.1_2026-12-28_22-30_yeni-saglayici-apk.md`](./v2.5.1_2026-12-28_22-30_yeni-saglayici-apk.md) | Derleme / Yapay zekâ |
 | `v2.5.1` | **2026-12-28 22:15** | v2.5.1 — Gemini kaldırıldı, yapay zekâ `gpt-6.1-sol` ile çalışıyor (yayınlanmadı) | [`v2.5.1_2026-12-28_22-15_yapay-zeka-saglayicisi-degisti.md`](./v2.5.1_2026-12-28_22-15_yapay-zeka-saglayicisi-degisti.md) | Sunucu / Yapay zekâ / Gizlilik |
 | `v2.5.1` | **2026-12-28 21:51** | v2.5.1 — SOS ve uyarı kutusu düzeltmeleri birleştirildi | [`v2.5.1_2026-12-28_21-51_sos-ve-uyari-kutulari-birlestirme.md`](./v2.5.1_2026-12-28_21-51_sos-ve-uyari-kutulari-birlestirme.md) | Birleştirme |
 | `v2.5.1` | **2026-12-28 21:16** | v2.5.1 — Bakıcıya gelen SOS çağrısı PIN beklemiyor | [`v2.5.1_2026-12-28_21-16_sos-cagrisi-pin-beklemiyor.md`](./v2.5.1_2026-12-28_21-16_sos-cagrisi-pin-beklemiyor.md) | Güvenlik / Bakıcı |
