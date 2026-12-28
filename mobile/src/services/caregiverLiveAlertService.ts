@@ -88,20 +88,23 @@ export async function triggerCaregiverLiveAlert(data: LiveCaregiverAlertData): P
   }
 
   console.warn('🚨 [CaregiverLiveAlertService] triggerCaregiverLiveAlert:', JSON.stringify(data));
-  currentActiveAlert = data;
 
   const isTaken = data.status === 'taken';
   const isSkipped = data.status === 'skipped';
   const isSos = data.status === 'sos';
 
-  // 1. Uygulama içi dinleyicileri ANINDA tetikle (Tam Ekran Modal hiç beklemeden açılsın)
-  listeners.forEach(listener => {
-    try {
-      listener(data);
-    } catch (lErr) {
-      console.error('Listener callback hatası', lErr);
-    }
-  });
+  // 1. Uygulama içi dinleyicileri ANINDA tetikle (Tam Ekran Modal hiç beklemeden açılsın).
+  // Ekrandaki SOS'un yerine doz bildirimi geçmez: çağrı kaybolur, siren çalmaya devam ederdi.
+  if (isSos || currentActiveAlert?.status !== 'sos') {
+    currentActiveAlert = data;
+    listeners.forEach(listener => {
+      try {
+        listener(data);
+      } catch (lErr) {
+        console.error('Listener callback hatası', lErr);
+      }
+    });
+  }
 
   // 2. Eğer SOS acil çağrısı ise yüksek sesli panik alarmını arka planda başlat
   if (isSos) {

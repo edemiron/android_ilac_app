@@ -2,6 +2,50 @@
 
 **Son güncelleme:** 2026-12-28
 
+## ✅ 2026-12-28 Bakıcıya gelen SOS PIN beklemiyor
+- [x] SOS kilitliyken PIN'siz görünüyor; "ilaç alındı / atlandı" bildirimleri PIN bekliyor. Parmak izi penceresi SOS'u örtmüyor (emülatörde denendi).
+- [x] SOS ekrandayken gelen doz bildirimi onun yerine geçmiyor.
+- [ ] **Cihaz (iki telefon):** bakıcının telefonu ve uygulaması kilitliyken hasta SOS'a basar → çağrı PIN'siz görünür → ara / kapat → uygulama PIN ister.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_21-16_sos-cagrisi-pin-beklemiyor.md`](../archive/v2.5.1_2026-12-28_21-16_sos-cagrisi-pin-beklemiyor.md)
+
+## ✅ 2026-12-28 Uyarı kutuları da uygulama kilidine uyuyor
+- [x] 36 `Alert.alert` çağrısı `useAlert`'e taşındı; kutular kilitliyken görünmüyor, kilit açılınca geri geliyor (emülatörde siren ve e-Reçete onayıyla denendi). Yerel `Alert` artık lint hatası.
+- [x] Son kullanma tarihi takvimi kilitlenince kapanıyor.
+- [x] PIN'den sonra uyarı, açıldığı pencerenin üstünde geri geliyor ([kayıt](../archive/v2.5.1_2026-12-28_21-51_sos-ve-uyari-kutulari-birlestirme.md)).
+- [ ] **Karar:** siren çalarken uygulama kilitlenirse susturmak PIN istiyor. PIN'siz susturulabilsin mi?
+- [ ] **Cihaz:** e-Reçete onayı açıkken uygulamadan çık, dön → yalnız PIN görünüyor → PIN'den sonra onay geri geliyor.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_21-08_kilitliyken-uyari-kutulari.md`](../archive/v2.5.1_2026-12-28_21-08_kilitliyken-uyari-kutulari.md)
+
+## ✅ 2026-12-28 Kilitliyken açık pencereler ve PIN'i olmayan kişi
+- [x] Açık pencereler kilitliyken görünmüyor, kilit açılınca yazılanlarla geri geliyor; alarm PIN'siz yanıtlanıyor (emülatörde önce/sonra denendi).
+- [x] PIN'i olmayan kişi parmak izi penceresini yeniden açabiliyor (emülatörde önce/sonra denendi).
+- [x] **Yerel uyarı kutuları** ve son kullanma tarihi takvimi de kilide uyuyor ([kayıt](../archive/v2.5.1_2026-12-28_21-08_kilitliyken-uyari-kutulari.md)).
+- [x] **Karar:** bakıcının SOS penceresi alarm gibi PIN'siz görünür ([kayıt](../archive/v2.5.1_2026-12-28_21-16_sos-cagrisi-pin-beklemiyor.md)).
+- [ ] **Cihaz:** rıza ya da melodi penceresi açıkken uygulamadan çık, dön → yalnız PIN görünüyor → PIN'den sonra pencere geri geliyor.
+- [ ] **Cihaz (yalnız parmak izi, PIN yok):** pencereyi kapat → "Parmak iziyle aç" ile gir.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_19-02_kilitliyken-acik-pencereler-ve-pinsiz-kullanici.md`](../archive/v2.5.1_2026-12-28_19-02_kilitliyken-acik-pencereler-ve-pinsiz-kullanici.md)
+
+## ✅ 2026-12-28 Parmak izi penceresi çalan alarmı örtmüyor
+- ✅ Alarm gelince açık doğrulama penceresi kapanıyor, alarm kapanınca yeniden soruluyor. Telefon kilitliyken ya da uygulama arka plandayken pencere açılmıyor (dört senaryo emülatörde denendi).
+- [x] **Yalnız parmak izi, PIN yok:** pencereyi kapatan kişiye "yeniden dene" yolu eklendi ([kayıt](../archive/v2.5.1_2026-12-28_19-02_kilitliyken-acik-pencereler-ve-pinsiz-kullanici.md)).
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_17-37_parmak-izi-penceresi-calan-alarmi-ortmuyor.md`](../archive/v2.5.1_2026-12-28_17-37_parmak-izi-penceresi-calan-alarmi-ortmuyor.md)
+
+## ✅ 2026-12-28 Kilit altındaki ekran ekran okuyucuya kapalı
+- ✅ PIN ekranı açıkken alttaki ekran okunmuyor ve TalkBack ile çalıştırılamıyor; çalan alarm okunuyor (emülatörde TalkBack ile denendi).
+- ✅ PIN belirleme alanı rakamları ekran okuyucuya ve klavyeye açık vermiyor ([kayıt](../archive/v2.5.1_2026-12-28_18-26_pin-alani-rakamlari-sizdirmiyor.md))
+- [ ] **PIN kuralı metni:** `25` ya da `26` ile biten veya ardışık rakamlı PIN "4-6 haneli olmalı" hatasıyla reddediliyor; gerçek neden yazmıyor.
+- [ ] **Cihaz:** TalkBack açıkken kilitli ekranda yalnız PIN okunuyor.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_12-49_kilit-altindaki-ekran-okuyucuya-kapali.md`](../archive/v2.5.1_2026-12-28_12-49_kilit-altindaki-ekran-okuyucuya-kapali.md)
+
+## ✅ 2026-12-28 Uygulama kilidi çalan alarmı örtmüyor
+- ✅ PIN katmanı açık ekrana göre çiziliyor; tek istisna alarm ekranı (`AppLockLayer`). Biyometrik istem alarm kapanınca açılıyor.
+- [ ] **Cihaz:** PIN kur → uygulamayı kapat → doz alarmı çalınca PIN'siz "Aldım" de → uygulama PIN istiyor.
+- [ ] **Cihaz (biyometrik):** aynı deneme parmak izi açıkken; pencere alarm kapandıktan sonra açılmalı.
+- [x] Rıza ekranlarını içeren `master` ile birleştirildi ([kayıt](../archive/v2.5.1_2026-12-28_12-06_pin-duzeltmesi-master-birlesimi.md))
+- [x] **Biyometrik yarış:** emülatörde kanıtlandı ve düzeltildi ([kayıt](../archive/v2.5.1_2026-12-28_17-37_parmak-izi-penceresi-calan-alarmi-ortmuyor.md))
+- [x] **Kilit ve pencereler:** RN `Modal` pencereleri kilitlenince PIN'in üstünde kalıyordu; düzeltildi ([kayıt](../archive/v2.5.1_2026-12-28_19-02_kilitliyken-acik-pencereler-ve-pinsiz-kullanici.md))
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_10-42_pin-calan-alarmi-ortmuyor.md`](../archive/v2.5.1_2026-12-28_10-42_pin-calan-alarmi-ortmuyor.md)
+
 ## ✅ 2026-12-28 Alarm dalı master'a alındı
 - [x] Alarm, erteleme, SOS, bakıcı düzeltmeleri ve ölü kod temizliği açık rıza akışıyla birleştirildi
 - [x] Bağımsız inceleme (birleşme kusuru yok), tam test

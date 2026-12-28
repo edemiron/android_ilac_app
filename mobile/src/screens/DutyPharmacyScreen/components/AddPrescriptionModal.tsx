@@ -8,14 +8,13 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  Modal,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  Alert,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { AppModal } from '../../../components/common/AppModal';
 import type { Prescription, PrescriptionInput } from '../../../types/prescription';
 import type { Medicine } from '../../../types';
 import type { ThemeColors } from '../../../contexts/ThemeContext';
@@ -25,6 +24,7 @@ import { getMenuColors, MENU } from '../../../theme/menu';
 import { Chip } from '../../../components/common/Chip';
 import { ClinicalButton } from '../../../components/common/ClinicalButton';
 import { OptionRow } from '../../../components/common/OptionRow';
+import { useAlert } from '../../../contexts/AlertContext';
 
 interface AddPrescriptionModalProps {
   visible: boolean;
@@ -52,6 +52,7 @@ export function AddPrescriptionModal({
     borderColor: menu.outline,
     color: colors.text,
   };
+  const { showAlert } = useAlert();
   const [title, setTitle] = useState('');
   const [prescriptionCode, setPrescriptionCode] = useState('');
   const [doctorName, setDoctorName] = useState('');
@@ -115,17 +116,19 @@ export function AddPrescriptionModal({
 
   const handleSave = async () => {
     if (!title.trim()) {
-      Alert.alert(
-        isTr ? 'Hata' : 'Error',
-        isTr ? 'Lütfen reçete başlığı girin.' : 'Please enter a prescription title.'
-      );
+      showAlert({
+        type: 'error',
+        title: isTr ? 'Hata' : 'Error',
+        message: isTr ? 'Lütfen reçete başlığı girin.' : 'Please enter a prescription title.',
+      });
       return;
     }
     if (!expiryDate.trim()) {
-      Alert.alert(
-        isTr ? 'Hata' : 'Error',
-        isTr ? 'Lütfen reçete bitiş tarihi girin.' : 'Please enter an expiry date.'
-      );
+      showAlert({
+        type: 'error',
+        title: isTr ? 'Hata' : 'Error',
+        message: isTr ? 'Lütfen reçete bitiş tarihi girin.' : 'Please enter an expiry date.',
+      });
       return;
     }
 
@@ -147,17 +150,18 @@ export function AddPrescriptionModal({
       await onSave(payload, editingPrescription?.id);
       onClose();
     } catch {
-      Alert.alert(
-        isTr ? 'Hata' : 'Error',
-        isTr ? 'Reçete kaydedilemedi.' : 'Could not save prescription.'
-      );
+      showAlert({
+        type: 'error',
+        title: isTr ? 'Hata' : 'Error',
+        message: isTr ? 'Reçete kaydedilemedi.' : 'Could not save prescription.',
+      });
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <AppModal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.modalOverlay}
@@ -355,7 +359,7 @@ export function AddPrescriptionModal({
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </AppModal>
   );
 }
 

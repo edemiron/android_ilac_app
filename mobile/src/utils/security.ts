@@ -94,6 +94,15 @@ export function getBiometricTypeName(types: LocalAuthentication.AuthenticationTy
   return 'Biyometrik Kimlik Doğrulama';
 }
 
+/** Açık doğrulama penceresini kapatır; pencere yoksa bir şey yapmaz. */
+export async function cancelBiometricPrompt(): Promise<void> {
+  try {
+    await LocalAuthentication.cancelAuthenticate();
+  } catch (error) {
+    log.debug('Doğrulama penceresi kapatılamadı', { error: String(error) });
+  }
+}
+
 /**
  * Biyometrik kimlik doğrulama yap
  */

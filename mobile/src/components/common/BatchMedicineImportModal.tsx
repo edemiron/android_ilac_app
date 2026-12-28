@@ -18,13 +18,12 @@ import {
   View,
   Text,
   StyleSheet,
-  Modal,
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  Alert,
   TextInput,
 } from 'react-native';
+import { AppModal } from './AppModal';
 import { ToggleRow } from './ToggleRow';
 import { ClinicalButton } from './ClinicalButton';
 import { Chip } from './Chip';
@@ -63,6 +62,7 @@ import {
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { getMenuColors, MENU } from '../../theme/menu';
 import { spacing } from '../../theme/tokens';
+import { useAlert } from '../../contexts/AlertContext';
 
 const log = createScopedLogger('BatchMedicineImportModal');
 
@@ -101,6 +101,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
 }) => {
   // Hook sırası her render'da sabit tutulmalı; Safe hook'lar Provider yokken
   // undefined döndürür, bu nedenle try/catch ile koşullu çağrıya gerek yoktur.
+  const { showAlert } = useAlert();
   const themeContext = useThemeSafe();
   const langContext = useLanguageSafe();
 
@@ -144,7 +145,11 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
       if (!capture.ok) {
         const message = captureFailureMessage(capture.reason, isTr ? 'tr' : 'en');
         if (message) {
-          Alert.alert(isTr ? 'Fotoğraf' : 'Photo', message);
+          showAlert({
+            type: 'warning',
+            title: isTr ? 'Fotoğraf' : 'Photo',
+            message: message,
+          });
         }
         return;
       }
@@ -164,17 +169,18 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
           }));
           setItems(mapped);
         } else {
-          Alert.alert(
-            isTr ? 'Yapay Zeka Servisi' : 'AI Service Notice',
-            res.error?.includes('yapılandırılamadı')
+          showAlert({
+            type: 'warning',
+            title: isTr ? 'Yapay Zeka Servisi' : 'AI Service Notice',
+            message: res.error?.includes('yapılandırılamadı')
               ? isTr
                 ? 'Fotoğraftan otomatik tanıma için Gemini API anahtarı henüz tanımlanmamış. İlaçlarınızı hızlı form ile eklemek ister misiniz?'
                 : 'Gemini API key is not configured for photo OCR. Would you like to use the rapid batch form instead?'
               : res.error ||
-                  (isTr
-                    ? 'Fotoğrafta net ilaç kutusu tespit edilemedi. Lütfen ışığı ayarlayıp tekrar deneyiniz.'
-                    : 'Could not detect medicine boxes clearly. Please adjust lighting and try again.'),
-            [
+                (isTr
+                  ? 'Fotoğrafta net ilaç kutusu tespit edilemedi. Lütfen ışığı ayarlayıp tekrar deneyiniz.'
+                  : 'Could not detect medicine boxes clearly. Please adjust lighting and try again.'),
+            buttons: [
               {
                 text: isTr ? '⚡ Hızlı Formu Aç' : '⚡ Open Batch Form',
                 onPress: () => {
@@ -182,19 +188,20 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
                 },
               },
               { text: isTr ? 'Kapat' : 'Close', style: 'cancel' },
-            ]
-          );
+            ],
+          });
         }
       } catch (err) {
         setIsLoading(false);
         log.error('handlePickImage error', err);
-        Alert.alert(
-          isTr ? 'Hata' : 'Error',
-          isTr ? 'Fotoğraf işlenirken bir hata oluştu.' : 'Failed to process photo.'
-        );
+        showAlert({
+          type: 'error',
+          title: isTr ? 'Hata' : 'Error',
+          message: isTr ? 'Fotoğraf işlenirken bir hata oluştu.' : 'Failed to process photo.',
+        });
       }
     },
-    [isTr, handleAddNewItem]
+    [isTr, handleAddNewItem, showAlert]
   );
 
   const handleToggleSelect = useCallback((id: string) => {
@@ -311,12 +318,13 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
   const handleSaveAll = useCallback(async () => {
     const selectedItems = items.filter(i => i.selected && i.name && i.name.trim().length > 0);
     if (selectedItems.length === 0) {
-      Alert.alert(
-        isTr ? 'Uyarı' : 'Warning',
-        isTr
+      showAlert({
+        type: 'warning',
+        title: isTr ? 'Uyarı' : 'Warning',
+        message: isTr
           ? 'Lütfen kaydedilecek en az bir geçerli ilaç seçiniz.'
-          : 'Please select at least one valid medicine to save.'
-      );
+          : 'Please select at least one valid medicine to save.',
+      });
       return;
     }
 
@@ -324,12 +332,13 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
     const withoutFrequency = selectedItems.filter(i => !i.frequency);
     if (withoutFrequency.length > 0) {
       const names = withoutFrequency.map(i => `• ${i.name.trim()}`).join('\n');
-      Alert.alert(
-        isTr ? 'Günde kaç doz?' : 'How many daily doses?',
-        isTr
+      showAlert({
+        type: 'warning',
+        title: isTr ? 'Günde kaç doz?' : 'How many daily doses?',
+        message: isTr
           ? `Bu ilaçların günde kaç doz alındığını seçin:\n\n${names}\n\nHer gün alınmayan ilacın işaretini kaldırın ve onu "Yeni ilaç ekle" ekranından ekleyin.`
-          : `Choose the daily doses for these medicines:\n\n${names}\n\nIf a medicine is not taken every day, untick it and add it from the "Add new medicine" screen.`
-      );
+          : `Choose the daily doses for these medicines:\n\n${names}\n\nIf a medicine is not taken every day, untick it and add it from the "Add new medicine" screen.`,
+      });
       return;
     }
 
@@ -337,9 +346,10 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
     const criticalInteractions = interactions.filter(i => i.severity === 'high');
     if (criticalInteractions.length > 0) {
       const confirmSave = await new Promise<boolean>(resolve => {
-        Alert.alert(
-          isTr ? '⚠️ Kritik İlaç Etkileşimi Uyarısı' : '⚠️ Critical Drug Interaction Warning',
-          isTr
+        showAlert({
+          type: 'warning',
+          title: isTr ? 'Kritik İlaç Etkileşimi Uyarısı' : 'Critical Drug Interaction Warning',
+          message: isTr
             ? `Seçtiğiniz ilaçlar arasında yüksek riskli etkileşimler tespit edildi:\n\n${criticalInteractions
                 .map(i => `• ${i.drug1} ↔ ${i.drug2}: ${i.description}`)
                 .join(
@@ -348,15 +358,16 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
             : `High-risk drug interactions detected:\n\n${criticalInteractions
                 .map(i => `• ${i.drug1} ↔ ${i.drug2}: ${i.description}`)
                 .join('\n\n')}\n\nDo you want to proceed and save? Please consult your physician.`,
-          [
+          buttons: [
             { text: isTr ? 'Vazgeç' : 'Cancel', style: 'cancel', onPress: () => resolve(false) },
             {
               text: isTr ? 'Anladım, Devam Et' : 'I Understand, Proceed',
               style: 'destructive',
               onPress: () => resolve(true),
             },
-          ]
-        );
+          ],
+          cancelable: false,
+        });
       });
 
       if (!confirmSave) {
@@ -415,12 +426,13 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
       }
 
       setIsSaving(false);
-      Alert.alert(
-        isTr ? '🎉 Başarılı!' : '🎉 Success!',
-        isTr
+      showAlert({
+        type: 'success',
+        title: isTr ? '🎉 Başarılı!' : '🎉 Success!',
+        message: isTr
           ? `${selectedItems.length} ilaç başarıyla eklendi ve tüm alarmları kuruldu!`
           : `Successfully added ${selectedItems.length} medicines and scheduled alarms!`,
-        [
+        buttons: [
           {
             text: isTr ? 'Tamam' : 'OK',
             onPress: () => {
@@ -430,25 +442,27 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
               onClose();
             },
           },
-        ]
-      );
+        ],
+        cancelable: false,
+      });
     } catch (err) {
       setIsSaving(false);
       log.error('handleSaveAll batch error', err);
-      Alert.alert(
-        isTr ? 'Hata' : 'Error',
-        isTr
+      showAlert({
+        type: 'error',
+        title: isTr ? 'Hata' : 'Error',
+        message: isTr
           ? `İlaçlar kaydedilirken bir hata oluştu: ${err instanceof Error ? err.message : 'Bilinmeyen hata'}`
-          : `Failed to save medicines: ${err instanceof Error ? err.message : 'Unknown error'}`
-      );
+          : `Failed to save medicines: ${err instanceof Error ? err.message : 'Unknown error'}`,
+      });
     }
-  }, [items, interactions, isTr, onSuccess, onClose]);
+  }, [items, interactions, isTr, onSuccess, onClose, showAlert]);
 
   return (
     // Kabuk elle: ModalSheet arka plana dokununca kapanır; burada düzenlenen ilaç listesi ve
     // kaydetme sırasında yanlışlıkla kapanmasın diye yalnız Kapat düğmesi ve geri tuşu kapatır.
     // Görünüm ModalSheet ile aynı ölçüde: üst köşe 24, tutamaç, sabit alt eylem alanı.
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <AppModal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <View style={[styles.modalContainer, { backgroundColor: colors.card }]}>
           <View style={[styles.handle, { backgroundColor: menu.outline }]} />
@@ -872,7 +886,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
           )}
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 };
 

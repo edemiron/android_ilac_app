@@ -14,7 +14,6 @@
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 
-const mockAlert = jest.fn();
 jest.mock('react-native', () => ({
   View: 'View',
   Text: 'Text',
@@ -24,8 +23,11 @@ jest.mock('react-native', () => ({
   Modal: 'Modal',
   Switch: 'Switch',
   ActivityIndicator: 'ActivityIndicator',
-  Alert: { alert: (...args: unknown[]) => mockAlert(...args) },
   StyleSheet: { create: <T,>(s: T): T => s, flatten: <T,>(s: T): T => s, hairlineWidth: 1 },
+}));
+const mockShowAlert = jest.fn();
+jest.mock('../../contexts/AlertContext', () => ({
+  useAlert: () => ({ showAlert: mockShowAlert }),
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
@@ -119,7 +121,7 @@ jest.mock('../../services/aiMedicineService', () => ({
 describe('BatchMedicineImportModal — Klinik Güvenlik & Çoklu Ekleme', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockAlert.mockClear();
+    mockShowAlert.mockClear();
     mockAddMedicine.mockImplementation(() => `med-${Date.now()}-${Math.random()}`);
     mockGetReminderTimes.mockReturnValue([{ id: 'rt-1', time: '09:00' }]);
     mockGetMedicineById.mockImplementation((id: string) => ({ id, name: 'Test Med' }));
@@ -279,10 +281,11 @@ describe('BatchMedicineImportModal — Klinik Güvenlik & Çoklu Ekleme', () => 
         })
       );
       expect(scheduleMedicineNotification).toHaveBeenCalled();
-      expect(mockAlert).toHaveBeenCalledWith(
-        '🎉 Başarılı!',
-        expect.stringContaining('1 ilaç başarıyla eklendi'),
-        expect.any(Array)
+      expect(mockShowAlert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: '🎉 Başarılı!',
+          message: expect.stringContaining('1 ilaç başarıyla eklendi'),
+        })
       );
     });
   });

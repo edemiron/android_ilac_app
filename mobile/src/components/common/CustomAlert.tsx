@@ -1,6 +1,7 @@
-import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { AppModal } from './AppModal';
 import { useTheme, type ThemeColors } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useSeniorMode } from '../../hooks/useSeniorMode';
@@ -36,6 +37,8 @@ interface CustomAlertProps {
   message?: string;
   items?: AlertItem[];
   buttons?: AlertButton[];
+  /** `false`: geri tuşu kapatmaz; düğmesi iş yapan kutu yanıtsız kapanmasın. */
+  cancelable?: boolean;
   onClose: () => void;
 }
 
@@ -68,6 +71,7 @@ function CustomAlert({
   message,
   items,
   buttons,
+  cancelable = true,
   onClose,
 }: CustomAlertProps) {
   const { colors } = useTheme();
@@ -99,20 +103,17 @@ function CustomAlert({
   };
 
   const handleButtonPress = (button: AlertButton) => {
-    if (button.onPress) {
-      button.onPress();
-    }
-    if (button.style !== 'cancel' || !button.onPress) {
-      onClose();
-    }
+    // Önce kapat: düğmenin işi yeni bir uyarı açarsa o uyarı ekranda kalmalı.
+    onClose();
+    button.onPress?.();
   };
 
   return (
-    <Modal
+    <AppModal
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={onClose}
+      onRequestClose={() => cancelable && onClose()}
       statusBarTranslucent
     >
       <View style={styles.overlay}>
@@ -200,7 +201,7 @@ function CustomAlert({
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

@@ -119,4 +119,21 @@ describe('PinFormView', () => {
     fireEvent.press(getByText('PIN korumasını kaldır'));
     expect(onRemovePin).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    { showPin: false, hidden: true },
+    { showPin: true, hidden: false },
+  ])('PIN alanları yalnız "Göster" açıkken düz metin (showPin=$showPin)', ({ showPin, hidden }) => {
+    const { UNSAFE_getAllByType } = render(
+      <PinFormView {...defaultProps} pinMode="change" hasPin showPin={showPin} />
+    );
+    const fields = UNSAFE_getAllByType('TextInput' as any);
+
+    expect(fields).toHaveLength(3);
+    fields.forEach(field => {
+      expect(field.props.secureTextEntry).toBe(hidden);
+      // Parola alanı olunca parola yöneticisi PIN'i kaydetmeyi önermesin.
+      expect(field.props.importantForAutofill).toBe('no');
+    });
+  });
 });

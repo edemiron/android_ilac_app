@@ -7,6 +7,20 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ---
 
 ## [Unreleased]
+### Fixed (2026-12-28 uygulama kilidi ve doz alarmı, yayınlanmadı)
+- Uygulama kilidi açıkken çalan doz alarmının üstünü PIN ekranı kapatıyordu; ses çalıyor ama PIN girmeden "Aldım" ya da "Ertele" denemiyordu. Alarm artık PIN istemeden yanıtlanıyor; alarm kapanınca uygulama yine kilitli.
+- Parmak izi / yüz doğrulama penceresi çalan alarmın üstünde kalmıyor: alarm gelince kapanıyor, alarm yanıtlanınca yeniden soruluyor.
+- Telefon kilitliyken yanıtlanan alarmdan sonra uygulama parmak izi yerine PIN istiyordu; yalnız parmak izi kullanan kişi uygulamaya giremiyordu. Artık telefon açılınca parmak izi soruluyor.
+- PIN ekranı açıkken altındaki ekran TalkBack'e açık kalıyordu; ekran okuyucu kullanan biri PIN girmeden düğmeleri duyabiliyor ve çalıştırabiliyordu. Kilitliyken artık yalnız PIN ekranı okunuyor.
+- PIN belirlerken yazılan rakamlar "Göster" kapalıyken de ekran okuyucuya ve klavyeye açıktı; artık parola alanı olarak gizleniyor.
+- Uygulama kilitlendiğinde açık kalan pencereler (rıza sorusu, bakıcı uyarısı, seçim pencereleri) PIN girmeden kullanılabiliyordu. Artık kilitliyken görünmüyor, kilit açılınca yazılanlarla birlikte geri geliyor. Çalan alarm yine PIN'siz yanıtlanıyor.
+- Yalnız parmak izi kullanan kişi doğrulama penceresini kapatınca olmayan PIN'i soruluyor ve uygulamaya giremiyordu. Artık "Parmak iziyle aç" düğmesiyle yeniden deneyebiliyor.
+- Kilit ekranında geri tuşu alttaki ekranı kapatıp yarım kalan formu silmiyor.
+- Uyarı kutuları ve son kullanma tarihi takvimi kilitliyken PIN ekranının üstünde kalıyordu; ilaç kaydetme, 112'yi arama ve siren düğmeleri PIN'siz çalışıyordu. Kutular artık kilitliyken gizleniyor ve kilit açılınca geri geliyor, takvim ise kapanıyor.
+- Bakıcıya gelen SOS çağrısı uygulama kilitliyken de PIN'siz görünüyor; hasta aranabiliyor ve siren susturulabiliyor. Diğer bakıcı bildirimleri PIN bekliyor.
+- SOS ekrandayken gelen "ilaç alındı / atlandı" bildirimi SOS'un yerine geçmiyor. Eskiden çağrı kayboluyor, siren çalmaya devam ediyordu.
+- Aranmak istenen hastanın numarası yoksa uyarı telefon kilitliyken de okunabiliyor.
+
 ### Added (2026-12-28 açık rıza, yayınlanmadı)
 - Yapay zekâ özellikleri ilk kullanımda açık rıza istiyor. İzin verilmezse fotoğraf ve ilaç listesi hiçbir yere gönderilmiyor; elle giriş, barkod, alarmlar ve doz takibi aynen çalışıyor.
 - Hesapla girişte bulut eşitlemesi için ayrı açık rıza isteniyor. İzin verilmezse ilaç ve doz bilgileri telefonda kalıyor, bakıcıya doz bildirimi gitmiyor; SOS etkilenmiyor. Mevcut kullanıcılara da güncellemeden sonra bir kez soruluyor.

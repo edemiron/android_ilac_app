@@ -5,6 +5,27 @@ import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 import unusedImports from 'eslint-plugin-unused-imports';
 
+/**
+ * KILIT ALTINDA ACIK KALAN PENCERE
+ *
+ * Android `Modal`'i ayri bir pencerede acar; PIN ekrani onu ortemez. Acik riza penceresi ve
+ * bakici uyarisi PIN girmeden kullanilabiliyordu. `AppModal` kilitliyken gizlenir.
+ */
+const MODAL_OVER_LOCK = {
+  selector:
+    "ImportDeclaration[source.value='react-native'] > ImportSpecifier[imported.name='Modal']",
+  message:
+    "PIN ekrani Modal'i ortemez; kilitliyken kullanilabilir kalir. AppModal kullan — src/components/common/AppModal.tsx",
+};
+
+/** Yerel uyari kutusu da ayri penceredir: ilac kaydeden ve 112'yi arayan dugmeler PIN'siz calisiyordu. */
+const ALERT_OVER_LOCK = {
+  selector:
+    "ImportDeclaration[source.value='react-native'] > ImportSpecifier[imported.name='Alert']",
+  message:
+    'PIN ekrani yerel Alert kutusunu ortemez; kilitliyken kullanilabilir kalir. useAlert kullan — src/contexts/AlertContext.tsx',
+};
+
 export default [
   eslint.configs.recommended,
   {
@@ -90,6 +111,8 @@ export default [
        */
       'no-restricted-syntax': [
         'error',
+        MODAL_OVER_LOCK,
+        ALERT_OVER_LOCK,
         {
           /**
            * UTC GUN TUZAGI (v1.7.5 / v1.7.7 / v1.7.10)
@@ -158,6 +181,8 @@ export default [
        */
       'no-restricted-syntax': [
         'error',
+        MODAL_OVER_LOCK,
+        ALERT_OVER_LOCK,
         {
           selector:
             "CallExpression[callee.property.name='split'][callee.object.callee.property.name='toISOString']",
