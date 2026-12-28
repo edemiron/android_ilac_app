@@ -12,6 +12,7 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - Parmak izi / yüz doğrulama penceresi çalan alarmın üstünde kalmıyor: alarm gelince kapanıyor, alarm yanıtlanınca yeniden soruluyor.
 - Telefon kilitliyken yanıtlanan alarmdan sonra uygulama parmak izi yerine PIN istiyordu; yalnız parmak izi kullanan kişi uygulamaya giremiyordu. Artık telefon açılınca parmak izi soruluyor.
 - PIN ekranı açıkken altındaki ekran TalkBack'e açık kalıyordu; ekran okuyucu kullanan biri PIN girmeden düğmeleri duyabiliyor ve çalıştırabiliyordu. Kilitliyken artık yalnız PIN ekranı okunuyor.
+- PIN belirlerken yazılan rakamlar "Göster" kapalıyken de ekran okuyucuya ve klavyeye açıktı; artık parola alanı olarak gizleniyor.
 
 ### Added (2026-12-28 açık rıza, yayınlanmadı)
 - Yapay zekâ özellikleri ilk kullanımda açık rıza istiyor. İzin verilmezse fotoğraf ve ilaç listesi hiçbir yere gönderilmiyor; elle giriş, barkod, alarmlar ve doz takibi aynen çalışıyor.

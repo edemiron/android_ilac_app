@@ -142,6 +142,9 @@ function PinDigitRow({
           onChangeText(clean);
         }}
         keyboardType="number-pad"
+        // Alan görünmez ama düz metin kalırsa ekran okuyucu ve klavye PIN'i okuyabilir.
+        secureTextEntry={!showPin}
+        importantForAutofill="no"
         maxLength={6}
         autoFocus={isFocused}
         onFocus={onFocus}

@@ -9,6 +9,7 @@
 
 ## ✅ 2026-12-28 Kilit altındaki ekran ekran okuyucuya kapalı
 - ✅ PIN ekranı açıkken alttaki ekran okunmuyor ve TalkBack ile çalıştırılamıyor; çalan alarm okunuyor (emülatörde TalkBack ile denendi).
+- ✅ PIN belirleme alanı rakamları ekran okuyucuya ve klavyeye açık vermiyor ([kayıt](../archive/v2.5.1_2026-12-28_18-26_pin-alani-rakamlari-sizdirmiyor.md))
 - [ ] **PIN kuralı metni:** `25` ya da `26` ile biten veya ardışık rakamlı PIN "4-6 haneli olmalı" hatasıyla reddediliyor; gerçek neden yazmıyor.
 - [ ] **Cihaz:** TalkBack açıkken kilitli ekranda yalnız PIN okunuyor.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-28_12-49_kilit-altindaki-ekran-okuyucuya-kapali.md`](../archive/v2.5.1_2026-12-28_12-49_kilit-altindaki-ekran-okuyucuya-kapali.md)
