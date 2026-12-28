@@ -6,8 +6,9 @@
  */
 
 import { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Modal } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { AppModal } from '../common/AppModal';
 import { FoodInteractionType } from '../../types';
 import { FOOD_INTERACTION_DETAILS } from '../../utils/clinicalSafetyEngine';
 import type { ThemeColors } from '../../contexts/ThemeContext';
@@ -74,7 +75,7 @@ export function FoodInteractionBadgeList({
       </View>
 
       {/* Açıklama Modalı */}
-      <Modal
+      <AppModal
         visible={Boolean(selectedType)}
         transparent
         animationType="fade"
@@ -109,7 +110,7 @@ export function FoodInteractionBadgeList({
             )}
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </View>
   );
 }

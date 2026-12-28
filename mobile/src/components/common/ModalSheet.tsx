@@ -6,9 +6,9 @@
  */
 
 import React from 'react';
+import { AppModal } from './AppModal';
 import { MIN_TOUCH_TARGET } from '../../theme/a11y';
 import {
-  Modal,
   View,
   Text,
   StyleSheet,
@@ -63,7 +63,7 @@ export function ModalSheet({
   const bottomPadding = Math.max(insets.bottom, 12) + 12;
 
   return (
-    <Modal
+    <AppModal
       visible={visible}
       transparent
       animationType="slide"
@@ -139,7 +139,7 @@ export function ModalSheet({
           </Pressable>
         </Pressable>
       </KeyboardAvoidingView>
-    </Modal>
+    </AppModal>
   );
 }
 

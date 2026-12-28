@@ -13,6 +13,9 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - Telefon kilitliyken yanıtlanan alarmdan sonra uygulama parmak izi yerine PIN istiyordu; yalnız parmak izi kullanan kişi uygulamaya giremiyordu. Artık telefon açılınca parmak izi soruluyor.
 - PIN ekranı açıkken altındaki ekran TalkBack'e açık kalıyordu; ekran okuyucu kullanan biri PIN girmeden düğmeleri duyabiliyor ve çalıştırabiliyordu. Kilitliyken artık yalnız PIN ekranı okunuyor.
 - PIN belirlerken yazılan rakamlar "Göster" kapalıyken de ekran okuyucuya ve klavyeye açıktı; artık parola alanı olarak gizleniyor.
+- Uygulama kilitlendiğinde açık kalan pencereler (rıza sorusu, bakıcı uyarısı, seçim pencereleri) PIN girmeden kullanılabiliyordu. Artık kilitliyken görünmüyor, kilit açılınca yazılanlarla birlikte geri geliyor. Çalan alarm yine PIN'siz yanıtlanıyor.
+- Yalnız parmak izi kullanan kişi doğrulama penceresini kapatınca olmayan PIN'i soruluyor ve uygulamaya giremiyordu. Artık "Parmak iziyle aç" düğmesiyle yeniden deneyebiliyor.
+- Kilit ekranında geri tuşu alttaki ekranı kapatıp yarım kalan formu silmiyor.
 
 ### Added (2026-12-28 açık rıza, yayınlanmadı)
 - Yapay zekâ özellikleri ilk kullanımda açık rıza istiyor. İzin verilmezse fotoğraf ve ilaç listesi hiçbir yere gönderilmiyor; elle giriş, barkod, alarmlar ve doz takibi aynen çalışıyor.

@@ -6,9 +6,10 @@
  */
 
 import { useState } from 'react';
-import { View, Text, Image, TouchableOpacity, Modal, StyleSheet } from 'react-native';
+import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
+import { AppModal } from '../common/AppModal';
 import type { ThemeColors } from '../../contexts/ThemeContext';
 import { MIN_FONT_SIZE, MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { getMenuColors, MENU } from '../../theme/menu';
@@ -101,7 +102,7 @@ export function MedicinePhotoChip({ imageUri, onRemovePhoto, colors, language }:
       />
 
       {/* Tam Ekran Önizleme Modalı */}
-      <Modal
+      <AppModal
         visible={isPreviewOpen}
         transparent
         animationType="fade"
@@ -119,7 +120,7 @@ export function MedicinePhotoChip({ imageUri, onRemovePhoto, colors, language }:
           </TouchableOpacity>
           <Image source={{ uri: imageUri }} style={styles.fullImage} resizeMode="contain" />
         </View>
-      </Modal>
+      </AppModal>
     </>
   );
 }

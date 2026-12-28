@@ -18,13 +18,13 @@ import {
   View,
   Text,
   StyleSheet,
-  Modal,
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
   Alert,
   TextInput,
 } from 'react-native';
+import { AppModal } from './AppModal';
 import { ToggleRow } from './ToggleRow';
 import { ClinicalButton } from './ClinicalButton';
 import { Chip } from './Chip';
@@ -448,7 +448,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
     // Kabuk elle: ModalSheet arka plana dokununca kapanır; burada düzenlenen ilaç listesi ve
     // kaydetme sırasında yanlışlıkla kapanmasın diye yalnız Kapat düğmesi ve geri tuşu kapatır.
     // Görünüm ModalSheet ile aynı ölçüde: üst köşe 24, tutamaç, sabit alt eylem alanı.
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <AppModal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <View style={[styles.modalContainer, { backgroundColor: colors.card }]}>
           <View style={[styles.handle, { backgroundColor: menu.outline }]} />
@@ -872,7 +872,7 @@ export const BatchMedicineImportModal: React.FC<BatchMedicineImportModalProps> =
           )}
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 };
 

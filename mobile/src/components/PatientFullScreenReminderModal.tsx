@@ -9,17 +9,10 @@
  */
 
 import { useState, useEffect } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Dimensions,
-  StatusBar,
-} from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Dimensions, StatusBar } from 'react-native';
 import { MotiView } from 'moti';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { AppModal } from './common/AppModal';
 import {
   subscribeToActivePatientReminder,
   clearCurrentActivePatientReminder,
@@ -161,7 +154,7 @@ export function PatientFullScreenReminderModal() {
   const isSkippedDose = reminderData.doseStatus === 'skipped';
 
   return (
-    <Modal
+    <AppModal
       visible={!!reminderData}
       transparent
       animationType="fade"
@@ -274,7 +267,7 @@ export function PatientFullScreenReminderModal() {
           </View>
         </MotiView>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

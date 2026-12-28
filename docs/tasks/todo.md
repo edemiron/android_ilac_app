@@ -2,9 +2,18 @@
 
 **Son güncelleme:** 2026-12-28
 
+## ✅ 2026-12-28 Kilitliyken açık pencereler ve PIN'i olmayan kişi
+- [x] Açık pencereler kilitliyken görünmüyor, kilit açılınca yazılanlarla geri geliyor; alarm PIN'siz yanıtlanıyor (emülatörde önce/sonra denendi).
+- [x] PIN'i olmayan kişi parmak izi penceresini yeniden açabiliyor (emülatörde önce/sonra denendi).
+- [ ] **Yerel uyarı kutuları:** `Alert.alert` (10 dosyada 36 yer) kilidin üstünde kalıyor, emülatörde görüldü. `AlertContext`'e taşınmalı; `ExpirySection` içindeki yerel tarih seçici de denenmeli.
+- [ ] **Karar:** bakıcının SOS penceresi de artık PIN bekliyor. SOS, alarm gibi PIN'siz görünsün mü?
+- [ ] **Cihaz:** rıza ya da melodi penceresi açıkken uygulamadan çık, dön → yalnız PIN görünüyor → PIN'den sonra pencere geri geliyor.
+- [ ] **Cihaz (yalnız parmak izi, PIN yok):** pencereyi kapat → "Parmak iziyle aç" ile gir.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_19-02_kilitliyken-acik-pencereler-ve-pinsiz-kullanici.md`](../archive/v2.5.1_2026-12-28_19-02_kilitliyken-acik-pencereler-ve-pinsiz-kullanici.md)
+
 ## ✅ 2026-12-28 Parmak izi penceresi çalan alarmı örtmüyor
 - ✅ Alarm gelince açık doğrulama penceresi kapanıyor, alarm kapanınca yeniden soruluyor. Telefon kilitliyken ya da uygulama arka plandayken pencere açılmıyor (dört senaryo emülatörde denendi).
-- [ ] **Yalnız parmak izi, PIN yok (kod okuması, denenmedi):** kişi pencereyi kendisi kapatırsa PIN ekranında kalıyor ama PIN'i yok; "yeniden dene" yolu gerekiyor.
+- [x] **Yalnız parmak izi, PIN yok:** pencereyi kapatan kişiye "yeniden dene" yolu eklendi ([kayıt](../archive/v2.5.1_2026-12-28_19-02_kilitliyken-acik-pencereler-ve-pinsiz-kullanici.md)).
 - Kayıt: [`docs/archive/v2.5.1_2026-12-28_17-37_parmak-izi-penceresi-calan-alarmi-ortmuyor.md`](../archive/v2.5.1_2026-12-28_17-37_parmak-izi-penceresi-calan-alarmi-ortmuyor.md)
 
 ## ✅ 2026-12-28 Kilit altındaki ekran ekran okuyucuya kapalı
@@ -20,7 +29,7 @@
 - [ ] **Cihaz (biyometrik):** aynı deneme parmak izi açıkken; pencere alarm kapandıktan sonra açılmalı.
 - [x] Rıza ekranlarını içeren `master` ile birleştirildi ([kayıt](../archive/v2.5.1_2026-12-28_12-06_pin-duzeltmesi-master-birlesimi.md))
 - [x] **Biyometrik yarış:** emülatörde kanıtlandı ve düzeltildi ([kayıt](../archive/v2.5.1_2026-12-28_17-37_parmak-izi-penceresi-calan-alarmi-ortmuyor.md))
-- [ ] **Kilit ve pencereler:** RN `Modal` pencereleri (rıza, bakıcı uyarısı, alarm melodisi) kilitlenince PIN'in üstünde kalıyor ve kullanılabiliyor; rıza kararı PIN'siz verilebilir. Eskiden beri var
+- [x] **Kilit ve pencereler:** RN `Modal` pencereleri kilitlenince PIN'in üstünde kalıyordu; düzeltildi ([kayıt](../archive/v2.5.1_2026-12-28_19-02_kilitliyken-acik-pencereler-ve-pinsiz-kullanici.md))
 - Kayıt: [`docs/archive/v2.5.1_2026-12-28_10-42_pin-calan-alarmi-ortmuyor.md`](../archive/v2.5.1_2026-12-28_10-42_pin-calan-alarmi-ortmuyor.md)
 
 ## ✅ 2026-12-28 Alarm dalı master'a alındı

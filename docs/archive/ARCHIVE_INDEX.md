@@ -8,6 +8,8 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-28 20:48** | v2.5.1 — Kilit pencereleri düzeltmesi master ile birleştirildi | [`v2.5.1_2026-12-28_20-48_kilit-duzeltmeleri-birlestirme.md`](./v2.5.1_2026-12-28_20-48_kilit-duzeltmeleri-birlestirme.md) | Birleştirme |
+| `v2.5.1` | **2026-12-28 19:02** | v2.5.1 — Kilitliyken açık pencereler gizleniyor, PIN'i olmayan kişi yeniden deneyebiliyor | [`v2.5.1_2026-12-28_19-02_kilitliyken-acik-pencereler-ve-pinsiz-kullanici.md`](./v2.5.1_2026-12-28_19-02_kilitliyken-acik-pencereler-ve-pinsiz-kullanici.md) | Güvenlik |
 | `v2.5.1` | **2026-12-28 18:26** | v2.5.1 — PIN belirleme alanı rakamları açık vermiyor | [`v2.5.1_2026-12-28_18-26_pin-alani-rakamlari-sizdirmiyor.md`](./v2.5.1_2026-12-28_18-26_pin-alani-rakamlari-sizdirmiyor.md) | Güvenlik / Erişilebilirlik |
 | `v2.5.1` | **2026-12-28 17:37** | v2.5.1 — Parmak izi penceresi çalan alarmı örtmüyor | [`v2.5.1_2026-12-28_17-37_parmak-izi-penceresi-calan-alarmi-ortmuyor.md`](./v2.5.1_2026-12-28_17-37_parmak-izi-penceresi-calan-alarmi-ortmuyor.md) | Alarm / Güvenlik |
 | `v2.5.1` | **2026-12-28 12:57** | v2.5.1 — Güncel master'dan APK; kilitli telefonda alarm emülatörde denendi | [`v2.5.1_2026-12-28_12-57_master-apk.md`](./v2.5.1_2026-12-28_12-57_master-apk.md) | Derleme |

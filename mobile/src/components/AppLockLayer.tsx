@@ -9,13 +9,26 @@
  *
  * Örtmek ekran okuyucuya yetmez: üstü örtülü öge Android için hâlâ görünürdür. Katman açıkken
  * altındaki her şey hem okunmaz işaretlenir hem çizilmez; işareti yok sayan hizmetler de okuyamaz.
+ *
+ * Açık pencereleri (`Modal`) örtmek ise mümkün değildir: Android onları bu katmanın üstünde, ayrı
+ * pencerede tutar. Kilit durumu `appLockStore` ile bildirilir, `AppModal` pencereyi kendisi gizler.
  */
-import React, { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useLayoutEffect } from 'react';
+import {
+  ActivityIndicator,
+  BackHandler,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTheme } from '../contexts/ThemeContext';
 import type { useSecurityGate } from '../hooks/useSecurityGate';
+import { clearAppLockState, setAppLockState } from '../stores/appLockStore';
+import { ModalOwnerContext } from './common/AppModal';
+import CustomAlert from './common/CustomAlert';
 
 type SecurityGate = ReturnType<typeof useSecurityGate>;
 
@@ -38,7 +51,14 @@ export function AppLockLayer({
   children,
 }: AppLockLayerProps) {
   const isAlarmOpen = isAlarm(activeRouteName);
-  const isCovering = isLocked(gate) && !isAlarmOpen;
+  const isGateLocked = isLocked(gate);
+  const isCovering = isGateLocked && !isAlarmOpen;
+
+  // Boyamadan önce: kilit ekranı ile pencerelerin gizlenmesi aynı karede olmalı.
+  useLayoutEffect(() => {
+    setAppLockState({ isLocked: isGateLocked, isCovering });
+  }, [isGateLocked, isCovering]);
+  useLayoutEffect(() => clearAppLockState, []);
 
   useEffect(() => {
     onCanAskChange(!isAlarmOpen);
@@ -72,17 +92,18 @@ interface AppLockScreenProps extends Pick<AppLockLayerProps, 'gate' | 'children'
  */
 export function AppLockScreen({ gate, routeName, children }: AppLockScreenProps) {
   const { colors } = useTheme();
+  const isAlarmScreen = isAlarm(routeName);
 
   return (
-    <>
+    <ModalOwnerContext.Provider value={isAlarmScreen ? 'alarm' : 'app'}>
       {children}
-      {isLocked(gate) && !isAlarm(routeName) && (
+      {isLocked(gate) && !isAlarmScreen && (
         <View
           testID="app-lock-screen-cover"
           style={[styles.pinOverlay, { backgroundColor: colors.background }]}
         />
       )}
-    </>
+    </ModalOwnerContext.Provider>
   );
 }
 
@@ -90,6 +111,42 @@ function LockCover({ gate }: Pick<AppLockLayerProps, 'gate'>) {
   const { colors } = useTheme();
   const { language } = useLanguage();
   const { showPinEntry, pinInput, setPinInput, securitySettings, handlePinVerify } = gate;
+  const { pinError, dismissPinError, showBiometricRetry, retryBiometrics } = gate;
+
+  // Geri tuşu, görünmeyen ekranı ve içindeki yarım işi kapatırdı. Uygulamadan çıkarmak da aynı işi
+  // kaybettirir (Android etkinliği kapatır); bu yüzden kilit ekranında geri tuşu bir şey yapmaz.
+  // Son eklenen dinleyici önce çalışır: soğuk açılışta gezinmeninki sonra eklendiği için, kilit
+  // ekranı belirince yeniden eklenir.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => subscription.remove();
+  }, [showPinEntry, showBiometricRetry]);
+
+  if (showBiometricRetry) {
+    return (
+      <View style={[styles.pinOverlay, { backgroundColor: colors.background }]}>
+        <View style={styles.pinContainer}>
+          <Text style={[styles.pinTitle, { color: colors.text }]}>
+            🔒 {language === 'tr' ? 'Uygulama Kilitli' : 'App Locked'}
+          </Text>
+          <Text style={[styles.pinSubtitle, { color: colors.textMuted }]}>
+            {language === 'tr'
+              ? 'Devam etmek için parmak izinizi veya yüzünüzü doğrulayın. Telefonunuzda kayıtlı değilse önce telefon ayarlarından ekleyin.'
+              : 'Verify your fingerprint or face to continue. If none is saved on your phone, add one in phone settings first.'}
+          </Text>
+          <TouchableOpacity
+            style={[styles.retryButton, { backgroundColor: colors.primary }]}
+            onPress={retryBiometrics}
+            accessibilityRole="button"
+          >
+            <Text style={styles.retryButtonText}>
+              {language === 'tr' ? 'Parmak iziyle aç' : 'Unlock with fingerprint'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
 
   // Ayarlar okunurken ya da biyometrik istem açıkken içerik görünmesin.
   if (!showPinEntry) {
@@ -170,6 +227,17 @@ function LockCover({ gate }: Pick<AppLockLayerProps, 'gate'>) {
           </TouchableOpacity>
         </View>
       </View>
+      {pinError && (
+        <ModalOwnerContext.Provider value="lock">
+          <CustomAlert
+            visible
+            type="error"
+            title={pinError.title}
+            message={pinError.message}
+            onClose={dismissPinError}
+          />
+        </ModalOwnerContext.Provider>
+      )}
     </View>
   );
 }
@@ -238,6 +306,19 @@ const styles = StyleSheet.create({
   },
   pinConfirmButton: {
     backgroundColor: '#4ECDC4',
+  },
+  retryButton: {
+    minHeight: 56,
+    minWidth: 220,
+    paddingHorizontal: 24,
+    borderRadius: 28,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  retryButtonText: {
+    fontSize: 18,
+    color: '#fff',
+    fontWeight: 'bold',
   },
   pinConfirmText: {
     fontSize: 28,
