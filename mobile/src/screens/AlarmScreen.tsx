@@ -12,6 +12,7 @@ import { AlarmActionButtons } from './AlarmScreen/components/AlarmActionButtons'
 import { useAlarmController } from './AlarmScreen/hooks/useAlarmController';
 import { useLockScreenConcealment } from './AlarmScreen/hooks/useLockScreenConcealment';
 import { HIDDEN_MEDICINE_NAME } from '../utils/notifications/content';
+import { evaluateMissedDoseAction } from '../utils/clinicalSafetyEngine';
 import { useSeniorMode } from '../hooks/useSeniorMode';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 import { SENIOR_TOUCH_TARGET, seniorFontSize, withSeniorStyle } from '../theme/a11y';
@@ -97,7 +98,7 @@ export default function AlarmScreen() {
     handleCancelSkip,
     missedDoseModalVisible,
     setMissedDoseModalVisible,
-    missedDoseEvaluation,
+    plannedDoseAt,
     handleTake,
     handleSkip,
     handleConfirmSkip,
@@ -184,7 +185,10 @@ export default function AlarmScreen() {
       <MissedDoseTriageModal
         visible={missedDoseModalVisible}
         onClose={() => setMissedDoseModalVisible(false)}
-        evaluation={missedDoseEvaluation}
+        evaluation={evaluateMissedDoseAction({
+          scheduledAt: plannedDoseAt,
+          medicineName: concealed ? undefined : medicine.name,
+        })}
         language={language as 'tr' | 'en'}
       />
     </View>

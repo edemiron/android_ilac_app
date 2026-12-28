@@ -2,10 +2,16 @@
 
 **Son güncelleme:** 2026-12-28
 
+## ✅ 2026-12-28 "Geç mi Kaldım?" penceresi: ad gizliliği ve süre
+- [x] Ayar açık ve telefon kilitliyken pencerede ad yok, kilit açılınca geri geliyor (emülatörde denendi).
+- [x] Süre dozun tam tarihinden; bilinmiyorsa ya da doz gecikmediyse yazılmıyor.
+- [ ] **Karar bekliyor:** "çift doz almayın" cümlesi eczacı ya da hekim onayında; metnine dokunulmadı.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-28_23-02_gec-kaldim-penceresi-ad-ve-sure.md`](../archive/v2.5.1_2026-12-28_23-02_gec-kaldim-penceresi-ad-ve-sure.md)
+
 ## ✅ 2026-12-28 Tasarım ekibi ajanları
 - [x] On rol `.claude/agents/` altında ajan oldu; ortak kurallar ve akış [`docs/agents/TASARIM_EKIBI.md`](../agents/TASARIM_EKIBI.md) içinde.
 - [ ] Akışı gerçek bir ekran işinde baştan sona dene (şimdiye dek yalnız klinik denetçi denendi).
-- [ ] **Hata (denemede bulundu):** ilaç adını gizle ayarı açıkken "Geç mi Kaldım?" penceresi adı kilit ekranında yazıyor; aynı pencere süreyi tarihe bakmadan hesaplıyor (`useAlarmController.ts`, `clinicalSafetyEngine.ts`).
+- [x] **Denemede bulunan hata düzeltildi:** "Geç mi Kaldım?" penceresinde ad gizliliği ve süre ([kayıt](../archive/v2.5.1_2026-12-28_23-02_gec-kaldim-penceresi-ad-ve-sure.md)).
 - Kayıt: [`docs/archive/v2.5.1_2026-12-28_22-41_tasarim-ekibi-ajanlari.md`](../archive/v2.5.1_2026-12-28_22-41_tasarim-ekibi-ajanlari.md)
 
 ## ✅ 2026-12-28 Bakıcıya gelen SOS PIN beklemiyor
