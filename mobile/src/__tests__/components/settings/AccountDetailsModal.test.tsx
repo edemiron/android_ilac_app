@@ -27,13 +27,13 @@ jest.mock('react-native', () => ({
   Share: {
     share: jest.fn().mockResolvedValue({ action: 'sharedAction' }),
   },
-  Alert: {
-    alert: jest.fn(),
-  },
   Platform: {
     OS: 'android',
     select: (objs: any) => objs.android || objs.default,
   },
+}));
+jest.mock('../../../contexts/AlertContext', () => ({
+  useAlert: () => ({ showAlert: jest.fn() }),
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');

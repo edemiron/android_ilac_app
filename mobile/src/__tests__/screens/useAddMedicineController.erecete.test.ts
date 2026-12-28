@@ -14,7 +14,10 @@ const mockAddMedicineData = {
   handleAutoTimes: jest.fn(),
 };
 
-jest.mock('react-native', () => ({ Alert: { alert: jest.fn() } }));
+const mockShowAlert = jest.fn();
+jest.mock('../../contexts/AlertContext', () => ({
+  useAlert: () => ({ showAlert: mockShowAlert }),
+}));
 jest.mock('../../hooks/useAddMedicine', () => ({ useAddMedicine: () => mockAddMedicineData }));
 jest.mock('../../stores/medicineStore', () => ({ useMedicineStore: () => ({ medicines: [] }) }));
 
@@ -35,5 +38,19 @@ describe('handleSelectEReceteMedicine — kullanım talimatı', () => {
       instructions,
     });
     expect(mockUpdateFormField).toHaveBeenCalledWith('instruction', expected);
+  });
+
+  it('dozu belirsiz ilaç forma alınınca kullanıcı uyarılır', () => {
+    const { result } = renderHook(() => useAddMedicineController());
+    result.current.handleSelectEReceteMedicine({
+      name: 'Betmiga',
+      dosage: '50 mg',
+      frequency: 1,
+      needsDoseReview: true,
+      doseReviewNote: 'Doz okunamadı.',
+    });
+    expect(mockShowAlert).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Dozu kontrol edin', message: 'Doz okunamadı.' })
+    );
   });
 });

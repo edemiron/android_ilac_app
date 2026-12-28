@@ -6,7 +6,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Dimensions, StatusBar, Linking, Alert } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, StatusBar, Linking } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { AppModal } from '../../../components/common/AppModal';
 import {
@@ -22,6 +22,7 @@ import { getTelUri } from '../../../utils/phoneHelpers';
 import { useHaptics } from '../../../hooks/useHaptics';
 import { AVATAR_INITIALS_TEXT_PROPS, MIN_FONT_SIZE } from '../../../theme/a11y';
 import { ClinicalButton } from '../../../components/common/ClinicalButton';
+import { useAlert } from '../../../contexts/AlertContext';
 
 // Rozet/overline (BÜYÜK HARFLİ kısa etiket) için en küçük yazı boyutu.
 const BADGE_FONT_SIZE = 12;
@@ -30,6 +31,7 @@ export function CaregiverFullScreenAlertModal() {
   const [alertData, setAlertData] = useState<LiveCaregiverAlertData | null>(
     getCurrentActiveAlert()
   );
+  const { showAlert } = useAlert();
   const [isCalling, setIsCalling] = useState(false);
   const haptics = useHaptics();
 
@@ -118,10 +120,11 @@ export function CaregiverFullScreenAlertModal() {
         await Linking.openURL(telUrl);
       } else {
         const patientName = alertData.patientName || 'Hastanız';
-        Alert.alert(
-          'Telefon Numarası Yok',
-          `${patientName} henüz profiline bir telefon numarası eklememiş. Acil durumlarda hastanıza doğrudan ulaşabilmek için hastanızın Ayarlar > Hesap Bilgileri ekranından numara eklemesini isteyebilirsiniz.`
-        );
+        showAlert({
+          type: 'warning',
+          title: 'Telefon Numarası Yok',
+          message: `${patientName} henüz profiline bir telefon numarası eklememiş. Acil durumlarda hastanıza doğrudan ulaşabilmek için hastanızın Ayarlar > Hesap Bilgileri ekranından numara eklemesini isteyebilirsiniz.`,
+        });
       }
     } catch {
       // ignore

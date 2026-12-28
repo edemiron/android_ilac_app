@@ -40,7 +40,6 @@ jest.mock('react-native', () => ({
     visible ? children : null,
   KeyboardAvoidingView: ({ children }: { children: React.ReactNode }) => children,
   ScrollView: ({ children }: { children: React.ReactNode }) => children,
-  Alert: { alert: jest.fn() },
   Platform: { OS: 'android', select: (obj: Record<string, unknown>) => obj.android || obj.default },
   Linking: {
     openURL: jest.fn().mockResolvedValue(true),
@@ -76,6 +75,9 @@ jest.mock('react-native', () => ({
   },
   ActivityIndicator: 'ActivityIndicator',
   StyleSheet: { create: <T,>(s: T): T => s, flatten: <T,>(s: T): T => s },
+}));
+jest.mock('../../contexts/AlertContext', () => ({
+  useAlert: () => ({ showAlert: jest.fn() }),
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');

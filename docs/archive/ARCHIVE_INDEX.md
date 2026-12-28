@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-28 21:08** | v2.5.1 — Uyarı kutuları da uygulama kilidine uyuyor | [`v2.5.1_2026-12-28_21-08_kilitliyken-uyari-kutulari.md`](./v2.5.1_2026-12-28_21-08_kilitliyken-uyari-kutulari.md) | Güvenlik |
 | `v2.5.1` | **2026-12-28 19:02** | v2.5.1 — Kilitliyken açık pencereler gizleniyor, PIN'i olmayan kişi yeniden deneyebiliyor | [`v2.5.1_2026-12-28_19-02_kilitliyken-acik-pencereler-ve-pinsiz-kullanici.md`](./v2.5.1_2026-12-28_19-02_kilitliyken-acik-pencereler-ve-pinsiz-kullanici.md) | Güvenlik |
 | `v2.5.1` | **2026-12-28 17:37** | v2.5.1 — Parmak izi penceresi çalan alarmı örtmüyor | [`v2.5.1_2026-12-28_17-37_parmak-izi-penceresi-calan-alarmi-ortmuyor.md`](./v2.5.1_2026-12-28_17-37_parmak-izi-penceresi-calan-alarmi-ortmuyor.md) | Alarm / Güvenlik |
 | `v2.5.1` | **2026-12-28 12:49** | v2.5.1 — Kilit altındaki ekran TalkBack'e kapalı | [`v2.5.1_2026-12-28_12-49_kilit-altindaki-ekran-okuyucuya-kapali.md`](./v2.5.1_2026-12-28_12-49_kilit-altindaki-ekran-okuyucuya-kapali.md) | Güvenlik / Erişilebilirlik |

@@ -16,9 +16,6 @@ jest.mock('react-native', () => ({
   Modal: 'Modal',
   TouchableOpacity: 'TouchableOpacity',
   ActivityIndicator: 'ActivityIndicator',
-  Alert: {
-    alert: jest.fn(),
-  },
   Linking: {
     canOpenURL: jest.fn().mockResolvedValue(true),
     openURL: jest.fn().mockResolvedValue(true),
@@ -31,6 +28,10 @@ jest.mock('react-native', () => ({
     OS: 'android',
     select: (objs: any) => objs.android || objs.default,
   },
+}));
+const mockShowAlert = jest.fn();
+jest.mock('../../../contexts/AlertContext', () => ({
+  useAlert: () => ({ showAlert: mockShowAlert }),
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
@@ -57,7 +58,7 @@ jest.mock('../../../utils/alarmSoundManager', () => ({
 }));
 
 import { EmergencySosModal } from '../../../components/common/EmergencySosModal';
-import { Linking, Alert, Vibration } from 'react-native';
+import { Linking, Vibration } from 'react-native';
 import { sendEmergencySosToCaregivers } from '../../../services/caregiverService';
 import { playAlarmSound, stopAlarmSound } from '../../../utils/alarmSoundManager';
 
@@ -167,9 +168,11 @@ describe('EmergencySosModal', () => {
         expect.stringContaining('Acil Durum')
       );
       expect(Vibration.vibrate).toHaveBeenCalled();
-      expect(Alert.alert).toHaveBeenCalledWith(
-        expect.stringContaining('SOS Bildirimi İletildi'),
-        expect.stringContaining('2 bağlı bakıcınıza')
+      expect(mockShowAlert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: expect.stringContaining('SOS Bildirimi İletildi'),
+          message: expect.stringContaining('2 bağlı bakıcınıza'),
+        })
       );
       expect(getByText('Yakınlarınıza acil bildirim iletildi')).toBeTruthy();
     });
@@ -195,8 +198,8 @@ describe('EmergencySosModal', () => {
 
     fireEvent.press(getByText('Yakınlarıma acil bildirim gönder'));
 
-    await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
-    const [title, message, buttons] = (Alert.alert as jest.Mock).mock.calls[0];
+    await waitFor(() => expect(mockShowAlert).toHaveBeenCalled());
+    const { title, message, buttons } = mockShowAlert.mock.calls[0][0];
     expect(title).toBe('SOS Ulaşmamış Olabilir');
     expect(message).toContain('112');
     expect(queryByText('Yakınlarınıza acil bildirim iletildi')).toBeNull();
@@ -310,9 +313,11 @@ describe('EmergencySosModal', () => {
       const { getByLabelText } = renderModal();
       fireEvent.press(getByLabelText('112 Acil Çağrı Merkezini ara'));
       await waitFor(() =>
-        expect(Alert.alert).toHaveBeenCalledWith(
-          'Arama Başlatılamadı',
-          expect.stringContaining('112')
+        expect(mockShowAlert).toHaveBeenCalledWith(
+          expect.objectContaining({
+            title: 'Arama Başlatılamadı',
+            message: expect.stringContaining('112'),
+          })
         )
       );
     });
@@ -323,7 +328,9 @@ describe('EmergencySosModal', () => {
       const { getByLabelText } = renderModal();
       fireEvent.press(getByLabelText('112 Acil Çağrı Merkezini ara'));
       await waitFor(() =>
-        expect(Alert.alert).toHaveBeenCalledWith('Arama Başlatılamadı', expect.any(String))
+        expect(mockShowAlert).toHaveBeenCalledWith(
+          expect.objectContaining({ title: 'Arama Başlatılamadı' })
+        )
       );
     });
 
@@ -333,7 +340,7 @@ describe('EmergencySosModal', () => {
       const { getByLabelText } = renderModal();
       fireEvent.press(getByLabelText('112 Acil Çağrı Merkezini ara'));
       await waitFor(() => expect(Linking.openURL).toHaveBeenCalledWith('tel:112'));
-      expect(Alert.alert).not.toHaveBeenCalled();
+      expect(mockShowAlert).not.toHaveBeenCalled();
     });
 
     const flat = (style: unknown): Record<string, any> =>

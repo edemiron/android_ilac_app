@@ -17,8 +17,10 @@ jest.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
   Modal: 'Modal',
   StatusBar: 'StatusBar',
-  Alert: { alert: jest.fn() },
   Linking: { openURL: jest.fn().mockResolvedValue(undefined) },
+}));
+jest.mock('../../../contexts/AlertContext', () => ({
+  useAlert: () => ({ showAlert: jest.fn() }),
 }));
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('../../../contexts/ThemeContext', () => ({
