@@ -1,6 +1,7 @@
 /* global __dirname */
 /**
- * Rızanın uygulamaya bağlandığı yerler: "şimdi eşitle", çıkış ve alarm.
+ * Rızanın uygulamaya bağlandığı yerler: "şimdi eşitle", çıkış ve ana ekran.
+ * Alarm açılınca pencerenin kapanması: `screens/AlarmScreen.handover.test.ts`.
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -96,13 +97,6 @@ describe('çıkış onayı', () => {
 
 describe('App.tsx bağlantısı', () => {
   const app = fs.readFileSync(path.resolve(__dirname, '../../../App.tsx'), 'utf8');
-
-  it('alarm ekranına geçmeden önce açık rıza penceresi kapatılır', () => {
-    const body = app.slice(app.indexOf('navigateToAlarmScreen: (data'));
-    const close = body.indexOf('closeConsentPrompt(false)');
-    expect(close).toBeGreaterThan(-1);
-    expect(close).toBeLessThan(body.indexOf("navigate('Alarm'"));
-  });
 
   it('eşitleme sorusu ana sekme ekranının içindedir (Modal değil), pencere kökte durur', () => {
     expect(app).toMatch(/<Stack\.Screen name="Main" component=\{MainScreen\}/);

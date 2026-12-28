@@ -1,6 +1,6 @@
 /**
  * ConsentPromptHost — `requestConsent(...)` çağrılınca açılan rıza penceresi.
- * Uygulama kökünde bir kez durur. Alarm ekranı açılırken App.tsx bu pencereyi kapatır.
+ * Uygulama kökünde bir kez durur. Alarm ekranı açılınca bu pencereyi kapatır.
  */
 import React from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';

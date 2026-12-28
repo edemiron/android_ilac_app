@@ -110,6 +110,7 @@ jest.mock('../../utils/notifications/nativeAlarm', () => ({
 }));
 
 import { useAlarmController } from '../../screens/AlarmScreen/hooks/useAlarmController';
+import { useConsentPromptStore } from '../../services/consentPrompt';
 
 const appState = AppState as unknown as { currentState: State; emit: (next: State) => void };
 const nativeActions = DeviceEventEmitter as unknown as { emit: (event: object) => void };
@@ -169,6 +170,15 @@ describe('AlarmScreen alarmı görünür olunca devralır', () => {
 
     expect(mockCancelNative).toHaveBeenCalledTimes(1);
     expect(mockPlay).toHaveBeenCalledTimes(1);
+    view.unmount();
+  });
+
+  // Alarm bağlantısını React Navigation, App.tsx'teki `navigateToAlarmScreen`e uğramadan da açar.
+  it('hangi yoldan açılırsa açılsın üstünde rıza penceresi bırakmaz', async () => {
+    useConsentPromptStore.setState({ kind: 'ai' });
+    const view = await mountIn('active');
+
+    expect(useConsentPromptStore.getState().kind).toBeNull();
     view.unmount();
   });
 

@@ -26,6 +26,7 @@ import {
   unduckAlarmSound,
 } from '../../../utils/alarmSoundManager';
 import { stopAdvancedSpeaking, speakAlarmNotification } from '../../../utils/advancedSpeech';
+import { closeConsentPrompt } from '../../../services/consentPrompt';
 import {
   scheduleSnoozeNotification,
   scheduleMedicineNotification,
@@ -163,6 +164,10 @@ export function useAlarmController() {
   } = useMedicineStore();
 
   const isTestMode = medicineId === 'test-medicine';
+
+  // Açık rıza penceresi (Modal) alarmın üstünde kalmasın; karar verilmemiş sayılır. App.tsx'te
+  // değil burada: React Navigation alarm bağlantısından bu ekranı doğrudan da açar.
+  useEffect(() => closeConsentPrompt(false), []);
 
   /**
    * Bu alarmin notifee bildirim kimligi.

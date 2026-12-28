@@ -81,7 +81,6 @@ import { AccentProvider } from './src/contexts/AccentContext';
 import { OnboardingProvider, useOnboarding } from './src/hooks/useOnboarding';
 import { CloudConsentGate } from './src/components/privacy/CloudConsentGate';
 import { ConsentPromptHost } from './src/components/privacy/ConsentPromptHost';
-import { closeConsentPrompt } from './src/services/consentPrompt';
 import { LanguageProvider, useLanguage } from './src/contexts/LanguageContext';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import { SubscriptionProvider } from './src/contexts/SubscriptionContext';
@@ -423,8 +422,6 @@ function AppContent() {
       return false;
     },
     navigateToAlarmScreen: (data: AlarmScreenNavigationParams) => {
-      // Açık rıza penceresi alarmın üstünde kalmasın; karar verilmemiş sayılır.
-      closeConsentPrompt(false);
       navigationRef.current?.navigate('Alarm', {
         medicineId: data.medicineId,
         reminderTimeId: data.reminderTimeId,
