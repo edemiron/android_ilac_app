@@ -1,58 +1,49 @@
-/**
- * ClinicalSearchBar — TextInput erisilebilir ad tasir, 48dp hedef; temizle onChangeText('') cagirir.
- */
+/** Arama alanı: tam adıyla okunur, temizleme düğmesi yeterince büyüktür. */
+import { fireEvent, render } from '@testing-library/react-native';
+import { flatStyle } from '../../helpers/kutuTestKit';
 
-import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
-
-jest.mock('react-native', () => ({
-  __esModule: true,
-  View: 'View',
-  Text: 'Text',
-  TouchableOpacity: 'TouchableOpacity',
-  TextInput: 'TextInput',
-  StyleSheet: {
-    create: <T,>(s: T): T => s,
-    flatten: (s: unknown) => s,
-    hairlineWidth: 1,
-  },
-}));
+jest.mock('react-native', () => require('../../helpers/kutuTestKit').reactNativeMock());
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
-jest.mock('../../../contexts/ThemeContext', () => ({
-  useTheme: () => ({
-    colors: {
-      surfaceContainer: '#F1F5F9',
-      border: '#E2E8F0',
-      textSecondary: '#475569',
-      placeholder: '#64748B',
-      text: '#0F172A',
-    },
-    isDark: false,
-  }),
-}));
+jest.mock('../../../contexts/ThemeContext', () => ({ useTheme: () => ({ colors: {} }) }));
 
 import { ClinicalSearchBar } from '../../../components/common/ClinicalSearchBar';
 
-const flat = (style: unknown): Record<string, unknown> =>
-  Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
-
-describe('ClinicalSearchBar erisilebilirlik', () => {
-  it('TextInput placeholder etiketiyle bulunur ve 48dp yuksekliktedir', () => {
-    const r = render(
-      <ClinicalSearchBar value="" onChangeText={jest.fn()} placeholder="İlaç ara..." />
+describe('ClinicalSearchBar', () => {
+  const setup = (value: string, senior = false) => {
+    const onChangeText = jest.fn();
+    const view = render(
+      <ClinicalSearchBar
+        value={value}
+        onChangeText={onChangeText}
+        placeholder="İlaç ara"
+        accessibilityLabel="İlaç adı ya da etken madde ara"
+        clearLabel="Aramayı temizle"
+        senior={senior}
+      />
     );
-    const input = r.getByLabelText('İlaç ara...');
-    expect(flat(input.props.style).minHeight).toBeGreaterThanOrEqual(48);
+    return { ...view, onChangeText };
+  };
+
+  it('alan tam adıyla bulunur ve en az 48dp yüksekliktedir', () => {
+    const { getByLabelText, onChangeText } = setup('');
+    const input = getByLabelText('İlaç adı ya da etken madde ara');
+    expect(flatStyle(input.props.style).minHeight).toBeGreaterThanOrEqual(48);
+    fireEvent.changeText(input, 'parol');
+    expect(onChangeText).toHaveBeenCalledWith('parol');
   });
 
-  it('temizle dugmesi onChangeText("") cagirir ve hitSlop ile 48dp hedefe ulasir', () => {
-    const onChangeText = jest.fn();
-    const r = render(<ClinicalSearchBar value="aspirin" onChangeText={onChangeText} />);
-    const clear = r.getByLabelText('Aramayı temizle');
-    fireEvent.press(clear);
+  it('temizleme düğmesi yalnız yazı varken çıkar ve alanı boşaltır', () => {
+    expect(setup('').queryByLabelText('Aramayı temizle')).toBeNull();
+    const { getByLabelText, onChangeText } = setup('parol');
+    fireEvent.press(getByLabelText('Aramayı temizle'));
     expect(onChangeText).toHaveBeenCalledWith('');
-    const slop = clear.props.hitSlop;
-    expect(18 + slop.left + slop.right).toBeGreaterThanOrEqual(48);
-    expect(18 + slop.top + slop.bottom).toBeGreaterThanOrEqual(48);
+  });
+
+  it.each([
+    [false, 48],
+    [true, 56],
+  ])('Kolay Mod %s iken temizleme düğmesi %idp', (senior, size) => {
+    const clear = setup('parol', senior).getByLabelText('Aramayı temizle');
+    expect(flatStyle(clear.props.style)).toMatchObject({ width: size, height: size });
   });
 });

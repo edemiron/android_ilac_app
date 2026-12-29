@@ -13,7 +13,7 @@ import fs from 'fs';
 import path from 'path';
 
 import { MIN_FONT_SIZE, SENIOR_MIN_FONT_SIZE } from '../../theme/a11y';
-import { homeType } from '../../screens/HomeScreen/homeType';
+import { pillboxType } from '../../theme/pillboxType';
 import { layout } from '../../theme/tokens';
 
 const SRC_ROOT = path.resolve(__dirname, '..', '..');
@@ -74,14 +74,14 @@ describe('Bugün ekranı yazı ölçüsü', () => {
     'screens/HomeScreen/components/PillBox.tsx',
   ];
 
-  it(`homeType(boyut, ...) çağrılarında boyut ${MIN_FONT_SIZE}sp altına inmez`, () => {
+  it(`pillboxType(boyut, ...) çağrılarında boyut ${MIN_FONT_SIZE}sp altına inmez`, () => {
     const offenders: string[] = [];
     let calls = 0;
     for (const rel of HOME_FILES) {
       fs.readFileSync(path.join(SRC_ROOT, rel), 'utf8')
         .split(/\r?\n/)
         .forEach((line, index) => {
-          for (const match of line.matchAll(/homeType\(\s*(\d+(?:\.\d+)?)/g)) {
+          for (const match of line.matchAll(/pillboxType\(\s*(\d+(?:\.\d+)?)/g)) {
             calls++;
             if (Number(match[1]) < MIN_FONT_SIZE)
               offenders.push(`${rel}:${index + 1} -> ${match[1]}`);
@@ -94,9 +94,9 @@ describe('Bugün ekranı yazı ölçüsü', () => {
 
   it(`Kolay Modda en küçük yazı bile ${SENIOR_MIN_FONT_SIZE}sp ve satır yüksekliği taşmaz`, () => {
     for (const size of [14, 15, 16, 17, 19, 22, 54]) {
-      const { fontSize = 0, lineHeight } = homeType(size, true);
+      const { fontSize = 0, lineHeight } = pillboxType(size, true);
       expect(fontSize).toBeGreaterThanOrEqual(SENIOR_MIN_FONT_SIZE);
-      expect(fontSize).toBeGreaterThanOrEqual(homeType(size, false).fontSize ?? 0);
+      expect(fontSize).toBeGreaterThanOrEqual(pillboxType(size, false).fontSize ?? 0);
       expect(lineHeight).toBeGreaterThanOrEqual(fontSize);
     }
   });

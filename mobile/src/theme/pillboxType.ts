@@ -1,11 +1,11 @@
 import type { TextStyle } from 'react-native';
-import { seniorFontSize } from '../../theme/a11y';
+import { seniorFontSize } from './a11y';
 
 /**
- * Bugün ekranının yazı ölçüsü: Kolay Mod'da büyür, satır yüksekliği boyutla birlikte gelir.
+ * "Kutu" ekranlarının yazı ölçüsü: Kolay Mod'da büyür, satır yüksekliği boyutla birlikte gelir.
  * Büyük başlıklar daha sıkı, gövde daha açık dizilir.
  */
-export function homeType(
+export function pillboxType(
   size: number,
   senior: boolean
 ): Pick<TextStyle, 'fontSize' | 'lineHeight'> {

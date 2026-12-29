@@ -8,7 +8,7 @@ import { usePillboxColors } from '../../../theme/pillbox';
 import type { Medicine } from '../../../types';
 import type { HomeCopy } from '../copy';
 import { canSnoozeDose, isEarlyTake, type DayDose, type HeroView } from '../dayBox';
-import { homeType } from '../homeType';
+import { pillboxType } from '../../../theme/pillboxType';
 import { SENIOR_SNOOZE_MINUTES } from '../types';
 import { BoxButton } from './BoxButton';
 
@@ -80,12 +80,12 @@ function PendingDoses({
       <View style={styles.when}>
         <View style={styles.whenTexts}>
           <Text
-            style={[homeType(54, senior), styles.clock, { color: box.ink }]}
+            style={[pillboxType(54, senior), styles.clock, { color: box.ink }]}
             maxFontSizeMultiplier={CLOCK_MAX_FONT_SCALE}
           >
             {copy.clock(first.dueAt)}
           </Text>
-          <Text style={[homeType(19, senior), styles.relative, { color: relativeInk }]}>
+          <Text style={[pillboxType(19, senior), styles.relative, { color: relativeInk }]}>
             {copy.relative(first, now)}
           </Text>
         </View>
@@ -161,7 +161,7 @@ function PendingDoses({
         />
       )}
       {rang && !canSnooze && (
-        <Text style={[homeType(15, senior), { color: box.mutedInk }]}>{copy.noSnoozeLeft}</Text>
+        <Text style={[pillboxType(15, senior), { color: box.mutedInk }]}>{copy.noSnoozeLeft}</Text>
       )}
     </View>
   );
@@ -281,12 +281,12 @@ function Message({ title, text, senior, children, action }: MessageProps) {
   return (
     <View style={styles.area}>
       <Text
-        style={[homeType(22, senior), styles.messageTitle, { color: box.ink }]}
+        style={[pillboxType(22, senior), styles.messageTitle, { color: box.ink }]}
         accessibilityRole="header"
       >
         {title}
       </Text>
-      {text && <Text style={[homeType(17, senior), { color: box.mutedInk }]}>{text}</Text>}
+      {text && <Text style={[pillboxType(17, senior), { color: box.mutedInk }]}>{text}</Text>}
       {children}
       {action}
     </View>
@@ -322,14 +322,16 @@ function DoseRows({ doses, note, copy, senior, onDosePress }: DoseRowsProps) {
           >
             <MedicinePicture medicine={medicine} />
             <View style={styles.rowTexts}>
-              <Text style={[homeType(22, senior), styles.medicineName, { color: box.ink }]}>
+              <Text style={[pillboxType(22, senior), styles.medicineName, { color: box.ink }]}>
                 {medicine.name}
               </Text>
               {detail.length > 0 && (
-                <Text style={[homeType(15, senior), { color: box.mutedInk }]}>{detail}</Text>
+                <Text style={[pillboxType(15, senior), { color: box.mutedInk }]}>{detail}</Text>
               )}
               {extra.length > 0 && (
-                <Text style={[homeType(16, senior), styles.note, { color: box.ink }]}>{extra}</Text>
+                <Text style={[pillboxType(16, senior), styles.note, { color: box.ink }]}>
+                  {extra}
+                </Text>
               )}
             </View>
             <Ionicons name="ellipsis-vertical" size={20} color={box.mutedInk} />

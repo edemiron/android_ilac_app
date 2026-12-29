@@ -3,7 +3,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { MIN_TOUCH_TARGET, SENIOR_TOUCH_TARGET } from '../../../theme/a11y';
 import { MENU } from '../../../theme/menu';
-import { homeType } from '../homeType';
+import { pillboxType } from '../../../theme/pillboxType';
 
 interface NoticeStripProps {
   tone: 'warning' | 'danger';
@@ -43,8 +43,8 @@ export function NoticeStrip({
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
         >
-          <Text style={[homeType(16, senior), styles.title, { color: ink }]}>{title}</Text>
-          {text && <Text style={[homeType(15, senior), { color: ink }]}>{text}</Text>}
+          <Text style={[pillboxType(16, senior), styles.title, { color: ink }]}>{title}</Text>
+          {text && <Text style={[pillboxType(15, senior), { color: ink }]}>{text}</Text>}
         </View>
         {dismiss && (
           <TouchableOpacity
@@ -65,7 +65,7 @@ export function NoticeStrip({
         accessibilityRole="button"
         accessibilityLabel={actionLabel}
       >
-        <Text style={[homeType(16, senior), styles.title, { color: ink }]}>{actionLabel}</Text>
+        <Text style={[pillboxType(16, senior), styles.title, { color: ink }]}>{actionLabel}</Text>
       </TouchableOpacity>
     </View>
   );

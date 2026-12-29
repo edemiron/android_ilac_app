@@ -233,3 +233,17 @@
 **Sorun:** "Ertelendi" penceresi "Tamam" denmeden bırakılınca, 15 dakika sonra çalan alarmın düğmelerini örtüyordu. Birim testleri bunu göstermedi; emülatörde saat ileri alınınca çıktı.
 
 **Pratik kural:** Alarm kuran her akışı cihazda alarm çalana kadar sür. Ekranda zaten yazan sonucu pencereyle tekrarlama, ekran okuyucuya duyur.
+
+---
+
+## 30. Uzun Basma İşleyicisini Basma Sürerken Kaldırma (2026-12-29)
+**Sorun:** İlaçlarım'da uzun basmak seçim modunu açıyor, ama basılan ilaç seçilmemiş kalıyordu. Seçim açılınca satır yeniden çiziliyor ve `onLongPress` `undefined` oluyordu. React Native parmak kalkarken uzun basma işleyicisi görmeyince `onPress`i de çağırıyor, seçim geri alınıyordu. Birim testi `longPress` olayını tek başına gönderdiği için bunu göstermedi.
+
+**Pratik kural:** Bir dokunma sürerken değişebilen `onLongPress`i koşula bağlama; hep tanımlı bırak, içinde ayrım yap. Uzun basmayla başlayan her akışı cihazda gerçek dokunmayla dene.
+
+---
+
+## 31. "Kanıtsız" Diye Elenen Bulguyu Cihazda Dene (2026-12-29)
+**Sorun:** İlaçlarım incelemesinde denetçiler iki erişilebilirlik bulgusunu "TalkBack denemesi yok" diye eledi. Emülatörde deneyince ikisi de gerçek çıktı: seçim modunun açılması ve arama sonucu hiç okunmuyordu. `accessibilityLiveRegion` boş sonuç metnini söylemeye yetmemişti.
+
+**Pratik kural:** Eleme gerekçesi "kanıt yok" ise bulguyu kapatma, dene. TalkBack'in söylediği, ayarlarındaki `pref_log_level` 2 yapılınca `logcat`te `Speaking fragment text="…"` satırında görünür.

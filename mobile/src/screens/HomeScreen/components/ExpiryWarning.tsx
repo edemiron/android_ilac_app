@@ -5,10 +5,10 @@ import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { PillGlyph } from '../../../components/common/PillGlyph';
 import { useTheme } from '../../../contexts/ThemeContext';
 import type { Medicine } from '../../../types';
+import { getExpiryStatus } from '../../MedicinesScreen/helpers';
 import type { HomeCopy } from '../copy';
-import { homeType } from '../homeType';
+import { pillboxType } from '../../../theme/pillboxType';
 
-const DEFAULT_REMINDER_DAYS = 30;
 /** Ekran yerleşmeden pencere açılmasın. */
 const SHOW_DELAY_MS = 1000;
 
@@ -28,9 +28,7 @@ export function ExpiryWarning({ medicines, copy, senior }: ExpiryWarningProps) {
   const [visible, setVisible] = useState(false);
   const expiring = medicines.filter(
     ({ isActive, expiryDate, expiryReminderDays }) =>
-      isActive &&
-      !!expiryDate &&
-      daysUntil(expiryDate) <= (expiryReminderDays || DEFAULT_REMINDER_DAYS)
+      isActive && ['expired', 'expiring'].includes(getExpiryStatus(expiryDate, expiryReminderDays))
   );
   const hasExpiring = expiring.length > 0;
 
@@ -66,12 +64,12 @@ export function ExpiryWarning({ medicines, copy, senior }: ExpiryWarningProps) {
             >
               <PillGlyph medicine={medicine} size={32} />
               <View style={styles.texts}>
-                <Text style={[homeType(16, senior), styles.name, { color: colors.text }]}>
+                <Text style={[pillboxType(16, senior), styles.name, { color: colors.text }]}>
                   {medicine.name}
                 </Text>
                 <Text
                   style={[
-                    homeType(15, senior),
+                    pillboxType(15, senior),
                     { color: daysLeft < 0 ? colors.error : colors.warningText },
                   ]}
                 >

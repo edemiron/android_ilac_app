@@ -4,7 +4,7 @@ import { MIN_TOUCH_TARGET, SENIOR_TOUCH_TARGET } from '../../../theme/a11y';
 import { MENU } from '../../../theme/menu';
 import { usePillboxColors } from '../../../theme/pillbox';
 import type { HomeCopy } from '../copy';
-import { homeType } from '../homeType';
+import { pillboxType } from '../../../theme/pillboxType';
 
 /** Başlık ve SOS yan yana kalsın diye üst satırın yazı ölçeği sınırlanır. */
 const HEADER_MAX_FONT_SCALE = 1.5;
@@ -34,14 +34,14 @@ export function BoxHeader({
     <View style={styles.row}>
       <View style={styles.texts}>
         <Text
-          style={[homeType(22, senior), styles.title, { color: box.ink }]}
+          style={[pillboxType(22, senior), styles.title, { color: box.ink }]}
           maxFontSizeMultiplier={HEADER_MAX_FONT_SCALE}
           accessibilityRole="header"
         >
           {title}
         </Text>
         <Text
-          style={[homeType(15, senior), { color: box.mutedInk }]}
+          style={[pillboxType(15, senior), { color: box.mutedInk }]}
           maxFontSizeMultiplier={HEADER_MAX_FONT_SCALE}
         >
           {greeting}
@@ -70,7 +70,7 @@ export function BoxHeader({
         accessibilityHint={copy.sosHint}
       >
         <Text
-          style={[homeType(17, senior), styles.sosText, { color: box.sosInk }]}
+          style={[pillboxType(17, senior), styles.sosText, { color: box.sosInk }]}
           maxFontSizeMultiplier={HEADER_MAX_FONT_SCALE}
         >
           SOS

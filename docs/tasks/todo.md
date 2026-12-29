@@ -2,6 +2,24 @@
 
 **Son güncelleme:** 2026-12-29
 
+## ✅ 2026-12-29 "Kutu" tasarımı: İlaçlarım ekranı
+Kapsam yalnız liste ekranı. Demodaki ilaç sayfası uygulamada hiç yok; ayrı iş, satıra dokununca şimdilik düzenleme açılır.
+- [x] Ortak parçalar `HomeScreen` klasöründen çıkıyor: yazı ölçüsü ve bölüm başlığı.
+- [x] Stok şeridi (`BlisterStrip`): son 10 hap tek tek görünür. Kutunun kaç adet olduğu kayıtta yok, oran çizilmez.
+- [x] Satır: hap ya da fotoğraf, ad ve doz, saatler, her gün değilse takvimi, talimat, uyarı rozetleri, kalan stok.
+- [x] Başlıkta "Seç"; seçim çubuğunda "Vazgeç" ve silme. Geri tuşu seçimden çıkar. Özet kartı kalkıyor.
+- [x] Süzgeç: Devam eden, Duraklatılan, Stoku azalan. Seçiliye yeniden dokunmak kaldırır.
+- [x] Silme sonucu pencereyle değil ekran okuyucuya duyurularak bildirilir (ders 29).
+- [x] Bitiş tarihi geçen ilaç "Tedavi süresi biten" başlığında, bitiş tarihiyle. Önceden "aktif" görünüyordu, oysa alarmı çalmıyordu.
+- [x] Testler, uzman incelemesi, emülatör, belge.
+- [ ] Gerçek telefon ve release derlemesinde deneme.
+
+Demodan bilerek ayrılanlar: "24 gün yeter" yazısı yok, çünkü uygulama her dozda stoktan 1 düşüyor ve "50 mg" gibi yazılan dozda kaç tablet alındığı kayıtta yok. Silmede "Geri al" yok, çünkü silme buluta da işleniyor.
+
+**Değerlendirme:** Beş uzman 31 bulgu yazdı, denetçiler 16'sını doğruladı; 15'i düzeltildi. Kalan biri (ücretsiz ilaç sınırı uyarısı) geçersizdi: sınır iki planda da kapalı. Denetçilerin "kanıtsız" diye elediği iki bulgu TalkBack ile denenince gerçek çıktı ve düzeltildi: seçim modunun açılması ve arama sonucu okunmuyordu.
+
+**Sonraya kalan:** "2 tablet" alınan dozda stoktan yine 1 düşüyor. Kolay Mod süzgeç çiplerini ve küçük düğmeleri büyütmüyor; ikisi ortak bileşen, bütün ekranları etkiler. Klinik cümleler için eczacı ya da hekim onayı hâlâ gerekiyor.
+
 ## 🟡 2026-12-29 "Kutu" tasarımı uygulamaya geçiyor: Bugün ekranı
 Karar (2026-12-29): bütün ekranlar Kutu olacak, Material 3 dalı (`claude/flow-mcp-app-redesign-11141b`) rafta kaldı, birleştirilmeyecek. Şartname: [`docs/design/yeniden-tasarim/`](../design/yeniden-tasarim/README.md).
 - [x] Günün hatırlatmaları tek yerden okunuyor (`stores/helpers/dayReminders.ts`); şerit ile kartın sayısı artık aynı.

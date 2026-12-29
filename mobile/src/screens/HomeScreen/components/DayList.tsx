@@ -5,9 +5,9 @@ import { useLargeFontScale } from '../../../hooks/useLargeFontScale';
 import { getMenuColors, MENU } from '../../../theme/menu';
 import type { HomeCopy } from '../copy';
 import type { DayDose } from '../dayBox';
-import { homeType } from '../homeType';
+import { pillboxType } from '../../../theme/pillboxType';
 import { getStateLook } from '../stateLook';
-import { SectionHeading } from './SectionHeading';
+import { SectionHeading } from '../../../components/common/SectionHeading';
 
 interface DayListProps {
   doses: DayDose[];
@@ -40,7 +40,7 @@ export function DayList({ doses, countedDoses, date, copy, senior, onDosePress }
           // Büyük yazıda durum adın altına iner; ad dar sütunda ortasından bölünmez.
           const tag = (
             <View style={[styles.tag, { backgroundColor: look.tagSurface }]}>
-              <Text style={[homeType(14, senior), styles.tagText, { color: look.tagInk }]}>
+              <Text style={[pillboxType(14, senior), styles.tagText, { color: look.tagInk }]}>
                 {status}
               </Text>
             </View>
@@ -74,10 +74,10 @@ export function DayList({ doses, countedDoses, date, copy, senior, onDosePress }
                 )}
               </View>
               <View style={styles.texts}>
-                <Text style={[homeType(17, senior), styles.name, { color: menu.label }]}>
+                <Text style={[pillboxType(17, senior), styles.name, { color: menu.label }]}>
                   {name}
                 </Text>
-                <Text style={[homeType(15, senior), { color: menu.secondaryText }]}>{time}</Text>
+                <Text style={[pillboxType(15, senior), { color: menu.secondaryText }]}>{time}</Text>
                 {isLargeFont && tag}
               </View>
               {!isLargeFont && tag}

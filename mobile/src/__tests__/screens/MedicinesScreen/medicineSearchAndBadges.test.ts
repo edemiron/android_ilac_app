@@ -2,12 +2,8 @@
  * İlaçlarım: Türkçe duyarlı arama ve rozet metinlerinin okunurluğu.
  */
 import { darkColors, lightColors } from '../../../contexts/ThemeContext';
-import {
-  getExpiryColor,
-  getStockColor,
-  matchesMedicineSearch,
-} from '../../../screens/MedicinesScreen/helpers';
-import { MIN_TEXT_CONTRAST, compositeOver, contrastRatio } from '../../../theme/contrast';
+import { matchedIngredient, matchesMedicineSearch } from '../../../screens/MedicinesScreen/helpers';
+import { MIN_TEXT_CONTRAST, contrastRatio } from '../../../theme/contrast';
 import { getMenuColors } from '../../../theme/menu';
 
 describe('matchesMedicineSearch', () => {
@@ -36,30 +32,41 @@ describe('matchesMedicineSearch', () => {
   });
 });
 
-describe('rozet metni AA kontrastı', () => {
-  const inDays = (days: number) => {
-    const date = new Date();
-    date.setDate(date.getDate() + days);
-    return date.toISOString().slice(0, 10);
-  };
+describe('matchedIngredient', () => {
+  const avelox = { name: 'Avelox', activeIngredients: ['Moksifloksasin'] };
 
+  it('ad uymuyorsa eşleşen etken maddeyi verir', () => {
+    expect(matchedIngredient(avelox, 'moksi')).toBe('Moksifloksasin');
+    expect(matchedIngredient({ name: 'Parol 500 mg' }, 'parasetamol')).toMatch(/parasetamol/i);
+  });
+
+  it('ad uyuyorsa, arama boşsa ya da hiçbir şey uymuyorsa yoktur', () => {
+    expect(matchedIngredient(avelox, 'avel')).toBeNull();
+    expect(matchedIngredient(avelox, ' ')).toBeNull();
+    expect(matchedIngredient(avelox, 'insülin')).toBeNull();
+  });
+});
+
+describe('satır yazısı AA kontrastı', () => {
   describe.each([
     ['açık', lightColors],
     ['koyu', darkColors],
   ])('%s tema', (_name, colors) => {
+    const menu = getMenuColors(colors);
+
+    it('rozetler kendi zemininde okunur', () => {
+      expect(
+        contrastRatio(colors.onWarningContainer, colors.warningContainer)
+      ).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+      expect(contrastRatio(menu.label, menu.tray)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+    });
+
     it.each([
-      ['süresi doldu', () => getExpiryColor(inDays(-5), 7, colors)],
-      ['SKT yakında', () => getExpiryColor(inDays(3), 7, colors)],
-      ['SKT 90 gün içinde', () => getExpiryColor(inDays(60), 7, colors)],
-      ['SKT uzak', () => getExpiryColor(inDays(200), 7, colors)],
-      ['stok az', () => getStockColor(2, 5, colors)],
-      ['stok azalıyor', () => getStockColor(8, 5, colors)],
-      ['stok yeterli', () => getStockColor(50, 5, colors)],
-    ])('%s', (_label, getPalette) => {
-      const { bg, fg } = getPalette()!;
-      const alpha = parseInt(bg.slice(7), 16) / 255;
-      const surface = compositeOver(bg.slice(0, 7), alpha, getMenuColors(colors).groupSurface);
-      expect(contrastRatio(fg, surface)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+      ['satır', menu.groupSurface],
+      ['seçili satır', menu.selectedSurface],
+    ])('%s zemininde ad, saat ve azalan stok okunur', (_row, surface) => {
+      for (const ink of [menu.label, menu.secondaryText, colors.warningText])
+        expect(contrastRatio(ink, surface)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
     });
   });
 });

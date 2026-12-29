@@ -204,7 +204,7 @@ mobile/src/__tests__/
 | Renk | **Yalnızca** `colors.*` token'ları + `withAlpha()`/`ALPHA` (`utils/colors.ts`). Hardcoded hex **yasak** |
 | Boşluk/yarıçap/gölge | `theme/tokens.ts` → `spacing`, `radius`, `elevation` |
 | Animasyon süreleri | `theme/moti-config.ts` → `motiTransitions` (elle sayı yazmak yasak) |
-| Dokunma hedefi | `theme/a11y.ts` → `MIN_TOUCH_TARGET = 44`, `touchTargetHitSlop()`, `clampFontSize()` |
+| Dokunma hedefi | `theme/a11y.ts` → `MIN_TOUCH_TARGET = 44`, `clampFontSize()` (`touchTargetHitSlop()` 2026-12-29'da kullanılmadığı için silindi) |
 | Yerel tarih anahtarı | `domain/doseLog.ts` → `getLocalDateKey()` (ESLint tarafından zorunlu kılınmış, `doseLog.ts:52`'de doğrulandı) |
 
 ---
@@ -1181,7 +1181,7 @@ Tambur görsel bir bileşendir; `adjustable` rolü değeri okur ama **bağlamı*
 
 | Öğe | Zorunluluk |
 | :--- | :--- |
-| İptal / Tamam | `minHeight: MIN_TOUCH_TARGET` (44). Görsel kutu küçülmek zorundaysa `touchTargetHitSlop(görselYükseklik)` — kutuyu büyütmek **değil**, çünkü 130% yazı ölçeğinde sabit yükseklikli kutu metni kırpar (`theme/a11y.ts` belgelenmiş gerekçesi) |
+| İptal / Tamam | `minHeight: MIN_TOUCH_TARGET` (44). Görsel kutu küçülmek zorundaysa `hitSlop` elle verilir — kutuyu büyütmek **değil**, çünkü 130% yazı ölçeğinde sabit yükseklikli kutu metni kırpar (`theme/a11y.ts` belgelenmiş gerekçesi) |
 | Satır dokunma alanı | 48px ≥ 44 ✅ — ek `hitSlop` gerekmez |
 | Tüm metin | `clampFontSize()` tabanı 14. Tier-2 satır 18px ✅ |
 | Yazı ölçeği | `maxFontSizeMultiplier={1.3}` tüm çark metinlerinde. `30 * 1.3 = 39px` → 48px satıra sığar, dolayısıyla satır yüksekliğini `PixelRatio` ile ölçeklendirmeye **gerek yoktur** (bu, INV-3 sabit dizi kimliğini de korur) |

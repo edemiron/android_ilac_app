@@ -6,7 +6,7 @@ import { useReduceMotion } from '../../../hooks/useReduceMotion';
 import { usePillboxColors, type PillboxColors } from '../../../theme/pillbox';
 import type { HomeCopy } from '../copy';
 import type { DaySlot } from '../dayBox';
-import { homeType } from '../homeType';
+import { pillboxType } from '../../../theme/pillboxType';
 import type { TimeSlotKey } from '../types';
 
 /** Dört göz yan yana kalır; etiket bu kata kadar büyür, sığmazsa küçülür. */
@@ -107,7 +107,7 @@ function Compartment({ slot, box, copy, senior, selected, onPress }: Compartment
       </View>
 
       <Text
-        style={[homeType(14, senior), styles.name, { color: box.ink }]}
+        style={[pillboxType(14, senior), styles.name, { color: box.ink }]}
         numberOfLines={1}
         adjustsFontSizeToFit
         maxFontSizeMultiplier={LABEL_MAX_FONT_SCALE}
@@ -115,7 +115,7 @@ function Compartment({ slot, box, copy, senior, selected, onPress }: Compartment
         {copy.slotName(slot.key)}
       </Text>
       <Text
-        style={[homeType(14, senior), styles.note, { color: box.mutedInk }]}
+        style={[pillboxType(14, senior), styles.note, { color: box.mutedInk }]}
         numberOfLines={1}
         adjustsFontSizeToFit
         maxFontSizeMultiplier={LABEL_MAX_FONT_SCALE}

@@ -5,8 +5,8 @@ import { useTheme } from '../../../contexts/ThemeContext';
 import { getMenuColors, MENU } from '../../../theme/menu';
 import type { Medicine } from '../../../types';
 import type { HomeCopy } from '../copy';
-import { homeType } from '../homeType';
-import { SectionHeading } from './SectionHeading';
+import { pillboxType } from '../../../theme/pillboxType';
+import { SectionHeading } from '../../../components/common/SectionHeading';
 
 interface LowStockGroupProps {
   medicines: Medicine[];
@@ -34,11 +34,11 @@ export function LowStockGroup({ medicines, copy, senior, onPharmaciesPress }: Lo
             <View key={medicine.id} style={[styles.row, index > 0 && divider]} accessible>
               <PillGlyph medicine={medicine} size={36} />
               <View style={styles.texts}>
-                <Text style={[homeType(17, senior), styles.name, { color: menu.label }]}>
+                <Text style={[pillboxType(17, senior), styles.name, { color: menu.label }]}>
                   {count > 0 ? copy.lowStock(medicine.name) : copy.outOfStock(medicine.name)}
                 </Text>
                 {count > 0 && (
-                  <Text style={[homeType(15, senior), { color: menu.secondaryText }]}>
+                  <Text style={[pillboxType(15, senior), { color: menu.secondaryText }]}>
                     {copy.stockLeft(count, medicine.stockUnit)}
                   </Text>
                 )}
@@ -59,7 +59,7 @@ export function LowStockGroup({ medicines, copy, senior, onPharmaciesPress }: Lo
             color={menu.icon}
             style={styles.linkIcon}
           />
-          <Text style={[homeType(17, senior), styles.name, styles.texts, { color: menu.label }]}>
+          <Text style={[pillboxType(17, senior), styles.name, styles.texts, { color: menu.label }]}>
             {copy.pharmacies}
           </Text>
           <Ionicons name="chevron-forward" size={20} color={menu.icon} />

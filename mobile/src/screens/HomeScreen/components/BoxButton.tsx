@@ -2,7 +2,7 @@ import { StyleSheet, Text, TouchableOpacity, type StyleProp, type ViewStyle } fr
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { MENU } from '../../../theme/menu';
 import { usePillboxColors } from '../../../theme/pillbox';
-import { homeType } from '../homeType';
+import { pillboxType } from '../../../theme/pillboxType';
 
 interface BoxButtonProps {
   title: string;
@@ -43,7 +43,7 @@ export function BoxButton({ title, variant, icon, senior, onPress, style }: BoxB
       {icon && <Ionicons name={icon} size={isTake ? 28 : 20} color={ink} />}
       <Text
         style={[
-          homeType(isTake ? 22 : 17, senior),
+          pillboxType(isTake ? 22 : 17, senior),
           isTake ? styles.takeText : styles.outlineText,
           { color: ink },
         ]}

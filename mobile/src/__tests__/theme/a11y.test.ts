@@ -33,7 +33,6 @@ import {
   isLargeFontScale,
   seniorFontSize,
   seniorLineHeight,
-  touchTargetHitSlop,
   withSeniorStyle,
 } from '../../theme/a11y';
 
@@ -72,37 +71,6 @@ describe('clampFontSize', () => {
 
   it('ozel taban verilebilir', () => {
     expect(clampFontSize(14, 18)).toBe(18);
-  });
-});
-
-describe('touchTargetHitSlop', () => {
-  it('kutu yeterliyse hicbir tarafa tasma vermez', () => {
-    expect(touchTargetHitSlop(48)).toEqual({ top: 0, bottom: 0, left: 0, right: 0 });
-    expect(touchTargetHitSlop(64)).toEqual({ top: 0, bottom: 0, left: 0, right: 0 });
-  });
-
-  it('eksigi iki kenara bolerek dagitir', () => {
-    // 32dp kutu -> her kenara 8dp -> etkin 48dp
-    expect(touchTargetHitSlop(32)).toEqual({ top: 8, bottom: 8, left: 8, right: 8 });
-    // 44dp kutu -> her kenara 2dp -> etkin 48dp
-    expect(touchTargetHitSlop(44)).toEqual({ top: 2, bottom: 2, left: 2, right: 2 });
-  });
-
-  it('tek sayili eksikte hedefin ALTINDA kalmaz', () => {
-    // 35dp kutu, eksik 13dp; 6.5 yerine 7 verilir -> etkin 49dp
-    const slop = touchTargetHitSlop(35);
-
-    expect(slop.top).toBe(7);
-    expect(35 + slop.top + slop.bottom).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
-  });
-
-  it('bozuk olcude guvenli bir tasma dondurur', () => {
-    expect(touchTargetHitSlop(0).top).toBe(24);
-    expect(touchTargetHitSlop(NaN).top).toBe(24);
-  });
-
-  it('hedef degistirilebilir', () => {
-    expect(touchTargetHitSlop(24, 48)).toEqual({ top: 12, bottom: 12, left: 12, right: 12 });
   });
 });
 

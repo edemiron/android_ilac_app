@@ -38,7 +38,6 @@ jest.mock('../../../contexts/ThemeContext', () => ({
 
 import { ClinicalCard } from '../../../components/common/ClinicalCard';
 import { ClinicalButton } from '../../../components/common/ClinicalButton';
-import { ClinicalSearchBar } from '../../../components/common/ClinicalSearchBar';
 import { ScreenHeader } from '../../../components/common/ScreenHeader';
 
 describe('Clinical Clarity Components', () => {
@@ -131,19 +130,6 @@ describe('Clinical Clarity Components', () => {
       expect(UNSAFE_root.findAllByType('Text')).toHaveLength(0);
       expect(btn.props.accessibilityLabel).toBe('Kaydet');
       expect(btn.props.accessibilityState).toEqual({ disabled: true, busy: true });
-    });
-  });
-
-  describe('ClinicalSearchBar', () => {
-    it('handles typing text', () => {
-      const onChangeTextMock = jest.fn();
-      const { getByPlaceholderText } = render(
-        <ClinicalSearchBar value="" onChangeText={onChangeTextMock} placeholder="İlaç ara..." />
-      );
-
-      const input = getByPlaceholderText('İlaç ara...');
-      fireEvent.changeText(input, 'Aspirin');
-      expect(onChangeTextMock).toHaveBeenCalledWith('Aspirin');
     });
   });
 

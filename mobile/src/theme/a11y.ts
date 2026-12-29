@@ -63,13 +63,6 @@ export const MIN_TOUCH_TARGET = 48;
 /** Hedeflenen dokunma hedefi (yeni kod bunu kullanmalı). */
 export const TARGET_TOUCH_TARGET = 48;
 
-interface HitSlop {
-  top: number;
-  bottom: number;
-  left: number;
-  right: number;
-}
-
 /**
  * Verilen yazı boyutunu tabana çeker.
  *
@@ -82,33 +75,6 @@ interface HitSlop {
 export function clampFontSize(size: number, min: number = MIN_FONT_SIZE): number {
   if (!Number.isFinite(size)) return min;
   return Math.max(min, size);
-}
-
-/**
- * Görsel olarak küçük kalması gereken bir dokunma alanını (ikon düğmesi,
- * kapatma çarpısı) YERLEŞİMİ BOZMADAN büyütür.
- *
- * `hitSlop` dokunma alanını kutunun DIŞINA taşırır; genişlik/yükseklik
- * değişmediği için hiçbir şey kaymaz veya kırpılmaz. Bu, göremediğim
- * ekranlarda dokunma hedefini düzeltmenin tek risksiz yolu.
- *
- * @param actualSize Kutunun gerçek kenar uzunluğu (dp)
- * @param target     Ulaşılmak istenen dokunma hedefi (varsayılan 48dp)
- * @returns Her kenara eklenecek taşma; kutu zaten yeterliyse hepsi 0
- */
-export function touchTargetHitSlop(actualSize: number, target: number = MIN_TOUCH_TARGET): HitSlop {
-  if (!Number.isFinite(actualSize) || actualSize <= 0) {
-    const half = Math.ceil(target / 2);
-    return { top: half, bottom: half, left: half, right: half };
-  }
-
-  const missing = target - actualSize;
-  if (missing <= 0) return { top: 0, bottom: 0, left: 0, right: 0 };
-
-  // Iki kenara bolunuyor; tek sayida bir piksel fazlasi verilir ki
-  // sonuc hedefin ALTINDA kalmasin.
-  const perSide = Math.ceil(missing / 2);
-  return { top: perSide, bottom: perSide, left: perSide, right: perSide };
 }
 
 // ---------------------------------------------------------------------------

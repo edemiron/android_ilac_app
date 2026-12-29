@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../../../contexts/ThemeContext';
-import { homeType } from '../homeType';
+import { useTheme } from '../../contexts/ThemeContext';
+import { pillboxType } from '../../theme/pillboxType';
 
 interface SectionHeadingProps {
   title: string;
@@ -13,13 +13,13 @@ export function SectionHeading({ title, detail, senior }: SectionHeadingProps) {
   return (
     <View style={styles.row}>
       <Text
-        style={[homeType(19, senior), styles.title, { color: colors.text }]}
+        style={[pillboxType(19, senior), styles.title, { color: colors.text }]}
         accessibilityRole="header"
       >
         {title}
       </Text>
       {detail && (
-        <Text style={[homeType(15, senior), styles.detail, { color: colors.textSecondary }]}>
+        <Text style={[pillboxType(15, senior), styles.detail, { color: colors.textSecondary }]}>
           {detail}
         </Text>
       )}
