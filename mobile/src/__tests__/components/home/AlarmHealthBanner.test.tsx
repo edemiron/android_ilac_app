@@ -1,196 +1,121 @@
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 
-jest.mock('react-native', () => ({
-  View: 'View',
-  Text: 'Text',
-  TouchableOpacity: 'TouchableOpacity',
-  StyleSheet: {
-    create: <T,>(s: T): T => s,
-    flatten: <T,>(s: T): T => s,
-  },
-  Alert: { alert: jest.fn() },
-}));
-
-jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+jest.mock('react-native', () => require('../../helpers/kutuTestKit').reactNativeMock());
+jest.mock('../../../contexts/ThemeContext', () => {
+  const actual = jest.requireActual('../../../contexts/ThemeContext');
+  return { ...actual, useTheme: () => ({ colors: actual.lightColors, isDark: false }) };
+});
+jest.mock('../../../hooks/useOemShieldStatus', () => ({ useOemShieldStatus: jest.fn() }));
+jest.mock('../../../utils/oemShieldEngine', () => ({ openOEMShieldSetting: jest.fn() }));
 
 import { AlarmHealthBanner } from '../../../screens/HomeScreen/components/AlarmHealthBanner';
-import * as oemStatusHook from '../../../hooks/useOemShieldStatus';
-import * as oemShieldEngine from '../../../utils/oemShieldEngine';
+import { useOemShieldStatus } from '../../../hooks/useOemShieldStatus';
+import { openOEMShieldSetting } from '../../../utils/oemShieldEngine';
 
-jest.mock('../../../hooks/useOemShieldStatus');
-jest.mock('../../../utils/oemShieldEngine', () => ({
-  openOEMShieldSetting: jest.fn(),
-}));
+const mockedStatus = useOemShieldStatus as jest.Mock;
+const notifySettingsOpened = jest.fn();
+
+const GRANTED = {
+  notifications: true,
+  exactAlarm: true,
+  fullScreenIntent: true,
+  batteryOptimizationIgnored: true,
+};
+
+/** İzinleri verilenler üzerine yazılır; `false` olan eksik izindir. */
+function givenPermissions(overrides: Partial<typeof GRANTED> = {}, isResolved = true) {
+  mockedStatus.mockReturnValue({
+    isResolved,
+    status: isResolved ? { ...GRANTED, ...overrides } : null,
+    notifySettingsOpened,
+  });
+}
 
 describe('AlarmHealthBanner', () => {
-  const mockNotifySettingsOpened = jest.fn();
-
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  it('renders null when status is not resolved', () => {
-    jest.spyOn(oemStatusHook, 'useOemShieldStatus').mockReturnValue({
-      phase: 'loading',
-      status: null,
-      isRefreshing: false,
-      lastCheckedAt: null,
-      hasError: false,
-      isResolved: false,
-      refresh: jest.fn(),
-      notifySettingsOpened: mockNotifySettingsOpened,
-    });
+  it('durum henüz çözülmediyse ya da bütün izinler verilmişse görünmez', () => {
+    givenPermissions({}, false);
+    expect(render(<AlarmHealthBanner />).queryByTestId('alarm-health-banner')).toBeNull();
 
-    const { queryByTestId } = render(<AlarmHealthBanner language="tr" isDark={false} />);
+    givenPermissions();
+    expect(render(<AlarmHealthBanner />).queryByTestId('alarm-health-banner')).toBeNull();
+  });
+
+  it.each([
+    [
+      'bildirim izni her şeyden önce gelir',
+      { notifications: false, exactAlarm: false, fullScreenIntent: false },
+      'Bildirim izni kapalı',
+      'Bildirimleri aç',
+    ],
+    [
+      'sonra tam zamanında alarm izni',
+      { exactAlarm: false, fullScreenIntent: false, batteryOptimizationIgnored: false },
+      'Tam zamanında alarm izni kapalı',
+      'İzni aç',
+    ],
+    [
+      'sonra tam ekran izni',
+      { fullScreenIntent: false, batteryOptimizationIgnored: false },
+      'Tam ekran izni kapalı',
+      'İzni aç',
+    ],
+    [
+      'en sonda pil kısıtlaması',
+      { batteryOptimizationIgnored: false },
+      'Pil kısıtlaması açık',
+      'Kısıtlamayı kaldır',
+    ],
+  ])('eksik izinlerden yalnız biri gösterilir: %s', (_rule, missing, title, action) => {
+    givenPermissions(missing);
+    const { getByText, getAllByTestId, getByLabelText } = render(<AlarmHealthBanner />);
+
+    expect(getAllByTestId('alarm-health-banner')).toHaveLength(1);
+    expect(getByText(title)).toBeTruthy();
+    expect(getByLabelText(action)).toBeTruthy();
+  });
+
+  it.each([
+    [{ notifications: false }, 'Bildirimleri aç', 'notification'],
+    [{ exactAlarm: false }, 'İzni aç', 'exact_alarm'],
+    [{ fullScreenIntent: false }, 'İzni aç', 'fullscreen'],
+    [{ batteryOptimizationIgnored: false }, 'Kısıtlamayı kaldır', 'battery'],
+  ])(
+    'eylem düğmesi eksik iznin ayarını açar ve dönüşte yeniden denetlenmesini bildirir',
+    async (missing, action, setting) => {
+      givenPermissions(missing);
+      const { getByLabelText } = render(<AlarmHealthBanner />);
+
+      await act(async () => {
+        fireEvent.press(getByLabelText(action));
+      });
+
+      expect(notifySettingsOpened).toHaveBeenCalledTimes(1);
+      expect(openOEMShieldSetting).toHaveBeenCalledWith(setting);
+    }
+  );
+
+  it('Kapat uyarıyı gizler ve aynı oturumda yeniden çizimde geri gelmez', () => {
+    givenPermissions({ notifications: false });
+    const { getByLabelText, queryByTestId, rerender } = render(<AlarmHealthBanner />);
+
+    fireEvent.press(getByLabelText('Kapat'));
+    expect(queryByTestId('alarm-health-banner')).toBeNull();
+
+    rerender(<AlarmHealthBanner language="tr" />);
     expect(queryByTestId('alarm-health-banner')).toBeNull();
   });
 
-  it('renders null when all permissions are granted', () => {
-    jest.spyOn(oemStatusHook, 'useOemShieldStatus').mockReturnValue({
-      phase: 'resolved',
-      status: {
-        oem: 'samsung',
-        manufacturer: 'samsung',
-        brand: 'samsung',
-        model: 'SM-X700',
-        sdkVersion: 34,
-        notifications: true,
-        exactAlarm: true,
-        batteryOptimizationIgnored: true,
-        fullScreenIntent: true,
-        hasCustomOEMShield: true,
-      },
-      isRefreshing: false,
-      lastCheckedAt: 1000,
-      hasError: false,
-      isResolved: true,
-      refresh: jest.fn(),
-      notifySettingsOpened: mockNotifySettingsOpened,
-    });
+  it('İngilizce dilde metinler ve Kapat düğmesi İngilizcedir', () => {
+    givenPermissions({ notifications: false });
+    const { getByText, getByLabelText } = render(<AlarmHealthBanner language="en" />);
 
-    const { queryByTestId } = render(<AlarmHealthBanner language="tr" isDark={false} />);
-    expect(queryByTestId('alarm-health-banner')).toBeNull();
-  });
-
-  it('warns about missing notification permission', () => {
-    jest.spyOn(oemStatusHook, 'useOemShieldStatus').mockReturnValue({
-      phase: 'resolved',
-      status: {
-        oem: 'samsung',
-        manufacturer: 'samsung',
-        brand: 'samsung',
-        model: 'SM-X700',
-        sdkVersion: 34,
-        notifications: false,
-        exactAlarm: true,
-        batteryOptimizationIgnored: true,
-        fullScreenIntent: true,
-        hasCustomOEMShield: true,
-      },
-      isRefreshing: false,
-      lastCheckedAt: 1000,
-      hasError: false,
-      isResolved: true,
-      refresh: jest.fn(),
-      notifySettingsOpened: mockNotifySettingsOpened,
-    });
-
-    const { getByText } = render(<AlarmHealthBanner language="tr" isDark={false} />);
-    expect(getByText('Bildirim İzni Eksik')).toBeTruthy();
-  });
-
-  it('warns about missing exact alarm permission and opens settings on button click', () => {
-    jest.spyOn(oemStatusHook, 'useOemShieldStatus').mockReturnValue({
-      phase: 'resolved',
-      status: {
-        oem: 'samsung',
-        manufacturer: 'samsung',
-        brand: 'samsung',
-        model: 'SM-X700',
-        sdkVersion: 34,
-        notifications: true,
-        exactAlarm: false,
-        batteryOptimizationIgnored: true,
-        fullScreenIntent: true,
-        hasCustomOEMShield: true,
-      },
-      isRefreshing: false,
-      lastCheckedAt: 1000,
-      hasError: false,
-      isResolved: true,
-      refresh: jest.fn(),
-      notifySettingsOpened: mockNotifySettingsOpened,
-    });
-
-    const { getByText } = render(<AlarmHealthBanner language="tr" isDark={false} />);
-    expect(getByText('Kesin Alarm İzni Gerekli')).toBeTruthy();
-
-    const actionBtn = getByText('İzni Ver');
-    fireEvent.press(actionBtn);
-
-    expect(mockNotifySettingsOpened).toHaveBeenCalledTimes(1);
-    expect(oemShieldEngine.openOEMShieldSetting).toHaveBeenCalledWith('exact_alarm');
-  });
-
-  it('warns about missing full screen intent permission', () => {
-    jest.spyOn(oemStatusHook, 'useOemShieldStatus').mockReturnValue({
-      phase: 'resolved',
-      status: {
-        oem: 'samsung',
-        manufacturer: 'samsung',
-        brand: 'samsung',
-        model: 'SM-X700',
-        sdkVersion: 34,
-        notifications: true,
-        exactAlarm: true,
-        batteryOptimizationIgnored: true,
-        fullScreenIntent: false,
-        hasCustomOEMShield: true,
-      },
-      isRefreshing: false,
-      lastCheckedAt: 1000,
-      hasError: false,
-      isResolved: true,
-      refresh: jest.fn(),
-      notifySettingsOpened: mockNotifySettingsOpened,
-    });
-
-    const { getByText } = render(<AlarmHealthBanner language="tr" isDark={false} />);
-    expect(getByText('Kilit Ekranı İzni Kapalı')).toBeTruthy();
-  });
-
-  it('dismisses when close button is pressed', () => {
-    jest.spyOn(oemStatusHook, 'useOemShieldStatus').mockReturnValue({
-      phase: 'resolved',
-      status: {
-        oem: 'samsung',
-        manufacturer: 'samsung',
-        brand: 'samsung',
-        model: 'SM-X700',
-        sdkVersion: 34,
-        notifications: true,
-        exactAlarm: true,
-        batteryOptimizationIgnored: false,
-        fullScreenIntent: true,
-        hasCustomOEMShield: true,
-      },
-      isRefreshing: false,
-      lastCheckedAt: 1000,
-      hasError: false,
-      isResolved: true,
-      refresh: jest.fn(),
-      notifySettingsOpened: mockNotifySettingsOpened,
-    });
-
-    const { getByLabelText, queryByTestId } = render(
-      <AlarmHealthBanner language="tr" isDark={false} />
-    );
-    expect(queryByTestId('alarm-health-banner')).toBeTruthy();
-
-    const dismissBtn = getByLabelText('Kapat');
-    fireEvent.press(dismissBtn);
-
-    expect(queryByTestId('alarm-health-banner')).toBeNull();
+    expect(getByText('Notifications are off')).toBeTruthy();
+    expect(getByLabelText('Turn on notifications')).toBeTruthy();
+    expect(getByLabelText('Dismiss')).toBeTruthy();
   });
 });

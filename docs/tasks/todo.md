@@ -2,6 +2,25 @@
 
 **Son güncelleme:** 2026-12-29
 
+## 🟡 2026-12-29 "Kutu" tasarımı uygulamaya geçiyor: Bugün ekranı
+Karar (2026-12-29): bütün ekranlar Kutu olacak, Material 3 dalı (`claude/flow-mcp-app-redesign-11141b`) rafta kaldı, birleştirilmeyecek. Şartname: [`docs/design/yeniden-tasarim/`](../design/yeniden-tasarim/README.md).
+- [x] Günün hatırlatmaları tek yerden okunuyor (`stores/helpers/dayReminders.ts`); şerit ile kartın sayısı artık aynı.
+- [x] Kutu renkleri (`theme/pillbox.ts`), hap çizimi (`PillGlyph`), dakikalık saat (`useNow`).
+- [x] Yeni ekran: dört gözlü kutu, sıradaki doz, günün listesi, doz pencereleri. Kolay Mod aynı ekranın büyük hâli.
+- [x] Atlama nedeni baştan seçili gelmiyor (alarm ekranında da).
+- [x] Nötr renkler ve alt menü Kutu'ya geçti; ortak bileşenlerdeki sabit griler temaya bağlandı. Yenilenmemiş ekranlardaki griler kendi sıralarında değişecek.
+- [x] Testler: erken alım onayı, erteleme hakkı, seçilen güne yazma, geç doz, çift dokunuş, ayarların bildirime geçmesi.
+- [x] Beş denetim (kod, erişilebilirlik, klinik metin, görsel, QA): 46 bulgu; doğrulananlar düzeltildi.
+- [x] Emülatör: açık, koyu, Kolay Mod, 1,25 ve 2,0 yazı ölçeği, 360 dp ekran, gerçek erteleme alarmı.
+- [ ] Gerçek telefonda ve TalkBack ile deneme (yalnız emülatörde, debug kabukta denendi).
+- [ ] Sıradaki ekranlar: İlaçlarım, Takvim, Ayarlar, İlaç ekle, Alarm.
+- [ ] **Var olan alarm hataları (denetimde bulundu, bu işte dokunulmadı):** alarm ekranındaki "Ertele" kullanıcının ayarını geçirmiyor (`useAlarmController.ts:845`), gizlenen ilaç adı bildirimde görünebilir. `markMissedReminders` bekleyen ertelemeyi bilmiyor, bakıcıya erken "kaçtı" bildirimi gidebilir.
+- [ ] **Karar gerekiyor:** dün gece kaçan doz sabah Bugün'de görünmüyor. Hafta şeridinden dünü açınca görülür, Kolay Mod'da şerit olmadığı için görülmez.
+- [ ] **Sonraki iş:** işaretlenen dozu geri alma. Bulut kaydı, bakıcı bildirimi, stok ve alarm birlikte geri dönmeli; bu yüzden ayrı iş.
+- [ ] **Eczacı ya da hekim onayı:** gecikme süreleri, etkileşim, unutulan doz ve yan etki cümleleri (liste README'de).
+- Demo kaydı: [`docs/archive/v2.5.1_2026-12-29_05-10_yeniden-tasarim-demosu.md`](../archive/v2.5.1_2026-12-29_05-10_yeniden-tasarim-demosu.md)
+- Uygulama kaydı: [`docs/archive/v2.5.1_2026-12-29_14-52_kutu-bugun-ekrani.md`](../archive/v2.5.1_2026-12-29_14-52_kutu-bugun-ekrani.md)
+
 ## ✅ 2026-12-29 Alarm kartındaki rozetler de gizleniyor
 - [x] Ayar açık ve telefon kilitliyken "Hayati İlaç" ve kullanım talimatı rozetleri yok, kilit açılınca geri geliyor (testle doğrulandı).
 - [ ] **Cihaz:** ayar açıkken hayati bir ilacın alarmını kilitli telefonda çaldır → rozet yok → kilidi aç → ad ve rozetler görünür.

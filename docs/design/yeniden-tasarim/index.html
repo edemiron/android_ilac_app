@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İlaç Hatırlatıcı: Kutu tasarımı, çalışan demo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d403b'/%3E%3Crect x='5' y='10' width='22' height='12' rx='6' fill='%23c9f4e9'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700;800&display=swap">
+<!-- Rakamlar ayrı yazı tipinden: Atkinson'ın çizgili sıfırı bulanık görüşte 8 ile karışabilir -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap&text=0123456789">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div class="masa">
+    <div class="sahne">
+        <div class="telefon" role="region" aria-label="Telefon">
+            <div class="durum-cubugu" aria-hidden="true"><span data-saat></span><span class="sag"><span id="ag"></span>%82</span></div>
+            <div id="icerik"></div>
+            <div id="katman"></div>
+            <div id="snack" role="status" aria-live="polite"></div>
+            <div id="kilit"></div>
+            <div id="alarm"></div>
+            <div id="ustbildirim"></div>
+            <button class="tutamac" aria-label="Geri git"></button>
+        </div>
+    </div>
+    <aside class="kumanda" aria-label="Demo kumandası"></aside>
+</div>
+<button class="kumanda-ac">Kumanda</button>
+<script src="cekirdek.js"></script>
+<script src="veri.js"></script>
+<script src="parcalar.js"></script>
+<script src="ekran-bugun.js"></script>
+<script src="ekran-takvim.js"></script>
+<script src="ekran-ilac.js"></script>
+<script src="ekran-ekle.js"></script>
+<script src="ekran-aile.js"></script>
+<script src="ekran-ayarlar.js"></script>
+<script src="ekran-giris.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>

@@ -142,7 +142,7 @@ export function ThemedText({
   maxFontSizeMultiplier,
 }: ThemedTextProps) {
   const theme = useThemeSafeFallback();
-  const textColor = color ?? theme?.colors?.text ?? '#0F172A';
+  const textColor = color ?? theme?.colors?.text ?? '#10201D';
   const multiplier = useResponsiveMultiplier();
   // Hook koşulsuz çağrılmalı (rules-of-hooks); bayrak kapalıyken çıktı değişmez.
   const senior = useSeniorMode();

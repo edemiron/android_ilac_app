@@ -38,7 +38,6 @@ jest.mock('../../../contexts/ThemeContext', () => ({
 
 import { ClinicalCard } from '../../../components/common/ClinicalCard';
 import { ClinicalButton } from '../../../components/common/ClinicalButton';
-import { ClinicalBadge } from '../../../components/common/ClinicalBadge';
 import { ClinicalSearchBar } from '../../../components/common/ClinicalSearchBar';
 import { ScreenHeader } from '../../../components/common/ScreenHeader';
 
@@ -132,20 +131,6 @@ describe('Clinical Clarity Components', () => {
       expect(UNSAFE_root.findAllByType('Text')).toHaveLength(0);
       expect(btn.props.accessibilityLabel).toBe('Kaydet');
       expect(btn.props.accessibilityState).toEqual({ disabled: true, busy: true });
-    });
-  });
-
-  describe('ClinicalBadge', () => {
-    it('renders label with status variants', () => {
-      const { toJSON } = render(
-        <>
-          <ClinicalBadge label="Alındı" variant="taken" />
-          <ClinicalBadge label="Atlandı" variant="skipped" />
-          <ClinicalBadge label="Kaçırıldı" variant="missed" />
-          <ClinicalBadge label="Bekliyor" variant="pending" />
-        </>
-      );
-      expect(toJSON()).toBeTruthy();
     });
   });
 

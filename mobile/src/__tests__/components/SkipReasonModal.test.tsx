@@ -97,20 +97,86 @@ describe('SkipReasonModal', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it('nedenler tek seçimli radyo satırıdır; seçili olan checked bildirir', () => {
-    const { getByLabelText } = render(
-      <SkipReasonModal visible={true} onConfirm={jest.fn()} onCancel={jest.fn()} />
-    );
+  describe('neden seçimi', () => {
+    const REASONS = [
+      'Yan etki yaptı / Rahatsız etti',
+      'İlacım bitti / Yanımda yok',
+      'Kendimi iyi hissediyorum',
+      'Doktor / Eczacı önerisi ile',
+      'Zamanı çok geçti / Unuttum',
+      'Diğer / Açıklama ekle',
+    ];
+    const isChecked = (view: ReturnType<typeof render>, label: string) =>
+      view.getByLabelText(label).props.accessibilityState.checked;
+    const renderModal = (onConfirm = jest.fn(), onCancel = jest.fn()) => {
+      const view = render(<SkipReasonModal visible onConfirm={onConfirm} onCancel={onCancel} />);
+      return { ...view, onConfirm, onCancel };
+    };
 
-    const first = getByLabelText('Yan etki yaptı / Rahatsız etti');
-    const second = getByLabelText('İlacım bitti / Yanımda yok');
-    expect(first.props.accessibilityRole).toBe('radio');
-    expect(first.props.accessibilityState.checked).toBe(true);
-    expect(second.props.accessibilityState.checked).toBe(false);
+    it('nedenler tek seçimli radyo satırıdır ve baştan hiçbiri seçili değildir', () => {
+      const view = renderModal();
 
-    fireEvent.press(second);
-    expect(getByLabelText('İlacım bitti / Yanımda yok').props.accessibilityState.checked).toBe(
-      true
-    );
+      for (const label of REASONS) {
+        expect(view.getByLabelText(label).props.accessibilityRole).toBe('radio');
+        expect(isChecked(view, label)).toBe(false);
+      }
+
+      fireEvent.press(view.getByLabelText(REASONS[1]));
+      fireEvent.press(view.getByLabelText(REASONS[2]));
+
+      expect(REASONS.filter(label => isChecked(view, label))).toEqual([REASONS[2]]);
+    });
+
+    it('neden seçilmeden Atla ve kaydet kapalıdır ve kayıt göndermez', () => {
+      const { getByLabelText, onConfirm } = renderModal();
+
+      expect(getByLabelText('Atla ve kaydet').props.accessibilityState.disabled).toBe(true);
+      fireEvent.press(getByLabelText('Atla ve kaydet'));
+      expect(onConfirm).not.toHaveBeenCalled();
+
+      fireEvent.press(getByLabelText(REASONS[0]));
+      expect(getByLabelText('Atla ve kaydet').props.accessibilityState.disabled).toBe(false);
+    });
+
+    it('Diğer için yazılan not yalnız Diğer seçiliyken kayda gider', () => {
+      const withNote = renderModal();
+      fireEvent.press(withNote.getByLabelText(REASONS[5]));
+      fireEvent.changeText(withNote.getByLabelText('Açıklama'), '  Mide bulandı  ');
+      fireEvent.press(withNote.getByLabelText('Atla ve kaydet'));
+      expect(withNote.onConfirm).toHaveBeenCalledWith('other', 'Mide bulandı');
+
+      const switched = renderModal();
+      fireEvent.press(switched.getByLabelText(REASONS[5]));
+      fireEvent.changeText(switched.getByLabelText('Açıklama'), 'Gizli not');
+      fireEvent.press(switched.getByLabelText(REASONS[1]));
+      fireEvent.press(switched.getByLabelText('Atla ve kaydet'));
+      expect(switched.onConfirm).toHaveBeenCalledWith('out_of_stock', undefined);
+    });
+
+    it('vazgeçip pencere yeniden açılınca seçim ve not sıfırlanır', () => {
+      const onCancel = jest.fn();
+      const view = renderModal(jest.fn(), onCancel);
+      fireEvent.press(view.getByLabelText(REASONS[5]));
+      fireEvent.changeText(view.getByLabelText('Açıklama'), 'Eski not');
+
+      fireEvent.press(view.getByText('Vazgeç'));
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      view.rerender(<SkipReasonModal visible={false} onConfirm={jest.fn()} onCancel={onCancel} />);
+      view.rerender(<SkipReasonModal visible onConfirm={jest.fn()} onCancel={onCancel} />);
+
+      expect(REASONS.filter(label => isChecked(view, label))).toEqual([]);
+      expect(view.getByLabelText('Atla ve kaydet').props.accessibilityState.disabled).toBe(true);
+      fireEvent.press(view.getByLabelText(REASONS[5]));
+      expect(view.getByLabelText('Açıklama').props.value).toBe('');
+    });
+
+    it('kayıttan sonra da seçim sıfırlanır', () => {
+      const view = renderModal();
+      fireEvent.press(view.getByLabelText(REASONS[3]));
+      fireEvent.press(view.getByLabelText('Atla ve kaydet'));
+
+      expect(view.onConfirm).toHaveBeenCalledWith('doctor_advised', undefined);
+      expect(isChecked(view, REASONS[3])).toBe(false);
+    });
   });
 });

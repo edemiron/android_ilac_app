@@ -23,7 +23,6 @@ interface WheelColumnProps {
   selectedIndex: number;
   onSelect: (index: number) => void;
   formatItem?: (val: number) => string;
-  isDark?: boolean;
 }
 
 const WheelColumn: React.FC<WheelColumnProps> = ({
@@ -31,8 +30,8 @@ const WheelColumn: React.FC<WheelColumnProps> = ({
   selectedIndex,
   onSelect,
   formatItem = (v: number) => v.toString(),
-  isDark = false,
 }) => {
+  const { colors } = useTheme();
   const flatListRef = useRef<FlatList>(null);
   const [localIndex, setLocalIndex] = useState(selectedIndex);
   const isUserScrolling = useRef(false);
@@ -112,19 +111,11 @@ const WheelColumn: React.FC<WheelColumnProps> = ({
       {/* İki Yatay Çizgi: Seçili elemanın üstü ve altı */}
       <View
         pointerEvents="none"
-        style={[
-          styles.dividerLine,
-          styles.dividerTop,
-          { borderColor: isDark ? '#475569' : '#CBD5E1' },
-        ]}
+        style={[styles.dividerLine, styles.dividerTop, { borderColor: colors.border }]}
       />
       <View
         pointerEvents="none"
-        style={[
-          styles.dividerLine,
-          styles.dividerBottom,
-          { borderColor: isDark ? '#475569' : '#CBD5E1' },
-        ]}
+        style={[styles.dividerLine, styles.dividerBottom, { borderColor: colors.border }]}
       />
 
       <FlatList
@@ -154,16 +145,16 @@ const WheelColumn: React.FC<WheelColumnProps> = ({
         renderItem={({ item, index }) => {
           const distance = Math.abs(index - localIndex);
 
-          let textColor = isDark ? '#F8FAFC' : '#1E293B';
+          let textColor = colors.text;
           let fontSize = 30;
           let fontWeight: '700' | '400' | '300' = '700';
 
           if (distance === 1) {
-            textColor = isDark ? '#94A3B8' : '#64748B';
+            textColor = colors.textMuted;
             fontSize = 22;
             fontWeight = '400';
           } else if (distance >= 2) {
-            textColor = isDark ? '#475569' : '#94A3B8';
+            textColor = colors.outline;
             fontSize = 18;
             fontWeight = '300';
           }
@@ -200,7 +191,7 @@ interface WheelTimePickerProps {
 }
 
 export const WheelTimePicker: React.FC<WheelTimePickerProps> = ({ value, onChange }) => {
-  const { isDark } = useTheme();
+  const { colors } = useTheme();
 
   const parseInitialTime = useCallback(() => {
     if (value instanceof Date) {
@@ -254,12 +245,11 @@ export const WheelTimePicker: React.FC<WheelTimePickerProps> = ({ value, onChang
         selectedIndex={hours}
         onSelect={handleHourSelect}
         formatItem={v => v.toString()}
-        isDark={isDark}
       />
 
       {/* Sütunlar Arası İki Nokta (Separator) */}
       <View style={styles.separatorContainer}>
-        <Text style={[styles.separatorText, { color: isDark ? '#94A3B8' : '#64748B' }]}>:</Text>
+        <Text style={[styles.separatorText, { color: colors.textMuted }]}>:</Text>
       </View>
 
       {/* Dakika Sütunu */}
@@ -268,7 +258,6 @@ export const WheelTimePicker: React.FC<WheelTimePickerProps> = ({ value, onChang
         selectedIndex={minutes}
         onSelect={handleMinuteSelect}
         formatItem={v => v.toString().padStart(2, '0')}
-        isDark={isDark}
       />
     </View>
   );

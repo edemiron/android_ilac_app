@@ -69,7 +69,7 @@ describe('BottomTabBar', () => {
     expect(tabs.map(t => t.props.accessibilityState.selected)).toEqual([false, false, false, true]);
     const icons = (UNSAFE_getAllByType('Ionicons' as never) as Host[]).map(i => i.props);
     expect(icons.map(i => i.name)).toEqual([
-      'home-outline',
+      'grid-outline',
       'medical-outline',
       'add',
       'calendar-outline',
