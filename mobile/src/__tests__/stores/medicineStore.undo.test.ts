@@ -381,6 +381,22 @@ describe('geri alma — stok', () => {
     expect(stock()).toBe(40);
   });
 
+  it.each([
+    ['2 tablet', 10, 8],
+    ['1/2 tablet', 10, 9.5],
+    ['1/3 tablet', 1, 0.6667],
+    ['2 tablet', 1, 0],
+  ])('"%s" dozunda %d stoktan düşen adet kadarı geri gelir', (dosage, before, after) => {
+    useMedicineStore.setState({
+      medicines: [{ ...medicine, dosage, stockCount: before, stockUnit: 'tablet' }],
+    });
+    take();
+    expect(stock()).toBe(after);
+    store().undoDoses();
+
+    expect(stock()).toBe(before);
+  });
+
   it('stok zaten 0 iken alınan doz geri alınınca olmayan hap eklenmez', () => {
     useMedicineStore.setState({ medicines: [{ ...medicine, stockCount: 0 }] });
     take();

@@ -2,6 +2,7 @@
 import { enUS, tr as trLocale } from 'date-fns/locale';
 import { format, type Day } from 'date-fns';
 import { parseEndDateLocalDay } from '../../domain/doseLog';
+import { formatStockCount } from '../../domain/doseStock';
 import type { MedicineStock } from '../../domain/medicineStock';
 import type { Medicine } from '../../types';
 import { getInstructionText } from '../../utils/timeCalculator';
@@ -82,8 +83,13 @@ export function getMedicinesCopy(language: string) {
     expiring: pick('Son kullanma tarihi yaklaşıyor', 'Expiring soon'),
     lowStock: pick('Stok azalıyor', 'Running low'),
     outOfStock: pick('Stok bitti', 'Out of stock'),
-    stockLeft: ({ count, unit }: MedicineStock) =>
-      pick(`${count} ${unit || 'adet'} kaldı`, unit ? `${count} ${unit} left` : `${count} left`),
+    stockLeft: ({ count, unit }: MedicineStock) => {
+      const left = formatStockCount(count, isTr ? 'tr' : 'en');
+      return pick(
+        `${left} ${unit || 'adet'} kaldı`,
+        unit ? `${left} ${unit} left` : `${left} left`
+      );
+    },
 
     openHint: pick('İlacı düzenle', 'Edit medicine'),
     longPressHint: pick(

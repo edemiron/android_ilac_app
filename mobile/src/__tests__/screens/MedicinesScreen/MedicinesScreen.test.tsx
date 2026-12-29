@@ -155,6 +155,17 @@ describe('İlaçlarım ekranı', () => {
       );
     });
 
+    it.each([
+      ['tr', '4,67 tablet kaldı'],
+      ['en', '4.67 tablet left'],
+    ])('yarım dozdan kalan stoku dile göre yazar (%s)', (language, text) => {
+      mockLanguage = language;
+      mockStore.medicines = [{ ...coraspin, stockCount: 4.6667 }];
+      const { row } = open();
+      expect(within(row('Coraspin')).getByText(text)).toBeTruthy();
+      expect(row('Coraspin').props.accessibilityLabel).toContain(text);
+    });
+
     it('duraklatılan ilaç stok uyarısı vermez', () => {
       const { row } = open();
       expect(within(row('Parol')).queryByText('Stok azalıyor')).toBeNull();

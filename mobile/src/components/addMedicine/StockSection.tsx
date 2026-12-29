@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ThemeColors } from '../../contexts/ThemeContext';
+import { formatStockCount, normalizeStockCount, parseStockCount } from '../../domain/doseStock';
 import { MIN_TOUCH_TARGET } from '../../theme/a11y';
 import { getMenuColors, MENU } from '../../theme/menu';
 import { Chip } from '../common/Chip';
@@ -40,6 +42,12 @@ export function StockSection({
   language,
 }: StockSectionProps) {
   const styles = createStyles(colors);
+  // Yazılırken metin olduğu gibi durur: "9," hemen sayıya çevrilirse "9,5" yazılamaz.
+  const [draft, setDraft] = useState<string | null>(null);
+  const stepCount = (step: number) => {
+    setDraft(null);
+    onCountChange(normalizeStockCount(count + step));
+  };
   const menu = getMenuColors(colors);
   // Adım düğmeleri eylemdir: köşeli, tek ton (seçili görünümü yalnız gözde).
   const stepBtnStyle = [styles.stepBtn, { backgroundColor: menu.headerAction }];
@@ -74,7 +82,7 @@ export function StockSection({
           <View style={styles.stockRow}>
             <TouchableOpacity
               style={stepBtnStyle}
-              onPress={() => onCountChange(Math.max(0, count - 10))}
+              onPress={() => stepCount(-10)}
               activeOpacity={0.7}
               accessibilityRole="button"
               accessibilityLabel={
@@ -86,7 +94,7 @@ export function StockSection({
 
             <TouchableOpacity
               style={stepBtnStyle}
-              onPress={() => onCountChange(Math.max(0, count - 1))}
+              onPress={() => stepCount(-1)}
               activeOpacity={0.7}
               accessibilityRole="button"
               accessibilityLabel="Stok adedini azalt"
@@ -97,21 +105,23 @@ export function StockSection({
             <View style={[styles.countBox, { borderColor: menu.outline }]}>
               <TextInput
                 style={[styles.countInput, { color: colors.text }]}
-                value={count.toString()}
+                value={draft ?? formatStockCount(count, language)}
                 onChangeText={text => {
-                  const num = parseInt(text, 10);
-                  if (!isNaN(num) && num >= 0) onCountChange(num);
-                  else if (text === '') onCountChange(0);
+                  const typed = parseStockCount(text);
+                  if (typed === null) return;
+                  setDraft(text);
+                  onCountChange(typed);
                 }}
+                onBlur={() => setDraft(null)}
                 keyboardType="numeric"
-                maxLength={4}
+                maxLength={7}
                 selectTextOnFocus
               />
             </View>
 
             <TouchableOpacity
               style={stepBtnStyle}
-              onPress={() => onCountChange(count + 1)}
+              onPress={() => stepCount(1)}
               activeOpacity={0.7}
               accessibilityRole="button"
               accessibilityLabel="Stok adedini artır"
@@ -121,7 +131,7 @@ export function StockSection({
 
             <TouchableOpacity
               style={stepBtnStyle}
-              onPress={() => onCountChange(count + 10)}
+              onPress={() => stepCount(10)}
               activeOpacity={0.7}
               accessibilityRole="button"
               accessibilityLabel={

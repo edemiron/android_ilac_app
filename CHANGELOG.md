@@ -11,6 +11,10 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - Yapay zekâ özellikleri Google Gemini yerine yuanyuaicloud.cn üzerinden `gpt-6.1-sol` modelini kullanıyor. İzin metni yeni hizmeti söylüyor ve izin yeniden soruluyor.
 - Çok ilaçlı listede etkileşim raporu yarıda kesilmiyor.
 
+### Fixed (2026-12-30 stok, yayınlanmadı)
+- "2 tablet" gibi dozlarda stok alınan adet kadar düşüyor. Eskiden her dozda 1 düşüyor, "Stok azalıyor" uyarısı geç geliyordu.
+- Yarım dozdan kalan stok "9,5" biçiminde yazılıyor ve formda düzenlenebiliyor.
+
 ### Fixed (2026-12-28 İlaçlarım, yayınlanmadı)
 - Toplu silme yalnız ekranda görünen ilaçları kapsıyor. Eskiden süzgeç ya da arama açıkken "Tümü", görünmeyen ilaçları da seçip silebiliyordu.
 - Arama Türkçe harflere takılmıyor ("ibuprofen" → "İbuprofen") ve etken maddeyle de buluyor ("parasetamol" → Parol).

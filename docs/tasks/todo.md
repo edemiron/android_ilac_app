@@ -2,10 +2,16 @@
 
 **Son güncelleme:** 2026-12-30
 
+## ✅ 2026-12-30 Stok düzeltmesi "Kutu" ekranlarına uyarlandı
+- [x] "2 tablet" dozunda stok 2 düşüyor, "Geri al" aynı adedi geri koyuyor; ondalık stok Bugün ve İlaçlarım'da dile göre yazılıyor.
+- [x] Tam test (5.757 geçti), tip, lint ve ölü kod denetimi.
+- [ ] **Cihaz:** Kutu ve stok düzeltmesini birlikte içeren release APK'yı telefonda dene.
+- [ ] Bakıcının ilaç listesinde "Kalan stok" hiç görünmüyor: ekran `med.stock` okuyor, kayıttaki ad `stockCount`.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-30_01-33_stok-duzeltmesi-kutuya-uyarlandi.md`](../archive/v2.5.1_2026-12-30_01-33_stok-duzeltmesi-kutuya-uyarlandi.md)
+
 ## ✅ 2026-12-30 "Kutu" dalı master'a alındı
 - [x] Bugün, İlaçlarım, Takvim ve "Geri al" yerel `master`da; çakışma yok, içerik dalda test edilen kodla aynı.
-- [ ] Stok düzeltmesini (`claude/amazing-stonebraker-dd1211`) Kutu ekranlarına uyarlayıp al.
-- [ ] **Cihaz:** ikisini birlikte içeren release APK'yı telefonda dene.
+- [x] Stok düzeltmesi (`claude/amazing-stonebraker-dd1211`) Kutu ekranlarına uyarlanıp alındı (üstteki bölüm).
 - Kayıt: [`docs/archive/v2.5.1_2026-12-30_01-18_kutu-dali-master-birlesimi.md`](../archive/v2.5.1_2026-12-30_01-18_kutu-dali-master-birlesimi.md)
 
 ## ✅ 2026-12-29 "Kutu" tasarımı: Takvim ekranı
@@ -48,11 +54,11 @@ Kapsam yalnız liste ekranı. Demodaki ilaç sayfası uygulamada hiç yok; ayrı
 - [x] Testler, uzman incelemesi, emülatör, belge.
 - [ ] Gerçek telefon ve release derlemesinde deneme.
 
-Demodan bilerek ayrılanlar: "24 gün yeter" yazısı yok, çünkü uygulama her dozda stoktan 1 düşüyor ve "50 mg" gibi yazılan dozda kaç tablet alındığı kayıtta yok. Silmede "Geri al" yok, çünkü silme buluta da işleniyor.
+Demodan bilerek ayrılanlar: "24 gün yeter" yazısı yok, çünkü "50 mg" gibi yazılan dozda kaç tablet alındığı kayıtta yok. Silmede "Geri al" yok, çünkü silme buluta da işleniyor.
 
 **Değerlendirme:** Beş uzman 31 bulgu yazdı, denetçiler 16'sını doğruladı; 15'i düzeltildi. Kalan biri (ücretsiz ilaç sınırı uyarısı) geçersizdi: sınır iki planda da kapalı. Denetçilerin "kanıtsız" diye elediği iki bulgu TalkBack ile denenince gerçek çıktı ve düzeltildi: seçim modunun açılması ve arama sonucu okunmuyordu.
 
-**Sonraya kalan:** "2 tablet" alınan dozda stoktan yine 1 düşüyor. Kolay Mod süzgeç çiplerini ve küçük düğmeleri büyütmüyor; ikisi ortak bileşen, bütün ekranları etkiler. Klinik cümleler için eczacı ya da hekim onayı hâlâ gerekiyor.
+**Sonraya kalan:** Kolay Mod süzgeç çiplerini ve küçük düğmeleri büyütmüyor; ikisi ortak bileşen, bütün ekranları etkiler. Klinik cümleler için eczacı ya da hekim onayı hâlâ gerekiyor.
 
 ## ✅ 2026-12-29 Bugün ekranında "Geri al"
 Yanlışlıkla "Aldım" ya da "Dozu atla" denen doz 10 saniye içinde geri alınır. Karar (2026-12-29): bakıcı bildirimi ve bulut kaydı bu süre dolunca gider; geri alınan doz telefondan hiç çıkmaz.
@@ -68,6 +74,14 @@ Yanlışlıkla "Aldım" ya da "Dozu atla" denen doz 10 saniye içinde geri alın
 - [ ] **Cihaz:** TalkBack açıkken şerit duyuruluyor ve düğmeye süre dolmadan ulaşılıyor mu?
 - Kapsam dışı: süre dolduktan sonra geri alma, alarm ekranı ve bildirimdeki "Aldım".
 - Kayıt: [`docs/archive/v2.5.1_2026-12-29_16-48_bugun-geri-al.md`](../archive/v2.5.1_2026-12-29_16-48_bugun-geri-al.md)
+
+## ✅ 2026-12-29 Stok, dozun adedi kadar düşüyor
+- [x] "2 tablet" dozunda stok 2 düşüyor; adet bilinmiyorsa ("500 mg") eskisi gibi 1.
+- [x] Yarım dozdan kalan ondalık stok dile göre yazılıyor ve formda düzenlenebiliyor.
+- [ ] Yeni ilaçta stok birimi forma göre gelsin: "2 kapsül" dozunda birim "tablet" kalırsa stok 1 düşüyor.
+- [x] Kutu ekranlarında stok sayıları `formatStockCount` ile yazılıyor, geri alma "2 tablet" dozuyla testli (2026-12-30).
+- [ ] **Cihaz:** dozu "2 tablet", stoku 7, eşiği 5 olan ilaçta "Aldım" → stok 5, "Stok azalıyor" bildirimi geliyor.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-29_20-20_stok-doz-adedi-kadar-dusuyor.md`](../archive/v2.5.1_2026-12-29_20-20_stok-doz-adedi-kadar-dusuyor.md)
 
 ## ✅ 2026-12-29 Ertelenen doz: ayarlar ve kaçan doz süresi
 - [x] Alarm ekranından ve bildirimden ertelenen doz kullanıcının ayarlarıyla kuruluyor (`snoozeDose`); gizlenen ad ve doz yazılmıyor.

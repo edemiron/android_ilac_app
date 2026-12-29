@@ -14,6 +14,7 @@
  */
 
 import {
+  buildStockAlertBody,
   buildAlarmTitle,
   buildAlarmSubtitle,
   buildAlarmBody,
@@ -83,6 +84,18 @@ describe('buildSnoozeTitle', () => {
   });
 });
 
+describe('buildStockAlertBody', () => {
+  it('kalan stoku birimiyle yazar', () => {
+    expect(buildStockAlertBody('Parol', 4, 'tablet')).toContain('son 4 tablet kaldı');
+    expect(buildStockAlertBody('Parol', 1.5, 'tablet')).toContain('son 1,5 tablet kaldı');
+    expect(buildStockAlertBody('Parol', 4)).toContain('son 4 adet kaldı');
+  });
+
+  it('stok bitince kalan sayı yazmaz', () => {
+    expect(buildStockAlertBody('Parol', 0, 'tablet')).toContain('Parol stoğunuz tükendi');
+  });
+});
+
 describe('buildAlarmBody', () => {
   it('stok bilinmiyorsa stok satiri EKLEMEZ', () => {
     // "Kalan stok: 0 adet" ile "stok bilinmiyor" ayni sey degil.
@@ -95,6 +108,12 @@ describe('buildAlarmBody', () => {
     const body = buildAlarmBody({ medicineName: 'Parol', timeLabel: '08:30', stockCount: 0 });
 
     expect(body).toContain('Kalan stok: 0 adet');
+  });
+
+  it('yarım dozdan kalan stoku virgülle yazar', () => {
+    const body = buildAlarmBody({ medicineName: 'Parol', timeLabel: '08:30', stockCount: 9.5 });
+
+    expect(body).toContain('Kalan stok: 9,5 adet');
   });
 
   it('emir kipi kullanmiyor', () => {

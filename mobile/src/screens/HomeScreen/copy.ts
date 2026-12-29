@@ -1,6 +1,7 @@
 /** Bugün ekranının bütün metinleri: Türkçe ve İngilizce tek yerde. */
 import { differenceInMinutes, format, isSameDay, startOfMinute } from 'date-fns';
 import { enUS, tr as trLocale } from 'date-fns/locale';
+import { formatStockCount } from '../../domain/doseStock';
 import type { UndoableDose, UndoOutcome } from '../../stores/helpers/doseUndo';
 import { getInstructionDisplay } from '../AlarmScreen/helpers';
 import { decodeDosage } from '../MedicinesScreen/helpers';
@@ -276,8 +277,13 @@ export function getHomeCopy(language: string) {
     attention: pick('Dikkat gerekenler', 'Needs attention'),
     lowStock: (name: string) => pick(`${name} azalıyor`, `${name} is running low`),
     outOfStock: (name: string) => pick(`${name} bitti`, `${name} has run out`),
-    stockLeft: (count: number, unit: string | undefined) =>
-      pick(`${count} ${unit || 'adet'} kaldı`, `${count} ${unit || 'left'}${unit ? ' left' : ''}`),
+    stockLeft: (count: number, unit: string | undefined) => {
+      const left = formatStockCount(count, key);
+      return pick(
+        `${left} ${unit || 'adet'} kaldı`,
+        unit ? `${left} ${unit} left` : `${left} left`
+      );
+    },
     pharmacies: pick('Nöbetçi eczaneler', 'On-duty pharmacies'),
 
     leaflet: pick('Kullanma talimatı', 'Leaflet'),

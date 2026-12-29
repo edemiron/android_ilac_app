@@ -115,6 +115,15 @@ describe('LowStockGroup', () => {
     expect(getByText('2 adet kaldı')).toBeTruthy();
   });
 
+  it('yarım dozdan kalan stoku dile göre yazar', () => {
+    const { getByText } = renderGroup([
+      createMedicine({ name: 'Aspirin', stockCount: 4.5, stockUnit: 'tablet' }),
+    ]);
+
+    expect(getByText('4,5 tablet kaldı')).toBeTruthy();
+    expect(getHomeCopy('en').stockLeft(4.5, 'tablet')).toBe('4.5 tablet left');
+  });
+
   it('nöbetçi eczane yolu açılır', () => {
     const onPharmaciesPress = jest.fn();
     const { getByLabelText } = renderGroup(

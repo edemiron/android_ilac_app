@@ -4,6 +4,7 @@ import { format, subDays, startOfDay, endOfDay } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import { createScopedLogger } from '../utils/logger';
 import { isLogOnLocalDate } from '../domain/doseLog';
+import { formatStockCount } from '../domain/doseStock';
 import { describeSkipReason } from '../domain/skipReason';
 // Sprint 9.4: Pure helper'lar ./pdfReportHelpers.ts'e tasindi.
 // I/O bagimliligi olmadan test edilebilir.
@@ -252,7 +253,9 @@ function generateHTMLReport(data: ReportData, options: ReportOptions): string {
       const dosage = med.dosage ? fixTurkishCharacters(med.dosage) : '';
       const freq = `${med.frequency}x ${t.perDay}`;
       const instLabel = med.instructions ? getInstructionLabel(med.instructions) : '';
-      const stock = med.stockEnabled ? ` · ${t.stock}: ${med.stockCount} ${t.remaining}` : '';
+      const stock = med.stockEnabled
+        ? ` · ${t.stock}: ${formatStockCount(med.stockCount ?? 0, options.language)} ${t.remaining}`
+        : '';
       const ingredients =
         med.activeIngredients && med.activeIngredients.length > 0
           ? `<div style="font-size:8.5px;color:#0D9488;margin-top:2px;">🧪 ${options.language === 'tr' ? 'Etken Madde' : 'Active Ingredient'}: ${escapeHtml(fixTurkishCharacters(med.activeIngredients.join(', ')))}</div>`
