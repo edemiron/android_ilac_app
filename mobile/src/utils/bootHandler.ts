@@ -8,6 +8,7 @@ import notifee, {
   AndroidImportance,
   AndroidVisibility,
   AndroidStyle,
+  type Notification,
 } from '@notifee/react-native';
 import { createScopedLogger } from './logger';
 import { scheduleMedicineNotification } from './notifications';
@@ -24,15 +25,12 @@ import { ALARM_FSI_CHANNEL_ID, SYNC_STATUS_CHANNEL_ID } from './notifications/ch
 // saatler ve "tam ekran alarm kapali" tercihi sessizce dusuyordu.
 import { resolveNotificationBehavior } from './notifications/behavior';
 import { FULL_SCREEN_ACTION, PRESS_ACTION } from './notifications/config';
-import {
-  buildSnoozeTitle,
-  buildSnoozeBody,
-  resolveShownMedicine,
-} from './notifications/content';
+import { buildSnoozeTitle, buildSnoozeBody, resolveShownMedicine } from './notifications/content';
 // Native AlarmModule'e TEK KOPRU (bkz. notifications/nativeAlarm.ts).
 import { scheduleNativeAlarm, ALARM_KIND_SNOOZE } from './notifications/nativeAlarm';
 // Bildirim kimliklerinin tek kaynagi — 'alarm-' literal'i burada uretilmez.
 import { getAlarmNotificationId } from './notifications/ids';
+import { scheduleSnoozeRepeats } from './notifications/nightRepeats';
 
 const log = createScopedLogger('BootHandler');
 const BOOT_RECOVERY_KEY = STORAGE_KEYS.BOOT_RECOVERY;
@@ -114,56 +112,54 @@ async function scheduleActiveSnooze(
       timeStr
     );
 
-    const notificationId = await notifee.createTriggerNotification(
-      {
-        id: snooze.notificationId,
-        title,
-        subtitle,
-        body,
-        android: {
-          // v2.4.6 Tek Ses Sahibi: tam ekran alarmda kanal SESSIZDIR.
-          channelId: behavior.fullScreenAlarm ? ALARM_FSI_CHANNEL_ID : behavior.channelId,
-          category: AndroidCategory.ALARM,
-          importance: AndroidImportance.HIGH,
-          visibility: behavior.hideMedicineName
-            ? AndroidVisibility.PRIVATE
-            : AndroidVisibility.PUBLIC,
-          ongoing: behavior.fullScreenAlarm,
-          autoCancel: !behavior.fullScreenAlarm,
-          // Cift ses onlemi: tam ekran alarmda sesi AlarmScreen yonetir
-          // (bkz. schedule.ts `loopSound: false`).
-          loopSound: false,
-          fullScreenAction: behavior.fullScreenAlarm ? FULL_SCREEN_ACTION : undefined,
-          pressAction: PRESS_ACTION,
-          smallIcon: 'ic_notification',
-          largeIcon: 'ic_launcher',
-          color: '#0D9488',
-          colorized: true,
-          sound: behavior.fullScreenAlarm ? undefined : behavior.sound,
-          vibrationPattern: behavior.fullScreenAlarm ? undefined : behavior.vibrationPattern,
-          actions: ALARM_ACTIONS,
-          style: {
-            type: AndroidStyle?.BIGTEXT ?? 1,
-            text: body,
-            title,
-            summary: subtitle,
-          },
-        },
-        data: {
-          medicineId: snooze.medicineId,
-          medicineName: shown.name,
-          reminderTimeId: snooze.reminderTimeId,
-          scheduledTime: triggerTime.toISOString(),
-          originalScheduledTime: snooze.originalScheduledTime,
-          fullScreenAlarm: behavior.fullScreenAlarm ? 'true' : 'false',
-          quietHoursActive: behavior.quietHoursActive ? 'true' : 'false',
-          isSnooze: 'true',
-          snoozeId: snooze.id,
-          snoozeCount: String(snooze.snoozeCount),
+    const notification: Notification = {
+      id: snooze.notificationId,
+      title,
+      subtitle,
+      body,
+      android: {
+        // v2.4.6 Tek Ses Sahibi: tam ekran alarmda kanal SESSIZDIR.
+        channelId: behavior.fullScreenAlarm ? ALARM_FSI_CHANNEL_ID : behavior.channelId,
+        category: AndroidCategory.ALARM,
+        importance: AndroidImportance.HIGH,
+        visibility: behavior.hideMedicineName
+          ? AndroidVisibility.PRIVATE
+          : AndroidVisibility.PUBLIC,
+        ongoing: behavior.fullScreenAlarm,
+        autoCancel: !behavior.fullScreenAlarm,
+        // Cift ses onlemi: tam ekran alarmda sesi AlarmScreen yonetir
+        // (bkz. schedule.ts `loopSound: false`).
+        loopSound: false,
+        fullScreenAction: behavior.fullScreenAlarm ? FULL_SCREEN_ACTION : undefined,
+        pressAction: PRESS_ACTION,
+        smallIcon: 'ic_notification',
+        largeIcon: 'ic_launcher',
+        color: '#0D9488',
+        colorized: true,
+        sound: behavior.fullScreenAlarm ? undefined : behavior.sound,
+        vibrationPattern: behavior.fullScreenAlarm ? undefined : behavior.vibrationPattern,
+        actions: ALARM_ACTIONS,
+        style: {
+          type: AndroidStyle?.BIGTEXT ?? 1,
+          text: body,
+          title,
+          summary: subtitle,
         },
       },
-      trigger
-    );
+      data: {
+        medicineId: snooze.medicineId,
+        medicineName: shown.name,
+        reminderTimeId: snooze.reminderTimeId,
+        scheduledTime: triggerTime.toISOString(),
+        originalScheduledTime: snooze.originalScheduledTime,
+        fullScreenAlarm: behavior.fullScreenAlarm ? 'true' : 'false',
+        quietHoursActive: behavior.quietHoursActive ? 'true' : 'false',
+        isSnooze: 'true',
+        snoozeId: snooze.id,
+        snoozeCount: String(snooze.snoozeCount),
+      },
+    };
+    const notificationId = await notifee.createTriggerNotification(notification, trigger);
 
     // Native AlarmManager alarmi YALNIZCA tam ekran alarm etkinken kurulur
     // (schedule.ts ile ayni kural; aksi halde "tam ekran kapali" ayari
@@ -177,6 +173,12 @@ async function scheduleActiveSnooze(
         ALARM_KIND_SNOOZE
       );
     }
+    await scheduleSnoozeRepeats(
+      { medicineId: snooze.medicineId, reminderTimeId: snooze.reminderTimeId },
+      notification,
+      behavior,
+      triggerTime
+    );
 
     return notificationId;
   } catch (error) {

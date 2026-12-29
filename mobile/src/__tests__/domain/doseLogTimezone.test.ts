@@ -230,9 +230,10 @@ describe('okuma noktaları — gece yarısından sonra UTC-Z yazılmış doz', (
 
   it('markMissedReminders alınmış doz için ikinci bir missed üretmez', () => {
     const now = new Date(2026, 11, 20, 2, 0); // yerel 02:00, grace (60 dk) geçti
-    expect(markMissedReminders([medicine], [nightReminder], [takenZ], now)).toEqual([]);
+    const startedToday = { ...medicine, startDate: '2026-12-20T00:00:00' };
+    expect(markMissedReminders([startedToday], [nightReminder], [takenZ], now)).toEqual([]);
     // Kontrol: log yokken gerçekten missed üretiliyor.
-    expect(markMissedReminders([medicine], [nightReminder], [], now)).toHaveLength(1);
+    expect(markMissedReminders([startedToday], [nightReminder], [], now)).toHaveLength(1);
   });
 
   it('countPendingDosesForDay dozu bekleyen saymaz', () => {

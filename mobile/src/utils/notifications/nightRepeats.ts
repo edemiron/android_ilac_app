@@ -17,6 +17,10 @@
  *   alarm kimligi iptal edildiginde (`cancelNotification`) silinir, ana alarm
  *   yeniden kuruldugunda yeniden uretilir. Doz cozumlendiginde zincir ana
  *   alarmi yeniden kurdugu icin yinelemeler kendiliginden durur.
+ * - ERTELENEN dozun yinelemeleri ayni kuralla ERTELEMENIN golgesidir: kimlikleri
+ *   ayridir, cunku erteleme kurulurken ana alarm ertesi gune yeniden kurulur ve
+ *   o geceki ana yinelemeleri siler. Hatirlatma basina tek takimdir; yeniden
+ *   ertelemek oncekini siler.
  * - Onceden kurulur; calmalari icin JS gerekmez.
  * - Yalnizca SIRADAKI doz icin kurulur, yedek gunler icin kurulmaz (bekleyen
  *   alarm sayisi sinirli; yedek gun zaten JS'in hic calismadigi istisnadir).
@@ -26,9 +30,13 @@
  *   kurulmaz: o kullanici her saatte tek bildirimi kendisi secmistir.
  */
 
-import notifee from '@notifee/react-native';
+import notifee, { AlarmType, TriggerType, type Notification } from '@notifee/react-native';
 import { createScopedLogger } from '../logger';
-import { getNightRepeatNotificationId } from './ids';
+import {
+  getNightRepeatNotificationId,
+  getSnoozeRepeatNotificationId,
+  type AlarmNotificationTarget,
+} from './ids';
 import type { ResolvedNotificationBehavior } from './behavior';
 
 const log = createScopedLogger('NotificationNightRepeat');
@@ -64,18 +72,59 @@ export function resolveNightRepeatDates(behavior: NightRepeatBehavior, triggerDa
   );
 }
 
-/** Bir hatirlatmanin bekleyen ve ekranda duran tum gece yinelemelerini iptal eder. */
-export async function cancelNightRepeats(
-  medicineId: string,
-  reminderTimeId: string
+/**
+ * Gece Modu icinde calacak ERTELEMENIN yinelemelerini kurar: `notification`in
+ * gecici kopyalari. Gunduz calacaksa hicbir sey kurmaz. Hata, ertelemenin
+ * kurulumunu BASARISIZ SAYDIRMAZ.
+ */
+export async function scheduleSnoozeRepeats(
+  { medicineId, reminderTimeId }: AlarmNotificationTarget,
+  notification: Notification,
+  behavior: NightRepeatBehavior,
+  triggerTime: Date
 ): Promise<void> {
+  const timeoutAfter = resolveNightRepeatIntervalMs(behavior.settings);
+  try {
+    for (const [index, fireAt] of resolveNightRepeatDates(behavior, triggerTime).entries()) {
+      await notifee.createTriggerNotification(
+        {
+          ...notification,
+          id: getSnoozeRepeatNotificationId(medicineId, reminderTimeId, index + 1),
+          android: { ...notification.android, timeoutAfter },
+          data: { ...notification.data, isNightRepeat: 'true' },
+        },
+        {
+          type: TriggerType.TIMESTAMP,
+          timestamp: fireAt.getTime(),
+          alarmManager: { allowWhileIdle: true, type: AlarmType.SET_ALARM_CLOCK },
+        }
+      );
+    }
+  } catch (error) {
+    log.warn('Ertelemenin gece yinelemeleri kurulamadi', {
+      medicineId,
+      reminderTimeId,
+      error: String(error),
+    });
+  }
+}
+
+async function cancelRepeats(idAt: (index: number) => string): Promise<void> {
   for (let index = 1; index <= MAX_NIGHT_REPEATS; index++) {
     try {
-      await notifee.cancelNotification(
-        getNightRepeatNotificationId(medicineId, reminderTimeId, index)
-      );
+      await notifee.cancelNotification(idAt(index));
     } catch (error) {
       log.warn('Gece yinelemesi iptal edilemedi', { index, error: String(error) });
     }
   }
+}
+
+/** Ana alarmin bekleyen ve ekranda duran tum gece yinelemelerini iptal eder. */
+export function cancelNightRepeats(medicineId: string, reminderTimeId: string): Promise<void> {
+  return cancelRepeats(index => getNightRepeatNotificationId(medicineId, reminderTimeId, index));
+}
+
+/** Ertelenen dozun bekleyen ve ekranda duran tum gece yinelemelerini iptal eder. */
+export function cancelSnoozeRepeats(medicineId: string, reminderTimeId: string): Promise<void> {
+  return cancelRepeats(index => getSnoozeRepeatNotificationId(medicineId, reminderTimeId, index));
 }

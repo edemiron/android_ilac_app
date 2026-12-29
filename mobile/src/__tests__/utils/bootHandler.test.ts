@@ -259,6 +259,31 @@ describe('reRegisterAllAlarms — kullanici ayarlari korunur', () => {
     expect(notification.android.channelId).toContain('medicine-reminders-');
   });
 
+  it("Gece Modu'na dusen erteleme yinelemeleriyle birlikte geri yuklenir", async () => {
+    const clock = (offsetMinutes: number) =>
+      new Date(Date.now() + offsetMinutes * 60_000).toTimeString().slice(0, 5);
+    await seed({
+      ...base,
+      snoozes: [futureSnooze()],
+      settings: {
+        ...userSettings,
+        fullScreenAlarmEnabled: true,
+        quietHoursEnabled: true,
+        quietHoursStart: clock(-60),
+        quietHoursEnd: clock(120),
+        snoozeDuration: 5,
+        maxSnoozeCount: 2,
+      },
+    });
+
+    const result = await reRegisterAllAlarms('test');
+
+    expect(result.snoozes).toBe(1);
+    expect(
+      (notifee.createTriggerNotification as jest.Mock).mock.calls.map(([config]) => config.id)
+    ).toEqual(['snooze-bg-123', 'repeat-med-1-rt-1-snooze-1', 'repeat-med-1-rt-1-snooze-2']);
+  });
+
   it('tam ekran ACIK iken geri yuklenen erteleme tam ekran alarmdir', async () => {
     await seed({
       ...base,

@@ -2,6 +2,30 @@
 
 **Son güncelleme:** 2026-12-29
 
+## ✅ 2026-12-29 Ölçüm penceresi boş açılıyor
+- [x] Tansiyon, şeker ve nabız alanları boş açılıyor; zorunlu alan boşsa ya da sayı değilse kayıt yapılmıyor, eksik alan yazılıyor ve ekran okuyucuya söyleniyor.
+- [x] Nabız türünde hiç alan yoktu, gizli 72 kaydediliyordu; kendi alanı eklendi.
+- [x] Önceden kaydedilmiş ölçümler "Ölçüm ekle" penceresindeki "Önceki kayıtlar" listesinden onayla silinebiliyor (kullanıcı kararı).
+- [ ] Takvim dalı (`claude/android-design-list-6adda4`) birleşince ölçüm kartına da "Önceki kayıtlar" girişi eklensin mi, bakılacak.
+- [ ] **Karar:** akla uygunluk sınırı (0, 9999 gibi) istenir mi? Şu an yok.
+- [x] Belirti şiddeti seçili gelmiyor, seçilmeden kaydedilmiyor (kullanıcı kararı).
+- [x] **Emülatör (Android 15):** boş kaydetme, silme, ortalamanın değişmesi, yeniden açılış, TalkBack, 2 kat yazı ve koyu tema.
+- [ ] **Hata:** yazı boyutu uygulama açıkken değişince metinler yeniden başlatana kadar kırpılıyor (bütün uygulama).
+- Kayıt: [`docs/archive/v2.5.1_2026-12-29_22-33_olcum-penceresi-bos-aciliyor.md`](../archive/v2.5.1_2026-12-29_22-33_olcum-penceresi-bos-aciliyor.md)
+
+## ✅ 2026-12-29 Ertelenen doz: ayarlar ve kaçan doz süresi
+- [x] Alarm ekranından ve bildirimden ertelenen doz kullanıcının ayarlarıyla kuruluyor (`snoozeDose`); gizlenen ad ve doz yazılmıyor.
+- [x] "Kaçırıldı" süresi etkin ertelemenin çalma anından sayılıyor; erteleme kaydı bu süre dolmadan silinmiyor.
+- [x] Gece Modu'na düşen erteleme tam ekran açmıyor, yanıtlanana kadar yineleniyor (kullanıcı kararı).
+- [ ] Native "10 Dk Ertele" düğmesi erteleme kaydı yazmıyor; kaçan doz hesabı onu görmüyor.
+- [ ] Dozu bakıcı başka telefondan işaretlerse bekleyen erteleme ve yinelemeleri iptal olmuyor.
+- [ ] Bugün ekranı dalı (`claude/android-design-list-6adda4`) birleşince o da `snoozeDose` kullansın, `ScheduleSnoozeParams.settings` zorunlu olsun.
+- [x] **Emülatör (Android 15):** uygulama açıkken, kapalıyken, kilitli telefonda ve yeniden başlatmadan sonra erteleme; gece yinelemeleri, "Aldım" ve "kaçırıldı" süresi doğru. Ayrıntı arşiv kaydında.
+- [ ] **Cihaz (gerçek telefon):** Gece Modu'nda ertele → melodi 5 dk arayla duyuluyor, "Aldım" deyince duruyor.
+- [x] **Gece yarısını aşan doz:** "kaçırıldı" denetimi artık dünün dozlarına da bakıyor; 23:30 dozu ve geç ertelenen 22:30 dozu doğru güne yazılıyor. Emülatörde denendi.
+- [ ] **Kaçırıldı denetiminin kalan boşlukları:** uygulama iki günden uzun açılmazsa aradaki günler kayıtsız kalıyor; stok takibi açık ilaçta sonraki doz uygulama açılmadan alınırsa dünkü kaçan doz yazılmıyor (stok düşümü de ilacın değişiklik damgasını yeniliyor).
+- Kayıt: [`docs/archive/v2.5.1_2026-12-29_16-06_ertelenen-doz-ayar-ve-kacan-doz.md`](../archive/v2.5.1_2026-12-29_16-06_ertelenen-doz-ayar-ve-kacan-doz.md)
+
 ## ✅ 2026-12-29 Alarm kartındaki rozetler de gizleniyor
 - [x] Ayar açık ve telefon kilitliyken "Hayati İlaç" ve kullanım talimatı rozetleri yok, kilit açılınca geri geliyor (testle doğrulandı).
 - [ ] **Cihaz:** ayar açıkken hayati bir ilacın alarmını kilitli telefonda çaldır → rozet yok → kilidi aç → ad ve rozetler görünür.

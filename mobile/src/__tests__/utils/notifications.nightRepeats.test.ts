@@ -52,7 +52,7 @@ jest.mock('../../utils/logger', () => ({
 
 import notifee from '@notifee/react-native';
 import { resolveNotificationBehavior } from '../../utils/notifications/behavior';
-import { cancelNotification } from '../../utils/notifications/cancel';
+import { cancelMedicineNotifications, cancelNotification } from '../../utils/notifications/cancel';
 import { ensureUpcomingAlarms } from '../../utils/notifications/continuity';
 import {
   belongsToMedicine,
@@ -61,7 +61,10 @@ import {
   isNightRepeatNotificationId,
 } from '../../utils/notifications/ids';
 import { MAX_NIGHT_REPEATS, resolveNightRepeatDates } from '../../utils/notifications/nightRepeats';
-import { scheduleMedicineNotification } from '../../utils/notifications/schedule';
+import {
+  scheduleMedicineNotification,
+  scheduleSnoozeNotification,
+} from '../../utils/notifications/schedule';
 import { createDefaultUserSettings } from '../../utils/defaultSettings';
 import type { Medicine, ReminderTime } from '../../types';
 
@@ -292,5 +295,91 @@ describe('ensureUpcomingAlarms — eksik gece yinelemeleri', () => {
     pendingMain(dayReminder, new Date(2026, 10, 12, 21, 0, 0));
     await ensureUpcomingAlarms(state(dayReminder), 'test', NOW);
     expect(mocked.createTriggerNotification).not.toHaveBeenCalled();
+  });
+});
+
+// Erteleme o gecenin yinelemelerini iptal eder; kendi yinelemesi olmazsa doz tek kısa sesle kaçar.
+describe('scheduleSnoozeNotification — Gece Modu içinde çalacak erteleme', () => {
+  const RING = new Date(2026, 10, 12, 23, 40, 0);
+  const target = { medicineId: 'med-1', reminderTimeId: 'rt-night' };
+  const snoozeRepeatIds = [1, 2, 3].map(index => `repeat-med-1-rt-night-snooze-${index}`);
+  const snooze = (settings = nightSettings, triggerTime = RING) =>
+    scheduleSnoozeNotification({
+      medicine,
+      reminderTime: nightReminder,
+      snoozeId: 's1',
+      originalScheduledTime: '2026-11-12T23:30:00',
+      snoozeCount: 1,
+      settings,
+      triggerTime,
+    });
+  const repeats = () => triggerCalls().filter(call => isNightRepeatNotificationId(call.id));
+
+  it('erteleme ayarındaki süre ve sayı kadar yinelenir, karar aynı doza yazılır', async () => {
+    await snooze();
+
+    expect(repeats().map(call => call.id)).toEqual(snoozeRepeatIds);
+    expect(repeats().map(call => (call.timestamp - RING.getTime()) / MINUTE)).toEqual([5, 10, 15]);
+
+    const main = triggerCalls().find(call => call.id === 'snooze-med-1-rt-night-s1');
+    expect(main?.timestamp).toBe(RING.getTime());
+    expect(main?.config.android.timeoutAfter).toBeUndefined();
+    for (const repeat of repeats()) {
+      expect(repeat.config.data).toEqual({ ...main?.config.data, isNightRepeat: 'true' });
+      expect(repeat.config.android).toEqual({
+        ...main?.config.android,
+        timeoutAfter: 5 * MINUTE,
+      });
+      expect(repeat.config.android.fullScreenAction).toBeUndefined();
+    }
+    expect(mockScheduleNativeAlarm).not.toHaveBeenCalled();
+  });
+
+  it('ad gizliyken yinelemelerde de ilaç adı ve dozu yazılmaz', async () => {
+    await snooze({ ...nightSettings, hideMedicineNameInReminders: true });
+    expect(repeats()).toHaveLength(3);
+    expect(JSON.stringify(triggerCalls())).not.toMatch(/Aspirin|500mg/);
+  });
+
+  it.each([
+    ['gündüz çalacaksa', {}, new Date(2026, 10, 12, 21, 0, 0)],
+    ['Gece Modu kapalıysa', { quietHoursEnabled: false }, RING],
+    ['tam ekran alarm ayarı kapalıysa', { fullScreenAlarmEnabled: false }, RING],
+  ])('%s yinelenmez', async (_name, overrides, triggerTime) => {
+    await snooze({ ...nightSettings, ...overrides }, triggerTime);
+    expect(repeats()).toEqual([]);
+  });
+
+  it('yeniden ertelenince eski yinelemeler yenileri kurulmadan önce iptal edilir', async () => {
+    await snooze();
+    const cancelOrders = mocked.cancelNotification.mock.calls.flatMap(([id], index) =>
+      String(id).startsWith('repeat-med-1-rt-night-snooze-')
+        ? [mocked.cancelNotification.mock.invocationCallOrder[index]]
+        : []
+    );
+    expect(cancelOrders).toHaveLength(MAX_NIGHT_REPEATS);
+    expect(Math.max(...cancelOrders)).toBeLessThan(
+      mocked.createTriggerNotification.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('erteleme iptal edilince yalnız kendi yinelemeleri iptal edilir', async () => {
+    await cancelNotification('snooze-med-1-rt-night-s1', target);
+    const ids = mocked.cancelNotification.mock.calls.map(call => call[0]);
+    expect(ids).toEqual(expect.arrayContaining(snoozeRepeatIds));
+    expect(ids).not.toContain('repeat-med-1-rt-night-1');
+  });
+
+  // Erteleme kurulur kurulmaz ana alarm ertesi güne yeniden kurulur; o iptal ertelemeye dokunmamalı.
+  it('ana alarm iptal edilince ertelemenin yinelemeleri kalır', async () => {
+    await cancelNotification('alarm-med-1-rt-night', target);
+    const ids = mocked.cancelNotification.mock.calls.map(call => String(call[0]));
+    expect(ids.filter(id => id.includes('-snooze-'))).toEqual([]);
+  });
+
+  it('ilacın bildirimleri silinince, erteleme çalmış olsa bile bekleyen yinelemeler gider', async () => {
+    mocked.getTriggerNotificationIds.mockResolvedValue([snoozeRepeatIds[2]]);
+    await cancelMedicineNotifications('med-1');
+    expect(mocked.cancelNotification.mock.calls.map(call => call[0])).toContain(snoozeRepeatIds[2]);
   });
 });

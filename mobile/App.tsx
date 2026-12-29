@@ -63,7 +63,6 @@ import { RootStackParamList, MainTabParamList, AuthStackParamList } from './src/
 import {
   setupNotificationListeners,
   dismissNotification,
-  scheduleSnoozeNotification,
   cancelMedicineNotifications,
   cleanupOrphanNotifications,
   cancelAllNotifications,
@@ -72,7 +71,7 @@ import {
 import { useMedicineStore, whenNotificationWorkSettled } from './src/stores/medicineStore';
 import { ensureUpcomingAlarms } from './src/utils/notifications/continuity';
 import { applyPendingNativeAlarmActions } from './src/utils/notifications/nativeAlarmActions';
-import { generateId } from './src/utils/idGenerator';
+import { snoozeDose } from './src/stores/helpers/snoozeDose';
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
 import { UserProfileProvider } from './src/hooks/useUserProfile';
 import { AccentProvider } from './src/contexts/AccentContext';
@@ -348,8 +347,7 @@ function AppContent() {
   const { colors, isDark } = useTheme();
   const { t, language } = useLanguage();
   const { user, isLoading: authLoading, isAuthenticated } = useAuth();
-  const { settings, setUserId, syncFromCloud, logMedicineTaken, logMedicineSkipped } =
-    useMedicineStore();
+  const { setUserId, syncFromCloud, logMedicineTaken, logMedicineSkipped } = useMedicineStore();
 
   const navTheme = React.useMemo(
     () => ({
@@ -585,30 +583,20 @@ function AppContent() {
             (rt: { id: string }) => rt.id === data.reminderTimeId
           );
           if (reminderTime) {
-            const snoozeDuration = settings.snoozeDuration || 5;
-            const snoozeId = generateId();
-
-            const result = await scheduleSnoozeNotification({
-              medicine,
-              reminderTime,
-              snoozeDuration,
-              snoozeId,
-              originalScheduledTime,
-              snoozeCount: usedSnoozeCount + 1,
-            });
-
-            if (result) {
-              storeState.createSnooze(
-                data.medicineId,
-                data.reminderTimeId,
+            try {
+              await snoozeDose(storeState, {
+                medicine,
+                reminderTime,
                 originalScheduledTime,
-                result.triggerTime,
-                result.notificationId
-              );
-              console.log("Snooze oluşturuldu ve DB'ye kaydedildi:", result.notificationId);
+                snoozeCount: usedSnoozeCount + 1,
+              });
+            } catch (error) {
+              appLog.error('Bildirimden erteleme basarisiz', { error });
             }
           }
         }
+        // Sonraki calmayi kurar; bu gecenin ANA yinelemelerini de o iptal eder.
+        await rearmAfterNotificationAction();
       } else if (actionId === 'stop') {
         // Bildirimi kapat
         await dismissNotification(notificationId);
@@ -620,7 +608,7 @@ function AppContent() {
         console.log('Alarm kapatıldı:', data.medicineId);
       }
     },
-    [logMedicineTaken, logMedicineSkipped, settings.snoozeDuration, handleIncomingAlarm]
+    [logMedicineTaken, logMedicineSkipped, handleIncomingAlarm]
   );
 
   // Notifee event listener'larını kur

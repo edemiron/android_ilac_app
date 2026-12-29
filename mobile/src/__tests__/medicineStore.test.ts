@@ -9,7 +9,7 @@ import { generateId } from '../utils/idGenerator';
 import { SyncQueue } from '../utils/syncQueue';
 import { markMissedReminders } from '../utils/missedReminders';
 import { validateSyncData } from '../utils/syncDataValidator';
-import { MedicineLog } from '../types';
+import { Medicine, MedicineLog } from '../types';
 import {
   createMedicine,
   createReminderTime,
@@ -198,9 +198,15 @@ function delay(ms: number): Promise<void> {
 describe('markMissedReminders', () => {
   beforeEach(() => resetCounter());
 
+  /** Denetlenen gün başlayan ilaç: önceki günün dozları bu testlerin konusu değil. */
+  const createMedicineFromToday = (overrides: Partial<Medicine>) =>
+    createMedicine({ startDate: '2024-01-15T00:00:00', ...overrides });
+
   it('should mark reminders as missed if scheduled time has passed', () => {
     const now = new Date('2024-01-15T14:00:00');
-    const medicines = [createMedicine({ id: 'med-1', name: 'Test Medicine', isActive: true })];
+    const medicines = [
+      createMedicineFromToday({ id: 'med-1', name: 'Test Medicine', isActive: true }),
+    ];
     const reminderTimes = [
       createReminderTime({ id: 'rt-1', medicineId: 'med-1', time: '08:00', isEnabled: true }),
       createReminderTime({ id: 'rt-2', medicineId: 'med-1', time: '12:00', isEnabled: true }),
@@ -220,7 +226,9 @@ describe('markMissedReminders', () => {
 
   it('should not mark reminders that already have logs', () => {
     const now = new Date('2024-01-15T14:00:00');
-    const medicines = [createMedicine({ id: 'med-1', name: 'Test Medicine', isActive: true })];
+    const medicines = [
+      createMedicineFromToday({ id: 'med-1', name: 'Test Medicine', isActive: true }),
+    ];
     const reminderTimes = [
       createReminderTime({ id: 'rt-1', medicineId: 'med-1', time: '08:00', isEnabled: true }),
       createReminderTime({ id: 'rt-2', medicineId: 'med-1', time: '12:00', isEnabled: true }),
@@ -243,7 +251,9 @@ describe('markMissedReminders', () => {
 
   it('should skip inactive medicines', () => {
     const now = new Date('2024-01-15T14:00:00');
-    const medicines = [createMedicine({ id: 'med-1', name: 'Inactive Medicine', isActive: false })];
+    const medicines = [
+      createMedicineFromToday({ id: 'med-1', name: 'Inactive Medicine', isActive: false }),
+    ];
     const reminderTimes = [
       createReminderTime({ id: 'rt-1', medicineId: 'med-1', time: '08:00', isEnabled: true }),
     ];
@@ -257,7 +267,9 @@ describe('markMissedReminders', () => {
 
   it('should skip disabled reminder times', () => {
     const now = new Date('2024-01-15T14:00:00');
-    const medicines = [createMedicine({ id: 'med-1', name: 'Test Medicine', isActive: true })];
+    const medicines = [
+      createMedicineFromToday({ id: 'med-1', name: 'Test Medicine', isActive: true }),
+    ];
     const reminderTimes = [
       createReminderTime({ id: 'rt-1', medicineId: 'med-1', time: '08:00', isEnabled: false }),
     ];
@@ -273,7 +285,9 @@ describe('markMissedReminders', () => {
     // If scheduled at 12:00 and current time is 12:10, should not be marked missed yet
     // Grace period is typically 30-60 minutes
     const now = new Date('2024-01-15T12:10:00');
-    const medicines = [createMedicine({ id: 'med-1', name: 'Test Medicine', isActive: true })];
+    const medicines = [
+      createMedicineFromToday({ id: 'med-1', name: 'Test Medicine', isActive: true }),
+    ];
     const reminderTimes = [
       createReminderTime({ id: 'rt-1', medicineId: 'med-1', time: '12:00', isEnabled: true }),
     ];
@@ -294,7 +308,9 @@ describe('markMissedReminders', () => {
   it('should mark as missed after grace period expires', () => {
     // If scheduled at 12:00 and current time is 12:45, should be marked missed
     const now = new Date('2024-01-15T12:45:00');
-    const medicines = [createMedicine({ id: 'med-1', name: 'Test Medicine', isActive: true })];
+    const medicines = [
+      createMedicineFromToday({ id: 'med-1', name: 'Test Medicine', isActive: true }),
+    ];
     const reminderTimes = [
       createReminderTime({ id: 'rt-1', medicineId: 'med-1', time: '12:00', isEnabled: true }),
     ];
