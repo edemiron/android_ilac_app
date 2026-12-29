@@ -1,730 +1,295 @@
 /**
- * HomeScreen — Ana İlaç Takip Ekranı
+ * Bugün ekranı ("Kutu"): gün, dört gözlü bir ilaç kutusudur.
  *
- * Design Pattern: Clean UI View / Presenter Pattern
- * İş mantığı, state ve zaman dilimi hesaplamaları `useHomeController` Presenter Hook'una
- * delege edilmiştir. Bu dosya yalnızca UI render ve layout koordinasyonundan sorumludur.
+ * Üstte kutu ve tek karar (sıradaki doz), altta uyarılar, hafta ve günün listesi durur. Veri ve
+ * kayıt `useHomeController` içindedir. Kolay Mod ayrı bir ekran değildir: aynı ekran büyür,
+ * hafta şeridi kalkar, erteleme tek dokunuş olur.
  */
-
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from 'react-native-vector-icons/Ionicons';
-import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { format, differenceInDays, startOfDay, parseISO } from 'date-fns';
-
-import { RootStackParamList } from '../types';
-import { withAlpha, ALPHA } from '../utils/colors';
+import { useState } from 'react';
+import { ScrollView, StatusBar, StyleSheet, View } from 'react-native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ClinicalButton } from '../components/common/ClinicalButton';
-import { ConfirmDialog } from '../components/common/ConfirmDialog';
-import { SkipReasonModal } from '../components/common/SkipReasonModal';
 import { EmergencySosModal } from '../components/common/EmergencySosModal';
-import { BatchMedicineImportModal } from '../components/common/BatchMedicineImportModal';
-
-// Alt Bileşenler
-import { CurrentDoseCard } from './HomeScreen/components/CurrentDoseCard';
-import { Header } from './HomeScreen/components/Header';
-import { WeeklyCalendarStrip } from './HomeScreen/components/WeeklyCalendarStrip';
-import { TimeSlotGrid } from './HomeScreen/components/TimeSlotGrid';
-import { TimeSlotModal } from './HomeScreen/components/TimeSlotModal';
-import { SeniorHomeView } from './HomeScreen/components/SeniorHomeView';
-import { AlarmHealthBanner } from './HomeScreen/components/AlarmHealthBanner';
-import { StatsGrid } from './HomeScreen/components/StatsGrid';
-
+import { useTheme } from '../contexts/ThemeContext';
+import { useHaptics } from '../hooks/useHaptics';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
-import { MIN_TOUCH_TARGET } from '../theme/a11y';
-import { getMenuColors, MENU } from '../theme/menu';
+import { MENU } from '../theme/menu';
+import { usePillboxColors } from '../theme/pillbox';
 import { layout } from '../theme/tokens';
-
-// Presenter Hook
+import type { RootStackParamList } from '../types';
+import { AlarmHealthBanner } from './HomeScreen/components/AlarmHealthBanner';
+import { BoxHeader } from './HomeScreen/components/BoxHeader';
+import { DayList } from './HomeScreen/components/DayList';
+import { DoseHero } from './HomeScreen/components/DoseHero';
+import { DoseSheets, type SheetKind } from './HomeScreen/components/DoseSheets';
+import { ExpiryWarning } from './HomeScreen/components/ExpiryWarning';
+import { LowStockGroup } from './HomeScreen/components/LowStockGroup';
+import { NoticeStrip } from './HomeScreen/components/NoticeStrip';
+import { PillBox } from './HomeScreen/components/PillBox';
+import { UndoStrip } from './HomeScreen/components/UndoStrip';
+import { WeeklyCalendarStrip } from './HomeScreen/components/WeeklyCalendarStrip';
+import { isEarlyTake, type DayDose } from './HomeScreen/dayBox';
+import { useCaregiverPhone } from './HomeScreen/hooks/useCaregiverPhone';
+import { useForegroundSync } from './HomeScreen/hooks/useForegroundSync';
 import { useHomeController } from './HomeScreen/hooks/useHomeController';
+import { useSpokenDoses } from './HomeScreen/hooks/useSpokenDoses';
+import { useUndoWindow } from './HomeScreen/hooks/useUndoWindow';
+import { SENIOR_SNOOZE_MINUTES } from './HomeScreen/types';
 
-type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+const TABLET_MAX_WIDTH = 960;
 
 export default function HomeScreen() {
-  const navigation = useNavigation<NavigationProp>();
-  const [batchImportVisible, setBatchImportVisible] = React.useState(false);
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const isFocused = useIsFocused();
+  const insets = useSafeAreaInsets();
   const { isTablet } = useResponsiveLayout();
-  const {
-    colors,
-    isDark,
-    language,
-    user,
-    firstName,
-    dateLocale,
-    greeting,
-    dynamicDate,
-    selectedCalendarDate,
-    setSelectedCalendarDate,
-    isSelectedDateToday,
-    refreshing,
-    onRefresh,
-    todayReminders,
-    weeklyLogsSummary,
-    completedCount,
-    totalCount,
-    currentStreak,
-    currentReminder,
-    lowStockMedicines,
-    snoozes,
-    isSeniorMode,
-    toggleSeniorMode,
-    activeSlotKey,
-    activeModalSlotKey,
-    setActiveModalSlotKey,
-    groupedTimeline,
-    selectedModalSlot,
-    expiryModalVisible,
-    setExpiryModalVisible,
-    expiringMedicines,
-    skipModalVisible,
-    setSkipModalVisible,
-    skipTargetReminder,
-    setSkipTargetReminder,
-    emergencyModalVisible,
-    setEmergencyModalVisible,
-    caregiverPhone,
-    handleTake,
-    handleSkip,
-    handleConfirmSkip,
-    handleSnooze,
-    handleEmergencySos,
-  } = useHomeController();
-  const menu = getMenuColors(colors);
-  const isTr = language === 'tr';
+  const { colors } = useTheme();
+  const box = usePillboxColors();
+  const haptics = useHaptics();
+  const home = useHomeController();
+  const { copy, senior, user, now } = home;
+  const speech = useSpokenDoses(home.language, isFocused);
+  const caregiverPhone = useCaregiverPhone(user?.uid);
+  useForegroundSync();
+  const undoStrip = useUndoWindow(isFocused, copy);
 
-  // 1. Yaşlı Dostu Modu (Senior Mode View)
-  if (isSeniorMode) {
-    return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-        <SeniorHomeView
-          displayName={user?.displayName || firstName}
-          todayReminders={todayReminders}
-          lowStockMedicines={lowStockMedicines}
-          onTakeMedicine={async (reminderTimeId: string) => {
-            handleTake(reminderTimeId);
-          }}
-          onSnoozeMedicine={async (reminderTimeId: string) => {
-            const reminder = todayReminders.find(r => r.reminderTime.id === reminderTimeId);
-            if (reminder) {
-              await handleSnooze(reminder, 15);
-            }
-          }}
-          onSkipMedicine={(reminderTimeId: string, medicineId: string, medicineName: string) => {
-            setSkipTargetReminder({ reminderTimeId, medicineId, medicineName });
-            setSkipModalVisible(true);
-          }}
-          onToggleSeniorMode={toggleSeniorMode}
-          onNavigateToPharmacy={() => navigation.navigate('DutyPharmacy' as never)}
-          onSosPress={handleEmergencySos}
-        />
-        <SkipReasonModal
-          visible={skipModalVisible}
-          medicineName={skipTargetReminder?.medicineName || ''}
-          onCancel={() => {
-            setSkipModalVisible(false);
-            setSkipTargetReminder(null);
-          }}
-          onConfirm={handleConfirmSkip}
-        />
-        <EmergencySosModal
-          visible={emergencyModalVisible}
-          onClose={() => setEmergencyModalVisible(false)}
-          userId={user?.uid}
-          userName={user?.displayName || firstName || 'Hasta'}
-          caregiverPhone={caregiverPhone}
-          onNavigateToPharmacy={() => navigation.navigate('DutyPharmacy' as never)}
-          colors={colors}
-          language={language}
-        />
-      </SafeAreaView>
-    );
-  }
+  const [sosVisible, setSosVisible] = useState(false);
+  // Pencere dozun kendisini değil kimliğini tutar: açıkken alarmdan alınan doz güncel görünür.
+  const [sheet, setSheet] = useState<{ open: SheetKind | null; ids: string[] }>({
+    open: null,
+    ids: [],
+  });
+  const openSheet = (open: SheetKind, doses: DayDose[]) =>
+    setSheet({ open, ids: doses.map(dose => dose.id) });
+  const sheetDoses = home.listed.filter(dose => sheet.ids.includes(dose.id));
 
-  // 2. Standart Görünüm (Standard Timeline View)
+  const requestTake = (doses: DayDose[]) => {
+    if (doses.some(dose => isEarlyTake(dose, now))) openSheet('early', doses);
+    else home.takeDoses(doses);
+  };
+  const requestSnooze = (doses: DayDose[]) => {
+    if (senior) home.snoozeDoses(doses, SENIOR_SNOOZE_MINUTES);
+    else openSheet('snooze', doses);
+  };
+
+  const [firstMissed] = home.missed;
+  const missedInHero =
+    home.hero.kind === 'doses' && home.hero.doses.some(dose => dose.state === 'missed');
+  const width = { maxWidth: isTablet ? TABLET_MAX_WIDTH : layout.readableContentMaxWidth };
+
+  const dayList = (
+    <DayList
+      doses={home.listed}
+      countedDoses={home.doses}
+      date={home.date}
+      copy={copy}
+      senior={senior}
+      onDosePress={dose => openSheet('options', [dose])}
+    />
+  );
+  const weekStrip = !senior && (
+    <View style={[styles.week, { backgroundColor: colors.card, borderColor: colors.tabBarBorder }]}>
+      <WeeklyCalendarStrip
+        selectedDate={home.date}
+        onSelectDate={home.selectDate}
+        summaries={home.weekSummary}
+      />
+    </View>
+  );
+  const lowStock = (
+    <LowStockGroup
+      medicines={home.lowStock}
+      copy={copy}
+      senior={senior}
+      onPharmaciesPress={() => navigation.navigate('DutyPharmacy')}
+    />
+  );
+
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={
-          isTablet ? styles.tabletContentContainer : styles.readableContentContainer
-        }
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      >
-        {/* 1. Header (Avatar + Selamlama + Günlük İlerleme Göstergesi) */}
-        <Header
-          greeting={greeting}
-          dynamicDate={dynamicDate}
-          totalDoses={totalCount}
-          completedCount={completedCount}
-          currentStreak={currentStreak}
-          displayName={user?.displayName ?? ''}
-          onAvatarPress={() => navigation.navigate('Settings' as never)}
-          onCaregiverPress={() => navigation.navigate('Caregiver' as never)}
-          onNotificationPress={() => navigation.navigate('NotificationCenter' as never)}
-          onSettingsPress={() => navigation.navigate('Settings' as never)}
-          onSosPress={handleEmergencySos}
-        />
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      {isFocused && <StatusBar barStyle="light-content" />}
+      {/* Kaydırınca saat ve pil simgeleri kutunun rengi üstünde kalır. */}
+      <View style={{ height: insets.top, backgroundColor: box.base }} />
 
-        {/* 1.5. Alarm Sağlık & İzin Kalkanı Uyarısı (Eksik kritik izin varsa gösterilir) */}
-        <AlarmHealthBanner language={language === 'en' ? 'en' : 'tr'} isDark={isDark} />
-
-        {/* Banners & Section Header Helpers */}
-        {(() => {
-          const renderBatchImportBanner = () => (
-            <TouchableOpacity
-              style={[
-                styles.batchImportBanner,
-                isTablet && styles.tabletNoMargin,
-                { backgroundColor: menu.groupSurface, borderColor: menu.hairline },
-              ]}
-              onPress={() => setBatchImportVisible(true)}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel={
-                isTr ? 'Çoklu ilaç ya da reçeteyi AI ile tara' : 'Batch AI medicine import'
-              }
-              accessibilityHint={
-                isTr
-                  ? 'Kutuları veya reçeteyi tek fotoğrafla listeye aktarın'
-                  : 'Import multiple boxes with one photo'
-              }
-            >
-              <Ionicons name="camera-outline" size={MENU.icon.row} color={menu.icon} />
-              <View style={styles.batchImportTexts}>
-                <Text style={[styles.batchImportTitle, { color: menu.label }]}>
-                  {isTr ? 'Çoklu ilaç ya da reçeteyi AI ile tara' : 'Batch AI medicine import'}
-                </Text>
-                <Text style={[styles.batchImportSubtitle, { color: menu.secondaryText }]}>
-                  {isTr
-                    ? 'Kutuları veya reçeteyi tek fotoğrafla listeye aktarın'
-                    : 'Import multiple boxes with one photo'}
-                </Text>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={[styles.hero, { backgroundColor: box.base }]}>
+          <View style={[styles.column, width]}>
+            <BoxHeader
+              title={copy.date(home.date)}
+              greeting={copy.greeting(now, home.firstName)}
+              copy={copy}
+              senior={senior}
+              onNotificationsPress={() => navigation.navigate('NotificationCenter')}
+              onSosPress={() => {
+                haptics.trigger('heavy');
+                setSosVisible(true);
+              }}
+            />
+            <View style={isTablet && styles.tabletRow}>
+              <View style={isTablet && styles.tabletCell}>
+                {/* `key`: gün değişince kapaklar oynamadan yeni güne geçer. */}
+                <PillBox
+                  key={home.date.getTime()}
+                  slots={home.slots}
+                  focusedSlot={home.focusedSlot}
+                  copy={copy}
+                  senior={senior}
+                  onSlotPress={home.toggleSlot}
+                />
               </View>
-              <Ionicons name="chevron-forward" size={20} color={menu.icon} />
-            </TouchableOpacity>
-          );
-
-          const renderLowStockBanner = () => {
-            if (!lowStockMedicines || lowStockMedicines.length === 0) return null;
-            const stockText = `${lowStockMedicines.length} ${
-              isTr ? 'ilacın stoğu azalıyor' : 'medicines low on stock'
-            }`;
-            const pharmacyText = isTr ? 'Nöbetçi eczaneler' : 'On-duty pharmacies';
-            return (
-              <TouchableOpacity
-                onPress={() => navigation.navigate('DutyPharmacy' as never)}
-                style={[
-                  styles.slimLowStockBanner,
-                  isTablet && styles.tabletNoMargin,
-                  { backgroundColor: colors.warningContainer },
-                ]}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel={`${stockText}. ${pharmacyText}`}
-              >
-                <View style={styles.slimLowStockLeft}>
-                  <Ionicons name="warning-outline" size={20} color={colors.onWarningContainer} />
-                  <Text style={[styles.slimLowStockText, { color: colors.onWarningContainer }]}>
-                    {stockText}
-                  </Text>
-                </View>
-                <View style={styles.slimLowStockAction}>
-                  <Text
-                    style={[styles.slimLowStockActionText, { color: colors.onWarningContainer }]}
-                  >
-                    {pharmacyText}
-                  </Text>
-                  <Ionicons name="chevron-forward" size={16} color={colors.onWarningContainer} />
-                </View>
-              </TouchableOpacity>
-            );
-          };
-
-          const renderSectionHeader = () => (
-            <View style={[styles.sectionHeaderRow, isTablet && styles.tabletNoMargin]}>
-              <View style={styles.sectionTitleLeft}>
-                <Text style={[styles.sectionTitleText, { color: colors.text }]}>
-                  {isSelectedDateToday
-                    ? language === 'tr'
-                      ? 'Sıradaki ilaç'
-                      : 'Next dose'
-                    : format(
-                        selectedCalendarDate,
-                        language === 'tr' ? 'd MMMM, EEEE' : 'EEEE, MMM d',
-                        {
-                          locale: dateLocale,
-                        }
-                      ) + (language === 'tr' ? ' ilaçları' : '')}
-                </Text>
-                {!isSelectedDateToday && (
-                  <ClinicalButton
-                    size="sm"
-                    variant="secondary"
-                    icon="return-down-back-outline"
-                    title={isTr ? 'Bugüne dön' : 'Back to today'}
-                    onPress={() => setSelectedCalendarDate(new Date())}
-                  />
-                )}
+              <View style={isTablet && styles.tabletCell}>
+                <DoseHero
+                  hero={home.hero}
+                  date={home.date}
+                  now={now}
+                  isToday={home.isToday}
+                  isFuture={home.isFuture}
+                  doses={home.doses}
+                  tomorrow={home.tomorrow}
+                  hasMedicines={home.medicines.length > 0}
+                  snoozesLeft={home.getSnoozesLeft}
+                  copy={copy}
+                  senior={senior}
+                  speaking={speech.speaking}
+                  onListen={doses => speech.toggle(copy.spoken(doses, home.date, now))}
+                  onTake={requestTake}
+                  onSnooze={requestSnooze}
+                  onSkip={doses => openSheet('skip', doses)}
+                  onLateGuide={doses => openSheet('late', doses)}
+                  onDosePress={dose => openSheet('options', [dose])}
+                  onCloseSlot={home.closeSlot}
+                  onBackToToday={() => home.selectDate(now)}
+                  onAddMedicine={() => navigation.navigate('AddMedicine', {})}
+                />
               </View>
-              <Text style={[styles.doseSummaryText, { color: colors.textMuted }]}>
-                {completedCount}/{totalCount} {language === 'tr' ? 'alındı' : 'taken'}
-              </Text>
             </View>
-          );
-
-          if (isTablet) {
-            return (
-              /* Tablet 2 Sütunlu Responsive Dashboard */
-              <View style={styles.tabletDashboardRow}>
-                {/* Sol Sütun: Günün Dozları & Zaman Dilimleri */}
-                <View style={styles.tabletLeftColumn}>
-                  {renderBatchImportBanner()}
-                  {renderLowStockBanner()}
-                  {renderSectionHeader()}
-                  <CurrentDoseCard
-                    key={
-                      currentReminder
-                        ? `current-reminder-${currentReminder.reminderTime.id}`
-                        : 'all-reminders-completed'
-                    }
-                    reminder={currentReminder}
-                    scheduledCount={totalCount}
-                    takenCount={completedCount}
-                    colors={colors}
-                    isDark={isDark}
-                    language={language}
-                    onTake={() => currentReminder && handleTake(currentReminder.reminderTime.id)}
-                    onSnooze={minutes => currentReminder && handleSnooze(currentReminder, minutes)}
-                    onSkip={() => {
-                      if (currentReminder) {
-                        handleSkip(currentReminder.reminderTime.id);
-                      }
-                    }}
-                  />
-                  <TimeSlotGrid
-                    slots={groupedTimeline}
-                    activeSlotKey={activeSlotKey}
-                    onSelectSlot={slotKey => setActiveModalSlotKey(slotKey)}
-                    colors={colors}
-                    language={language}
-                  />
-                </View>
-
-                {/* Sağ Sütun: Haftalık Takvim Çubuğu & Bilgi Paneli */}
-                <View style={styles.tabletRightColumn}>
-                  <View
-                    style={[
-                      styles.tabletCalendarCard,
-                      { backgroundColor: colors.card, borderColor: colors.border },
-                    ]}
-                  >
-                    <Text style={[styles.tabletCalendarTitle, { color: colors.text }]}>
-                      {isTr ? 'Haftalık takvim ve doz takibi' : 'Weekly calendar and adherence'}
-                    </Text>
-                    <WeeklyCalendarStrip
-                      selectedDate={selectedCalendarDate}
-                      onSelectDate={setSelectedCalendarDate}
-                      medicineLogsSummary={weeklyLogsSummary}
-                    />
-                  </View>
-
-                  {/* Tablet Özet İstatistikler Grid'i */}
-                  <StatsGrid
-                    totalCount={totalCount}
-                    completedCount={completedCount}
-                    remainingCount={Math.max(0, totalCount - completedCount)}
-                    lowStockCount={lowStockMedicines?.length ?? 0}
-                    style={styles.tabletNoMargin}
-                  />
-
-                  {/* Tablet Hızlı Sağlık ve Acil Durum Kısayolları */}
-                  <View
-                    style={[
-                      styles.tabletQuickActionsCard,
-                      { backgroundColor: colors.card, borderColor: colors.border },
-                    ]}
-                  >
-                    <Text
-                      style={[styles.tabletQuickActionsTitle, { color: colors.text }]}
-                      accessibilityRole="header"
-                    >
-                      {isTr ? 'Hızlı erişim' : 'Quick actions'}
-                    </Text>
-                    <View style={styles.tabletQuickActionsRow}>
-                      <ClinicalButton
-                        variant="secondary"
-                        icon="medical-outline"
-                        title={isTr ? 'Nöbetçi eczane' : 'On-duty pharmacy'}
-                        onPress={() => navigation.navigate('DutyPharmacy' as never)}
-                        style={styles.tabletQuickActionButton}
-                      />
-                      <ClinicalButton
-                        variant="secondary"
-                        icon="people-outline"
-                        title={isTr ? 'Refakatçi' : 'Caregiver'}
-                        onPress={() => navigation.navigate('Caregiver' as never)}
-                        style={styles.tabletQuickActionButton}
-                      />
-                      <ClinicalButton
-                        variant="secondary"
-                        icon="stats-chart-outline"
-                        title={isTr ? 'Raporlar' : 'Reports'}
-                        onPress={() => navigation.navigate('Statistics' as never)}
-                        style={styles.tabletQuickActionButton}
-                      />
-                    </View>
-                  </View>
-                </View>
-              </View>
-            );
-          }
-
-          /* Telefon Tek Sütunlu Akış (Mevcut düzen aynen korunur) */
-          return (
-            <>
-              <WeeklyCalendarStrip
-                selectedDate={selectedCalendarDate}
-                onSelectDate={setSelectedCalendarDate}
-                medicineLogsSummary={weeklyLogsSummary}
-              />
-              {renderBatchImportBanner()}
-              {renderLowStockBanner()}
-              {renderSectionHeader()}
-              <CurrentDoseCard
-                key={
-                  currentReminder
-                    ? `current-reminder-${currentReminder.reminderTime.id}`
-                    : 'all-reminders-completed'
-                }
-                reminder={currentReminder}
-                scheduledCount={totalCount}
-                takenCount={completedCount}
-                colors={colors}
-                isDark={isDark}
-                language={language}
-                onTake={() => currentReminder && handleTake(currentReminder.reminderTime.id)}
-                onSnooze={minutes => currentReminder && handleSnooze(currentReminder, minutes)}
-                onSkip={() => {
-                  if (currentReminder) {
-                    handleSkip(currentReminder.reminderTime.id);
-                  }
-                }}
-              />
-              <TimeSlotGrid
-                slots={groupedTimeline}
-                activeSlotKey={activeSlotKey}
-                onSelectSlot={slotKey => setActiveModalSlotKey(slotKey)}
-                colors={colors}
-                language={language}
-              />
-            </>
-          );
-        })()}
-
-        {/* 6. Zaman Dilimi Detay Modalı (Bottom Sheet) */}
-        <TimeSlotModal
-          visible={!!activeModalSlotKey}
-          slot={selectedModalSlot}
-          onClose={() => setActiveModalSlotKey(null)}
-          colors={colors}
-          language={language}
-          onTakeNow={handleTake}
-          snoozes={snoozes}
-        />
-
-        <View style={{ height: 100 }} />
-      </ScrollView>
-
-      {/* Son Kullanma Tarihi Uyarısı Modalı */}
-      <ConfirmDialog
-        visible={expiryModalVisible}
-        title={language === 'tr' ? 'Son kullanma tarihi uyarısı' : 'Expiry date warning'}
-        message={
-          language === 'tr'
-            ? 'Aşağıdaki ilaçların son kullanma tarihi yaklaşıyor veya dolmuş:'
-            : 'The following medicines are expiring soon or have expired:'
-        }
-        confirmLabel={language === 'tr' ? 'Tamam' : 'OK'}
-        hideCancel
-        onConfirm={() => setExpiryModalVisible(false)}
-        onClose={() => setExpiryModalVisible(false)}
-      >
-        <View style={styles.expiryMedicineList}>
-          {expiringMedicines.map(medicine => {
-            const expiryDate = medicine.expiryDate ? parseISO(medicine.expiryDate) : null;
-            const daysLeft = expiryDate
-              ? differenceInDays(startOfDay(expiryDate), startOfDay(new Date()))
-              : 0;
-            const isExpired = daysLeft < 0;
-            const formattedDate = expiryDate
-              ? format(expiryDate, 'd MMM yyyy', { locale: dateLocale })
-              : '';
-
-            return (
-              <View
-                key={medicine.id}
-                style={[styles.expiryMedicineItem, { backgroundColor: colors.inputBackground }]}
-              >
-                <View
-                  style={[
-                    styles.expiryMedicineIcon,
-                    { backgroundColor: withAlpha(medicine.color, ALPHA.fill) },
-                  ]}
-                >
-                  <Ionicons name="medical" size={16} color={medicine.color} />
-                </View>
-                <View style={styles.expiryMedicineInfo}>
-                  <Text
-                    style={[styles.expiryMedicineName, { color: colors.text }]}
-                    numberOfLines={1}
-                  >
-                    {medicine.name}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.expiryMedicineDate,
-                      { color: isExpired ? colors.error : colors.warningText },
-                    ]}
-                  >
-                    {isExpired
-                      ? language === 'tr'
-                        ? `Süresi doldu (${formattedDate})`
-                        : `Expired (${formattedDate})`
-                      : language === 'tr'
-                        ? `${daysLeft} gün kaldı (${formattedDate})`
-                        : `${daysLeft} days left (${formattedDate})`}
-                  </Text>
-                </View>
-              </View>
-            );
-          })}
+          </View>
         </View>
-      </ConfirmDialog>
 
-      {/* İlaç Atlama Nedeni Modalı */}
-      <SkipReasonModal
-        visible={skipModalVisible}
-        medicineName={skipTargetReminder?.medicineName}
-        onConfirm={handleConfirmSkip}
-        onCancel={() => {
-          setSkipModalVisible(false);
-          setSkipTargetReminder(null);
-        }}
+        <View style={[styles.column, styles.body, styles.page, width]}>
+          <AlarmHealthBanner language={home.language} senior={senior} />
+          {firstMissed && !missedInHero && (
+            <NoticeStrip
+              tone="danger"
+              title={copy.missedStrip(home.missed)}
+              actionLabel={copy.showMissed}
+              onAction={() => home.toggleSlot(firstMissed.slot)}
+              senior={senior}
+            />
+          )}
+          {isTablet ? (
+            <View style={styles.tabletRow}>
+              <View style={[styles.tabletCell, styles.body]}>{dayList}</View>
+              <View style={[styles.tabletCell, styles.body]}>
+                {weekStrip}
+                {lowStock}
+              </View>
+            </View>
+          ) : (
+            <>
+              {weekStrip}
+              {dayList}
+              {lowStock}
+            </>
+          )}
+          {senior && (
+            <ClinicalButton
+              title={copy.standardMode}
+              variant="secondary"
+              size="lg"
+              onPress={home.leaveSeniorMode}
+            />
+          )}
+        </View>
+      </ScrollView>
+      {undoStrip && (
+        <UndoStrip
+          text={undoStrip.text}
+          actionLabel={copy.undo}
+          onAction={undoStrip.undo}
+          senior={senior}
+        />
+      )}
+
+      <DoseSheets
+        open={sheet.open}
+        doses={sheetDoses}
+        date={home.date}
+        now={now}
+        readOnly={home.isFuture}
+        copy={copy}
+        language={home.language}
+        snoozesLeft={home.getSnoozesLeft}
+        onOpen={open => setSheet(current => ({ ...current, open }))}
+        onClose={kind =>
+          setSheet(current => (current.open === kind ? { ...current, open: null } : current))
+        }
+        onRequestTake={requestTake}
+        onTake={home.takeDoses}
+        onSnooze={home.snoozeDoses}
+        onSkip={home.skipDoses}
+        onLeafletPress={({ reminder: { medicine } }) =>
+          navigation.navigate('MedicineProspectus', {
+            medicineId: medicine.id,
+            medicineName: medicine.name,
+            dosage: medicine.dosage,
+          })
+        }
+        onEditPress={({ reminder }) =>
+          navigation.navigate('AddMedicine', { medicineId: reminder.medicine.id })
+        }
       />
-
-      {/* Acil Durum (SOS) Yardım Merkezi Modalı */}
+      <ExpiryWarning medicines={home.medicines} copy={copy} senior={senior} />
       <EmergencySosModal
-        visible={emergencyModalVisible}
-        onClose={() => setEmergencyModalVisible(false)}
+        visible={sosVisible}
+        onClose={() => setSosVisible(false)}
         userId={user?.uid}
-        userName={user?.displayName || firstName || 'Hasta'}
+        userName={user?.displayName || home.firstName || 'Hasta'}
         caregiverPhone={caregiverPhone}
-        onNavigateToPharmacy={() => navigation.navigate('DutyPharmacy' as never)}
+        onNavigateToPharmacy={() => navigation.navigate('DutyPharmacy')}
         colors={colors}
-        language={language}
+        language={home.language}
       />
-
-      {/* Çoklu İlaç & Reçete AI İçe Aktarma Modalı */}
-      <BatchMedicineImportModal
-        visible={batchImportVisible}
-        onClose={() => setBatchImportVisible(false)}
-        onSuccess={() => onRefresh()}
-      />
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
   },
-  scrollView: {
-    flex: 1,
+  content: {
+    paddingBottom: 32,
   },
-  // Tablet olmayan pencerelerde (ör. yatay telefon, bölünmüş ekran) okunur genişlik.
-  readableContentContainer: {
-    maxWidth: layout.readableContentMaxWidth,
+  hero: {
+    paddingTop: 10,
+    paddingHorizontal: 16,
+    paddingBottom: 20,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
+  },
+  column: {
     width: '100%',
     alignSelf: 'center',
   },
-  tabletContentContainer: {
-    maxWidth: 960,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  tabletDashboardRow: {
-    flexDirection: 'row',
-    gap: 16,
-    paddingHorizontal: 16,
-    marginTop: 10,
-    alignItems: 'flex-start',
-  },
-  tabletLeftColumn: {
-    flex: 1.1,
-  },
-  tabletRightColumn: {
-    flex: 0.9,
+  body: {
     gap: 12,
   },
-  tabletCalendarCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  tabletCalendarTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    marginBottom: 8,
-    marginLeft: 4,
-  },
-  tabletNoMargin: {
-    marginHorizontal: 0,
-  },
-  tabletQuickActionsCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-    marginTop: 4,
-  },
-  tabletQuickActionsTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    marginBottom: 10,
-    marginLeft: 2,
-  },
-  tabletQuickActionsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  tabletQuickActionButton: {
-    flexGrow: 1,
-    paddingHorizontal: 8,
-  },
-  batchImportBanner: {
-    marginHorizontal: 16,
-    marginTop: 10,
-    marginBottom: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    minHeight: MENU.row.sheet,
-    borderRadius: MENU.radius.tile,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  batchImportTexts: {
-    flex: 1,
-  },
-  batchImportTitle: {
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: '500',
-  },
-  batchImportSubtitle: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  slimLowStockBanner: {
-    marginHorizontal: 16,
-    marginTop: 8,
-    marginBottom: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    minHeight: MIN_TOUCH_TARGET,
-    borderRadius: MENU.radius.tile,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    alignContent: 'center',
-    justifyContent: 'space-between',
-    gap: 6,
-  },
-  slimLowStockLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexShrink: 1,
-  },
-  slimLowStockText: {
-    fontSize: 14,
-    fontWeight: '600',
-    flexShrink: 1,
-  },
-  slimLowStockAction: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  slimLowStockActionText: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  sectionHeaderRow: {
+  page: {
+    paddingTop: 16,
     paddingHorizontal: 16,
-    marginTop: 10,
-    marginBottom: 4,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
   },
-  sectionTitleLeft: {
+  week: {
+    borderRadius: MENU.radius.group,
+    borderWidth: 1,
+  },
+  tabletRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 8,
+    gap: 24,
+  },
+  tabletCell: {
     flex: 1,
-  },
-  sectionTitleText: {
-    fontSize: 17,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-    flexShrink: 1,
-  },
-  doseSummaryText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  expiryMedicineList: {
-    gap: 8,
-    marginTop: 8,
-  },
-  expiryMedicineItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 10,
-    borderRadius: 10,
-    gap: 10,
-  },
-  expiryMedicineIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  expiryMedicineInfo: {
-    flex: 1,
-  },
-  expiryMedicineName: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  expiryMedicineDate: {
-    fontSize: 14,
-    marginTop: 2,
   },
 });

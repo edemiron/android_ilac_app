@@ -39,6 +39,7 @@
   },
   "ignoreDependencies": [
     "react-native-google-mobile-ads", // K2: yalnız AdBanner kullanıyor
+    "expo-linear-gradient", // K3: yalnız HeroCard kullanıyor
     "lint-staged", // .husky/pre-commit çağırıyor
     "@react-native/babel-preset", // metro-config aynı sürümü bekliyor; kaldırmak çözümlenen sürümü değiştirebilir
     // Expo, React Navigation, Jest ve ESLint ile dolaylı gelenler

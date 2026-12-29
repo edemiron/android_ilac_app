@@ -1,628 +1,288 @@
-/**
- * MedicineRow — İlaçlarım Ekranı İlaç Kartı
- *
- * 2026 Modern Design Architecture:
- * - Sol renk aksanlı & gölgeli Tonal Card yapısı
- * - Degrade arka planlı 3D squircle form ikonu
- * - Zenginleştirilmiş hiyerarşi (Dozaj, Sıklık, Yemek Talimatı, Stok Göstergesi, Sıradaki Saat)
- * - Dokunsal geri bildirim ve pürüzsüz basış efektleri
- */
-
-import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Image,
-  StyleProp,
-  ViewStyle,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { format, parseISO } from 'date-fns';
-import { tr, enUS } from 'date-fns/locale';
-import { ThemeColors } from '../../../contexts/ThemeContext';
-import { TranslationKey } from '../../../contexts/LanguageContext';
-import { Pill } from '../../../components/common/Pill';
+import { BlisterStrip } from '../../../components/common/BlisterStrip';
+import { MedicineThumb } from '../../../components/common/MedicineThumb';
 import { SelectionEye } from '../../../components/common/SelectionEye';
+import { useTheme } from '../../../contexts/ThemeContext';
+import { resolveMedicineForm } from '../../../domain/medicineForm';
+import { getMedicineStock } from '../../../domain/medicineStock';
+import { isLargeFontScale, MIN_TOUCH_TARGET, SENIOR_TOUCH_TARGET } from '../../../theme/a11y';
 import { getMenuColors, MENU } from '../../../theme/menu';
-import { Medicine } from '../../../types';
-import { useSeniorMode } from '../../../hooks/useSeniorMode';
-import {
-  MIN_FONT_SIZE,
-  MIN_TOUCH_TARGET,
-  SENIOR_TOUCH_TARGET,
-  seniorFontSize,
-  seniorLineHeight,
-  withSeniorStyle,
-} from '../../../theme/a11y';
-import { formatTimeDisplay, getInstructionText } from '../../../utils/timeCalculator';
-import {
-  decodeDosage,
-  getExpiryStatus,
-  getMedicineFormIcon,
-  getExpiryColor,
-  getStockColor,
-  isFutureTime,
-  getInstructionIconName,
-} from '../helpers';
+import { pillboxType } from '../../../theme/pillboxType';
+import type { Medicine } from '../../../types';
+import { hasTreatmentEnded } from '../../../utils/timeCalculator';
+import type { MedicinesCopy } from '../copy';
+import { decodeDosage, getExpiryStatus, matchedIngredient } from '../helpers';
 
-/** Mikro etiket, durum rozeti ve +N sayacı gibi kısa çip metinleri için en küçük boyut. */
-const BADGE_FONT_SIZE = 12;
+/** "47,5 mg" satır sonunda bölünmez: sayı biriminden ayrı okunmasın. */
+const keepUnitWithNumber = (dosage: string) => dosage.replace(/(\d) (?=\S)/g, '$1\u00A0');
 
-interface MedicineRowProps {
+interface Detail {
+  icon: string;
+  text: string;
+  /** Simgenin anlattığını ekran okuyucuya söyler. */
+  spoken?: string;
+}
+
+interface Badge {
+  icon: string;
+  text: string;
+  warning?: boolean;
+}
+
+export interface MedicineRowProps {
   medicine: Medicine;
   times: string[];
-  onPress: () => void;
-  onToggleActive: () => void;
-  onDelete: () => void;
-  onShowActionMenu: (medicine: Medicine) => void;
-  colors: ThemeColors;
-  isDark: boolean;
-  t: (key: TranslationKey, params?: Record<string, string | number>) => string;
-  language: 'tr' | 'en';
-  isSelectionMode?: boolean;
-  isSelected?: boolean;
-  onSelect?: () => void;
-  onLongPressSelect?: () => void;
-  style?: StyleProp<ViewStyle>;
+  searchQuery: string;
+  copy: MedicinesCopy;
+  senior: boolean;
+  /** Seçim modunda satır onay kutusudur; dışında `undefined`. */
+  selected?: boolean;
+  onPress: (medicine: Medicine) => void;
+  onLongPress: (medicine: Medicine) => void;
+  onOptions: (medicine: Medicine) => void;
 }
 
-function formatExpiryDate(dateStr: string, language: 'tr' | 'en'): string {
-  try {
-    const date = parseISO(dateStr);
-    const locale = language === 'tr' ? tr : enUS;
-    if (language === 'tr') {
-      return `SKT: ${format(date, 'd MMM yyyy', { locale })}`;
-    }
-    return `EXP: ${format(date, 'MMM d, yyyy', { locale })}`;
-  } catch {
-    return '';
-  }
-}
-
-function getNextTime(times: string[]): string | null {
-  if (times.length === 0) return null;
-  const now = new Date();
-  const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(
-    now.getMinutes()
-  ).padStart(2, '0')}`;
-  const sorted = [...times].sort();
-  return sorted.find(t => t > currentTime) || sorted[0];
-}
-
-export const MedicineRow: React.FC<MedicineRowProps> = ({
+/** Bir ilaç: hapın kendisi, adı ve dozu, saatleri, uyarıları ve kalan stoku. */
+export function MedicineRow({
   medicine,
   times,
+  searchQuery,
+  copy,
+  senior,
+  selected,
   onPress,
-  onToggleActive: _onToggleActive,
-  onDelete: _onDelete,
-  onShowActionMenu,
-  colors,
-  isDark,
-  t,
-  language,
-  isSelectionMode,
-  isSelected,
-  onSelect,
-  onLongPressSelect,
-  style,
-}) => {
-  const senior = useSeniorMode();
-  const isTr = language === 'tr';
-  const medColor = medicine.color || colors.primary || '#0D9488';
+  onLongPress,
+  onOptions,
+}: MedicineRowProps) {
+  const { colors } = useTheme();
   const menu = getMenuColors(colors);
+  const { fontScale } = useWindowDimensions();
+  const isLargeText = senior || isLargeFontScale(fontScale);
+  const isSelecting = selected !== undefined;
+  const { name, isActive, color } = medicine;
 
-  const handleLongPress = () => {
-    if (onLongPressSelect) {
-      onLongPressSelect();
-      return;
-    }
-    onShowActionMenu(medicine);
+  const dosage = decodeDosage(medicine.dosage);
+  const ingredient = matchedIngredient(medicine, searchQuery);
+  const details = [
+    {
+      icon: 'time-outline',
+      text: copy.times(times),
+      spoken: times.length > 0 ? copy.spokenTimes(times) : undefined,
+    },
+    { icon: 'calendar-outline', text: copy.schedule(medicine) },
+    { icon: 'flag-outline', text: copy.endDate(medicine) },
+    { icon: 'information-circle-outline', text: copy.instruction(medicine) },
+  ].filter((line): line is Detail => !!line.text);
+
+  const stock = getMedicineStock(medicine);
+  const isOut = !!stock?.low && stock.count === 0;
+  const expiry = getExpiryStatus(medicine.expiryDate, medicine.expiryReminderDays);
+  const badges = [
+    !isActive && { icon: 'pause', text: copy.paused },
+    hasTreatmentEnded(medicine) && { icon: 'flag-outline', text: copy.ended },
+    medicine.isCritical && { icon: 'heart-outline', text: copy.critical },
+    stock?.low && {
+      icon: 'warning-outline',
+      text: isOut ? copy.outOfStock : copy.lowStock,
+      warning: true,
+    },
+    expiry === 'expired' && { icon: 'warning-outline', text: copy.expired, warning: true },
+    expiry === 'expiring' && { icon: 'calendar-outline', text: copy.expiring, warning: true },
+  ].filter((badge): badge is Badge => !!badge);
+
+  const stockLeft = stock && !isOut ? copy.stockLeft(stock) : null;
+  const form = resolveMedicineForm(medicine);
+  const isCountable = form === 'tablet' || form === 'capsule';
+
+  const label = [
+    name,
+    dosage,
+    ingredient && copy.ingredient(ingredient),
+    ...details.map(({ text, spoken }) => spoken ?? text),
+    ...badges.map(badge => badge.text),
+    stockLeft,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+  const boxSize = isLargeText ? BOX_SIZE.compact : BOX_SIZE.regular;
+  const detailType = pillboxType(15, senior);
+  const secondary = [detailType, styles.wrap, { color: menu.secondaryText }];
+  // Satır sarınca simge ilk satırın hizasında kalır.
+  const detailIcon = {
+    marginTop: Math.max(0, ((detailType.lineHeight ?? 0) * fontScale - MENU.icon.glyph) / 2),
   };
-
-  const handlePress = () => {
-    if (isSelectionMode && onSelect) {
-      onSelect();
-    } else {
-      onPress();
-    }
-  };
-
-  const expiryStatus = getExpiryStatus(medicine.expiryDate, medicine.expiryReminderDays);
-
-  // SKT Rozeti
-  const renderExpiryBadge = () => {
-    const status = expiryStatus;
-    if (!medicine.expiryDate || status === 'unknown') return null;
-    const palette = getExpiryColor(medicine.expiryDate, medicine.expiryReminderDays, colors);
-    const expiryIcon =
-      status === 'expired'
-        ? 'alert-circle'
-        : status === 'expiring'
-          ? 'time-outline'
-          : 'calendar-outline';
-
-    if (status === 'expired') {
-      return (
-        <View style={[styles.badgePill, { backgroundColor: palette.bg }]}>
-          <Ionicons name={expiryIcon} size={11} color={palette.fg} />
-          <Text style={[styles.badgePillText, { color: palette.fg }]}>
-            {isTr ? 'Süresi doldu' : 'Expired'}
-          </Text>
-        </View>
-      );
-    }
-    if (status === 'expiring') {
-      return (
-        <View style={[styles.badgePill, { backgroundColor: palette.bg }]}>
-          <Ionicons name={expiryIcon} size={11} color={palette.fg} />
-          <Text style={[styles.badgePillText, { color: palette.fg }]}>
-            {isTr ? 'SKT Yakında' : 'Expiring Soon'}
-          </Text>
-        </View>
-      );
-    }
-    if (status === 'ok') {
-      return (
-        <View style={[styles.badgePill, { backgroundColor: palette.bg }]}>
-          <Ionicons name={expiryIcon} size={11} color={palette.fg} />
-          <Text style={[styles.badgePillText, { color: palette.fg }]}>
-            {formatExpiryDate(medicine.expiryDate, language)}
-          </Text>
-        </View>
-      );
-    }
-    return null;
-  };
-
-  // Stok Rozeti
-  const stockPalette = getStockColor(medicine.stockCount, medicine.stockThreshold, colors);
-  const renderStockBadge = () => {
-    if (!stockPalette || medicine.stockEnabled === false) return null;
-    if (medicine.stockCount === undefined) return null;
-    const label =
-      stockPalette.variant === 'critical'
-        ? isTr
-          ? `Stok az (${medicine.stockCount})`
-          : `Low Stock (${medicine.stockCount})`
-        : isTr
-          ? `${medicine.stockCount} kaldı`
-          : `${medicine.stockCount} left`;
-    return (
-      <View style={[styles.badgePill, { backgroundColor: stockPalette.bg }]}>
-        <Ionicons
-          name={stockPalette.variant === 'critical' ? 'alert-circle' : 'cube-outline'}
-          size={11}
-          color={stockPalette.fg}
-        />
-        <Text style={[styles.badgePillText, { color: stockPalette.fg }]}>{label}</Text>
-      </View>
-    );
-  };
-
-  const nextTime = getNextTime(times);
-  const otherCount = times.length - 1;
-  const isNextFuture = nextTime ? isFutureTime(nextTime) : false;
-  const iconInfo = getMedicineFormIcon(medicine);
-  const instructionIcon = getInstructionIconName(medicine.instructions);
-  const instructionText = medicine.instructions
-    ? getInstructionText(medicine.instructions, language)
-    : null;
+  const optionsSize = senior ? SENIOR_TOUCH_TARGET : MIN_TOUCH_TARGET;
 
   return (
     <View
       style={[
-        styles.medicineCard,
-        style,
-        {
-          backgroundColor: colors.card,
-          borderColor: menu.hairline,
-          shadowColor: isDark ? '#000000' : medColor,
-          shadowOpacity: isDark ? 0.3 : 0.08,
-          elevation: isDark ? 1 : 3,
-        },
-        // Seçili satır yalnız zemin alır; kenarlık kalınlaşmaz (seçimi göz anlatır).
-        isSelected && { backgroundColor: menu.selectedSurface },
+        styles.row,
+        isLargeText && styles.alignTop,
+        selected && { backgroundColor: menu.selectedSurface },
       ]}
     >
-      {/* Sol Renk Aksan Çubuğu */}
-      <View
-        style={[
-          styles.accentBar,
-          {
-            backgroundColor: medicine.isActive ? medColor : colors.textMuted,
-            opacity: medicine.isActive ? 1 : 0.65,
-          },
-        ]}
-      />
+      <TouchableOpacity
+        style={[styles.main, isLargeText && styles.alignTop]}
+        onPress={() => onPress(medicine)}
+        // Seçimde de tanımlı kalmalı: yoksa seçimi açan uzun basış, parmak kalkınca dokunuş da sayılır.
+        onLongPress={() => (isSelecting ? onPress : onLongPress)(medicine)}
+        activeOpacity={0.7}
+        accessibilityRole={isSelecting ? 'checkbox' : 'button'}
+        accessibilityState={isSelecting ? { checked: selected } : undefined}
+        accessibilityLabel={label}
+        accessibilityHint={isSelecting ? undefined : `${copy.openHint}. ${copy.longPressHint}`}
+      >
+        {isSelecting && <SelectionEye selected={selected} />}
+        <MedicineThumb medicine={medicine} size={boxSize} style={!isActive && styles.pausedBox} />
 
-      <View style={styles.cardInner}>
-        {/* Ana İçerik Dokunma Alanı (Düzenleme / Seçim) */}
-        <TouchableOpacity
-          style={withSeniorStyle(styles.mainTouchableArea, seniorStyles.mainTouchableArea, senior)}
-          onPress={handlePress}
-          onLongPress={handleLongPress}
-          activeOpacity={0.75}
-          accessibilityRole={isSelectionMode ? 'checkbox' : 'button'}
-          accessibilityState={isSelectionMode ? { checked: !!isSelected } : undefined}
-          accessibilityHint={
-            onLongPressSelect
-              ? isTr
-                ? 'Birden çok ilaç seçmek için uzun bas'
-                : 'Long press to select several medicines'
-              : undefined
-          }
-        >
-          {/* Çoklu seçim: satır başında dolu/boş göz */}
-          {isSelectionMode && (
-            <View style={styles.selectionEye}>
-              <SelectionEye selected={!!isSelected} />
-            </View>
-          )}
-
-          {/* Squircle Form Avatar with Gradient */}
-          <View style={[styles.avatarWrapper, !medicine.isActive && styles.inactiveAvatar]}>
-            {medicine.imageUri ? (
-              <Image source={{ uri: medicine.imageUri }} style={styles.avatarImage} />
-            ) : (
-              <LinearGradient
-                colors={
-                  medicine.isActive
-                    ? [`${medColor}33`, `${medColor}15`]
-                    : [`${colors.textMuted}25`, `${colors.textMuted}10`]
-                }
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[
-                  styles.avatarGradient,
-                  {
-                    borderColor: medicine.isActive ? `${medColor}55` : `${colors.textMuted}40`,
-                  },
-                ]}
-              >
-                {iconInfo.lib === 'mci' ? (
-                  <MaterialCommunityIcons
-                    name={iconInfo.name}
-                    size={24}
-                    color={medicine.isActive ? medColor : colors.textMuted}
-                  />
-                ) : (
-                  <Ionicons
-                    name={iconInfo.name as never}
-                    size={24}
-                    color={medicine.isActive ? medColor : colors.textMuted}
-                  />
-                )}
-              </LinearGradient>
-            )}
-          </View>
-
-          {/* İlaç Bilgi Bloğu */}
-          <View style={styles.contentContainer}>
-            {/* Başlık Satırı */}
-            <View style={styles.titleRow}>
-              <Text
-                style={withSeniorStyle(
-                  [
-                    styles.medicineTitle,
-                    { color: colors.text },
-                    !medicine.isActive && { color: colors.textSecondary },
-                  ],
-                  seniorStyles.medicineTitle,
-                  senior
-                )}
-                numberOfLines={2}
-              >
-                {medicine.name}
+        <View style={styles.texts}>
+          <Text
+            style={[
+              pillboxType(19, senior),
+              styles.name,
+              { color: isActive ? menu.label : menu.secondaryText },
+            ]}
+          >
+            {name}
+            {dosage !== '' && (
+              <Text style={[pillboxType(17, senior), styles.dosage, { color: menu.secondaryText }]}>
+                {`  ${keepUnitWithNumber(dosage)}`}
               </Text>
-
-              {!medicine.isActive && (
-                <Pill
-                  label={isTr ? 'Duraklatıldı' : 'Paused'}
-                  variant="warning"
-                  size="xs"
-                  style={{ marginLeft: 6 }}
-                />
-              )}
+            )}
+          </Text>
+          {ingredient && <Text style={secondary}>{copy.ingredient(ingredient)}</Text>}
+          {details.map(({ icon, text }) => (
+            <View key={icon} style={styles.line}>
+              <Ionicons name={icon} size={MENU.icon.glyph} color={menu.icon} style={detailIcon} />
+              <Text style={secondary}>{text}</Text>
             </View>
-
-            {/* Doz & Sıklık Açıklaması */}
-            <Text
-              style={withSeniorStyle(
-                [styles.dosageText, { color: colors.textSecondary }],
-                seniorStyles.dosageText,
-                senior
-              )}
-            >
-              {decodeDosage(medicine.dosage)}
-              {medicine.dosage ? ' • ' : ''}
-              {t('medicines_times_per_day', { count: medicine.frequency })}
-            </Text>
-
-            {/* Mikro Etiketler ve Saat Çipleri */}
-            <View style={styles.chipsContainer}>
-              {/* Yemek / Kullanım Talimatı Rozeti */}
-              {instructionText && (
-                <View
-                  style={[
-                    styles.microTag,
-                    {
-                      backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15, 23, 42, 0.05)',
-                      borderColor: isDark ? 'rgba(255,255,255,0.09)' : 'rgba(15, 23, 42, 0.08)',
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name={instructionIcon}
-                    size={12}
-                    color={colors.textSecondary || colors.textMuted}
-                  />
-                  <Text style={[styles.microTagText, { color: colors.text }]}>
-                    {instructionText}
-                  </Text>
-                </View>
-              )}
-
-              {/* Sıradaki Saat Çipi (Yüksek Kontrastlı & Net) */}
-              {nextTime && (
-                <View
-                  style={[
-                    styles.timeChip,
-                    {
-                      backgroundColor: isDark
-                        ? 'rgba(255, 255, 255, 0.08)'
-                        : 'rgba(15, 23, 42, 0.05)',
-                      borderColor:
-                        medicine.isActive && isNextFuture
-                          ? `${medColor}99`
-                          : isDark
-                            ? 'rgba(255, 255, 255, 0.12)'
-                            : 'rgba(15, 23, 42, 0.09)',
-                    },
-                  ]}
-                >
-                  {/* İlaç Renk Gösterge Noktası */}
+          ))}
+          {badges.length > 0 && (
+            <View style={styles.badges}>
+              {badges.map(({ icon, text, warning }) => {
+                const ink = warning ? colors.onWarningContainer : menu.label;
+                return (
                   <View
+                    key={text}
                     style={[
-                      styles.timeDot,
-                      {
-                        backgroundColor:
-                          medicine.isActive && isNextFuture ? medColor : colors.textMuted,
-                      },
-                    ]}
-                  />
-                  <Ionicons name="time-outline" size={12} color={colors.text} />
-                  <Text
-                    style={[
-                      styles.timeChipText,
-                      {
-                        color: colors.text,
-                        fontWeight: isNextFuture ? '700' : '600',
-                      },
+                      styles.badge,
+                      { backgroundColor: warning ? colors.warningContainer : menu.tray },
                     ]}
                   >
-                    {formatTimeDisplay(nextTime)}
-                  </Text>
-                  {otherCount > 0 && (
-                    <View
-                      style={[
-                        styles.otherCountBadge,
-                        {
-                          backgroundColor: isDark
-                            ? 'rgba(255, 255, 255, 0.12)'
-                            : 'rgba(15, 23, 42, 0.08)',
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.otherCountText,
-                          { color: colors.textSecondary || colors.text },
-                        ]}
-                      >
-                        +{otherCount}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-              )}
-
-              {/* Stok ve SKT Rozetleri */}
-              {renderStockBadge()}
-              {renderExpiryBadge()}
+                    <Ionicons name={icon} size={14} color={ink} />
+                    <Text style={[pillboxType(14, senior), styles.badgeText, { color: ink }]}>
+                      {text}
+                    </Text>
+                  </View>
+                );
+              })}
             </View>
-          </View>
-        </TouchableOpacity>
+          )}
+          {stock && isCountable && <BlisterStrip count={stock.count} color={color} />}
+          {stockLeft && (
+            <Text
+              style={[secondary, stock?.low && [styles.lowStock, { color: colors.warningText }]]}
+            >
+              {stockLeft}
+            </Text>
+          )}
+        </View>
+      </TouchableOpacity>
 
-        {/* Sağ Menü Butonu (3 Nokta) */}
+      {!isSelecting && (
         <TouchableOpacity
-          onPress={() => onShowActionMenu(medicine)}
-          style={withSeniorStyle(styles.moreButton, seniorStyles.moreButton, senior)}
-          hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
+          style={[
+            styles.options,
+            isLargeText && styles.optionsTop,
+            { width: optionsSize, height: optionsSize },
+          ]}
+          onPress={() => onOptions(medicine)}
           activeOpacity={0.6}
           accessibilityRole="button"
-          accessibilityLabel={isTr ? `${medicine.name} seçenekleri` : `${medicine.name} options`}
+          accessibilityLabel={copy.options(name)}
         >
           <Ionicons name="ellipsis-vertical" size={MENU.icon.row} color={menu.icon} />
         </TouchableOpacity>
-      </View>
+      )}
     </View>
   );
-};
+}
+
+const BOX_SIZE = { regular: 76, compact: 56 };
 
 const styles = StyleSheet.create({
-  medicineCard: {
-    borderRadius: 18,
-    marginVertical: 5,
-    marginHorizontal: 16,
-    borderWidth: 1,
-    shadowOffset: { width: 0, height: 3 },
-    shadowRadius: 8,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  accentBar: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 4.5,
-    borderTopLeftRadius: 18,
-    borderBottomLeftRadius: 18,
-  },
-  cardInner: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 13,
-    paddingHorizontal: 14,
-    paddingLeft: 16,
+    paddingRight: 8,
   },
-  mainTouchableArea: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  moreButton: {
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-    marginLeft: 4,
-  },
-  selectionEye: {
-    marginRight: 10,
-  },
-  avatarWrapper: {
-    marginRight: 13,
-  },
-  inactiveAvatar: {
-    opacity: 0.65,
-  },
-  avatarGradient: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-  },
-  avatarImage: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-  },
-  contentContainer: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  titleRow: {
-    flexDirection: 'row',
+  // Büyük yazıda satır uzar; hap ve düğme ilacın adıyla aynı hizada kalır.
+  alignTop: {
     alignItems: 'flex-start',
-    marginBottom: 2,
   },
-  medicineTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-    flexShrink: 1,
-    lineHeight: 21,
+  optionsTop: {
+    marginTop: 10,
   },
-  dosageText: {
-    fontSize: 14,
-    fontWeight: '500',
-    marginBottom: 6,
-  },
-  chipsContainer: {
+  main: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
+    gap: 14,
+    paddingVertical: 14,
+    paddingLeft: 16,
+    paddingRight: 4,
+  },
+  pausedBox: {
+    opacity: 0.5,
+  },
+  texts: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: 'flex-start',
     gap: 5,
   },
-  microTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 7,
-    paddingVertical: 2.5,
-    borderRadius: 8,
-    borderWidth: 1,
-    gap: 4,
-  },
-  microTagText: {
-    flexShrink: 1,
-    fontSize: BADGE_FONT_SIZE,
-    fontWeight: '600',
-  },
-  timeChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 3.5,
-    borderRadius: 9,
-    borderWidth: 1,
-    gap: 4,
-  },
-  timeDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  timeChipText: {
-    fontSize: MIN_FONT_SIZE,
-    letterSpacing: -0.1,
-  },
-  otherCountBadge: {
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-    borderRadius: 6,
-    marginLeft: 2,
-  },
-  otherCountText: {
-    fontSize: BADGE_FONT_SIZE,
+  name: {
     fontWeight: '700',
   },
-  badgePill: {
+  dosage: {
+    fontWeight: '500',
+  },
+  line: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+  },
+  wrap: {
+    flexShrink: 1,
+    fontVariant: ['tabular-nums'],
+  },
+  // Sütunu doldurur: içeriğe göre daralınca Yoga uzun rozeti iki satır sayıp boşluk bırakıyor.
+  badges: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  badge: {
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 7,
+    gap: 5,
+    paddingHorizontal: 10,
     paddingVertical: 3,
-    borderRadius: 8,
-    gap: 3.5,
+    borderRadius: MENU.radius.round,
   },
-  badgePillText: {
+  badgeText: {
     flexShrink: 1,
-    fontSize: BADGE_FONT_SIZE,
     fontWeight: '700',
   },
-});
-
-/**
- * Kolay Mod (seniorModeEnabled): ad ve doz satırı büyür, dokunma alanları
- * >= 56dp. Çipler/rozetler 12sp tabanındadır (saat çipi 14sp); Kolay Mod'da
- * ayrıca büyütülmez: dört çip tipinden birini büyütmek dengesiz olur.
- * Yalnız boyut taşır, renk taşımaz (duraklatılmış ilacın textMuted rengi korunur).
- */
-const seniorTitleFontSize = seniorFontSize(styles.medicineTitle.fontSize, true);
-const seniorStyles = StyleSheet.create({
-  mainTouchableArea: {
-    minHeight: SENIOR_TOUCH_TARGET,
+  lowStock: {
+    fontWeight: '700',
   },
-  moreButton: {
-    width: SENIOR_TOUCH_TARGET,
-    height: SENIOR_TOUCH_TARGET,
-  },
-  medicineTitle: {
-    fontSize: seniorTitleFontSize,
-    lineHeight: seniorLineHeight(
-      styles.medicineTitle.lineHeight,
-      styles.medicineTitle.fontSize,
-      seniorTitleFontSize
-    ),
-  },
-  dosageText: {
-    fontSize: seniorFontSize(styles.dosageText.fontSize, true),
+  options: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

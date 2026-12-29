@@ -1,69 +1,59 @@
-/**
- * SelectionActionBar — Çoklu seçim modunda seçili öğeleri silme eylem çubuğu
- *
- * "Dolu Göz" dili: eylem köşeli düğmedir (`ClinicalButton`), yıkıcı eylem `danger`.
- */
-
-import { View, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 import { ClinicalButton } from '../../../components/common/ClinicalButton';
-import type { ThemeColors } from '../../../contexts/ThemeContext';
+import { useTheme } from '../../../contexts/ThemeContext';
 import { getMenuColors } from '../../../theme/menu';
+import type { MedicinesCopy } from '../copy';
 
 interface SelectionActionBarProps {
   selectedCount: number;
-  onDeleteSelected: () => void;
-  colors: ThemeColors;
-  language: string;
+  copy: MedicinesCopy;
+  onCancel: () => void;
+  onDelete: () => void;
 }
 
+/** Seçim modunun eylemleri; listenin altında, sekme çubuğunun üstünde durur. */
 export function SelectionActionBar({
   selectedCount,
-  onDeleteSelected,
-  colors,
-  language,
+  copy,
+  onCancel,
+  onDelete,
 }: SelectionActionBarProps) {
-  const insets = useSafeAreaInsets();
-  if (selectedCount <= 0) return null;
-
+  const { colors } = useTheme();
   const menu = getMenuColors(colors);
-
   return (
     <View
-      style={[
-        styles.selectionActionBar,
-        {
-          backgroundColor: menu.groupSurface,
-          borderTopColor: menu.hairline,
-          // Mutlak konumlu çubuk üst SafeAreaView'in dolgusunu görmez: alt boşluğu kendisi ekler.
-          paddingBottom: Math.max(insets.bottom, 12) + 12,
-        },
-      ]}
+      style={[styles.bar, { backgroundColor: menu.groupSurface, borderTopColor: menu.hairline }]}
     >
       <ClinicalButton
-        title={language === 'tr' ? `${selectedCount} ilacı sil` : `Delete ${selectedCount}`}
-        accessibilityLabel={
-          language === 'tr'
-            ? `Seçili ${selectedCount} ilacı sil`
-            : `Delete ${selectedCount} selected ${selectedCount === 1 ? 'medicine' : 'medicines'}`
-        }
-        onPress={onDeleteSelected}
+        title={copy.cancel}
+        onPress={onCancel}
+        variant="secondary"
+        style={styles.action}
+      />
+      <ClinicalButton
+        title={copy.deleteSelected(selectedCount)}
+        onPress={onDelete}
         variant="dangerOutline"
         icon="trash-outline"
-        fullWidth
+        disabled={selectedCount === 0}
+        style={styles.action}
       />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  selectionActionBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
+  // Büyük yazıda düğmeler alt alta iner.
+  bar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
     paddingHorizontal: 16,
-    paddingTop: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+  },
+  action: {
+    flexGrow: 1,
+    flexBasis: 140,
   },
 });

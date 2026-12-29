@@ -205,6 +205,18 @@ export function getCourseEndDateKey(durationDays: number, from: Date = new Date(
 }
 
 /**
+ * Tedavi bitiş tarihi hedef günden önce mi? Bitiş günü de bir doz günüdür.
+ * Ayrıştırılamayan endDate yok sayılır: alarmı susturmaktansa çalmaya devam etmek güvenlidir.
+ */
+export function hasTreatmentEnded(
+  { endDate }: Pick<Medicine, 'endDate'>,
+  targetDate: Date = new Date()
+): boolean {
+  const endDay = parseEndDateLocalDay(endDate);
+  return endDay !== null && startOfDay(targetDate) > endDay;
+}
+
+/**
  * Verilen ilacın hedef tarihte alınıp alınmayacağını gelişmiş zamanlama kurallarına göre belirler.
  */
 export function isMedicineScheduledForDate(
@@ -220,9 +232,7 @@ export function isMedicineScheduledForDate(
   if (targetDay < startDay) return false;
 
   // 2. Tedavi bitiş tarihi (endDate) kontrolü: hedef gün bitiş tarihinden sonraysa false.
-  // Ayrıştırılamayan endDate yok sayılır: alarmı susturmaktansa çalmaya devam etmek güvenlidir.
-  const endDay = parseEndDateLocalDay(medicine.endDate);
-  if (endDay && targetDay > endDay) return false;
+  if (hasTreatmentEnded(medicine, targetDay)) return false;
 
   const scheduleType = medicine.scheduleType || 'daily';
 

@@ -19,6 +19,7 @@ import {
 import { useTheme } from '../../contexts/ThemeContext';
 import { spacing } from '../../theme/tokens';
 import { TARGET_TOUCH_TARGET } from '../../theme/a11y';
+import { useLargeFontScale } from '../../hooks/useLargeFontScale';
 import { getMenuColors } from '../../theme/menu';
 import { SelectionEye } from './SelectionEye';
 
@@ -50,6 +51,7 @@ export function SegmentTabs<T extends string = string>({
 }: SegmentTabsProps<T>) {
   const { colors } = useTheme();
   const menu = getMenuColors(colors);
+  const isLargeFont = useLargeFontScale();
 
   const inner = (
     <View
@@ -73,7 +75,7 @@ export function SegmentTabs<T extends string = string>({
             }
             style={[
               styles.slice,
-              !scrollable && styles.sliceFill,
+              !scrollable && (isLargeFont ? styles.sliceFit : styles.sliceFill),
               isActive && { backgroundColor: menu.selectedSurface },
             ]}
           >
@@ -133,6 +135,11 @@ const styles = StyleSheet.create({
   },
   sliceFill: {
     flex: 1,
+  },
+  // Büyük yazıda dilim yazısı kadar yer alır: eşit dilimde "Rapor" son harfinden bölünüyordu.
+  sliceFit: {
+    flexGrow: 1,
+    flexShrink: 1,
   },
   label: {
     fontSize: 15,

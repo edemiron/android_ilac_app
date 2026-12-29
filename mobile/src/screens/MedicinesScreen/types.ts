@@ -6,4 +6,8 @@
 
 export type ExpiryStatus = 'expired' | 'expiring' | 'ok' | 'unknown';
 
-export const DEFAULT_REMINDER_DAYS = 7;
+/** İlaç ekleme formunun varsayılanıyla aynı. */
+export const DEFAULT_REMINDER_DAYS = 30;
+
+/** `all`: süzgeç kapalı. */
+export type FilterMode = 'all' | 'active' | 'inactive' | 'lowStock';

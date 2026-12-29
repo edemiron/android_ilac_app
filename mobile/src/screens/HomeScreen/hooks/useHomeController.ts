@@ -1,530 +1,266 @@
 /**
- * useHomeController — HomeScreen Presenter / Controller Hook
- *
- * Design Pattern: Presenter / Controller (Single Responsibility)
- * UI render ile iş mantığını, zaman dilimi gruplamalarını ve
- * hatırlatma aksiyonlarını ayrıştırır.
+ * Bugün ekranının verisi ve eylemleri. Kararlar `../dayBox` içindeki saf işlevlerdedir; burada
+ * depo okunur, seçilen gün ve göz tutulur, doz kayıtları yazılır.
  */
-
-import { useState, useCallback, useMemo, useEffect } from 'react';
-import { AppState, AppStateStatus } from 'react-native';
-import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
-import {
-  format,
-  differenceInDays,
-  startOfDay,
-  parseISO,
-  startOfWeek,
-  addDays,
-  isSameDay,
-} from 'date-fns';
-import { tr, enUS } from 'date-fns/locale';
-import { useMedicineStore } from '../../../stores/medicineStore';
-import { useTheme } from '../../../contexts/ThemeContext';
-import { useLanguage } from '../../../contexts/LanguageContext';
-import { useAuth } from '../../../contexts/AuthContext';
-import { useUserProfile } from '../../../hooks/useUserProfile';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
+import { addDays, format, parseISO, startOfWeek, subDays } from 'date-fns';
 import { useAlert } from '../../../contexts/AlertContext';
-import { scheduleSnoozeNotification } from '../../../utils/notifications';
-import { generateId } from '../../../utils/idGenerator';
+import { useAuth } from '../../../contexts/AuthContext';
+import { useLanguage } from '../../../contexts/LanguageContext';
+import { useHaptics } from '../../../hooks/useHaptics';
+import { useNow } from '../../../hooks/useNow';
+import { filterLowStockMedicines } from '../../../stores/helpers/dateTime';
+import { createDayReminderReader } from '../../../stores/helpers/dayReminders';
+import { snoozeDoses as armSnoozes } from '../../../stores/helpers/snoozeDose';
 import { getDoseSnoozeCount } from '../../../stores/helpers/snoozes';
-import { resolveSnoozeRights } from '../../AlarmScreen/helpers';
-import { getRelativeTimeText, getTimeSlotKey, groupRemindersBySlot } from '../helpers';
-import { isMedicineScheduledForDate } from '../../../utils/timeCalculator';
-import { isLogOnLocalDate } from '../../../domain/doseLog';
-import {
-  buildMedicineLogSlotKey,
-  normalizeMedicineLogsBySlot,
-} from '../../../stores/helpers/medicineLogs';
-import {
-  checkAndShowPersistentNotifications,
-  dismissAllPersistentNotifications,
-} from '../../../utils/persistentNotification';
-import { refreshWidget } from '../../../services/widgetService';
+import { useMedicineStore } from '../../../stores/medicineStore';
 import { createScopedLogger } from '../../../utils/logger';
-import type { TodayReminder } from '../types';
-import type { TimeSlotGroupData } from '../components/TimeSlotGrid';
-import type { Medicine } from '../../../types';
+import { dismissNotification, scheduleMedicineNotification } from '../../../utils/notifications';
+import { shouldForceNextDay } from '../../../utils/notifications/continuity';
+import { resolveSnoozeRights } from '../../AlarmScreen/helpers';
+import { getHomeCopy } from '../copy';
+import {
+  buildDayDoses,
+  buildDaySlots,
+  isOpenDose,
+  resolveHero,
+  summarizeDay,
+  type DayDose,
+  type DaySummary,
+} from '../dayBox';
+import type { TimeSlotKey } from '../types';
 
 const log = createScopedLogger('HomeController');
-
-type FilterTab = 'all' | 'pending' | 'taken' | 'missed';
+const DAY_KEY = 'yyyy-MM-dd';
 
 export function useHomeController() {
-  const { colors, isDark } = useTheme();
   const { language } = useLanguage();
   const { user } = useAuth();
-  const { profile } = useUserProfile();
-  const { showSuccess, showError } = useAlert();
+  const { showError } = useAlert();
+  const haptics = useHaptics();
+  const now = useNow();
+  const copy = useMemo(() => getHomeCopy(language), [language]);
 
-  const [selectedCalendarDate, setSelectedCalendarDate] = useState<Date>(new Date());
-  const [activeModalSlotKey, setActiveModalSlotKey] = useState<
-    'morning' | 'noon' | 'evening' | 'night' | null
-  >(null);
-  const [activeTab, setActiveTab] = useState<FilterTab>('all');
-  const [refreshing, setRefreshing] = useState(false);
-  const [expiryModalVisible, setExpiryModalVisible] = useState(false);
-  const [expiringMedicines, setExpiringMedicines] = useState<Medicine[]>([]);
-  const [expiryWarningShown, setExpiryWarningShown] = useState(false);
-  const [skipModalVisible, setSkipModalVisible] = useState(false);
-  const [skipTargetReminder, setSkipTargetReminder] = useState<{
-    reminderTimeId: string;
-    medicineId: string;
-    medicineName: string;
-  } | null>(null);
-
-  const dateLocale = language === 'tr' ? tr : enUS;
-
-  // Zustand state & actions
   const medicines = useMedicineStore(state => state.medicines);
   const reminderTimes = useMedicineStore(state => state.reminderTimes);
   const medicineLogs = useMedicineStore(state => state.medicineLogs);
-  const settings = useMedicineStore(state => state.settings);
   const snoozes = useMedicineStore(state => state.snoozes);
-
-  const getTodayReminders = useMedicineStore(state => state.getTodayReminders);
+  const doseSnoozeCounts = useMedicineStore(state => state.doseSnoozeCounts);
+  const settings = useMedicineStore(state => state.settings);
+  const updateSettings = useMedicineStore(state => state.updateSettings);
   const logMedicineTaken = useMedicineStore(state => state.logMedicineTaken);
   const logMedicineSkipped = useMedicineStore(state => state.logMedicineSkipped);
-  const getCurrentStreak = useMedicineStore(state => state.getCurrentStreak);
+  const settleUndoableDoses = useMedicineStore(state => state.settleUndoableDoses);
   const createSnooze = useMedicineStore(state => state.createSnooze);
-  const getLowStockMedicines = useMedicineStore(state => state.getLowStockMedicines);
-  const updateSettings = useMedicineStore(state => state.updateSettings);
-  const markMissedReminders = useMedicineStore(state => state.markMissedReminders);
 
-  const isSeniorMode = settings?.seniorModeEnabled ?? false;
-  const toggleSeniorMode = useCallback(() => {
-    updateSettings({ seniorModeEnabled: !isSeniorMode });
-  }, [isSeniorMode, updateSettings]);
+  /** `null` = bugün; böylece gece yarısından sonra ekran yeni güne geçer. */
+  const [pickedDateKey, setPickedDateKey] = useState<string | null>(null);
+  const [openSlotKey, setOpenSlotKey] = useState<TimeSlotKey | null>(null);
 
-  const lowStockMedicines = useMemo(() => getLowStockMedicines(), [getLowStockMedicines]);
+  const todayKey = format(now, DAY_KEY);
+  const dateKey = pickedDateKey ?? todayKey;
+  const isToday = dateKey === todayKey;
+  const isFuture = dateKey > todayKey;
+  const date = useMemo(() => parseISO(dateKey), [dateKey]);
 
-  // Son kullanma tarihi kontrolü
+  // Gün değişince seçim düşer: dün açık bırakılan göz bugünün dozunu yanlış güne yazdırmasın.
   useEffect(() => {
-    if (expiryWarningShown) return;
+    setPickedDateKey(null);
+    setOpenSlotKey(null);
+  }, [todayKey]);
 
-    const checkExpiringMedicines = () => {
-      const today = startOfDay(new Date());
-      const expiring = medicines.filter(medicine => {
-        if (!medicine.expiryDate || !medicine.isActive) return false;
+  const readDay = useMemo(
+    () => createDayReminderReader(medicines, reminderTimes, medicineLogs),
+    [medicines, reminderTimes, medicineLogs]
+  );
 
-        const expiryDate = startOfDay(parseISO(medicine.expiryDate));
-        const daysLeft = differenceInDays(expiryDate, today);
-        const reminderDays = medicine.expiryReminderDays || 30;
+  const dosesOf = useCallback(
+    (day: Date) => buildDayDoses(readDay(day, now), snoozes, day, now),
+    [readDay, snoozes, now]
+  );
 
-        return daysLeft <= reminderDays;
-      });
-
-      if (expiring.length > 0) {
-        setExpiringMedicines(expiring);
-        setExpiryModalVisible(true);
-        setExpiryWarningShown(true);
-      }
+  const view = useMemo(() => {
+    const doses = dosesOf(date);
+    // Gece 23.30 dozu 00.10'da hâlâ bekliyor olabilir: kaçmış sayılana kadar bugünde de görünür.
+    const overnight = isToday ? dosesOf(subDays(date, 1)).filter(isOpenDose) : [];
+    const upcoming = isToday ? dosesOf(addDays(date, 1)) : [];
+    const slots = buildDaySlots(doses);
+    const hero = resolveHero({
+      upNext: isToday ? [...overnight, ...doses] : [],
+      openSlot: slots.find(slot => slot.key === openSlotKey),
+      readOnly: isFuture,
+    });
+    const next = hero.kind === 'doses' ? hero.doses[0] : undefined;
+    return {
+      doses,
+      slots,
+      hero,
+      /** Listede dünden kalan doz en üstte durur. */
+      listed: [...overnight, ...doses],
+      missed: isToday ? doses.filter(dose => dose.state === 'missed') : [],
+      tomorrow: upcoming.filter(
+        dose => dose.plannedAt.getTime() === upcoming[0].plannedAt.getTime()
+      ),
+      focusedSlot: openSlotKey ?? (next && doses.includes(next) ? next.slot : null),
     };
+  }, [dosesOf, date, isToday, isFuture, openSlotKey]);
 
-    const timer = setTimeout(checkExpiringMedicines, 1000);
-    return () => clearTimeout(timer);
-  }, [medicines, expiryWarningShown]);
-
-  // Yaşam döngüsü & Ön Plan Senkronizasyonu (AppState active / mount)
-  useEffect(() => {
-    const handleForegroundSync = () => {
-      try {
-        markMissedReminders();
-        refreshWidget();
-        dismissAllPersistentNotifications();
-      } catch (error) {
-        log.warn('Ön plan senkronizasyon hatası', error);
-      }
-    };
-
-    // İlk mount anında kaçırılan dozları hesapla ve widget/bildirim durumunu senkronize et
-    handleForegroundSync();
-
-    const handleAppStateChange = (nextAppState: AppStateStatus) => {
-      if (nextAppState === 'active') {
-        handleForegroundSync();
-      } else if (nextAppState === 'background' && settings.persistentNotificationEnabled) {
-        checkAndShowPersistentNotifications(medicines, reminderTimes, medicineLogs).catch(error => {
-          log.warn('Kalıcı bildirim kontrolü hatası', error);
-        });
-      }
-    };
-
-    const subscription = AppState.addEventListener('change', handleAppStateChange);
-    return () => subscription.remove();
-  }, [
-    markMissedReminders,
-    medicines,
-    reminderTimes,
-    medicineLogs,
-    settings.persistentNotificationEnabled,
-  ]);
-
-  const isSelectedDateToday = useMemo(() => {
-    return isSameDay(selectedCalendarDate, new Date());
-  }, [selectedCalendarDate]);
-
-  // Seçilen güne göre hatırlatmalar
-  const todayReminders = useMemo(() => {
-    if (isSelectedDateToday) {
-      return getTodayReminders();
-    }
-    const targetDateStr = format(selectedCalendarDate, 'yyyy-MM-dd');
-    // `getTodayReminders` ile AYNI eşleme: YEREL gün + biçimden bağımsız slot
-    // anahtarı (UTC-Z yazılmış kayıt da bulunur; aynı slotta öncelikli durum kalır).
-    const dayLogMap = new Map(
-      normalizeMedicineLogsBySlot(medicineLogs)
-        .filter(l => isLogOnLocalDate(l, targetDateStr))
-        .map(l => [buildMedicineLogSlotKey(l.reminderTimeId, l.scheduledTime), l])
-    );
-
-    const result: TodayReminder[] = [];
-
-    medicines
-      .filter(m => m.isActive && isMedicineScheduledForDate(m, selectedCalendarDate))
-      .forEach(medicine => {
-        const times = reminderTimes.filter(rt => rt.medicineId === medicine.id && rt.isEnabled);
-
-        times.forEach(reminderTime => {
-          const scheduledTime = `${targetDateStr}T${reminderTime.time}:00`;
-          const log = dayLogMap.get(buildMedicineLogSlotKey(reminderTime.id, scheduledTime));
-
-          result.push({ medicine, reminderTime, log });
-        });
-      });
-
-    result.sort((a, b) => a.reminderTime.time.localeCompare(b.reminderTime.time));
-    return result;
-  }, [
-    isSelectedDateToday,
-    selectedCalendarDate,
-    medicines,
-    reminderTimes,
-    medicineLogs,
-    getTodayReminders,
-  ]);
-
-  // Haftalık özet
-  const weeklyLogsSummary = useMemo(() => {
-    const summary: Record<string, { total: number; taken: number; pending: number }> = {};
-    const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
-    for (let i = 0; i < 7; i++) {
-      const day = addDays(weekStart, i);
-      const dayStr = format(day, 'yyyy-MM-dd');
-      let total = 0;
-      medicines
-        .filter(m => m.isActive && isMedicineScheduledForDate(m, day))
-        .forEach(m => {
-          total += reminderTimes.filter(rt => rt.medicineId === m.id && rt.isEnabled).length;
-        });
-      const dayLogs = medicineLogs.filter(l => isLogOnLocalDate(l, dayStr));
-      const taken = dayLogs.filter(l => l.status === 'taken').length;
-      const skipped = dayLogs.filter(l => l.status === 'skipped').length;
-      const pending = Math.max(0, total - taken - skipped);
-      summary[dayStr] = { total, taken, pending };
+  const weekSummary = useMemo(() => {
+    const weekStart = startOfWeek(parseISO(todayKey), { weekStartsOn: 1 });
+    const summary: Record<string, DaySummary> = {};
+    for (let index = 0; index < 7; index++) {
+      const day = addDays(weekStart, index);
+      summary[format(day, DAY_KEY)] = summarizeDay(dosesOf(day));
     }
     return summary;
-  }, [medicines, reminderTimes, medicineLogs]);
+  }, [dosesOf, todayKey]);
 
-  const currentStreak = useMemo(() => getCurrentStreak(), [getCurrentStreak]);
-  const currentTime = format(new Date(), 'HH:mm');
+  const lowStock = useMemo(() => filterLowStockMedicines(medicines), [medicines]);
 
-  // currentReminder
-  const currentReminder = useMemo(() => {
-    return (
-      todayReminders.find(r => {
-        if (r.log?.status === 'taken' || r.log?.status === 'skipped') return false;
-        const { isPast, isNow, minutesDiff } = getRelativeTimeText(
-          r.reminderTime.time,
-          language,
-          r.log
-        );
-        return isNow || (isPast && Math.abs(minutesDiff) <= 30) || (!isPast && minutesDiff <= 60);
-      }) ||
-      todayReminders.find(r => {
-        if (r.log?.status === 'taken' || r.log?.status === 'skipped') return false;
-        return r.reminderTime.time > currentTime;
-      }) ||
-      todayReminders.find(r => !r.log)
+  const selectDate = useCallback(
+    (day: Date) => {
+      const key = format(day, DAY_KEY);
+      setPickedDateKey(key === todayKey ? null : key);
+      setOpenSlotKey(null);
+    },
+    [todayKey]
+  );
+
+  const toggleSlot = (key: TimeSlotKey) => {
+    haptics.trigger('selection');
+    setOpenSlotKey(current => (current === key ? null : key));
+  };
+
+  // Üç eylem de boş liste alabilir: doz, pencere açıkken alarmdan işaretlenmiş olabilir.
+
+  /** Birlikte ertelenecek dozlarda en az kalan hak geçerlidir. */
+  const getSnoozesLeft = (doses: DayDose[]): number =>
+    Math.min(
+      ...doses.map(({ reminder, scheduledTime }) => {
+        const used = getDoseSnoozeCount(doseSnoozeCounts, reminder.reminderTime.id, scheduledTime);
+        return resolveSnoozeRights(used, settings.maxSnoozeCount).remainingSnoozes;
+      })
     );
-  }, [todayReminders, language, currentTime]);
 
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 500);
-  }, []);
+  const takeDoses = (doses: DayDose[]) => {
+    if (doses.length === 0) return;
+    // "Geri al" yalnız son işarete bakar: öncekinin süresi burada biter.
+    settleUndoableDoses();
+    doses.forEach(({ reminder, scheduledTime }) =>
+      logMedicineTaken(reminder.reminderTime.id, scheduledTime, reminder.medicine.id, undefined, {
+        undoable: true,
+      })
+    );
+    haptics.trigger('success');
+    AccessibilityInfo.announceForAccessibility(`${copy.announceTaken(doses)}. ${copy.undoHint}`);
+    setOpenSlotKey(null);
+  };
 
-  const handleTake = useCallback(
-    (reminderTimeId: string) => {
-      const targetDateStr = format(selectedCalendarDate, 'yyyy-MM-dd');
-      const reminder = todayReminders.find(r => r.reminderTime.id === reminderTimeId);
-      if (reminder) {
-        const scheduledTime = `${targetDateStr}T${reminder.reminderTime.time}:00`;
-        logMedicineTaken(reminderTimeId, scheduledTime, reminder.medicine.id);
-      }
-    },
-    [selectedCalendarDate, todayReminders, logMedicineTaken]
-  );
-
-  const handleSkip = useCallback(
-    (reminderTimeId: string) => {
-      const reminder = todayReminders.find(r => r.reminderTime.id === reminderTimeId);
-      if (reminder) {
-        setSkipTargetReminder({
-          reminderTimeId,
-          medicineId: reminder.medicine.id,
-          medicineName: reminder.medicine.name,
-        });
-        setSkipModalVisible(true);
-      }
-    },
-    [todayReminders]
-  );
-
-  const handleConfirmSkip = useCallback(
-    (reason: string, customNote?: string) => {
-      if (!skipTargetReminder) return;
-      const todayStr = format(new Date(), 'yyyy-MM-dd');
-      const reminder = todayReminders.find(
-        r => r.reminderTime.id === skipTargetReminder.reminderTimeId
-      );
-      if (reminder) {
-        const scheduledTime = `${todayStr}T${reminder.reminderTime.time}:00`;
-        logMedicineSkipped(
-          skipTargetReminder.reminderTimeId,
-          scheduledTime,
-          reminder.medicine.id,
-          customNote,
-          reason,
-          customNote
-        );
-      }
-      setSkipModalVisible(false);
-      setSkipTargetReminder(null);
-    },
-    [skipTargetReminder, todayReminders, logMedicineSkipped]
-  );
-
-  const handleSnooze = useCallback(
-    async (reminder: TodayReminder, minutes: number) => {
-      const todayStr = format(new Date(), 'yyyy-MM-dd');
-      const originalScheduledTime = `${todayStr}T${reminder.reminderTime.time}:00`;
-      const { doseSnoozeCounts, settings } = useMedicineStore.getState();
-      const usedSnoozeCount = getDoseSnoozeCount(
-        doseSnoozeCounts,
+  const skipDoses = (doses: DayDose[], reason: string, note?: string) => {
+    if (doses.length === 0) return;
+    settleUndoableDoses();
+    doses.forEach(({ reminder, scheduledTime }) =>
+      logMedicineSkipped(
         reminder.reminderTime.id,
-        originalScheduledTime
-      );
-
-      if (!resolveSnoozeRights(usedSnoozeCount, settings.maxSnoozeCount).canSnooze) {
-        showError(
-          language === 'tr' ? 'Erteleme hakkı bitti' : 'No snoozes left',
-          language === 'tr'
-            ? 'Bu dozu artık erteleyemezsiniz. Alındı ya da atlandı olarak işaretleyin.'
-            : 'You can no longer snooze this dose. Mark it as taken or skipped.'
-        );
-        return;
-      }
-
-      try {
-        const snoozeId = generateId();
-        const scheduled = await scheduleSnoozeNotification({
-          medicine: reminder.medicine,
-          reminderTime: reminder.reminderTime,
-          snoozeDuration: minutes,
-          snoozeId,
-          originalScheduledTime,
-          snoozeCount: usedSnoozeCount + 1,
-        });
-        // Bildirim kurulamadıysa hak düşmez, "ertelendi" de denmez.
-        if (!scheduled) throw new Error('Erteleme bildirimi kurulamadı');
-
-        createSnooze(
-          reminder.medicine.id,
-          reminder.reminderTime.id,
-          originalScheduledTime,
-          scheduled.triggerTime,
-          scheduled.notificationId,
-          snoozeId
-        );
-
-        showSuccess(
-          language === 'tr' ? 'Ertelendi' : 'Snoozed',
-          language === 'tr'
-            ? `${reminder.medicine.name} ${minutes} dakika sonra hatırlatılacak.`
-            : `${reminder.medicine.name} will be reminded in ${minutes} minutes.`
-        );
-      } catch (_error) {
-        showError(
-          language === 'tr' ? 'Hata' : 'Error',
-          language === 'tr' ? 'Erteleme başarısız oldu.' : 'Failed to snooze.'
-        );
-      }
-    },
-    [createSnooze, language, showSuccess, showError]
-  );
-
-  const { completedCount, totalCount, remainingCount } = useMemo(() => {
-    const total = todayReminders.length;
-    const completed = todayReminders.filter(r => r.log?.status === 'taken').length;
-    const skipped = todayReminders.filter(r => r.log?.status === 'skipped').length;
-    return {
-      totalCount: total,
-      completedCount: completed,
-      remainingCount: total - completed - skipped,
-    };
-  }, [todayReminders]);
-
-  const firstName = user?.displayName?.split(' ')[0] || '';
-
-  const getTimeBasedGreeting = (): string => {
-    const hour = new Date().getHours();
-    if (language !== 'tr') {
-      if (hour >= 5 && hour < 12) return 'Good morning';
-      if (hour >= 12 && hour < 17) return 'Good afternoon';
-      if (hour >= 17 && hour < 22) return 'Good evening';
-      return 'Good night';
-    }
-    if (hour >= 5 && hour < 12) return 'Günaydın';
-    if (hour >= 12 && hour < 17) return 'İyi günler';
-    if (hour >= 17 && hour < 22) return 'İyi akşamlar';
-    return 'İyi geceler';
+        scheduledTime,
+        reminder.medicine.id,
+        note,
+        reason,
+        note,
+        { undoable: true }
+      )
+    );
+    haptics.trigger('light');
+    AccessibilityInfo.announceForAccessibility(`${copy.announceSkipped(doses)}. ${copy.undoHint}`);
+    setOpenSlotKey(null);
   };
 
-  const getDynamicDate = (): string => {
-    const today = new Date();
-    const tomorrow = new Date(today);
-    tomorrow.setDate(today.getDate() + 1);
-    const dateKey = today.toDateString();
-    const tomorrowKey = tomorrow.toDateString();
-    if (language !== 'tr') {
-      if (dateKey === today.toDateString()) return 'Today';
-      if (tomorrowKey === today.toDateString()) return 'Tomorrow';
-      const weekStart = new Date(today);
-      weekStart.setDate(today.getDate() - today.getDay());
-      if (today >= weekStart && today < new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000)) {
-        return 'This week';
+  /**
+   * Ertelenen dozun çalmış bildirimleri kalkar, ana alarm sonraki güne geçer. Yapılmazsa Gece
+   * Modu'ndaki yinelemeler sürer ve aynı doz için telefon iki koldan çalar.
+   */
+  const clearRungAlarms = async (doses: DayDose[]) => {
+    try {
+      for (const { reminder, scheduledTime } of doses) {
+        const { medicine, reminderTime } = reminder;
+        await scheduleMedicineNotification(
+          medicine,
+          reminderTime,
+          settings,
+          false,
+          shouldForceNextDay(scheduledTime)
+        );
+        const rung = snoozes.filter(
+          item => item.isActive && item.reminderTimeId === reminderTime.id
+        );
+        // Yalnız ekrandan kaldırılır: iptal etmek yeni ertelemenin yinelemelerini de silerdi.
+        for (const { notificationId } of rung) await dismissNotification(notificationId);
       }
-      return format(today, 'EEE, d MMM', { locale: enUS });
+    } catch (error) {
+      log.warn('Ertelenen dozun ana alarmı yenilenemedi', error);
     }
-    if (dateKey === today.toDateString()) return 'Bugün';
-    if (tomorrowKey === today.toDateString()) return 'Yarın';
-    const weekStart2 = new Date(today);
-    weekStart2.setDate(today.getDate() - today.getDay());
-    if (today >= weekStart2 && today < new Date(weekStart2.getTime() + 7 * 24 * 60 * 60 * 1000)) {
-      return 'Bu hafta';
-    }
-    return format(today, 'd MMMM, EEEE', { locale: tr });
   };
 
-  const timeGreeting = getTimeBasedGreeting();
-  const dynamicDate = getDynamicDate();
-  const greeting = firstName ? `${timeGreeting}, ${firstName}` : timeGreeting;
+  /** Bildirim kurulurken gelen ikinci dokunuş ikinci bir alarm kurmasın. */
+  const isSnoozing = useRef(false);
 
-  // Sekme filtresi. Şu anki doz (hero kart) dilim özetinden DÜŞÜRÜLMEZ.
-  const filteredTimeline = useMemo(() => {
-    return todayReminders.filter(reminder => {
-      if (activeTab === 'all') return true;
-
-      const logStatus = reminder.log?.status;
-      const isTaken = logStatus === 'taken';
-      const isSkipped = logStatus === 'skipped';
-      const isCompleted = isTaken || isSkipped;
-
-      const reminderDate = new Date();
-      reminderDate.setHours(
-        parseInt(reminder.reminderTime.time.split(':')[0], 10),
-        parseInt(reminder.reminderTime.time.split(':')[1], 10),
-        0,
-        0
-      );
-      const isPastDue = new Date() > reminderDate;
-
-      if (activeTab === 'taken') return isTaken;
-      if (activeTab === 'missed') return isSkipped || (!isCompleted && isPastDue);
-      if (activeTab === 'pending') return !isCompleted && !isPastDue;
-      return true;
-    });
-  }, [todayReminders, activeTab]);
-
-  // Zaman dilimlerine göre gruplandır
-  const groupedTimeline = useMemo(
-    (): TimeSlotGroupData[] => groupRemindersBySlot(filteredTimeline, language),
-    [filteredTimeline, language]
-  );
-
-  const activeSlotKey = useMemo(() => getTimeSlotKey(new Date().getHours()), []);
-
-  const selectedModalSlot = useMemo(() => {
-    if (!activeModalSlotKey) return null;
-    return groupedTimeline.find(s => s.key === activeModalSlotKey) || null;
-  }, [groupedTimeline, activeModalSlotKey]);
-
-  const [emergencyModalVisible, setEmergencyModalVisible] = useState(false);
-  const [caregiverPhone, setCaregiverPhone] = useState<string>('');
-
-  useEffect(() => {
-    if (user?.uid) {
-      import('../../../services/caregiverService').then(({ getUserPhoneNumber }) => {
-        getUserPhoneNumber(user.uid).then(phone => {
-          if (phone) setCaregiverPhone(phone);
-        });
-      });
+  const snoozeDoses = async (doses: DayDose[], minutes: number) => {
+    if (doses.length === 0 || isSnoozing.current) return;
+    if (getSnoozesLeft(doses) === 0) {
+      showError(copy.snoozeFailed, copy.noSnoozeLeft);
+      return;
     }
-  }, [user?.uid]);
-
-  const handleEmergencySos = useCallback(() => {
-    ReactNativeHapticFeedback.trigger('impactHeavy');
-    setEmergencyModalVisible(true);
-  }, []);
+    isSnoozing.current = true;
+    try {
+      const snoozed = await armSnoozes(
+        { settings, createSnooze },
+        doses.map(({ reminder: { medicine, reminderTime }, scheduledTime }) => ({
+          medicine,
+          reminderTime,
+          originalScheduledTime: scheduledTime,
+          snoozeCount: getDoseSnoozeCount(doseSnoozeCounts, reminderTime.id, scheduledTime) + 1,
+        })),
+        minutes
+      );
+      if (!snoozed) throw new Error('Erteleme bildirimi kurulamadı');
+      // Pencere açılmaz: kapatılmadan bırakılırsa çalan alarmın düğmelerini örter. Kart yazar.
+      haptics.trigger('success');
+      AccessibilityInfo.announceForAccessibility(copy.announceSnoozed(doses, minutes));
+      setOpenSlotKey(null);
+      await clearRungAlarms(doses);
+    } catch (error) {
+      log.warn('Erteleme başarısız', error);
+      showError(copy.errorTitle, copy.snoozeFailed);
+    } finally {
+      isSnoozing.current = false;
+    }
+  };
 
   return {
-    colors,
-    isDark,
     language,
+    copy,
+    now,
     user,
-    profile,
-    dateLocale,
-    firstName,
-    greeting,
-    dynamicDate,
-    selectedCalendarDate,
-    setSelectedCalendarDate,
-    isSelectedDateToday,
-    activeTab,
-    setActiveTab,
-    refreshing,
-    onRefresh,
-    todayReminders,
-    weeklyLogsSummary,
-    completedCount,
-    totalCount,
-    remainingCount,
-    currentStreak,
-    currentReminder,
-    lowStockMedicines,
-    snoozes,
-    isSeniorMode,
-    toggleSeniorMode,
-    activeSlotKey,
-    activeModalSlotKey,
-    setActiveModalSlotKey,
-    groupedTimeline,
-    selectedModalSlot,
-    expiryModalVisible,
-    setExpiryModalVisible,
-    expiringMedicines,
-    skipModalVisible,
-    setSkipModalVisible,
-    skipTargetReminder,
-    setSkipTargetReminder,
-    emergencyModalVisible,
-    setEmergencyModalVisible,
-    caregiverPhone,
-    handleTake,
-    handleSkip,
-    handleConfirmSkip,
-    handleSnooze,
-    handleEmergencySos,
+    firstName: user?.displayName?.split(' ')[0] ?? '',
+    senior: settings.seniorModeEnabled ?? false,
+    leaveSeniorMode: () => updateSettings({ seniorModeEnabled: false }),
+
+    date,
+    isToday,
+    isFuture,
+    selectDate,
+    toggleSlot,
+    closeSlot: () => setOpenSlotKey(null),
+
+    ...view,
+    medicines,
+    lowStock,
+    weekSummary,
+
+    getSnoozesLeft,
+    takeDoses,
+    skipDoses,
+    snoozeDoses,
   };
 }

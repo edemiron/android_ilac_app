@@ -46,6 +46,7 @@ import {
   scheduleMedicineNotification,
 } from '../../utils/notifications/schedule';
 import type { ScheduleSnoozeParams } from '../../utils/notifications/schedule';
+import { DEFAULT_USER_SETTINGS } from '../../utils/defaultSettings';
 import { findEmoji } from '../helpers/emoji';
 
 const baseMedicine = {
@@ -119,6 +120,7 @@ describe('scheduleSnoozeNotification', () => {
     snoozeId: 'snooze-1',
     originalScheduledTime: '2024-06-25T08:00:00Z',
     snoozeCount: 1,
+    settings: DEFAULT_USER_SETTINGS,
   };
 
   beforeEach(() => {
@@ -384,6 +386,7 @@ describe('bildirim yuku — emoji kapisi (schedule.ts)', () => {
       snoozeId: 'snooze-1',
       originalScheduledTime: '2024-06-25T08:00:00Z',
       snoozeCount: 2,
+      settings: DEFAULT_USER_SETTINGS,
     });
     const call = (notifee.createTriggerNotification as jest.Mock).mock.calls[0];
     const texts = visibleTexts(call);

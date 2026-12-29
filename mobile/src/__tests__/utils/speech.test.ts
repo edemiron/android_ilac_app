@@ -36,7 +36,7 @@ const mockSetDefaultLanguage = jest.requireMock('react-native-tts').setDefaultLa
 const mockAddEventListener = jest.requireMock('react-native-tts').addEventListener as jest.Mock;
 
 // Import after mocks
-import { speakMedicineReminder, speak, stopSpeaking } from '../../utils/speech';
+import { speak, stopSpeaking } from '../../utils/speech';
 
 describe('Speech Utility', () => {
   beforeEach(() => {
@@ -46,99 +46,6 @@ describe('Speech Utility', () => {
       if (event === 'tts-finish') {
         setTimeout(callback, 0);
       }
-    });
-  });
-
-  describe('speakMedicineReminder', () => {
-    it('should speak medicine reminder in Turkish', async () => {
-      const promise = speakMedicineReminder('Aspirin', '500mg', undefined, 'tr');
-      await promise;
-
-      expect(mockSetDefaultLanguage).toHaveBeenCalledWith('tr-TR');
-      expect(mockSpeak).toHaveBeenCalled();
-      const message = mockSpeak.mock.calls[0][0];
-      expect(message).toContain('İlaç zamanı');
-      expect(message).toContain('Aspirin');
-      expect(message).toContain('500mg');
-    });
-
-    it('should speak medicine reminder in English', async () => {
-      const promise = speakMedicineReminder('Aspirin', '500mg', undefined, 'en');
-      await promise;
-
-      expect(mockSetDefaultLanguage).toHaveBeenCalledWith('en-US');
-      const message = mockSpeak.mock.calls[0][0];
-      expect(message).toContain('Medicine time');
-      expect(message).toContain('Aspirin');
-    });
-
-    it('should include Turkish instruction text when provided', async () => {
-      const promise = speakMedicineReminder('Parol', '500mg', 'before_meal', 'tr');
-      await promise;
-
-      const message = mockSpeak.mock.calls[0][0];
-      expect(message).toContain('Yemekten önce');
-    });
-
-    it('should include English instruction text when provided', async () => {
-      const promise = speakMedicineReminder('Parol', '500mg', 'after_meal', 'en');
-      await promise;
-
-      const message = mockSpeak.mock.calls[0][0];
-      expect(message).toContain('Take after meal');
-    });
-
-    it('should stop current speech before starting new one', async () => {
-      const promise = speakMedicineReminder('Test', '100mg', undefined, 'tr');
-      await promise;
-
-      expect(mockStop).toHaveBeenCalled();
-    });
-
-    it('should handle all instruction types in Turkish', async () => {
-      const instructions = [
-        { key: 'before_meal', expected: 'Yemekten önce' },
-        { key: 'after_meal', expected: 'Yemekten sonra' },
-        { key: 'with_meal', expected: 'Yemekle birlikte' },
-        { key: 'empty_stomach', expected: 'Aç karnına' },
-        { key: 'before_sleep', expected: 'Yatmadan önce' },
-        { key: 'any_time', expected: 'İstediğiniz zaman' },
-      ];
-
-      for (const { key, expected } of instructions) {
-        mockSpeak.mockClear();
-        const promise = speakMedicineReminder('Test', '100mg', key, 'tr');
-        await promise;
-        const message = mockSpeak.mock.calls[0][0];
-        expect(message).toContain(expected);
-      }
-    });
-
-    it('should handle all instruction types in English', async () => {
-      const instructions = [
-        { key: 'before_meal', expected: 'Take before meal' },
-        { key: 'after_meal', expected: 'Take after meal' },
-        { key: 'with_meal', expected: 'Take with meal' },
-        { key: 'empty_stomach', expected: 'Take on empty stomach' },
-        { key: 'before_sleep', expected: 'Take before sleep' },
-        { key: 'any_time', expected: 'Take any time' },
-      ];
-
-      for (const { key, expected } of instructions) {
-        mockSpeak.mockClear();
-        const promise = speakMedicineReminder('Test', '100mg', key, 'en');
-        await promise;
-        const message = mockSpeak.mock.calls[0][0];
-        expect(message).toContain(expected);
-      }
-    });
-
-    it('should handle unknown instruction gracefully', async () => {
-      const promise = speakMedicineReminder('Test', '100mg', 'unknown_instruction', 'tr');
-      await promise;
-
-      // Should not throw, instruction text will be empty
-      expect(mockSpeak).toHaveBeenCalled();
     });
   });
 

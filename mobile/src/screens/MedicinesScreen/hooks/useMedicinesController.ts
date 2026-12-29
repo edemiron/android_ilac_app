@@ -1,294 +1,183 @@
-/**
- * useMedicinesController — MedicinesScreen Presenter Hook
- *
- * Design Pattern: Presenter / Controller
- * İlaç arama, 4-modlu filtreleme (Aktif/Pasif/Stok Az/Tümü), çoklu seçim ve
- * tekli/toplu silme/duraklatma işlemlerini UI bileşeninden izole eder.
- */
-
-import { useState, useCallback, useMemo } from 'react';
-import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useMedicineStore } from '../../../stores/medicineStore';
-import { filterLowStockMedicines } from '../../../stores/helpers/dateTime';
-import { matchesMedicineSearch } from '../helpers';
-import { useTheme } from '../../../contexts/ThemeContext';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AccessibilityInfo, BackHandler } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useLanguage } from '../../../contexts/LanguageContext';
-import { useSubscription } from '../../../contexts/SubscriptionContext';
-import { useAlert } from '../../../contexts/AlertContext';
-import type { RootStackParamList, Medicine } from '../../../types';
+import { filterLowStockMedicines } from '../../../stores/helpers/dateTime';
+import { useMedicineStore } from '../../../stores/medicineStore';
+import type { Medicine, RootStackParamList } from '../../../types';
+import { hasTreatmentEnded } from '../../../utils/timeCalculator';
+import { getMedicinesCopy } from '../copy';
+import { matchesMedicineSearch } from '../helpers';
+import type { FilterMode } from '../types';
+
+/** Bitiş tarihi geçen ilacın alarmı çalmaz; "devam eden" sayılmaz. */
+const isOngoing = (medicine: Medicine) => medicine.isActive && !hasTreatmentEnded(medicine);
+
+/** Yazarken her harfte değil, durunca söylensin. */
+const RESULT_ANNOUNCE_DELAY_MS = 800;
+
+const announce = (message: string) => AccessibilityInfo.announceForAccessibility(message);
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
-export type FilterMode = 'all' | 'active' | 'inactive' | 'lowStock';
-
+/** İlaçlarım ekranının durumu: arama, süzgeç, çoklu seçim, duraklatma ve silme. */
 export function useMedicinesController() {
   const navigation = useNavigation<NavigationProp>();
-  const { colors, isDark } = useTheme();
-  const { t, language } = useLanguage();
-  const { canAddMedicine } = useSubscription();
-  const { showAlert } = useAlert();
-
+  const { language } = useLanguage();
+  const copy = useMemo(() => getMedicinesCopy(language), [language]);
   const { medicines, getReminderTimesForMedicine, toggleMedicineActive, deleteMedicine } =
     useMedicineStore();
 
-  // Selection mode state
-  const [isSelectionMode, setIsSelectionMode] = useState(false);
-  const [rawSelectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-
-  // Delete confirmation modal state (bulk delete)
-  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
-
-  // Action menu state (for single medicine)
-  const [actionMenuVisible, setActionMenuVisible] = useState(false);
-  const [actionMenuMedicine, setActionMenuMedicine] = useState<Medicine | null>(null);
-
-  // Single medicine delete confirmation state
-  const [singleDeleteVisible, setSingleDeleteVisible] = useState(false);
-  const [medicineToDelete, setMedicineToDelete] = useState<Medicine | null>(null);
-
-  // Search & Filter state
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState<FilterMode>('all');
+  /** Seçim modu kapalıysa `null`. */
+  const [rawSelectedIds, setRawSelectedIds] = useState<ReadonlySet<string> | null>(null);
+  // Yalnız kimlik tutulur: pencere açıkken eşitleme ilacı değiştirir ya da silerse eskisi kalmasın.
+  const [menuId, setMenuId] = useState<string | null>(null);
+  const [deleteIds, setDeleteIds] = useState<string[]>([]);
+  const menuMedicine = medicines.find(({ id }) => id === menuId) ?? null;
+  const deleteTargets = medicines.filter(({ id }) => deleteIds.includes(id));
 
-  // Search & Filter uygulanmış listeler
-  const activeMedicines = useMemo(() => {
-    let list = medicines.filter(m => m.isActive);
-    if (filterMode === 'inactive') list = [];
-    if (filterMode === 'lowStock') list = filterLowStockMedicines(list);
-    return list.filter(m => matchesMedicineSearch(m, searchQuery));
+  const visible = useMemo(() => {
+    const byFilter: Record<FilterMode, () => Medicine[]> = {
+      all: () => medicines,
+      active: () => medicines.filter(isOngoing),
+      inactive: () => medicines.filter(m => !m.isActive),
+      lowStock: () => filterLowStockMedicines(medicines),
+    };
+    return byFilter[filterMode]().filter(m => matchesMedicineSearch(m, searchQuery));
   }, [medicines, filterMode, searchQuery]);
 
-  const inactiveMedicines = useMemo(() => {
-    let list = medicines.filter(m => !m.isActive);
-    if (filterMode === 'active' || filterMode === 'lowStock') list = [];
-    return list.filter(m => matchesMedicineSearch(m, searchQuery));
-  }, [medicines, filterMode, searchQuery]);
+  const counts = useMemo(
+    () => ({
+      active: medicines.filter(isOngoing).length,
+      inactive: medicines.filter(m => !m.isActive).length,
+      lowStock: filterLowStockMedicines(medicines).length,
+    }),
+    [medicines]
+  );
+  const groups = [
+    { title: copy.filters.active, medicines: visible.filter(isOngoing) },
+    { title: copy.endedGroup, medicines: visible.filter(m => m.isActive && !isOngoing(m)) },
+    { title: copy.filters.inactive, medicines: visible.filter(m => !m.isActive) },
+  ].filter(group => group.medicines.length > 0);
+
+  const isFiltered = searchQuery.trim() !== '' || filterMode !== 'all';
+  const resultCount = visible.length;
+  useEffect(() => {
+    if (!isFiltered) return undefined;
+    const timer = setTimeout(
+      () => announce(copy.announceResults(resultCount)),
+      RESULT_ANNOUNCE_DELAY_MS
+    );
+    return () => clearTimeout(timer);
+  }, [isFiltered, searchQuery, filterMode, resultCount, copy]);
 
   // Seçim yalnız ekranda görünen ilaçları kapsar: süzgeç ya da arama değişince gizlenen
   // ilaç sayaca, onay penceresine ve toplu silmeye girmez.
-  const visibleIds = useMemo(
-    () => [...activeMedicines, ...inactiveMedicines].map(m => m.id),
-    [activeMedicines, inactiveMedicines]
+  const selected = useMemo(
+    () => visible.filter(medicine => rawSelectedIds?.has(medicine.id)),
+    [visible, rawSelectedIds]
   );
-  const selectedIds = useMemo(
-    () => new Set(visibleIds.filter(id => rawSelectedIds.has(id))),
-    [visibleIds, rawSelectedIds]
+  const isSelecting = rawSelectedIds !== null && medicines.length > 0;
+  const allSelected = visible.length > 0 && selected.length === visible.length;
+
+  // Görünen başlık ve düğmeler değişir, ama TalkBack bunu kendiliğinden söylemez.
+  const startSelecting = (first?: Medicine) => {
+    setRawSelectedIds(new Set(first ? [first.id] : []));
+    announce(copy.selected(first ? 1 : 0));
+  };
+  const stopSelecting = useCallback(() => {
+    setRawSelectedIds(null);
+    announce(copy.announceSelectionClosed);
+  }, [copy]);
+  const toggleSelectAll = () => {
+    const shown = allSelected ? [] : visible.map(({ id }) => id);
+    setRawSelectedIds(current => new Set(allSelected ? [] : [...(current ?? []), ...shown]));
+    announce(copy.selected(shown.length));
+  };
+  const toggleSelected = ({ id }: Medicine) =>
+    setRawSelectedIds(current => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  // Ekrandan çıkınca (sekme değişince ya da alarm açılınca) seçim ve açık pencere kalmasın.
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        setRawSelectedIds(null);
+        setMenuId(null);
+        setDeleteIds([]);
+      },
+      []
+    )
   );
 
-  const clearFilters = useCallback(() => {
-    setSearchQuery('');
-    setFilterMode('all');
-  }, []);
-
-  // Çoklu seçim yönetimi
-  const toggleSelection = useCallback((id: string) => {
-    setSelectedIds(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(id)) {
-        newSet.delete(id);
-      } else {
-        newSet.add(id);
-      }
-      return newSet;
-    });
-  }, []);
-
-  const enterSelectionMode = useCallback((firstId: string) => {
-    setIsSelectionMode(true);
-    setSelectedIds(new Set([firstId]));
-  }, []);
-
-  const exitSelectionMode = useCallback(() => {
-    setIsSelectionMode(false);
-    setSelectedIds(new Set());
-  }, []);
-
-  const selectAll = useCallback(() => {
-    setSelectedIds(new Set(visibleIds));
-  }, [visibleIds]);
-
-  // Toplu silme
-  const showDeleteModal = useCallback(() => {
-    setDeleteModalVisible(true);
-  }, []);
-
-  const confirmDeleteSelected = useCallback(() => {
-    const count = selectedIds.size;
-    selectedIds.forEach(id => deleteMedicine(id));
-    setDeleteModalVisible(false);
-    exitSelectionMode();
-    showAlert({
-      type: 'success',
-      title: language === 'tr' ? 'Silindi' : 'Deleted',
-      message:
-        language === 'tr'
-          ? `${count} ilaç başarıyla silindi.`
-          : `${count} medicine(s) successfully deleted.`,
-    });
-  }, [selectedIds, deleteMedicine, exitSelectionMode, showAlert, language]);
-
-  const cancelDelete = useCallback(() => {
-    setDeleteModalVisible(false);
-  }, []);
-
-  // Tekil ilaç eylem menüsü
-  const showActionMenu = useCallback((medicine: Medicine) => {
-    setActionMenuMedicine(medicine);
-    setActionMenuVisible(true);
-  }, []);
-
-  const handleActionMenuEdit = useCallback(() => {
-    if (!actionMenuMedicine) return;
-    const medId = actionMenuMedicine.id;
-    setActionMenuVisible(false);
-    setActionMenuMedicine(null);
-    navigation.navigate('AddMedicine', { medicineId: medId });
-  }, [actionMenuMedicine, navigation]);
-
-  const handleActionMenuToggle = useCallback(() => {
-    if (!actionMenuMedicine) return;
-    const med = actionMenuMedicine;
-    toggleMedicineActive(med.id);
-    setActionMenuVisible(false);
-    setActionMenuMedicine(null);
-  }, [actionMenuMedicine, toggleMedicineActive]);
-
-  const handleActionMenuDelete = useCallback(() => {
-    if (!actionMenuMedicine) return;
-    const med = actionMenuMedicine;
-    setActionMenuVisible(false);
-    setActionMenuMedicine(null);
-    // Güvenli silme modalı için ilacı ayır
-    setMedicineToDelete(med);
-    setSingleDeleteVisible(true);
-  }, [actionMenuMedicine]);
-
-  // Doğrudan silme diyaloğu açma (karttan veya başka yerden)
-  const openDeleteDialog = useCallback((medicine: Medicine) => {
-    setMedicineToDelete(medicine);
-    setSingleDeleteVisible(true);
-  }, []);
-
-  const confirmSingleDelete = useCallback(() => {
-    if (medicineToDelete) {
-      const medName = medicineToDelete.name;
-      deleteMedicine(medicineToDelete.id);
-      showAlert({
-        type: 'success',
-        title: language === 'tr' ? 'İlaç Silindi' : 'Medicine Deleted',
-        message:
-          language === 'tr'
-            ? `"${medName}" ilacı başarıyla silindi.`
-            : `"${medName}" has been successfully deleted.`,
+  // Geri tuşu önce seçimi kapatır.
+  useFocusEffect(
+    useCallback(() => {
+      if (!isSelecting) return undefined;
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        stopSelecting();
+        return true;
       });
-    }
-    setSingleDeleteVisible(false);
-    setMedicineToDelete(null);
-  }, [medicineToDelete, deleteMedicine, showAlert, language]);
+      return () => subscription.remove();
+    }, [isSelecting, stopSelecting])
+  );
 
-  const cancelSingleDelete = useCallback(() => {
-    setSingleDeleteVisible(false);
-    setMedicineToDelete(null);
-  }, []);
+  const editMedicine = ({ id }: Medicine) => navigation.navigate('AddMedicine', { medicineId: id });
 
-  const closeActionMenu = useCallback(() => {
-    setActionMenuVisible(false);
-    setActionMenuMedicine(null);
-  }, []);
+  const toggleActive = (medicine: Medicine) => {
+    void toggleMedicineActive(medicine.id);
+    announce(copy.announceToggled(medicine.name, !medicine.isActive));
+  };
 
-  // İlaç ekleme (Premium kota korumalı)
-  const handleAddMedicine = useCallback(() => {
-    const { allowed, reason } = canAddMedicine(medicines.length);
-
-    if (!allowed) {
-      showAlert({
-        type: 'warning',
-        title: language === 'tr' ? 'İlaç Limiti' : 'Medicine Limit',
-        message: reason,
-        buttons: [
-          { text: language === 'tr' ? 'İptal' : 'Cancel', style: 'cancel' },
-          {
-            text: language === 'tr' ? "Premium'a Geç" : 'Go Premium',
-            onPress: () => navigation.navigate('Premium'),
-          },
-        ],
-      });
-      return;
-    }
-
-    navigation.navigate('AddMedicine', {});
-  }, [canAddMedicine, medicines.length, showAlert, language, navigation]);
-
-  // Filtre sayaçları
-  const filterCounts = useMemo(() => {
-    const all = medicines.length;
-    const active = medicines.filter(m => m.isActive).length;
-    const inactive = medicines.filter(m => !m.isActive).length;
-    const lowStock = filterLowStockMedicines(medicines).length;
-    return { all, active, inactive, lowStock };
-  }, [medicines]);
-
-  // Sıradaki en yakın aktif ilaç saati
-  const nextUpcomingTime = useMemo(() => {
-    const allActiveTimes: string[] = [];
-    medicines
-      .filter(m => m.isActive)
-      .forEach(m => {
-        const times = getReminderTimesForMedicine(m.id).map(rt => rt.time);
-        allActiveTimes.push(...times);
-      });
-    if (allActiveTimes.length === 0) return null;
-    const now = new Date();
-    const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(
-      now.getMinutes()
-    ).padStart(2, '0')}`;
-    const sorted = [...allActiveTimes].sort();
-    const future = sorted.find(t => t > currentTime);
-    return future || sorted[0] || null;
-  }, [medicines, getReminderTimesForMedicine]);
+  const confirmDelete = () => {
+    deleteTargets.forEach(({ id }) => void deleteMedicine(id));
+    // Sonuç listede görünüyor; pencere açık kalırsa sıradaki alarmın düğmelerini örterdi.
+    announce(copy.announceDeleted(deleteTargets.map(({ name }) => name)));
+    setDeleteIds([]);
+    setRawSelectedIds(null);
+  };
 
   return {
-    navigation,
-    colors,
-    isDark,
-    t,
-    language,
+    copy,
     medicines,
-    getReminderTimesForMedicine,
-    toggleMedicineActive,
-    deleteMedicine,
+    groups,
+    counts,
+    timesOf: (medicineId: string) => getReminderTimesForMedicine(medicineId).map(rt => rt.time),
+
     searchQuery,
     setSearchQuery,
     filterMode,
-    setFilterMode,
-    clearFilters,
-    activeMedicines,
-    inactiveMedicines,
-    isSelectionMode,
-    selectedIds,
-    toggleSelection,
-    enterSelectionMode,
-    exitSelectionMode,
-    selectAll,
-    deleteModalVisible,
-    showDeleteModal,
-    confirmDeleteSelected,
-    cancelDelete,
-    actionMenuVisible,
-    actionMenuMedicine,
-    showActionMenu,
-    handleActionMenuEdit,
-    handleActionMenuToggle,
-    handleActionMenuDelete,
-    openDeleteDialog,
-    singleDeleteVisible,
-    medicineToDelete,
-    confirmSingleDelete,
-    cancelSingleDelete,
-    closeActionMenu,
-    handleAddMedicine,
-    filterCounts,
-    nextUpcomingTime,
+    toggleFilter: (filter: FilterMode) =>
+      setFilterMode(current => (current === filter ? 'all' : filter)),
+    showAll: () => {
+      setSearchQuery('');
+      setFilterMode('all');
+    },
+
+    isSelecting,
+    selected,
+    allSelected,
+    startSelecting,
+    stopSelecting,
+    toggleSelected,
+    toggleSelectAll,
+
+    menuMedicine,
+    openMenu: ({ id }: Medicine) => setMenuId(id),
+    closeMenu: () => setMenuId(null),
+    addMedicine: () => navigation.navigate('AddMedicine', {}),
+    editMedicine,
+    toggleActive,
+
+    deleteTargets,
+    askDelete: (targets: Medicine[]) => setDeleteIds(targets.map(({ id }) => id)),
+    cancelDelete: () => setDeleteIds([]),
+    confirmDelete,
   };
 }

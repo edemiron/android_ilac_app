@@ -106,19 +106,6 @@ const tr = {
   settings_rate_app: 'Uygulamayı Değerlendir',
   settings_contact: 'İletişim',
 
-  // İstatistikler
-  stats_title: 'İstatistikler',
-  stats_weekly: 'Haftalık',
-  stats_monthly: 'Aylık',
-  stats_yearly: 'Yıllık',
-  stats_adherence_rate: 'Uyum Oranı',
-  stats_total_taken: 'Toplam Alınan',
-  stats_total_missed: 'Toplam Kaçırılan',
-  stats_streak: 'Ardışık Gün',
-  stats_best_streak: 'En İyi Seri',
-  stats_no_data: 'Henüz veri yok',
-  stats_history: 'Geçmiş',
-
   // Alarm
   alarm_time_to_take: 'İlaç zamanı!',
   alarm_take_now: 'Şimdi Al',
@@ -296,19 +283,6 @@ const en: typeof tr = {
   settings_version: 'Version',
   settings_rate_app: 'Rate App',
   settings_contact: 'Contact',
-
-  // Statistics
-  stats_title: 'Statistics',
-  stats_weekly: 'Weekly',
-  stats_monthly: 'Monthly',
-  stats_yearly: 'Yearly',
-  stats_adherence_rate: 'Adherence Rate',
-  stats_total_taken: 'Total Taken',
-  stats_total_missed: 'Total Missed',
-  stats_streak: 'Current Streak',
-  stats_best_streak: 'Best Streak',
-  stats_no_data: 'No data yet',
-  stats_history: 'History',
 
   // Alarm
   alarm_time_to_take: 'Time to take medicine!',

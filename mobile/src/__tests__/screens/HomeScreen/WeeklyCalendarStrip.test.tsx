@@ -28,6 +28,8 @@ jest.mock('../../../contexts/LanguageContext', () => ({
   useLanguage: () => ({ language: 'tr' }),
 }));
 
+jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
+
 const mockTrigger = jest.fn();
 jest.mock('../../../hooks/useHaptics', () => ({
   useHaptics: () => ({ trigger: mockTrigger }),
@@ -76,11 +78,57 @@ describe('WeeklyCalendarStrip', () => {
       <WeeklyCalendarStrip
         selectedDate={new Date(2026, 8, 9)}
         onSelectDate={jest.fn()}
-        medicineLogsSummary={{ '2026-09-09': { total: 3, taken: 2, pending: 1 } }}
+        summaries={{
+          '2026-09-09': {
+            total: 3,
+            taken: 2,
+            skipped: 0,
+            missed: 0,
+            unmarked: 0,
+            state: 'upcoming',
+          },
+        }}
       />
     );
     expect(getByLabelText('9 Eylül Çarşamba, bugün, 2/3 doz alındı')).toBeTruthy();
     expect(getByLabelText('10 Eylül Perşembe')).toBeTruthy();
+  });
+
+  it('günün işareti biçimiyle ayrılır ve kaçan doz sayısı okunur', () => {
+    const { getByLabelText, UNSAFE_getAllByType } = render(
+      <WeeklyCalendarStrip
+        selectedDate={new Date(2026, 8, 9)}
+        onSelectDate={jest.fn()}
+        summaries={{
+          '2026-09-07': { total: 6, taken: 4, skipped: 0, missed: 2, unmarked: 0, state: 'missed' },
+          '2026-09-08': { total: 3, taken: 3, skipped: 0, missed: 0, unmarked: 0, state: 'taken' },
+          '2026-09-09': {
+            total: 3,
+            taken: 1,
+            skipped: 0,
+            missed: 0,
+            unmarked: 2,
+            state: 'unmarked',
+          },
+          '2026-09-10': {
+            total: 3,
+            taken: 0,
+            skipped: 0,
+            missed: 0,
+            unmarked: 0,
+            state: 'upcoming',
+          },
+        }}
+      />
+    );
+    expect(getByLabelText('7 Eylül Pazartesi, 4/6 doz alındı, 2 doz kaçtı')).toBeTruthy();
+    expect(getByLabelText('8 Eylül Salı, 3/3 doz alındı')).toBeTruthy();
+    expect(
+      getByLabelText('9 Eylül Çarşamba, bugün, 1/3 doz alındı, 2 doz işaretlenmedi')
+    ).toBeTruthy();
+    // Bekleyen günde ikon yok, boş halka var.
+    const icons = UNSAFE_getAllByType('Ionicons' as never).map(icon => icon.props.name);
+    expect(icons).toEqual(['close', 'checkmark', 'help']);
   });
 
   it('güne dokununca dokunsal geri bildirim verir ve o günü bildirir', () => {

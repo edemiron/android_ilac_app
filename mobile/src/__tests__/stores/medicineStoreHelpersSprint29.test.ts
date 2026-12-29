@@ -2,13 +2,11 @@
  * medicineStoreHelpers Sprint 29 ek helper testleri.
  *
  * Sprint 29.1: Reminder filter helpers (filterReminderTimesByMedicine).
- * Sprint 29.2: Active/inactive medicines helpers (filterActiveMedicines,
- * filterInactiveMedicines, hasActiveMedicineById).
+ * Sprint 29.2: Active/inactive medicines helpers (hasActiveMedicineById).
  */
 
 import {
   filterReminderTimesByMedicine,
-  filterActiveMedicines,
   hasActiveMedicineById,
 } from '../../stores/medicineStoreHelpers';
 
@@ -34,24 +32,6 @@ describe('filterReminderTimesByMedicine', () => {
 
   it('returns empty for non-existing medicineId', () => {
     expect(filterReminderTimesByMedicine(reminderTimes, 'nope')).toEqual([]);
-  });
-});
-
-describe('filterActiveMedicines', () => {
-  const medicines = [
-    { id: 'm1', isActive: true },
-    { id: 'm2', isActive: false },
-    { id: 'm3', isActive: true },
-  ];
-
-  it('returns only active medicines', () => {
-    const result = filterActiveMedicines(medicines);
-    expect(result).toHaveLength(2);
-    expect(result.map(m => m.id)).toEqual(['m1', 'm3']);
-  });
-
-  it('returns empty for empty list', () => {
-    expect(filterActiveMedicines([])).toEqual([]);
   });
 });
 

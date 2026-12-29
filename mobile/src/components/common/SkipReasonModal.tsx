@@ -46,7 +46,7 @@ const SKIP_REASONS: SkipReasonOption[] = [
     key: 'forgot',
     icon: 'time-outline',
     labelTr: 'Zamanı çok geçti / Unuttum',
-    labelEn: 'Too late / Missed window',
+    labelEn: 'Too late / Forgot',
   },
   {
     key: 'other',
@@ -72,18 +72,27 @@ export function SkipReasonModal({
   const { colors } = useTheme();
   const menu = getMenuColors(colors);
   const { language } = useLanguage();
-  const [selectedReason, setSelectedReason] = useState<string>('side_effect');
+  /** Baştan seçili neden yoktur: hazır gelen seçenek doktor raporuna yanlış neden yazdırıyordu. */
+  const [selectedReason, setSelectedReason] = useState<string | null>(null);
   const [customNote, setCustomNote] = useState<string>('');
 
   const isTr = language === 'tr';
 
-  const handleConfirm = () => {
-    onConfirm(selectedReason, customNote.trim() || undefined);
+  const reset = () => {
+    setSelectedReason(null);
     setCustomNote('');
   };
 
+  const handleConfirm = () => {
+    if (!selectedReason) return;
+    // Not yalnız "Diğer" seçiliyken görünür; vazgeçilen seçeneğin notu kayda gitmez.
+    const note = selectedReason === 'other' ? customNote.trim() : '';
+    onConfirm(selectedReason, note || undefined);
+    reset();
+  };
+
   const handleCancel = () => {
-    setCustomNote('');
+    reset();
     onCancel();
   };
 
@@ -107,6 +116,7 @@ export function SkipReasonModal({
             title={isTr ? 'Atla ve kaydet' : 'Skip and save'}
             variant="danger"
             onPress={handleConfirm}
+            disabled={!selectedReason}
             style={styles.button}
           />
         </View>

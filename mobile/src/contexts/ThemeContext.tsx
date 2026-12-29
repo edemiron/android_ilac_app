@@ -18,9 +18,7 @@ const log = createScopedLogger('ThemeContext');
 // Modern Healthcare Renk Paleti - MD3 Tonal (WCAG AA+)
 // Sprint 55: error rengi #B91C1C (Red 700).
 // AA 2026-12 (token kontrastı): metin tokenları tüm metin yüzeylerinde >= 4,5:1.
-// Açık: error #B91C1C (#EF4444'te beyaz 3,76:1, #F1F5F9 üstü 3,44:1 idi), textSecondary #475569,
-// textMuted #556579 (önceki #94A3B8 yüzeylerde 2,1-2,6:1). Koyu: error #FCA5A5, textSecondary
-// #CBD5E1, textMuted #A3B2C6 (önceki #64748B koyu yüzeylerde 2,2-3,7:1). Hiyerarşi korunur:
+// Açık: error #B91C1C (#EF4444'te beyaz 3,76:1). Koyu: error #FCA5A5. Hiyerarşi korunur:
 // text > textSecondary > textMuted. Dolgu renkleri (success/warning) DEĞİŞMEZ; metin rolü için
 // successText/warningText kullanılır. Tablo testi: __tests__/theme/contrast.test.ts.
 export const lightColors = {
@@ -40,27 +38,27 @@ export const lightColors = {
   gradientStart: '#0D9488',
   gradientEnd: '#0F766E',
 
-  // MD3 Surface (Google Stitch Slate 50)
-  background: '#F8FAFC', // Slate 50
+  // Yüzeyler: "Kutu" nötrleri (docs/design/yeniden-tasarim), hafif yeşile çalan gri
+  background: '#F1F5F4',
   surface: '#FFFFFF',
   card: '#FFFFFF',
   cardElevated: '#FFFFFF',
   surfaceContainerLowest: '#FFFFFF',
-  surfaceContainerLow: '#F8FAFC',
-  surfaceContainer: '#F1F5F9', // Slate 100
-  surfaceContainerHigh: '#E2E8F0', // Slate 200
-  surfaceContainerHighest: '#CBD5E1', // Slate 300
+  surfaceContainerLow: '#F1F5F4',
+  surfaceContainer: '#EFF4F2', // durum kaplaması üstünde renkli yazı >= 4,5:1
+  surfaceContainerHigh: '#E0E8E6',
+  surfaceContainerHighest: '#D3DCD9',
 
   // Metin renkleri - High Contrast
-  text: '#0F172A', // Slate 900
-  textSecondary: '#475569', // Slate 600 (AA tüm yüzeylerde)
-  textMuted: '#556579', // Slate 600/500 arası; en açık yüzeylerde dahi >= 4,5:1
+  text: '#10201D',
+  textSecondary: '#44544F', // AA tüm yüzeylerde
+  textMuted: '#53645F', // en koyu açık yüzeyde dahi >= 4,5:1
   textOnPrimary: '#FFFFFF',
 
   // MD3 On-surface variants
-  onSurface: '#0F172A',
-  onSurfaceVariant: '#475569',
-  onSurfaceMuted: '#556579',
+  onSurface: '#10201D',
+  onSurfaceVariant: '#44544F',
+  onSurfaceMuted: '#53645F',
 
   // Durum renkleri - Google Stitch Tokens
   // success/warning DOLGU rengidir (yüzeyde metin için successText/warningText kullan).
@@ -72,32 +70,32 @@ export const lightColors = {
   warningText: '#8E5B06', // warning'in metin türevi (aynı ton 38°, koyulaştırılmış)
 
   // MD3 Outline
-  outline: '#94A3B8',
-  outlineVariant: '#CBD5E1', // Slate 300 - High Contrast Daylight Border
+  outline: '#6B7D78', // boş göz halkası ve ikincil düğme: yüzeylerde >= 3:1
+  outlineVariant: '#D3DCD9',
 
   // Sınır ve ayırıcı
-  border: '#CBD5E1', // Slate 300 - High Contrast Daylight Border
+  border: '#D3DCD9',
   borderFocused: '#0D9488', // Teal 600
-  divider: '#F1F5F9', // Slate 100
+  divider: '#E8EEEC',
 
   // Tab bar
   tabBar: '#FFFFFF',
-  tabBarBorder: '#E2E8F0',
+  tabBarBorder: '#D3DCD9',
   tabActive: '#0D9488',
-  tabInactive: '#556579', // metin etiketi: textMuted ile aynı (AA)
+  tabInactive: '#53645F', // metin etiketi: textMuted ile aynı (AA)
 
   // Header
   header: '#FFFFFF',
-  headerText: '#0F172A',
+  headerText: '#10201D',
 
   // Input
-  inputBackground: '#F8FAFC',
-  inputBorder: '#CBD5E1',
-  placeholder: '#556579', // metin: textMuted ile aynı (AA)
+  inputBackground: '#F1F5F4',
+  inputBorder: '#B9C7C3',
+  placeholder: '#53645F', // metin: textMuted ile aynı (AA)
 
   // Özel
-  overlay: 'rgba(15, 23, 42, 0.5)',
-  shadow: 'rgba(15, 23, 42, 0.08)',
+  overlay: 'rgba(16, 32, 29, 0.5)',
+  shadow: 'rgba(16, 32, 29, 0.08)',
 
   // Kart arka plan renkleri (status)
   cardTaken: '#D1FAE5', // Emerald 100
@@ -115,7 +113,7 @@ export const lightColors = {
   // MD3 Inverse + Fixed tokens
   inversePrimary: '#14B8A6',
   primaryFixed: '#0D9488',
-  inverseOnSurface: '#F8FAFC',
+  inverseOnSurface: '#F1F5F4',
   tertiaryContainer: '#CCFBF1',
   onTertiaryContainer: '#0F766E',
 
@@ -142,27 +140,27 @@ export const darkColors = {
   gradientStart: '#14B8A6',
   gradientEnd: '#0D9488',
 
-  // MD3 Surface (Google Stitch Slate Palette)
-  background: '#0F172A', // Slate 900
-  surface: '#1E293B', // Slate 800
-  card: '#1E293B', // Slate 800
-  cardElevated: '#334155', // Slate 700
-  surfaceContainerLowest: '#0F172A', // Slate 900
-  surfaceContainerLow: '#1E293B', // Slate 800
-  surfaceContainer: '#1E293B', // Slate 800
-  surfaceContainerHigh: '#334155', // Slate 700
-  surfaceContainerHighest: '#475569', // Slate 600
+  // Yüzeyler: "Kutu" nötrlerinin koyu hâli
+  background: '#0B1211',
+  surface: '#151F1D',
+  card: '#151F1D',
+  cardElevated: '#22302D',
+  surfaceContainerLowest: '#0B1211',
+  surfaceContainerLow: '#151F1D',
+  surfaceContainer: '#151F1D',
+  surfaceContainerHigh: '#22302D',
+  surfaceContainerHighest: '#2C3B38',
 
   // Metin renkleri - High Contrast
-  text: '#F8FAFC', // Slate 50
-  textSecondary: '#CBD5E1', // Slate 300 (AA tüm yüzeylerde)
-  textMuted: '#A3B2C6', // Slate 400/300 arası; cardElevated (#334155) üstünde dahi >= 4,5:1
+  text: '#EDF4F2',
+  textSecondary: '#B9C7C3', // AA tüm yüzeylerde
+  textMuted: '#9FB0AB', // cardElevated üstünde dahi >= 4,5:1
   textOnPrimary: '#0F172A',
 
   // MD3 On-surface variants
-  onSurface: '#F8FAFC',
-  onSurfaceVariant: '#CBD5E1',
-  onSurfaceMuted: '#A3B2C6',
+  onSurface: '#EDF4F2',
+  onSurfaceVariant: '#B9C7C3',
+  onSurfaceMuted: '#9FB0AB',
 
   // Durum renkleri - Google Stitch Tokens
   success: '#34D399', // Emerald 400
@@ -173,37 +171,37 @@ export const darkColors = {
   warningText: '#FBBF24',
 
   // MD3 Outline
-  outline: '#64748B',
-  outlineVariant: '#334155',
+  outline: '#8FA29D',
+  outlineVariant: '#2C3B38',
 
   // Sınır ve ayırıcı
-  border: '#334155', // Slate 700
+  border: '#2C3B38',
   borderFocused: '#14B8A6', // Teal 500
-  divider: '#334155',
+  divider: '#2C3B38',
 
   // Tab bar
-  tabBar: '#0F172A',
-  tabBarBorder: '#334155',
+  tabBar: '#0B1211',
+  tabBarBorder: '#2C3B38',
   tabActive: '#14B8A6',
-  tabInactive: '#A3B2C6', // metin etiketi: textMuted ile aynı (AA)
+  tabInactive: '#9FB0AB', // metin etiketi: textMuted ile aynı (AA)
 
   // Header
-  header: '#0F172A',
-  headerText: '#F8FAFC',
+  header: '#0B1211',
+  headerText: '#EDF4F2',
 
   // Input
-  inputBackground: '#1E293B',
-  inputBorder: '#334155',
-  placeholder: '#A3B2C6', // metin: textMuted ile aynı (AA)
+  inputBackground: '#22302D',
+  inputBorder: '#4A5B57',
+  placeholder: '#9FB0AB', // metin: textMuted ile aynı (AA)
 
   // Özel
-  overlay: 'rgba(15, 23, 42, 0.8)',
+  overlay: 'rgba(11, 18, 17, 0.8)',
   shadow: 'rgba(20, 184, 166, 0.15)',
 
   // Kart arka plan renkleri (status)
   cardTaken: '#064E3B', // Emerald 900
   cardSkipped: '#78350F', // Amber 900
-  cardPending: '#1E293B',
+  cardPending: '#151F1D',
 
   // MD3 Container tokens - Stitch Clinical Clarity
   warningContainer: '#78350F', // Amber 900

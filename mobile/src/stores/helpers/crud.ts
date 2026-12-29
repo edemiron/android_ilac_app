@@ -73,13 +73,6 @@ export function filterReminderTimesByMedicine<T extends { medicineId: string }>(
 }
 
 /**
- * Aktif ilaclari filtreler.
- */
-export function filterActiveMedicines<T extends { isActive: boolean }>(medicines: T[]): T[] {
-  return medicines.filter(m => m.isActive);
-}
-
-/**
  * Belirli medicine'a ait aktif ilac var mi kontrol eder.
  */
 export function hasActiveMedicineById<T extends { id: string; isActive: boolean }>(

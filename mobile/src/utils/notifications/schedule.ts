@@ -163,7 +163,8 @@ export interface ScheduleSnoozeParams {
   snoozeId: string;
   originalScheduledTime: string;
   snoozeCount: number;
-  settings?: UserSettings;
+  /** Zorunlu: verilmezse gizlenen ilaç adı yazılır, sessiz saat ve melodi yok sayılırdı. */
+  settings: UserSettings;
   triggerTime?: Date;
 }
 

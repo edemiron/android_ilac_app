@@ -1,33 +1,24 @@
-import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 
 jest.mock('react-native', () => ({
-  View: 'View',
-  Text: 'Text',
-  TouchableOpacity: 'TouchableOpacity',
-  StyleSheet: {
-    create: (s: any) => s,
-    hairlineWidth: 1,
-    flatten: (s: any) => s,
-  },
+  ...require('../helpers/kutuTestKit').reactNativeMock(),
+  useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1, scale: 1 }),
 }));
-
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
-
-// ClinicalButton ortak bileşendir (kendi testi var): burada sözleşmesi taklit edilir —
-// görünen başlık erişilebilirlik etiketidir, dokunma kutusu en az 48dp.
+jest.mock('../../contexts/ThemeContext', () => {
+  const { mockUseTheme } = require('../helpers/themeMock');
+  return {
+    ...(jest.requireActual('../../contexts/ThemeContext') as object),
+    useTheme: () => mockUseTheme(),
+  };
+});
+// Ortak bileşendir (kendi testi var): burada yalnız başlığı ve dokunması gerekir.
 jest.mock('../../components/common/ClinicalButton', () => ({
-  ClinicalButton: (p: { title: string; onPress: () => void; style?: object }) =>
-    require('react').createElement(
-      'TouchableOpacity',
-      {
-        accessibilityRole: 'button',
-        accessibilityLabel: p.title,
-        onPress: p.onPress,
-        style: Object.assign({ minHeight: 48 }, p.style),
-      },
-      require('react').createElement('Text', null, p.title)
-    ),
+  ClinicalButton: (p: { title: string; onPress: () => void }) =>
+    require('react').createElement('TouchableOpacity', {
+      accessibilityLabel: p.title,
+      onPress: p.onPress,
+    }),
 }));
 
 import {
@@ -35,133 +26,75 @@ import {
   classifyBloodPressure,
   buildVitalInsight,
 } from '../../screens/StatisticsScreen/components/VitalCorrelationCard';
-import { useSymptomStore } from '../../stores/symptomStore';
-import type { Medicine } from '../../types';
+import { getCalendarCopy } from '../../screens/StatisticsScreen/copy';
+import { useSymptomStore, type SymptomLog } from '../../stores/symptomStore';
 
-const mockColors: any = {
-  card: '#1E293B',
-  border: '#334155',
-  text: '#FFFFFF',
-  textMuted: '#94A3B8',
-  primary: '#0D9488',
-};
+const NOW = new Date(2026, 11, 29, 14, 10);
 
-const mockMedicines: Medicine[] = [
-  {
-    id: 'med-1',
-    name: 'Amlodipin 5mg',
-    dosage: '1 tablet',
-    frequency: 1,
-    category: 'heart',
-    color: '#3B82F6',
-    startDate: '2026-01-01',
-    isActive: true,
-    createdAt: '2026-01-01',
-    updatedAt: '2026-01-01',
-  },
-];
+const measure = (daysAgo: number, values: Partial<SymptomLog>): SymptomLog =>
+  ({
+    id: `${daysAgo}-${JSON.stringify(values)}`,
+    timestamp: new Date(2026, 11, 29 - daysAgo, 9, 0).toISOString(),
+    ...values,
+  }) as SymptomLog;
 
-describe('VitalCorrelationCard', () => {
-  beforeEach(() => {
-    useSymptomStore.getState().clearAllLogs();
+const bloodPressure = (daysAgo: number, systolic: number, diastolic: number, pulse = 72) =>
+  measure(daysAgo, { type: 'blood_pressure', systolic, diastolic, pulse });
+
+function open(logs: SymptomLog[], adherenceRate: number | null = 90) {
+  useSymptomStore.setState({ logs });
+  const onAdd = jest.fn();
+  const view = render(
+    <VitalCorrelationCard
+      adherenceRate={adherenceRate}
+      days={30}
+      now={NOW}
+      copy={getCalendarCopy('tr')}
+      language="tr"
+      senior={false}
+      onAdd={onAdd}
+    />
+  );
+  return { ...view, onAdd };
+}
+
+describe('Ölçümler bölümü', () => {
+  it('ölçüm yokken boş kutucuk çizmez, kaydetmeye çağırır', () => {
+    const { getByText, queryByText, getByLabelText, onAdd } = open([]);
+    expect(getByText('Ölçümler')).toBeTruthy();
+    expect(getByText(/Tansiyon veya şeker ölçümlerinizi kaydederek/)).toBeTruthy();
+    expect(queryByText(/—|Ölçüm Yok/)).toBeNull();
+    fireEvent.press(getByLabelText('Ölçüm ekle'));
+    expect(onAdd).toHaveBeenCalledTimes(1);
   });
 
-  it('renders default empty metrics when no logs exist', () => {
-    const onOpen = jest.fn();
-    const { getByText, getAllByText } = render(
-      <VitalCorrelationCard
-        medicines={mockMedicines}
-        overallAdherenceRate={85}
-        onOpenRecordVital={onOpen}
-        colors={mockColors}
-        isDark={true}
-        language="tr"
-      />
-    );
-
-    expect(getByText('Vital Bulgular & Korelasyon')).toBeTruthy();
-    expect(getByText('Ölçüm ekle')).toBeTruthy();
-    expect(getAllByText('Ölçüm Yok').length).toBeGreaterThan(0);
+  it('dönemin ortalamalarını birimi ve değerlendirmesiyle okur', () => {
+    const { getByLabelText } = open([
+      bloodPressure(1, 120, 80, 72),
+      bloodPressure(2, 128, 80, 76),
+      measure(3, { type: 'blood_sugar', glucose: 96 }),
+    ]);
+    expect(getByLabelText('Ortalama tansiyon, 124/80 mmHg, Evre 1 Yüksek')).toBeTruthy();
+    expect(getByLabelText('Ortalama kan şekeri, 96 mg/dL, Normal')).toBeTruthy();
+    expect(getByLabelText('Ortalama nabız, 74 atım/dk')).toBeTruthy();
   });
 
-  it('calculates averages and renders status badges when logs are present', () => {
-    useSymptomStore.getState().addSymptomLog({
-      type: 'blood_pressure',
-      systolic: 120,
-      diastolic: 80,
-      pulse: 72,
-    });
-    useSymptomStore.getState().addSymptomLog({
-      type: 'blood_pressure',
-      systolic: 128,
-      diastolic: 80,
-      pulse: 76,
-    });
-    useSymptomStore.getState().addSymptomLog({
-      type: 'blood_sugar',
-      glucose: 96,
-    });
-
-    const { getByText, getAllByText } = render(
-      <VitalCorrelationCard
-        medicines={mockMedicines}
-        overallAdherenceRate={90}
-        onOpenRecordVital={jest.fn()}
-        colors={mockColors}
-        isDark={true}
-        language="tr"
-      />
-    );
-
-    // Ortalama tansiyon: 124/80 (hem metrik kutusunda hem içgörü şeridinde geçer) ve şeker: 96
-    expect(getAllByText(/124\/80/).length).toBeGreaterThan(0);
-    expect(getByText(/96/)).toBeTruthy();
-    expect(getByText('Normal')).toBeTruthy();
+  it('dönemden önceki ölçüm ortalamaya girmez', () => {
+    const { getByLabelText } = open([bloodPressure(1, 118, 76), bloodPressure(45, 170, 100)]);
+    expect(getByLabelText('Ortalama tansiyon, 118/76 mmHg, Optimal')).toBeTruthy();
   });
 
-  it('calls onOpenRecordVital on button press', () => {
-    const onOpen = jest.fn();
-    const { getByLabelText } = render(
-      <VitalCorrelationCard
-        medicines={mockMedicines}
-        overallAdherenceRate={85}
-        onOpenRecordVital={onOpen}
-        colors={mockColors}
-        isDark={true}
-        language="tr"
-      />
-    );
-
-    const btn = getByLabelText('Ölçüm ekle');
-    fireEvent.press(btn);
-    expect(onOpen).toHaveBeenCalledTimes(1);
+  it('170/85 Evre 2 gösterilir ve hekime yönlendirir', () => {
+    const { getByText, queryByText } = open([bloodPressure(1, 170, 85)]);
+    expect(getByText('Evre 2 Yüksek')).toBeTruthy();
+    expect(getByText(/hekiminizle paylaşın/)).toBeTruthy();
+    expect(queryByText(/dengede/)).toBeNull();
   });
-});
 
-describe('VitalCorrelationCard yerleşim sözleşmesi', () => {
-  const flat = (style: unknown): Record<string, unknown> =>
-    Object.assign({}, ...(Array.isArray(style) ? style : [style]).filter(Boolean));
-
-  it('kart diğer kartlarla aynı yatay kenar boşluğunu taşır, düğme 48dp ve başlık satırı sarar', () => {
-    const { getByLabelText, toJSON } = render(
-      <VitalCorrelationCard
-        medicines={mockMedicines}
-        overallAdherenceRate={85}
-        onOpenRecordVital={jest.fn()}
-        colors={mockColors}
-        isDark={false}
-        language="tr"
-      />
-    );
-    const root = toJSON() as { props: { style: unknown }; children: any[] };
-    expect(flat(root.props.style).paddingHorizontal).toBe(16);
-
-    const btn = getByLabelText('Ölçüm ekle');
-    expect(flat(btn.props.style).minHeight).toBeGreaterThanOrEqual(48);
-
-    const card = root.children[0] as { children: any[] };
-    const header = card.children[0] as { props: { style: unknown } };
-    expect(flat(header.props.style).flexWrap).toBe('wrap');
+  it('yalnız şeker kayıtlıyken "ölçümlerinizi kaydedin" demez', () => {
+    const { queryByText, getByText } = open([measure(1, { type: 'blood_sugar', glucose: 130 })]);
+    expect(getByText('Takip Önerilir')).toBeTruthy();
+    expect(queryByText(/kaydederek/)).toBeNull();
   });
 });
 
@@ -186,31 +119,6 @@ describe('classifyBloodPressure (tablo tabanlı sınır değerler)', () => {
   ];
   it.each(cases)('%i/%i -> %s', (sys, dia, expected) => {
     expect(classifyBloodPressure(sys, dia)).toBe(expected);
-  });
-
-  it('bileşen 170/85 ortalamasını Evre 2 olarak gösterir', () => {
-    useSymptomStore.getState().clearAllLogs();
-    useSymptomStore.getState().addSymptomLog({
-      type: 'blood_pressure',
-      systolic: 170,
-      diastolic: 85,
-      pulse: 70,
-    });
-    const { getByText, queryByText } = render(
-      <VitalCorrelationCard
-        medicines={mockMedicines}
-        overallAdherenceRate={90}
-        onOpenRecordVital={jest.fn()}
-        colors={mockColors}
-        isDark={true}
-        language="tr"
-      />
-    );
-    expect(getByText('Evre 2 Yüksek')).toBeTruthy();
-    expect(queryByText('Evre 1 Yüksek')).toBeNull();
-    // Evre 2: nedensellik iddiası yok, hekime yönlendirme var
-    expect(getByText(/hekiminizle paylaşın/)).toBeTruthy();
-    expect(queryByText(/dengede/)).toBeNull();
   });
 });
 
@@ -295,5 +203,16 @@ describe('buildVitalInsight', () => {
   it('uyum oranını yuvarlar (84.6 -> %85)', () => {
     const r = buildVitalInsight({ stage: 'normal', ...base, adherenceRate: 84.6 });
     expect(r.tr).toContain('%85');
+  });
+
+  it('dönemde doz kaydı yoksa uyumdan söz etmez, "%0 uyum" yazmaz', () => {
+    const normal = { stage: 'normal' as const, avgSystolic: 124, avgDiastolic: 79 };
+    const r = buildVitalInsight({ ...normal, adherenceRate: null });
+    expect(r.tone).toBe('info');
+    expect(r.tr).toContain('124/79 mmHg');
+    expect(r.tr + r.en).not.toMatch(/uyum|adherence|%/i);
+    const high = buildVitalInsight({ ...normal, stage: 'stage2', adherenceRate: null });
+    expect(high.tr).not.toMatch(/uyum/);
+    expect(high.tr).toContain('hekiminizle paylaşın');
   });
 });

@@ -10,7 +10,6 @@ import {
   findReminderTimeById,
   hasActiveMedicineById,
   hasActiveReminderTime,
-  filterActiveMedicines,
   updateMedicineInList,
   updateReminderTimeInList,
   removeMedicineById,
@@ -80,19 +79,6 @@ describe('Sprint 36.2: hasActiveMedicineById + hasActiveReminderTime', () => {
   it('hasActiveReminderTime requires both isEnabled + id match', () => {
     expect(hasActiveReminderTime(reminderTimes, 'rt1', 'm1')).toBe(true);
     expect(hasActiveReminderTime(reminderTimes, 'rt2', 'm1')).toBe(false);
-  });
-});
-
-describe('Sprint 36.2: filterActiveMedicines + filterInactiveMedicines', () => {
-  const medicines = [
-    { id: 'm1', isActive: true },
-    { id: 'm2', isActive: false },
-    { id: 'm3', isActive: true },
-  ];
-
-  it('filterActiveMedicines returns only active', () => {
-    const result = filterActiveMedicines(medicines);
-    expect(result.map(m => m.id)).toEqual(['m1', 'm3']);
   });
 });
 

@@ -212,3 +212,50 @@
 **Sorun:** `importantForAccessibility="no-hide-descendants"` birim testini geçti, ama emülatörde `uiautomator dump` kilit altındaki ekranı listelemeye devam etti: bazı hizmetler okunmaz işaretli ögeleri de ister. Android yalnız çizilmeyen ögeyi görünmez sayar.
 
 **Pratik kural:** İçeriği ekran okuyucudan saklarken hem varsayılan hem `--compressed` dökümüne bak ve TalkBack ile gez. TalkBack'i yalnız gerçek dokunma olayları (`/dev/input`) sürer; `adb shell input` süzgeci atlar.
+
+---
+
+## 27. Tasarıma Başlamadan Öteki Dallara Bak (2026-12-29)
+**Sorun:** Kutu tasarımı onaylandıktan sonra, başka bir oturumda aynı ekranların Material 3 ile yeniden yazıldığı ortaya çıktı.
+
+**Pratik kural:** Ekran yenilemeden önce `git worktree list` ve son dallara bak. Aynı ekrana dokunan dal varsa hangisinin kalacağını kod yazmadan sor.
+
+---
+
+## 28. Etkinin Bağımlılık Listesi Gizli Sözleşme Olabilir (2026-12-29)
+**Sorun:** Bugün ekranını yeniden yazarken bir `useEffect`in bağımlılıkları "gereksiz" diye silindi. Oysa ana ekran widget'ını yenileyen tek yer orasıydı.
+
+**Pratik kural:** Bir etkiyi sadeleştirmeden önce çağırdığı işlevi depoda ara. Başka çağıran yoksa ne zaman çalıştığını testle sabitle (`useForegroundSync.test.tsx`).
+
+---
+
+## 29. Kapatılmayan Pencereyi Alarm Saatine Kadar Bekleterek Dene (2026-12-29)
+**Sorun:** "Ertelendi" penceresi "Tamam" denmeden bırakılınca, 15 dakika sonra çalan alarmın düğmelerini örtüyordu. Birim testleri bunu göstermedi; emülatörde saat ileri alınınca çıktı.
+
+**Pratik kural:** Alarm kuran her akışı cihazda alarm çalana kadar sür. Ekranda zaten yazan sonucu pencereyle tekrarlama, ekran okuyucuya duyur.
+
+---
+
+## 30. Uzun Basma İşleyicisini Basma Sürerken Kaldırma (2026-12-29)
+**Sorun:** İlaçlarım'da uzun basmak seçim modunu açıyor, ama basılan ilaç seçilmemiş kalıyordu. Seçim açılınca satır yeniden çiziliyor ve `onLongPress` `undefined` oluyordu. React Native parmak kalkarken uzun basma işleyicisi görmeyince `onPress`i de çağırıyor, seçim geri alınıyordu. Birim testi `longPress` olayını tek başına gönderdiği için bunu göstermedi.
+
+**Pratik kural:** Bir dokunma sürerken değişebilen `onLongPress`i koşula bağlama; hep tanımlı bırak, içinde ayrım yap. Uzun basmayla başlayan her akışı cihazda gerçek dokunmayla dene.
+
+---
+
+## 31. "Kanıtsız" Diye Elenen Bulguyu Cihazda Dene (2026-12-29)
+**Sorun:** İlaçlarım incelemesinde denetçiler iki erişilebilirlik bulgusunu "TalkBack denemesi yok" diye eledi. Emülatörde deneyince ikisi de gerçek çıktı: seçim modunun açılması ve arama sonucu hiç okunmuyordu. `accessibilityLiveRegion` boş sonuç metnini söylemeye yetmemişti.
+
+**Pratik kural:** Eleme gerekçesi "kanıt yok" ise bulguyu kapatma, dene. TalkBack'in söylediği, ayarlarındaki `pref_log_level` 2 yapılınca `logcat`te `Speaking fragment text="…"` satırında görünür.
+
+---
+
+## 32. Çakışmasız Birleşme Uyumlu Birleşme Değildir (2026-12-29)
+**Sorun:** "Geri al" ve gece yinelemeleri iki ayrı dalda yazıldı. Git kodda hiç çakışma göstermedi, bütün testler geçti; ama geri alma yinelemeleri bilmediği için geri alınan doz o gece susuyordu.
+
+**Pratik kural:** Birleştirmeden sonra "bir dalın eklediği bildirimi ya da kaydı öbür dalın iptal, geri alma ve yeniden kurma yolları tanıyor mu?" diye bak. İkisini birlikte kullanan bir test yaz.
+
+## 33. Geçmişi Şimdiki Plandan Üretme (2026-12-29)
+**Sorun:** Takvim geçmiş günleri şimdiki hatırlatma saatlerinden hesaplıyordu: saati değişen ilacın alınmış dozu kayboluyordu. Kayıtlardan okumaya geçince bu kez ters hata çıktı: sonradan eklenen saat eski günlere "İşaretlenmedi" diye yazıldı. Kayıt yokken PDF'e de %100 gidiyordu.
+
+**Pratik kural:** Geçmiş gün kayıttan okunur. Kaydı olmayan bir şeyi göstermeden önce "o gün var olduğunu nereden biliyorum?" diye sor; kanıt yoksa yazma. Veri yoksa oran da yoktur: 0 ya da 100 değil `null` döndür. `updatedAt`e güvenmeden önce o alanı değiştiren bütün yollara bak (uyku düzeni ayarı saatleri kaydırıp damgayı yenilemiyor).

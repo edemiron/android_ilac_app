@@ -1,84 +1,58 @@
-import {
-  View,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  type ViewStyle,
-  type StyleProp,
-} from 'react-native';
+import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
-import { radius, spacing } from '../../theme/tokens';
-import { touchTargetHitSlop, TARGET_TOUCH_TARGET } from '../../theme/a11y';
+import { MIN_TOUCH_TARGET, SENIOR_TOUCH_TARGET } from '../../theme/a11y';
+import { getMenuColors } from '../../theme/menu';
+import { pillboxType } from '../../theme/pillboxType';
+import { radius } from '../../theme/tokens';
 
 interface ClinicalSearchBarProps {
   value: string;
   onChangeText: (text: string) => void;
-  placeholder?: string;
-  onClear?: () => void;
-  style?: StyleProp<ViewStyle>;
-  testID?: string;
+  placeholder: string;
+  /** Alanın neyi aradığını anlatan tam ad. */
+  accessibilityLabel: string;
+  clearLabel: string;
+  senior: boolean;
 }
 
 export function ClinicalSearchBar({
   value,
   onChangeText,
-  placeholder = 'İlaç veya etken madde ara...',
-  onClear,
-  style,
-  testID,
+  placeholder,
+  accessibilityLabel,
+  clearLabel,
+  senior,
 }: ClinicalSearchBarProps) {
-  const { colors, isDark } = useTheme();
-
-  const handleClear = () => {
-    onChangeText('');
-    if (onClear) onClear();
-  };
+  const { colors } = useTheme();
+  const menu = getMenuColors(colors);
+  const clearSize = senior ? SENIOR_TOUCH_TARGET : MIN_TOUCH_TARGET;
 
   return (
     <View
-      style={[
-        styles.container,
-        {
-          backgroundColor: isDark ? colors.surfaceContainer : '#F1F5F9',
-          borderColor: isDark ? colors.border : '#E2E8F0',
-        },
-        style,
-      ]}
-      testID={testID}
+      style={[styles.container, { backgroundColor: menu.groupSurface, borderColor: menu.outline }]}
     >
-      <Ionicons
-        name="search-outline"
-        size={20}
-        color={colors.textSecondary}
-        style={styles.searchIcon}
-      />
+      <Ionicons name="search-outline" size={22} color={menu.icon} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={colors.placeholder}
-        style={[
-          styles.input,
-          {
-            color: colors.text,
-          },
-        ]}
-        accessibilityLabel={placeholder}
+        style={[styles.input, { fontSize: pillboxType(17, senior).fontSize, color: colors.text }]}
+        accessibilityLabel={accessibilityLabel}
         returnKeyType="search"
         autoCapitalize="none"
         autoCorrect={false}
       />
       {value.length > 0 && (
         <TouchableOpacity
-          onPress={handleClear}
-          hitSlop={touchTargetHitSlop(18, TARGET_TOUCH_TARGET)}
-          style={styles.clearButton}
+          onPress={() => onChangeText('')}
+          style={[styles.clear, { width: clearSize, height: clearSize }]}
           activeOpacity={0.7}
           accessibilityRole="button"
-          accessibilityLabel="Aramayı temizle"
+          accessibilityLabel={clearLabel}
         >
-          <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
+          <Ionicons name="close" size={22} color={menu.icon} />
         </TouchableOpacity>
       )}
     </View>
@@ -89,24 +63,23 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: radius.pill, // 999 pill shape as in design
+    gap: 10,
+    minHeight: 56,
+    paddingLeft: 16,
+    paddingRight: 4,
+    borderRadius: radius.lg,
     borderWidth: 1,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 0,
-    minHeight: 48,
   },
-  searchIcon: {
-    marginRight: spacing.sm,
-  },
+  // Yükseklik yazıyla büyür; büyük yazıda harflerin altı kesilmez.
   input: {
     flex: 1,
-    alignSelf: 'stretch',
-    minHeight: 48,
-    fontSize: 15,
-    paddingVertical: 0,
+    minHeight: 54,
+    paddingVertical: 4,
+    paddingHorizontal: 0,
     textAlignVertical: 'center',
   },
-  clearButton: {
-    marginLeft: spacing.xs,
+  clear: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

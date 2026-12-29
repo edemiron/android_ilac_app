@@ -42,11 +42,10 @@ mobile/
 │   ├── components/                       # Paylaşılan Atomik ve Moleküler UI Bileşenleri
 │   │   ├── common/                       # ScreenHeader, ClinicalCard, ClinicalButton, SkipReasonModal...
 │   │   ├── addMedicine/                  # ScheduleSelector, DrugInteractionWarningBanner, ReminderTimes...
-│   │   ├── settings/                     # ProfileHeaderCard, DailyScheduleSection, AppearanceSection...
-│   │   └── home/                         # SeniorHomeView, StatsGrid, TimeSlotGrid...
+│   │   └── settings/                     # ProfileHeaderCard, DailyScheduleSection, AppearanceSection...
 │   ├── contexts/                         # React Context Katmanı (Auth, Theme, Language, Alert)
 │   ├── screens/                          # 20 Ekran (çoğu Presenter deseninde; HomeScreen/MedicinesScreen hâlâ ağır)
-│   │   ├── HomeScreen/                   # useHomeController.ts + Modüler Zaman Çizelgesi
+│   │   ├── HomeScreen/                   # useHomeController.ts + dayBox.ts (kararlar) + copy.ts (metinler)
 │   │   ├── StatisticsScreen/             # useStatisticsController.ts + HeroAdherenceCard, MonthCalendarView
 │   │   ├── MedicinesScreen/              # useMedicinesController.ts + FilterChipRow, MedicineRow
 │   │   ├── AlarmScreen/                  # useAlarmController.ts + Ses, Titreşim, TTS ve Notifee İzolasyonu
@@ -97,7 +96,7 @@ mobile/
 
 | Ekran | Controller Hook | Modüler Alt Bileşenler | Sorumluluk |
 | :--- | :--- | :--- | :--- |
-| **`HomeScreen`** | `useHomeController` | `Header`, `SeniorHomeView`, `WeeklyCalendarStrip`, `TimeSlotGrid`, `TimeSlotModal` | Günlük ilaç doz takibi, kıdemli modu, zaman dilimi takibi |
+| **`HomeScreen`** | `useHomeController` | `BoxHeader`, `PillBox`, `DoseHero`, `DoseSheets`, `DayList`, `WeeklyCalendarStrip` | Dört gözlü günün kutusu, sıradaki doz, günün listesi; Kolay Mod aynı ekrandır. Kararlar `dayBox.ts` içindeki saf işlevlerde |
 | **`StatisticsScreen`** | `useStatisticsController` | `HeroAdherenceCard`, `WeeklyDoseTracker`, `MedicineBreakdownList`, `MonthCalendarView`, `DoctorReportCard` | Uyum istatistikleri, takvim görünümü, PDF rapor üretimi |
 | **`MedicinesScreen`** | `useMedicinesController` | `FilterChipRow`, `MedicineRow`, `SelectionActionBar`, `MedicineEmptyState` | İlaç listeleme, çoklu seçim, arama, filtreleme, stok uyarısı |
 | **`AlarmScreen`** | `useAlarmController` | `AlarmActionButtons`, `AlarmHeader`, `MedicineInfoCard` | Tam ekran alarm, ses/titreşim döngüsü, TTS motoru, erteleme |

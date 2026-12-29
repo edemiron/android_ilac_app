@@ -30,8 +30,8 @@ export function ClinicalCard({
         return {
           backgroundColor: colors.card,
           borderWidth: 1,
-          borderColor: isDark ? colors.border : '#E2E8F0',
-          shadowColor: isDark ? '#000000' : '#0F172A',
+          borderColor: colors.tabBarBorder,
+          shadowColor: isDark ? '#000000' : colors.text,
           shadowOffset: { width: 0, height: 4 },
           shadowOpacity: isDark ? 0.3 : 0.06,
           shadowRadius: 10,
@@ -45,7 +45,7 @@ export function ClinicalCard({
         };
       case 'tinted':
         return {
-          backgroundColor: isDark ? colors.surfaceContainer : '#F1F5F9',
+          backgroundColor: colors.surfaceContainer,
           borderWidth: 1,
           borderColor: colors.border,
         };
@@ -55,7 +55,7 @@ export function ClinicalCard({
           backgroundColor: colors.card,
           borderWidth: 1,
           borderColor: colors.border,
-          shadowColor: isDark ? '#000000' : '#0F172A',
+          shadowColor: isDark ? '#000000' : colors.text,
           shadowOffset: { width: 0, height: 2 },
           shadowOpacity: isDark ? 0.2 : 0.04,
           shadowRadius: 6,

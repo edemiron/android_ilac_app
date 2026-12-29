@@ -15,6 +15,7 @@ import {
   adherenceRate as adherenceRateFromCounts,
 } from '../../domain/adherence';
 import { getScheduledLocalDateKey } from '../../domain/doseLog';
+import { getMedicineStock } from '../../domain/medicineStock';
 import type { Medicine, MedicineLog, ReminderTime } from '../../types';
 
 // =====================================================================
@@ -176,9 +177,5 @@ export function calculateCurrentStreak(
  * Dusuk stoklu aktif ilaclari filtreler.
  */
 export function filterLowStockMedicines(medicines: Medicine[]): Medicine[] {
-  return medicines.filter(m => {
-    if (!m.isActive || !m.stockEnabled) return false;
-    const threshold = m.stockThreshold ?? 5;
-    return (m.stockCount ?? 0) <= threshold;
-  });
+  return medicines.filter(medicine => getMedicineStock(medicine)?.low);
 }

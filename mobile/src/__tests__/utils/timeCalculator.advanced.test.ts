@@ -1,4 +1,4 @@
-import { isMedicineScheduledForDate } from '../../utils/timeCalculator';
+import { hasTreatmentEnded, isMedicineScheduledForDate } from '../../utils/timeCalculator';
 import { Medicine } from '../../types';
 
 describe('isMedicineScheduledForDate Advanced Scheduling', () => {
@@ -52,6 +52,14 @@ describe('isMedicineScheduledForDate Advanced Scheduling', () => {
       const med = daily(new Date(2026, 11, 27, 1, 30).toISOString());
       expect(isMedicineScheduledForDate(med, new Date(2026, 11, 27, 23, 0))).toBe(true);
       expect(isMedicineScheduledForDate(med, new Date(2026, 11, 28, 0, 30))).toBe(false);
+    });
+
+    it('hasTreatmentEnded aynı kuralı duraklatılan ilaca da uygular', () => {
+      const paused = { ...daily('2026-12-27'), isActive: false };
+      expect(hasTreatmentEnded(paused, new Date(2026, 11, 27, 23, 0))).toBe(false);
+      expect(hasTreatmentEnded(paused, new Date(2026, 11, 28, 0, 30))).toBe(true);
+      expect(hasTreatmentEnded({ endDate: undefined })).toBe(false);
+      expect(hasTreatmentEnded({ endDate: 'bozuk' })).toBe(false);
     });
 
     it('ayrıştırılamayan endDate yok sayılır (alarm susturulmaz)', () => {

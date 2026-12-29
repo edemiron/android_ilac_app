@@ -1,75 +1,49 @@
-/**
- * FilterChipRow — İlaç listesi filtre çipleri (Tümü, Aktif, Pasif, Stok az)
- *
- * "Dolu Göz" menü dili: tek seçimli filtre ortak `Chip` ile çizilir; sayı etikete yazılır
- * ("Tümü 5"). Satır yatay kayar, böylece büyük yazıda çipler sarmaz.
- */
-
-import { View, StyleSheet, ScrollView } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { Chip } from '../../../components/common/Chip';
-import { spacing } from '../../../theme/tokens';
-import type { FilterMode } from '../hooks/useMedicinesController';
+import type { MedicinesCopy } from '../copy';
+import type { FilterMode } from '../types';
+
+type Filter = Exclude<FilterMode, 'all'>;
+
+const FILTERS: readonly Filter[] = ['active', 'inactive', 'lowStock'];
 
 interface FilterChipRowProps {
   filterMode: FilterMode;
-  onSelectFilter: (mode: FilterMode) => void;
-  language: string;
-  counts?: {
-    all: number;
-    active: number;
-    inactive: number;
-    lowStock: number;
-  };
+  counts: Record<Filter, number>;
+  copy: MedicinesCopy;
+  onToggle: (filter: Filter) => void;
 }
 
-export function FilterChipRow({
-  filterMode,
-  onSelectFilter,
-  language,
-  counts,
-}: FilterChipRowProps) {
-  const tr = language === 'tr';
-
-  const modes: { key: FilterMode; label: string; count?: number }[] = [
-    { key: 'all', label: tr ? 'Tümü' : 'All', count: counts?.all },
-    { key: 'active', label: tr ? 'Aktif' : 'Active', count: counts?.active },
-    { key: 'inactive', label: tr ? 'Pasif' : 'Inactive', count: counts?.inactive },
-    { key: 'lowStock', label: tr ? 'Stok az' : 'Low stock', count: counts?.lowStock },
-  ];
-
+/** Süzgeçler. Hiçbiri seçili değilken hepsi görünür; seçiliye yeniden dokunmak süzgeci kaldırır. */
+export function FilterChipRow({ filterMode, counts, copy, onToggle }: FilterChipRowProps) {
   return (
-    <View style={styles.wrapper} accessibilityRole="radiogroup">
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterChipRow}
-      >
-        {modes.map(item => {
-          const showCount = typeof item.count === 'number';
-          return (
-            <Chip
-              key={item.key}
-              label={showCount ? `${item.label} ${item.count}` : item.label}
-              accessibilityLabel={showCount ? `${item.label}, ${item.count}` : item.label}
-              selected={filterMode === item.key}
-              onPress={() => onSelectFilter(item.key)}
-              role="radio"
-            />
-          );
-        })}
-      </ScrollView>
-    </View>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.scroll}
+      contentContainerStyle={styles.row}
+      keyboardShouldPersistTaps="handled"
+    >
+      {FILTERS.map(filter => (
+        <Chip
+          key={filter}
+          label={`${copy.filters[filter]} ${counts[filter]}`}
+          accessibilityLabel={`${copy.filters[filter]}, ${counts[filter]}`}
+          selected={filterMode === filter}
+          onPress={() => onToggle(filter)}
+        />
+      ))}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: {
-    marginBottom: spacing.md,
+  // Çipler ekranın kenarına kadar kayar.
+  scroll: {
+    marginHorizontal: -16,
   },
-  filterChipRow: {
-    flexDirection: 'row',
+  row: {
     paddingHorizontal: 16,
     gap: 8,
-    alignItems: 'center',
   },
 });

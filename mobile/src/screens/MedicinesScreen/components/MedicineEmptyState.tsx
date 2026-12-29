@@ -1,155 +1,91 @@
-/**
- * MedicineEmptyState — İlaç listesi boş durum ve başlangıç rehberi
- */
-
-import { View, Text, StyleSheet } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { StyleSheet, Text, View } from 'react-native';
 import { ClinicalButton } from '../../../components/common/ClinicalButton';
-import { Section } from './Section';
-import type { ThemeColors } from '../../../contexts/ThemeContext';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
+import { PillGlyph } from '../../../components/common/PillGlyph';
+import { useTheme } from '../../../contexts/ThemeContext';
+import { pillboxType } from '../../../theme/pillboxType';
+import type { MedicinesCopy } from '../copy';
+import type { FilterMode } from '../types';
 
-/** Numaralı daire rozetindeki rakam için en küçük boyut. */
-const BADGE_FONT_SIZE = 12;
+const SAMPLE_PILLS = [
+  { color: '#F7FAFB', form: 'tablet', dosage: '' },
+  { color: '#EF5B5B', form: 'capsule', dosage: '' },
+  { color: '#FFD76A', form: 'tablet', dosage: '' },
+] as const;
 
 interface MedicineEmptyStateProps {
+  /** Kayıtlı ilaç var ama arama ya da süzgeç hiçbirini göstermiyor. */
+  hasMedicines: boolean;
+  filterMode: FilterMode;
+  searchQuery: string;
+  copy: MedicinesCopy;
+  senior: boolean;
   onAddMedicine: () => void;
-  colors: ThemeColors;
-  isDark: boolean;
-  language: string;
+  onShowAll: () => void;
 }
 
 export function MedicineEmptyState({
+  hasMedicines,
+  filterMode,
+  searchQuery,
+  copy,
+  senior,
   onAddMedicine,
-  colors,
-  isDark,
-  language,
+  onShowAll,
 }: MedicineEmptyStateProps) {
-  return (
-    <View style={styles.emptyStateContainer}>
-      <Section
-        icon="💊"
-        title={language === 'tr' ? 'İLAÇLARIM' : 'MY MEDICINES'}
-        colors={colors}
-        isDark={isDark}
-      >
-        <View style={styles.emptyState}>
-          <View style={[styles.emptyIconContainer, { backgroundColor: colors.primary + '15' }]}>
-            <Ionicons name="medkit" size={48} color={colors.primary} />
-          </View>
-          <Text style={[styles.emptyTitle, { color: colors.text }]}>
-            {language === 'tr' ? 'İlk ilacını ekle' : 'Add your first medicine'}
-          </Text>
-          <Text style={[styles.emptyDescription, { color: colors.textSecondary }]}>
-            {language === 'tr'
-              ? 'İlacını ekle, hatırlatma planla, sağlığını takip et'
-              : 'Add medicine, schedule reminders, track health'}
-          </Text>
-          <ClinicalButton
-            title={language === 'tr' ? 'İlaç ekle' : 'Add medicine'}
-            onPress={onAddMedicine}
-            icon="add"
-          />
-        </View>
-      </Section>
+  const { colors } = useTheme();
+  const { title, text } = hasMedicines
+    ? copy.noResults(filterMode, searchQuery.trim())
+    : { title: copy.emptyTitle, text: copy.emptyText };
 
-      <Section
-        icon="❓"
-        title={language === 'tr' ? 'NASIL BAŞLARIM' : 'HOW TO START'}
-        colors={colors}
-        isDark={isDark}
-      >
-        <View style={styles.tipRow}>
-          <View style={[styles.tipBullet, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.tipBulletText, { color: colors.textOnPrimary }]}>1</Text>
-          </View>
-          <Text style={[styles.tipText, { color: colors.textSecondary }]}>
-            {language === 'tr' ? 'Yukarıdaki butona tıklayın' : 'Tap the button above'}
-          </Text>
+  return (
+    <View style={styles.container} testID="medicines-empty">
+      {!hasMedicines && (
+        <View style={styles.pills}>
+          {SAMPLE_PILLS.map(pill => (
+            <PillGlyph key={pill.color} medicine={pill} size={64} />
+          ))}
         </View>
-        <View
-          style={[
-            styles.tipRow,
-            { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
-          ]}
+      )}
+      <View style={styles.texts}>
+        <Text
+          style={[pillboxType(22, senior), styles.title, { color: colors.text }]}
+          accessibilityRole="header"
         >
-          <View style={[styles.tipBullet, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.tipBulletText, { color: colors.textOnPrimary }]}>2</Text>
-          </View>
-          <Text style={[styles.tipText, { color: colors.textSecondary }]}>
-            {language === 'tr'
-              ? 'İlaç bilgilerini girin veya barkod tarayın'
-              : 'Enter medicine info or scan barcode'}
-          </Text>
-        </View>
-        <View
-          style={[
-            styles.tipRow,
-            { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
-          ]}
-        >
-          <View style={[styles.tipBullet, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.tipBulletText, { color: colors.textOnPrimary }]}>3</Text>
-          </View>
-          <Text style={[styles.tipText, { color: colors.textSecondary }]}>
-            {language === 'tr' ? 'Hatırlatma saatlerini ayarlayın' : 'Set reminder times'}
-          </Text>
-        </View>
-      </Section>
+          {title}
+        </Text>
+        <Text style={[pillboxType(17, senior), styles.text, { color: colors.textSecondary }]}>
+          {text}
+        </Text>
+      </View>
+      {hasMedicines ? (
+        <ClinicalButton title={copy.showAll} onPress={onShowAll} variant="secondary" />
+      ) : (
+        <ClinicalButton title={copy.add} onPress={onAddMedicine} icon="add" size="lg" />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  emptyStateContainer: {
-    flex: 1,
-  },
-  emptyState: {
+  container: {
     alignItems: 'center',
-    paddingVertical: 32,
+    gap: 20,
+    paddingVertical: 40,
     paddingHorizontal: 16,
   },
-  emptyIconContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  emptyDescription: {
-    fontSize: 14,
-    textAlign: 'center',
-    marginBottom: 20,
-    lineHeight: 20,
-  },
-  tipRow: {
+  pills: {
     flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    gap: 6,
   },
-  tipBullet: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+  texts: {
     alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
+    gap: 8,
   },
-  tipBulletText: {
-    fontSize: BADGE_FONT_SIZE,
+  title: {
     fontWeight: '700',
+    textAlign: 'center',
   },
-  tipText: {
-    flex: 1,
-    fontSize: MIN_FONT_SIZE,
-    lineHeight: 20,
+  text: {
+    textAlign: 'center',
   },
 });

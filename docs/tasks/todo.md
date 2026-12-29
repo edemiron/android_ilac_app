@@ -2,18 +2,98 @@
 
 **Son güncelleme:** 2026-12-29
 
+## ✅ 2026-12-29 "Kutu" tasarımı: Takvim ekranı
+Sekme "Sağlık ve tedavi karnesi" adıyla açılıyordu. Demodaki gibi üç görünümü var: Hafta, Ay, Rapor. Takvim yalnız okunur; doz Bugün'den işaretlenir.
+- [x] Geçmiş gün plandan değil kayıtlardan okunur (`createDayReminderReader`): saati değişen, duraklatılan ilacın eski dozu kaybolmaz. Bugün'ün hafta şeridi de aynı yoldan okur.
+- [x] Yeni durum "İşaretlenmedi": önceki günlerde kaydı olmayan doz "Kaçtı" sayılmaz. Uyum oranına da girmez, Rapor sayısını yazar.
+- [x] Hafta: 7 gün × 4 göz. Bir gün tek dokunma hedefi; ekran okuyucu günü bir kez okur.
+- [x] Ay: her gün 2 × 2 küçük kutu. Hafta ile Ay aynı seçili günü paylaşır.
+- [x] Gün listesi: hap ya da fotoğraf, saat, durum, erteleme sayısı, atlama nedeni (ham anahtar değil, okunur metin).
+- [x] Rapor: 7, 30, 90 gün; oran, önceki dönemle fark, vakte, haftaya ve ilaca göre dağılım, ölçümler, doktor raporu, özet paylaşma.
+- [x] Tansiyon evreleri ve yönlendirme cümleleri değişmez; yalnız görünüm Kutu olur, ortalamalar seçilen dönemden hesaplanır. Doz kaydı yokken "uyumunuz %0" yazmaz.
+- [x] Testler, inceleme, emülatör (açık, koyu, Kolay Mod, büyük yazı, TalkBack), kayıtlar.
+- [ ] Gerçek telefon ve release derlemesinde deneme.
+
+Demodan bilerek ayrılanlar: gün listesinde "Aldım" düğmesi yok, geçmiş kayıt yalnız okunur. Yedi sütun dar telefonda 48 dp'ye sığmıyor; günün tamamı (en az 35 dp × 230 dp) tek hedef yapıldı.
+
+**Değerlendirme:** Beş uzman ve üç denetçi 28 bulgu yazdı; geçerli olanlar düzeltildi. En önemlisi: ilaca sonradan eklenen ya da uyku düzeni ayarıyla kayan saat, eski günlere "İşaretlenmedi" diye yazılıyordu. Kayıtsız dönemde doktor PDF'ine %100 gidiyordu, artık "—" yazıyor.
+
+**Eczacı ya da hekim onayı bekleyen:** ortalama kan şekerinde 100 mg/dL sınırı ve "Takip Önerilir" (ölçümde açlık bilgisi yok), tansiyon evreleri ve yönlendirme cümleleri, "… alarmını gözden geçirin" satırı, rapordaki "En çok akşam dozları kaçıyor." türü cümleler.
+
+**Sonraya kalan:** "Ölçüm ekle" penceresi 120/80/72 dolu açılıyor; ölçmeden "Kaydet"e basan bu değeri doktor raporuna yazar. `expo-linear-gradient` yalnız `HeroCard`da kaldı, K3 kararıyla birlikte ele alınacak.
+
+## ✅ 2026-12-29 "Geri al" ve erteleme işleri "Kutu" dalında birleşti
+Dal: `claude/android-design-list-6adda4`. `master` ve `claude/friendly-payne-08d129` alındı; `master`a birleştirilmedi.
+- [x] Bugün'ün ertelemesi ortak yoldan geçiyor (`snoozeDoses`): birlikte ertelenen dozların ya hepsi ertelenir ya hiçbiri.
+- [x] Bugün'den ertelenince ana alarm sonraki güne geçiyor. Gece Modu'nda eski yinelemeler sürüyor, aynı doz iki koldan çalıyordu.
+- [x] "Geri al" Gece Modu'nda kalan yinelemeyi de geri getiriyor. Alarm bir kez çaldıysa geri alınan doz o gece susuyordu.
+- [x] 5.693 test geçti; iki düzeltme emülatörde 22:30 dozuyla denendi.
+- [ ] Gerçek telefon ve release derlemesi denenmedi.
+
+## ✅ 2026-12-29 "Kutu" tasarımı: İlaçlarım ekranı
+Kapsam yalnız liste ekranı. Demodaki ilaç sayfası uygulamada hiç yok; ayrı iş, satıra dokununca şimdilik düzenleme açılır.
+- [x] Ortak parçalar `HomeScreen` klasöründen çıkıyor: yazı ölçüsü ve bölüm başlığı.
+- [x] Stok şeridi (`BlisterStrip`): son 10 hap tek tek görünür. Kutunun kaç adet olduğu kayıtta yok, oran çizilmez.
+- [x] Satır: hap ya da fotoğraf, ad ve doz, saatler, her gün değilse takvimi, talimat, uyarı rozetleri, kalan stok.
+- [x] Başlıkta "Seç"; seçim çubuğunda "Vazgeç" ve silme. Geri tuşu seçimden çıkar. Özet kartı kalkıyor.
+- [x] Süzgeç: Devam eden, Duraklatılan, Stoku azalan. Seçiliye yeniden dokunmak kaldırır.
+- [x] Silme sonucu pencereyle değil ekran okuyucuya duyurularak bildirilir (ders 29).
+- [x] Bitiş tarihi geçen ilaç "Tedavi süresi biten" başlığında, bitiş tarihiyle. Önceden "aktif" görünüyordu, oysa alarmı çalmıyordu.
+- [x] Testler, uzman incelemesi, emülatör, belge.
+- [ ] Gerçek telefon ve release derlemesinde deneme.
+
+Demodan bilerek ayrılanlar: "24 gün yeter" yazısı yok, çünkü uygulama her dozda stoktan 1 düşüyor ve "50 mg" gibi yazılan dozda kaç tablet alındığı kayıtta yok. Silmede "Geri al" yok, çünkü silme buluta da işleniyor.
+
+**Değerlendirme:** Beş uzman 31 bulgu yazdı, denetçiler 16'sını doğruladı; 15'i düzeltildi. Kalan biri (ücretsiz ilaç sınırı uyarısı) geçersizdi: sınır iki planda da kapalı. Denetçilerin "kanıtsız" diye elediği iki bulgu TalkBack ile denenince gerçek çıktı ve düzeltildi: seçim modunun açılması ve arama sonucu okunmuyordu.
+
+**Sonraya kalan:** "2 tablet" alınan dozda stoktan yine 1 düşüyor. Kolay Mod süzgeç çiplerini ve küçük düğmeleri büyütmüyor; ikisi ortak bileşen, bütün ekranları etkiler. Klinik cümleler için eczacı ya da hekim onayı hâlâ gerekiyor.
+
+## ✅ 2026-12-29 Bugün ekranında "Geri al"
+Yanlışlıkla "Aldım" ya da "Dozu atla" denen doz 10 saniye içinde geri alınır. Karar (2026-12-29): bakıcı bildirimi ve bulut kaydı bu süre dolunca gider; geri alınan doz telefondan hiç çıkmaz.
+- [x] Temel: Kutu dalı bu dala yerelde birleştirildi (`734d1d15`).
+- [x] Bekletme: süre içinde ne tekil kayıt ne tam eşitleme ne kuyruk kaydı gönderir. Uygulama kapanırsa kayıt sonraki açılışta gider.
+- [x] Doz kaydı: geri alınan kayıt silinir, yerine geçtiği "kaçtı" ya da "atlandı" kaydı geri gelir, eşitleme dozu geri getirmez.
+- [x] Stok: gerçekten düşen adet güncel stoğa eklenir, "stok azalıyor" bildirimi kaldırılır.
+- [x] Alarm: bugünün alarmı ve erteleme geri kurulur, sonraki günün alarmı kaybolmaz. Süreye denk gelen alarm hemen çalar.
+- [x] Ekran: şerit, Kolay Mod, büyük yazı, Türkçe ve İngilizce metin.
+- [x] Testler, tip denetimi, lint; emülatörde gerçek alarmla deneme.
+- [x] Kutu dalına birleştirildi. `master`a alınması Kutu dalıyla birlikte olacak.
+- [ ] **Cihaz:** bakıcı hesabı bağlı telefonda "Aldım" → 10 saniye içinde geri al → bakıcıya bildirim gitmemeli. Geri almadan bekle → 10 saniye sonra bir bildirim gitmeli.
+- [ ] **Cihaz:** TalkBack açıkken şerit duyuruluyor ve düğmeye süre dolmadan ulaşılıyor mu?
+- Kapsam dışı: süre dolduktan sonra geri alma, alarm ekranı ve bildirimdeki "Aldım".
+- Kayıt: [`docs/archive/v2.5.1_2026-12-29_16-48_bugun-geri-al.md`](../archive/v2.5.1_2026-12-29_16-48_bugun-geri-al.md)
+
 ## ✅ 2026-12-29 Ertelenen doz: ayarlar ve kaçan doz süresi
 - [x] Alarm ekranından ve bildirimden ertelenen doz kullanıcının ayarlarıyla kuruluyor (`snoozeDose`); gizlenen ad ve doz yazılmıyor.
 - [x] "Kaçırıldı" süresi etkin ertelemenin çalma anından sayılıyor; erteleme kaydı bu süre dolmadan silinmiyor.
 - [x] Gece Modu'na düşen erteleme tam ekran açmıyor, yanıtlanana kadar yineleniyor (kullanıcı kararı).
 - [ ] Native "10 Dk Ertele" düğmesi erteleme kaydı yazmıyor; kaçan doz hesabı onu görmüyor.
 - [ ] Dozu bakıcı başka telefondan işaretlerse bekleyen erteleme ve yinelemeleri iptal olmuyor.
-- [ ] Bugün ekranı dalı (`claude/android-design-list-6adda4`) birleşince o da `snoozeDose` kullansın, `ScheduleSnoozeParams.settings` zorunlu olsun.
+- [x] Bugün ekranı da ortak yoldan erteliyor (`snoozeDoses`), `ScheduleSnoozeParams.settings` zorunlu.
 - [x] **Emülatör (Android 15):** uygulama açıkken, kapalıyken, kilitli telefonda ve yeniden başlatmadan sonra erteleme; gece yinelemeleri, "Aldım" ve "kaçırıldı" süresi doğru. Ayrıntı arşiv kaydında.
 - [ ] **Cihaz (gerçek telefon):** Gece Modu'nda ertele → melodi 5 dk arayla duyuluyor, "Aldım" deyince duruyor.
 - [x] **Gece yarısını aşan doz:** "kaçırıldı" denetimi artık dünün dozlarına da bakıyor; 23:30 dozu ve geç ertelenen 22:30 dozu doğru güne yazılıyor. Emülatörde denendi.
-- [ ] **Kaçırıldı denetiminin kalan boşlukları:** uygulama iki günden uzun açılmazsa aradaki günler kayıtsız kalıyor; stok takibi açık ilaçta sonraki doz uygulama açılmadan alınırsa dünkü kaçan doz yazılmıyor (stok düşümü de ilacın değişiklik damgasını yeniliyor).
+- [ ] **Kaçırıldı denetiminin kalan boşlukları:** uygulama iki günden uzun açılmazsa aradaki günler kayıtsız kalıyor; stok takibi açık ilaçta sonraki doz uygulama açılmadan alınırsa dünkü kaçan doz yazılmıyor (stok düşümü de ilacın değişiklik damgasını yeniliyor). Bugün'de "Aldım" deyip geri almak da aynı damgayı yeniliyor: doz sonra yanıtsız kalırsa "kaçtı" yazılmıyor.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-29_16-06_ertelenen-doz-ayar-ve-kacan-doz.md`](../archive/v2.5.1_2026-12-29_16-06_ertelenen-doz-ayar-ve-kacan-doz.md)
+
+## 🟡 2026-12-29 "Kutu" tasarımı uygulamaya geçiyor: Bugün ekranı
+Karar (2026-12-29): bütün ekranlar Kutu olacak, Material 3 dalı (`claude/flow-mcp-app-redesign-11141b`) rafta kaldı, birleştirilmeyecek. Şartname: [`docs/design/yeniden-tasarim/`](../design/yeniden-tasarim/README.md).
+- [x] Günün hatırlatmaları tek yerden okunuyor (`stores/helpers/dayReminders.ts`); şerit ile kartın sayısı artık aynı.
+- [x] Kutu renkleri (`theme/pillbox.ts`), hap çizimi (`PillGlyph`), dakikalık saat (`useNow`).
+- [x] Yeni ekran: dört gözlü kutu, sıradaki doz, günün listesi, doz pencereleri. Kolay Mod aynı ekranın büyük hâli.
+- [x] Atlama nedeni baştan seçili gelmiyor (alarm ekranında da).
+- [x] Nötr renkler ve alt menü Kutu'ya geçti; ortak bileşenlerdeki sabit griler temaya bağlandı. Yenilenmemiş ekranlardaki griler kendi sıralarında değişecek.
+- [x] Testler: erken alım onayı, erteleme hakkı, seçilen güne yazma, geç doz, çift dokunuş, ayarların bildirime geçmesi.
+- [x] Beş denetim (kod, erişilebilirlik, klinik metin, görsel, QA): 46 bulgu; doğrulananlar düzeltildi.
+- [x] Emülatör: açık, koyu, Kolay Mod, 1,25 ve 2,0 yazı ölçeği, 360 dp ekran, gerçek erteleme alarmı.
+- [ ] Gerçek telefonda ve TalkBack ile deneme (yalnız emülatörde, debug kabukta denendi).
+- [ ] Sıradaki ekranlar: İlaçlarım, Takvim, Ayarlar, İlaç ekle, Alarm.
+- [ ] **Var olan alarm hataları (denetimde bulundu, bu işte dokunulmadı):** alarm ekranındaki "Ertele" kullanıcının ayarını geçirmiyor (`useAlarmController.ts:845`), gizlenen ilaç adı bildirimde görünebilir. `markMissedReminders` bekleyen ertelemeyi bilmiyor, bakıcıya erken "kaçtı" bildirimi gidebilir.
+- [ ] **Karar gerekiyor:** dün gece kaçan doz sabah Bugün'de görünmüyor. Hafta şeridinden dünü açınca görülür, Kolay Mod'da şerit olmadığı için görülmez.
+- [x] İşaretlenen dozu geri alma: ayrı iş olarak yapıldı (yukarıdaki bölüm).
+- [ ] **Eczacı ya da hekim onayı:** gecikme süreleri, etkileşim, unutulan doz ve yan etki cümleleri (liste README'de).
+- Demo kaydı: [`docs/archive/v2.5.1_2026-12-29_05-10_yeniden-tasarim-demosu.md`](../archive/v2.5.1_2026-12-29_05-10_yeniden-tasarim-demosu.md)
+- Uygulama kaydı: [`docs/archive/v2.5.1_2026-12-29_14-52_kutu-bugun-ekrani.md`](../archive/v2.5.1_2026-12-29_14-52_kutu-bugun-ekrani.md)
 
 ## ✅ 2026-12-29 Alarm kartındaki rozetler de gizleniyor
 - [x] Ayar açık ve telefon kilitliyken "Hayati İlaç" ve kullanım talimatı rozetleri yok, kilit açılınca geri geliyor (testle doğrulandı).

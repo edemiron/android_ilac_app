@@ -4,6 +4,7 @@ import { format, subDays, startOfDay, endOfDay } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import { createScopedLogger } from '../utils/logger';
 import { isLogOnLocalDate } from '../domain/doseLog';
+import { describeSkipReason } from '../domain/skipReason';
 // Sprint 9.4: Pure helper'lar ./pdfReportHelpers.ts'e tasindi.
 // I/O bagimliligi olmadan test edilebilir.
 import { fixTurkishCharacters, escapeHtml, escapeSvgText } from './pdfReportHelpers';
@@ -17,13 +18,16 @@ interface ReportData {
   medicines: Medicine[];
   logs: MedicineLog[];
   settings: UserSettings;
-  adherenceRate: number;
+  /** Dönemde doz kaydı yoksa `null`: sayı yerine çizgi basılır. */
+  adherenceRate: number | null;
   currentStreak: number;
   dateRange: {
     start: Date;
     end: Date;
   };
   symptomLogs?: SymptomLog[];
+  /** Orana girmeyen dozların açıklaması. */
+  coverageNote?: string;
 }
 
 export interface ReportOptions {
@@ -145,7 +149,8 @@ function generateHTMLReport(data: ReportData, options: ReportOptions): string {
   }
 
   // Donut chart — renkli + siyah beyazda yüzde yazısı ile okunur
-  const pct = data.adherenceRate;
+  const pct = data.adherenceRate ?? 0;
+  const pctText = data.adherenceRate === null ? '—' : `%${pct}`;
   const dR = 38;
   const dSW = 10;
   const dC = 2 * Math.PI * dR;
@@ -157,7 +162,7 @@ function generateHTMLReport(data: ReportData, options: ReportOptions): string {
     <circle cx="50" cy="50" r="${dR}" fill="none" stroke="#e0e0e0" stroke-width="${dSW}"/>
     <circle cx="50" cy="50" r="${dR}" fill="none" stroke="${dColor}" stroke-width="${dSW}"
       stroke-dasharray="${dFill} ${dGap}" stroke-dashoffset="${dC * 0.25}" stroke-linecap="round"/>
-    <text x="50" y="48" text-anchor="middle" font-size="22" font-weight="bold" fill="#111">%${pct}</text>
+    <text x="50" y="48" text-anchor="middle" font-size="22" font-weight="bold" fill="#111">${pctText}</text>
     <text x="50" y="63" text-anchor="middle" font-size="8" fill="#555">${escapeSvgText(t.adherenceRate)}</text>
   </svg>`;
 
@@ -333,6 +338,7 @@ tr:nth-child(even) td { background:#fafafa; }
       </div>
     </div>
   </div>
+  ${data.coverageNote ? `<p style="margin:10px 0 0;font-size:11px;color:#555">${escapeHtml(data.coverageNote)}</p>` : ''}
 </div>
 
 ${
@@ -382,18 +388,7 @@ ${
             : '✗ ' + escapeHtml(t.notTaken);
 
         let reasonDisplay = logEntry.note || '';
-        if (logEntry.skipReason) {
-          const reasonMap: Record<string, string> = {
-            side_effect: options.language === 'tr' ? 'Yan etki' : 'Side effect',
-            out_of_stock: options.language === 'tr' ? 'İlaç bitti' : 'Out of stock',
-            felt_better: options.language === 'tr' ? 'İyi hissediyor' : 'Feeling better',
-            doctor_advised: options.language === 'tr' ? 'Doktor önerisi' : 'Doctor advised',
-            forgot: options.language === 'tr' ? 'Unutuldu' : 'Forgot',
-            other: options.language === 'tr' ? 'Diğer' : 'Other',
-          };
-          const rText = reasonMap[logEntry.skipReason] || logEntry.skipReason;
-          reasonDisplay = logEntry.skipReasonNote ? `${rText}: ${logEntry.skipReasonNote}` : rText;
-        }
+        if (logEntry.skipReason) reasonDisplay = describeSkipReason(logEntry, options.language);
 
         return `<tr>
           <td>${escapeHtml(format(scheduledDate, 'dd/MM', { locale }))}</td>
@@ -546,7 +541,7 @@ export function prepareReportData(
   medicines: Medicine[],
   logs: MedicineLog[],
   settings: UserSettings,
-  adherenceRate: number,
+  adherenceRate: number | null,
   currentStreak: number,
   days: number
 ): ReportData {

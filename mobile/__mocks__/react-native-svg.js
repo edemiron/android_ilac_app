@@ -7,6 +7,7 @@ module.exports = {
   default: 'Svg',
   Svg: 'Svg',
   Circle: 'Circle',
+  Ellipse: 'Ellipse',
   G: 'G',
   Path: 'Path',
   Rect: 'Rect',

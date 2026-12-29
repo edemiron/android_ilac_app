@@ -17,6 +17,7 @@ import {
 import { scheduleTestAlarmNotification } from '../../utils/notifications/schedule';
 import { isInQuietHours } from '../../utils/notifications/time';
 import { Medicine, ReminderTime, UserSettings } from '../../types';
+import { DEFAULT_USER_SETTINGS } from '../../utils/defaultSettings';
 
 // Mock notifee
 jest.mock('@notifee/react-native', () => ({
@@ -380,6 +381,7 @@ describe('Notification Service', () => {
         snoozeId: 'snooze-123',
         originalScheduledTime: '2024-01-15T09:00:00',
         snoozeCount: 1,
+        settings: DEFAULT_USER_SETTINGS,
       });
 
       expect(notifee.createTriggerNotification).toHaveBeenCalled();
@@ -395,6 +397,7 @@ describe('Notification Service', () => {
         snoozeId: 'snooze-456',
         originalScheduledTime: '2024-01-15T09:00:00',
         snoozeCount: 2,
+        settings: DEFAULT_USER_SETTINGS,
       });
 
       const callArgs = (notifee.createTriggerNotification as jest.Mock).mock.calls[0];

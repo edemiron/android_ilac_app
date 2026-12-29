@@ -1,8 +1,8 @@
 /**
- * BottomTabBar — ana gezinme ("Dolu Göz" menü dili).
+ * BottomTabBar — ana gezinme ("Kutu" tasarımı).
  *
  * Etkin sekmenin ikonu 56x32 dolu gözün içindedir, etiketi kalındır. Ortadaki "Ekle" bir
- * sekme değil eylemdir: köşeli kutudur ve hiçbir zaman seçili görünmez.
+ * sekme değil eylemdir: köşeli, çerçeveli kutudur; dolu göz yalnız etkin sekmede olur.
  */
 import React from 'react';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -36,7 +36,8 @@ interface TabItem {
 }
 
 const LEFT_TABS: TabItem[] = [
-  { route: 'Home', tr: 'Bugün', en: 'Today', icon: 'home' },
+  // Dört gözlü kutu: Bugün ekranının kendisi.
+  { route: 'Home', tr: 'Bugün', en: 'Today', icon: 'grid' },
   { route: 'Medicines', tr: 'İlaçlarım', en: 'Medicines', icon: 'medical' },
 ];
 const RIGHT_TABS: TabItem[] = [
@@ -121,8 +122,8 @@ export function BottomTabBar({ state, navigation }: BottomTabBarNavigationProps)
         accessibilityRole="button"
         accessibilityLabel={isTr ? 'İlaç ekle' : 'Add medicine'}
       >
-        <View style={[styles.addBox, { backgroundColor: menu.eyeFill }]}>
-          <Ionicons name="add" size={28} color={menu.onEye} />
+        <View style={[styles.addBox, { borderColor: colors.primaryText }]}>
+          <Ionicons name="add" size={28} color={colors.primaryText} />
         </View>
         <Text style={[styles.label, { color: menu.secondaryText }]} {...TAB_LABEL_TEXT_PROPS}>
           {isTr ? 'Ekle' : 'Add'}
@@ -133,13 +134,13 @@ export function BottomTabBar({ state, navigation }: BottomTabBarNavigationProps)
   );
 }
 
-const ADD_BOX_HEIGHT = 44;
+const ADD_BOX_HEIGHT = 40;
 
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    paddingTop: spacing.sm,
+    paddingTop: spacing.md,
     paddingHorizontal: spacing.xs,
     borderTopWidth: 1,
   },
@@ -160,12 +161,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   addBox: {
-    width: MENU.eye.tabWidth,
+    width: 52,
     height: ADD_BOX_HEIGHT,
     borderRadius: MENU.radius.action,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    // Kutu gözden 12dp yüksek; etiket diğer sekmelerle aynı hizada kalır.
+    // Kutu gözden 8dp yüksek; etiket diğer sekmelerle aynı hizada kalır.
     marginTop: MENU.eye.tabHeight - ADD_BOX_HEIGHT,
   },
   label: {
