@@ -192,12 +192,14 @@ describe('göreli zaman', () => {
     );
   });
 
-  it('geçmiş günde kaçan doz "26 saat geçti" yerine Kaçtı yazar', () => {
+  it('geçmiş günün dozu "26 saat geçti" yerine Kaçtı, kaydı yoksa İşaretlenmedi yazar', () => {
     const tomorrow = at(10, 0, 10);
-    const missed = dose('08:00', { now: tomorrow });
-    expect(missed.state).toBe('missed');
+    const missed = dose('08:00', { now: tomorrow, status: 'missed' });
     expect(tr.relative(missed, tomorrow)).toBe('Kaçtı');
     expect(en.relative(missed, tomorrow)).toBe('Missed');
+    const unmarked = dose('08:00', { now: tomorrow });
+    expect(tr.relative(unmarked, tomorrow)).toBe('İşaretlenmedi');
+    expect(en.relative(unmarked, tomorrow)).toBe('Not marked');
     // Aynı gün kaçan doz geçen süreyi yazar.
     const sameDay = dose('08:00', { now: at(11, 0) });
     expect(tr.relative(sameDay, at(11, 0))).toBe('3 saat geçti');

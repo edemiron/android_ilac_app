@@ -1,7 +1,7 @@
-import { Image, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { BlisterStrip } from '../../../components/common/BlisterStrip';
-import { PillGlyph } from '../../../components/common/PillGlyph';
+import { MedicineThumb } from '../../../components/common/MedicineThumb';
 import { SelectionEye } from '../../../components/common/SelectionEye';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { resolveMedicineForm } from '../../../domain/medicineForm';
@@ -60,7 +60,7 @@ export function MedicineRow({
   const { fontScale } = useWindowDimensions();
   const isLargeText = senior || isLargeFontScale(fontScale);
   const isSelecting = selected !== undefined;
-  const { name, isActive, imageUri, color } = medicine;
+  const { name, isActive, color } = medicine;
 
   const dosage = decodeDosage(medicine.dosage);
   const ingredient = matchedIngredient(medicine, searchQuery);
@@ -107,7 +107,6 @@ export function MedicineRow({
     .join(', ');
 
   const boxSize = isLargeText ? BOX_SIZE.compact : BOX_SIZE.regular;
-  const box = { width: boxSize, height: boxSize, borderRadius: Math.round(boxSize * 0.28) };
   const detailType = pillboxType(15, senior);
   const secondary = [detailType, styles.wrap, { color: menu.secondaryText }];
   // Satır sarınca simge ilk satırın hizasında kalır.
@@ -136,15 +135,7 @@ export function MedicineRow({
         accessibilityHint={isSelecting ? undefined : `${copy.openHint}. ${copy.longPressHint}`}
       >
         {isSelecting && <SelectionEye selected={selected} />}
-        <View
-          style={[styles.box, box, { backgroundColor: menu.tray }, !isActive && styles.pausedBox]}
-        >
-          {imageUri ? (
-            <Image source={{ uri: imageUri }} style={box} />
-          ) : (
-            <PillGlyph medicine={medicine} size={Math.round(boxSize * 0.78)} />
-          )}
-        </View>
+        <MedicineThumb medicine={medicine} size={boxSize} style={!isActive && styles.pausedBox} />
 
         <View style={styles.texts}>
           <Text
@@ -242,11 +233,6 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingLeft: 16,
     paddingRight: 4,
-  },
-  box: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
   },
   pausedBox: {
     opacity: 0.5,

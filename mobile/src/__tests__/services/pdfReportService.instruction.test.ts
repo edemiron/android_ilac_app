@@ -51,3 +51,28 @@ describe('pdfReportService — kullanım talimatı', () => {
     expect(html).not.toMatch(/Tok Karnına|Herhangi bir zaman|undefined/);
   });
 });
+
+describe('pdfReportService — kaydı eksik dönem', () => {
+  beforeEach(() => mockGeneratePDF.mockClear());
+
+  const htmlOf = async (adherenceRate: number | null, coverageNote?: string) => {
+    const data = prepareReportData([], [], {} as UserSettings, adherenceRate, 0, 7);
+    await generatePDFReport(
+      { ...data, coverageNote },
+      { days: 7, includeDetails: false, language: 'tr' }
+    );
+    return mockGeneratePDF.mock.calls[0][0].html;
+  };
+
+  it('kayıt yoksa oran uydurulmaz, çizgi yazılır', async () => {
+    const html = await htmlOf(null);
+    expect(html).toContain('—');
+    expect(html).not.toMatch(/null|NaN/);
+    expect(html).not.toMatch(/(?:%\s*100|100\s*%)\s*</);
+  });
+
+  it('orana girmeyen dozların notu, HTML’e çevrilerek yazılır', async () => {
+    const html = await htmlOf(80, '4 dozun kaydı yok <b>');
+    expect(html).toContain('4 dozun kaydı yok &lt;b&gt;');
+  });
+});

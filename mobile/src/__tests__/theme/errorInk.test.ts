@@ -77,15 +77,9 @@ const MIGRATED_FILES = [
   'screens/HomeScreen/components/NoticeStrip.tsx',
   'screens/InteractionsScreen/components/AIClinicalShieldCard.tsx',
   'screens/NotificationCenterScreen/components/NotificationShieldCard.tsx',
-  'screens/StatisticsScreen/components/MonthCalendarView.tsx',
+  'screens/StatisticsScreen/components/SlotMark.tsx',
   'screens/StatisticsScreen/components/VitalCorrelationCard.tsx',
 ];
-
-// Bilerek sabit kalanlar: TEMADAN BAĞIMSIZ sabit açık zemin (#FEE2E2/#FEF2F2) ile eşli kırmızı (koyu
-// temada colors.error açık zeminde okunmaz) veya metin olmayan dekoratif palet sabiti.
-const FIXED_SURFACE_PAIRS: Record<string, number> = {
-  'screens/StatisticsScreen/components/VitalCorrelationCard.tsx': 1, // evre paleti (stage2 ayrıca token)
-};
 
 describe('kırmızı metin/ikon: sabit hex yok', () => {
   it.each(MIGRATED_FILES)('%s', file => {
@@ -94,6 +88,6 @@ describe('kırmızı metin/ikon: sabit hex yok', () => {
       .split(/\r?\n/)
       .map((line, i) => ({ line, n: i + 1 }))
       .filter(({ line }) => RAW_RED_INK.test(line));
-    expect(offenders.length).toBe(FIXED_SURFACE_PAIRS[file] ?? 0);
+    expect(offenders).toEqual([]);
   });
 });

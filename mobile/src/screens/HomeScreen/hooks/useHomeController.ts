@@ -76,7 +76,7 @@ export function useHomeController() {
   );
 
   const dosesOf = useCallback(
-    (day: Date) => buildDayDoses(readDay(day), snoozes, day, now),
+    (day: Date) => buildDayDoses(readDay(day, now), snoozes, day, now),
     [readDay, snoozes, now]
   );
 

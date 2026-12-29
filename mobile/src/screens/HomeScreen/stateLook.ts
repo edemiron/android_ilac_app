@@ -48,7 +48,7 @@ export function getStateLook(state: DoseState, colors: ThemeColors): StateLook {
       return { icon: 'time', ...current };
     default:
       return {
-        icon: '',
+        icon: state === 'unmarked' ? 'help' : '',
         ink: colors.textMuted,
         tagSurface: colors.surfaceContainerHigh,
         tagInk: colors.text,

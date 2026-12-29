@@ -38,6 +38,7 @@ export const radius = {
   pill: 999, // avatar
 } as const;
 
+/** @beklemede K3: yalnız HeroCard kullanıyor. */
 export const elevation = {
   // Sprint 106.1 — iOS-style subtle hairlines + 2-tier card shadow
   level0: {

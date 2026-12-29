@@ -1,28 +1,27 @@
 /**
- * VitalCorrelationCard.tsx — Vital Sağlık Bulguları & İlaç Korelasyon Kartı
- *
- * Tansiyon (sistolik/diyastolik), kan şekeri ve nabız ölçümlerini ilaç kullanım
- * disipliniyle yan yana gösterir; nedensellik iddiası yapmaz (v2.0.0).
+ * Rapor görünümünün ölçüm bölümü: tansiyon, kan şekeri ve nabız ortalamaları, raporun dönemiyle
+ * aynı günlerden. İlaç uyumuyla yan yana durur; nedensellik iddiası yapmaz.
  */
-
-import { View, Text, StyleSheet } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { useSymptomStore } from '../../../stores/symptomStore';
-import type { ThemeColors } from '../../../contexts/ThemeContext';
-import type { Medicine } from '../../../types';
-import { MIN_FONT_SIZE } from '../../../theme/a11y';
 import { ClinicalButton } from '../../../components/common/ClinicalButton';
-import { useLargeFontScale } from '../../../hooks/useLargeFontScale';
-import { hexAlpha, inkOnTint } from '../../../theme/primaryTint';
+import { SectionHeading } from '../../../components/common/SectionHeading';
+import { useTheme, type ThemeColors } from '../../../contexts/ThemeContext';
+import { useSymptomStore } from '../../../stores/symptomStore';
+import { getMenuColors, MENU } from '../../../theme/menu';
+import { pillboxType } from '../../../theme/pillboxType';
+import type { CalendarCopy } from '../copy';
+import { reportRange, type ReportDays } from '../report';
+import { Group } from './Group';
 
 interface VitalCorrelationCardProps {
-  /** Şu an kullanılmıyor; API uyumluluğu için korunur. */
-  medicines: Medicine[];
-  overallAdherenceRate: number;
-  onOpenRecordVital: () => void;
-  colors: ThemeColors;
-  isDark: boolean;
-  language: 'tr' | 'en';
+  adherenceRate: number | null;
+  days: ReportDays;
+  now: Date;
+  copy: CalendarCopy;
+  language: string;
+  senior: boolean;
+  onAdd: () => void;
 }
 
 type BloodPressureStage = 'optimal' | 'normal' | 'stage1' | 'stage2';
@@ -45,7 +44,8 @@ interface VitalInsightInput {
   stage: BloodPressureStage | null;
   avgSystolic: number | null;
   avgDiastolic: number | null;
-  adherenceRate: number;
+  /** Dönemde doz kaydı yoksa `null`; uyumdan hiç söz edilmez. */
+  adherenceRate: number | null;
 }
 
 /**
@@ -60,9 +60,9 @@ export function buildVitalInsight(input: VitalInsightInput): {
   tone: VitalInsightTone;
 } {
   const { stage, avgSystolic, avgDiastolic, adherenceRate } = input;
-  const rate = Math.round(adherenceRate);
+  const rate = adherenceRate === null ? null : Math.round(adherenceRate);
   const bp = `${avgSystolic}/${avgDiastolic} mmHg`;
-  const lowAdherence = rate < 80;
+  const lowAdherence = rate !== null && rate < 80;
 
   if (stage === null) {
     return {
@@ -104,6 +104,13 @@ export function buildVitalInsight(input: VitalInsightInput): {
       tone: 'caution',
     };
   }
+  if (rate === null) {
+    return {
+      tr: `Bu dönemde ortalama tansiyonunuz ${bp}. Ölçmeye ve ilaçlarınızı düzenli almaya devam edin.`,
+      en: `Average blood pressure this period: ${bp}. Keep measuring and taking your medicines as prescribed.`,
+      tone: 'info',
+    };
+  }
   return {
     tr: `Bu dönemde ilaç uyumunuz %${rate}, ortalama tansiyonunuz ${bp}. Ölçmeye ve ilaçlarınızı düzenli almaya devam edin.`,
     en: `Adherence this period: ${rate}%. Average blood pressure: ${bp}. Keep measuring and taking your medicines as prescribed.`,
@@ -111,389 +118,197 @@ export function buildVitalInsight(input: VitalInsightInput): {
   };
 }
 
-const BP_STAGE_LABELS: Record<BloodPressureStage, { tr: string; en: string; color: string }> = {
-  optimal: { tr: 'Optimal', en: 'Optimal', color: '#10B981' },
-  normal: { tr: 'Normal', en: 'Normal', color: '#3B82F6' },
-  stage1: { tr: 'Evre 1 Yüksek', en: 'Stage 1 High', color: '#F59E0B' },
-  stage2: { tr: 'Evre 2 Yüksek', en: 'Stage 2 High', color: '#EF4444' },
+const STAGES: Record<BloodPressureStage, { tr: string; en: string; tone: VitalInsightTone }> = {
+  optimal: { tr: 'Optimal', en: 'Optimal', tone: 'info' },
+  normal: { tr: 'Normal', en: 'Normal', tone: 'info' },
+  stage1: { tr: 'Evre 1 Yüksek', en: 'Stage 1 High', tone: 'caution' },
+  stage2: { tr: 'Evre 2 Yüksek', en: 'Stage 2 High', tone: 'alert' },
 };
 
-/** Rozet zemini = durum rengi + '20'; altındaki ölçüm kutusu (açık #F8FAFC / koyu ~#0F172A-#1E293B). */
-const BADGE_TINT = '20';
-const BADGE_SURFACES_LIGHT = ['#F8FAFC'];
-const BADGE_SURFACES_DARK = ['#0F172A', '#1E293B'];
-
-/**
- * Rozet yazı rengi: durum renkleri (#10B981 2,5:1, #F59E0B 2,1:1, #3B82F6 3,3:1, gri ölçüm yok)
- * tonlu zeminlerinde AA'yı geçmiyordu; ton korunarak >= 4,5:1'e türetilir.
- */
-function vitalBadgeInk(color: string, isDark: boolean, tint: string = BADGE_TINT): string {
-  const surfaces = isDark ? BADGE_SURFACES_DARK : BADGE_SURFACES_LIGHT;
-  return inkOnTint(color, hexAlpha(tint), ...surfaces);
+function toneLook(tone: VitalInsightTone, colors: ThemeColors) {
+  switch (tone) {
+    case 'info':
+      return {
+        icon: 'information-circle',
+        surface: colors.successContainer,
+        ink: colors.onSuccessContainer,
+      };
+    case 'caution':
+      return {
+        icon: 'warning',
+        surface: colors.warningContainer,
+        ink: colors.onWarningContainer,
+      };
+    default:
+      return { icon: 'alert-circle', surface: colors.errorContainer, ink: colors.onErrorContainer };
+  }
 }
 
-const INSIGHT_TONE_STYLES: Record<
-  VitalInsightTone,
-  { bgDark: string; bgLight: string; textDark: string; textLight: string; icon: string }
-> = {
-  info: {
-    bgDark: 'rgba(16, 185, 129, 0.1)',
-    bgLight: '#ECFDF5',
-    textDark: '#A7F3D0',
-    textLight: '#065F46',
-    icon: 'information-circle',
-  },
-  caution: {
-    bgDark: 'rgba(245,158,11,0.12)',
-    bgLight: '#FFFBEB',
-    textDark: '#FDE68A',
-    textLight: '#92400E',
-    icon: 'warning',
-  },
-  alert: {
-    bgDark: 'rgba(239,68,68,0.12)',
-    bgLight: '#FEF2F2',
-    textDark: '#FECACA',
-    textLight: '#991B1B',
-    icon: 'alert-circle',
-  },
-};
-
-export function VitalCorrelationCard({
-  overallAdherenceRate,
-  onOpenRecordVital,
-  colors,
-  isDark,
-  language,
-}: VitalCorrelationCardProps) {
-  const isTr = language === 'tr';
-  // Buyuk yazi olceginde 3 dar sutun etiketleri hece hece kiriyor: kutulari alt alta, tam genislikte yigar.
-  const largeFont = useLargeFontScale();
-  const logs = useSymptomStore(s => s.logs);
-
-  // Vital hesaplamaları
-  const bpLogs = logs.filter(l => l.type === 'blood_pressure' && l.systolic && l.diastolic);
-  const glucoseLogs = logs.filter(l => l.type === 'blood_sugar' && l.glucose);
-  const pulseLogs = logs.filter(
-    l => (l.type === 'blood_pressure' || l.type === 'heart_rate') && l.pulse
-  );
-
-  const avgSystolic = bpLogs.length
-    ? Math.round(bpLogs.reduce((acc, curr) => acc + (curr.systolic || 0), 0) / bpLogs.length)
+function average(values: (number | undefined)[]): number | null {
+  const known = values.filter((value): value is number => !!value);
+  return known.length
+    ? Math.round(known.reduce((sum, value) => sum + value, 0) / known.length)
     : null;
-  const avgDiastolic = bpLogs.length
-    ? Math.round(bpLogs.reduce((acc, curr) => acc + (curr.diastolic || 0), 0) / bpLogs.length)
-    : null;
-  const avgGlucose = glucoseLogs.length
-    ? Math.round(
-        glucoseLogs.reduce((acc, curr) => acc + (curr.glucose || 0), 0) / glucoseLogs.length
-      )
-    : null;
-  const avgPulse = pulseLogs.length
-    ? Math.round(pulseLogs.reduce((acc, curr) => acc + (curr.pulse || 0), 0) / pulseLogs.length)
-    : null;
+}
 
-  // Klinik tansiyon değerlendirmesi
-  const stage =
-    avgSystolic && avgDiastolic ? classifyBloodPressure(avgSystolic, avgDiastolic) : null;
-  let bpStatusTr = 'Ölçüm Yok';
-  let bpStatusEn = 'No Data';
-  let bpColor = colors.textMuted;
-  if (stage) {
-    const bp = BP_STAGE_LABELS[stage];
-    bpStatusTr = bp.tr;
-    bpStatusEn = bp.en;
-    bpColor = stage === 'stage2' ? colors.error : bp.color;
-  }
+interface MeasurementProps {
+  name: string;
+  amount: string;
+  tag?: { text: string; tone: VitalInsightTone };
+  senior: boolean;
+}
 
-  const bpInk = vitalBadgeInk(bpColor, isDark);
-  const glucoseOk = avgGlucose !== null && avgGlucose <= 100;
-  const glucoseInk = avgGlucose
-    ? vitalBadgeInk(glucoseOk ? '#10B981' : '#F59E0B', isDark)
-    : vitalBadgeInk(colors.textMuted, isDark, '1A');
-  const pulseInk = vitalBadgeInk('#3B82F6', isDark);
-
-  // İçgörü metni (nedensellik iddiası yok; bkz. buildVitalInsight)
-  const insight = buildVitalInsight({
-    stage,
-    avgSystolic,
-    avgDiastolic,
-    adherenceRate: overallAdherenceRate,
-  });
-  const insightStyle = INSIGHT_TONE_STYLES[insight.tone];
-  const insightBg = isDark ? insightStyle.bgDark : insightStyle.bgLight;
-  const insightColor = isDark ? insightStyle.textDark : insightStyle.textLight;
-
+function Measurement({ name, amount, tag, senior }: MeasurementProps) {
+  const { colors } = useTheme();
+  const menu = getMenuColors(colors);
+  const look = tag && toneLook(tag.tone, colors);
   return (
-    <View style={styles.container}>
-      <View
-        style={[
-          styles.card,
-          {
-            backgroundColor: isDark ? 'rgba(30, 41, 59, 0.7)' : '#FFFFFF',
-            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
-          },
-        ]}
-      >
-        {/* Kart Başlığı */}
-        <View style={[styles.header, largeFont && styles.headerStacked]}>
-          <View style={styles.headerLeft}>
-            <View style={styles.iconCircle}>
-              <Ionicons name="pulse" size={20} color="#10B981" />
-            </View>
-            <View style={styles.headerTexts}>
-              <Text style={[styles.title, { color: colors.text }]}>
-                {isTr ? 'Vital Bulgular & Korelasyon' : 'Vitals & Medication Trend'}
-              </Text>
-              <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-                {isTr ? 'Tansiyon, Şeker ve Nabız Özeti' : 'BP, Glucose & Pulse Summary'}
-              </Text>
-            </View>
-          </View>
-
-          <ClinicalButton
-            title={isTr ? 'Ölçüm ekle' : 'Log vital'}
-            icon="add"
-            size="sm"
-            onPress={onOpenRecordVital}
-            style={largeFont ? styles.addBtnStacked : undefined}
-          />
-        </View>
-
-        {/* Ölçüm İstatistik Izgarası */}
-        <View style={[styles.metricsGrid, largeFont && styles.metricsGridStacked]}>
-          {/* 1. Tansiyon */}
-          <View
-            style={[
-              styles.metricBox,
-              largeFont && styles.metricBoxStacked,
-              { backgroundColor: isDark ? 'rgba(15, 23, 42, 0.6)' : '#F8FAFC' },
-            ]}
-          >
-            <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
-              {isTr ? 'Tansiyon (Ort.)' : 'Blood Pressure'}
-            </Text>
-            <Text style={[styles.metricValue, { color: colors.text }]}>
-              {avgSystolic && avgDiastolic ? `${avgSystolic}/${avgDiastolic}` : '—'}
-              <Text style={styles.unitText}> mmHg</Text>
-            </Text>
-            <View style={[styles.badge, { backgroundColor: `${bpColor}20` }]}>
-              <Text style={[styles.badgeText, { color: bpInk }]}>
-                {isTr ? bpStatusTr : bpStatusEn}
-              </Text>
-            </View>
-          </View>
-
-          {/* 2. Kan Şekeri */}
-          <View
-            style={[
-              styles.metricBox,
-              largeFont && styles.metricBoxStacked,
-              { backgroundColor: isDark ? 'rgba(15, 23, 42, 0.6)' : '#F8FAFC' },
-            ]}
-          >
-            <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
-              {isTr ? 'Açlık Şekeri' : 'Blood Sugar'}
-            </Text>
-            <Text style={[styles.metricValue, { color: colors.text }]}>
-              {avgGlucose ? avgGlucose : '—'}
-              <Text style={styles.unitText}> mg/dL</Text>
-            </Text>
-            <View
-              style={[
-                styles.badge,
-                {
-                  backgroundColor: avgGlucose
-                    ? avgGlucose <= 100
-                      ? '#10B98120'
-                      : '#F59E0B20'
-                    : 'rgba(150, 150, 150, 0.1)',
-                },
-              ]}
-            >
-              <Text style={[styles.badgeText, { color: glucoseInk }]}>
-                {avgGlucose
-                  ? avgGlucose <= 100
-                    ? isTr
-                      ? 'Normal'
-                      : 'Normal'
-                    : isTr
-                      ? 'Takip Önerilir'
-                      : 'Follow up'
-                  : isTr
-                    ? 'Ölçüm Yok'
-                    : 'No Data'}
-              </Text>
-            </View>
-          </View>
-
-          {/* 3. Nabız */}
-          <View
-            style={[
-              styles.metricBox,
-              largeFont && styles.metricBoxStacked,
-              { backgroundColor: isDark ? 'rgba(15, 23, 42, 0.6)' : '#F8FAFC' },
-            ]}
-          >
-            <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
-              {isTr ? 'Kalp Hızı' : 'Heart Rate'}
-            </Text>
-            <Text style={[styles.metricValue, { color: colors.text }]}>
-              {avgPulse ? avgPulse : '—'}
-              <Text style={styles.unitText}> bpm</Text>
-            </Text>
-            <View style={[styles.badge, { backgroundColor: '#3B82F620' }]}>
-              <Text style={[styles.badgeText, { color: pulseInk }]}>
-                {avgPulse ? (isTr ? 'Ortalama' : 'Average') : isTr ? 'Ölçüm Yok' : 'No Data'}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Klinik Korelasyon İçgörü Şeridi */}
-        <View
-          style={[styles.insightBanner, { backgroundColor: insightBg }]}
-          accessibilityRole="text"
-          accessibilityLiveRegion={insight.tone === 'alert' ? 'polite' : undefined}
-        >
-          <Ionicons
-            name={insightStyle.icon}
-            size={16}
-            color={insightColor}
-            style={{ marginTop: 2 }}
-          />
-          <Text style={[styles.insightText, { color: insightColor }]}>
-            {isTr ? insight.tr : insight.en}
-          </Text>
-        </View>
+    <View
+      style={styles.measurement}
+      accessible
+      accessibilityLabel={[name, amount, tag?.text].filter(Boolean).join(', ')}
+    >
+      <View style={styles.texts}>
+        <Text style={[pillboxType(15, senior), { color: menu.secondaryText }]}>{name}</Text>
+        <Text style={[pillboxType(19, senior), styles.amount, { color: menu.label }]}>
+          {amount}
+        </Text>
       </View>
+      {tag && look && (
+        <Text
+          style={[
+            pillboxType(14, senior),
+            styles.tag,
+            { backgroundColor: look.surface, color: look.ink },
+          ]}
+        >
+          {tag.text}
+        </Text>
+      )}
     </View>
   );
 }
 
-/** Rozet/çip/overline metinleri için taban: 12sp (gövde metni MIN_FONT_SIZE = 14). */
-const BADGE_FONT_SIZE = 12;
+export function VitalCorrelationCard({
+  adherenceRate,
+  days,
+  now,
+  copy,
+  language,
+  senior,
+  onAdd,
+}: VitalCorrelationCardProps) {
+  const { colors } = useTheme();
+  const { start, end } = reportRange(days, now);
+  const logs = useSymptomStore(state => state.logs).filter(({ timestamp }) => {
+    const time = new Date(timestamp);
+    return time >= start && time <= end;
+  });
+
+  const bloodPressures = logs.filter(
+    log => log.type === 'blood_pressure' && log.systolic && log.diastolic
+  );
+  const avgSystolic = average(bloodPressures.map(({ systolic }) => systolic));
+  const avgDiastolic = average(bloodPressures.map(({ diastolic }) => diastolic));
+  const avgGlucose = average(
+    logs.filter(({ type }) => type === 'blood_sugar').map(({ glucose }) => glucose)
+  );
+  const avgPulse = average(
+    logs
+      .filter(({ type }) => type === 'blood_pressure' || type === 'heart_rate')
+      .map(({ pulse }) => pulse)
+  );
+
+  const stage =
+    avgSystolic && avgDiastolic ? classifyBloodPressure(avgSystolic, avgDiastolic) : null;
+  const lang = language === 'tr' ? 'tr' : 'en';
+  const insight = buildVitalInsight({ stage, avgSystolic, avgDiastolic, adherenceRate });
+  const insightLook = toneLook(insight.tone, colors);
+
+  return (
+    <View style={styles.section}>
+      <SectionHeading title={copy.measurements} detail={copy.lastDays(days)} senior={senior} />
+      <Group>
+        {stage && (
+          <Measurement
+            name={copy.averageBloodPressure}
+            amount={`${avgSystolic}/${avgDiastolic} mmHg`}
+            tag={{ text: STAGES[stage][lang], tone: STAGES[stage].tone }}
+            senior={senior}
+          />
+        )}
+        {avgGlucose !== null && (
+          <Measurement
+            name={copy.averageGlucose}
+            amount={`${avgGlucose} mg/dL`}
+            tag={
+              avgGlucose <= 100
+                ? { text: 'Normal', tone: 'info' }
+                : { text: lang === 'tr' ? 'Takip Önerilir' : 'Follow up', tone: 'caution' }
+            }
+            senior={senior}
+          />
+        )}
+        {avgPulse !== null && (
+          <Measurement
+            name={copy.averagePulse}
+            amount={`${avgPulse} ${copy.pulseUnit}`}
+            senior={senior}
+          />
+        )}
+      </Group>
+      {/* Tansiyon yokken yalnız "ölçüm kaydedin" der; şeker ya da nabız kaydedildiyse gerekmez. */}
+      {(stage || (avgGlucose === null && avgPulse === null)) && (
+        <View
+          style={[styles.insight, { backgroundColor: insightLook.surface }]}
+          accessible
+          accessibilityLiveRegion={insight.tone === 'alert' ? 'polite' : undefined}
+        >
+          <Ionicons name={insightLook.icon} size={20} color={insightLook.ink} />
+          <Text style={[pillboxType(15, senior), styles.insightText, { color: insightLook.ink }]}>
+            {insight[lang]}
+          </Text>
+        </View>
+      )}
+      <ClinicalButton title={copy.addMeasurement} onPress={onAdd} icon="add" variant="secondary" />
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
-  // Diger Istatistik kartlariyla ayni yatay kenar boslugu (16dp)
-  container: {
-    paddingHorizontal: 16,
-    marginBottom: 16,
+  section: {
+    gap: 10,
   },
-  card: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  header: {
+  measurement: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     flexWrap: 'wrap',
-    rowGap: 10,
-    columnGap: 8,
-    marginBottom: 16,
-  },
-  headerLeft: {
-    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: 12,
+    rowGap: 6,
+    paddingVertical: 12,
+  },
+  texts: {
     flexShrink: 1,
-    minWidth: 0,
   },
-  // Büyük yazı: başlık grubu tam satırı alır, düğme altına iner (ekran dışına itilmez).
-  headerStacked: {
-    flexDirection: 'column',
-    alignItems: 'stretch',
-    flexWrap: 'nowrap',
-  },
-  headerTexts: {
-    flexShrink: 1,
-    minWidth: 0,
-    marginLeft: 10,
-  },
-  iconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  title: {
-    flexShrink: 1,
-    fontSize: 15,
+  amount: {
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
-  subtitle: {
-    fontSize: MIN_FONT_SIZE,
-    marginTop: 2,
-  },
-  addBtnStacked: {
-    alignSelf: 'flex-start',
-    maxWidth: '100%',
-  },
-  metricsGrid: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 14,
-  },
-  metricsGridStacked: {
-    flexDirection: 'column',
-  },
-  // Dikey yiginda flex:1 (basis 0) otomatik yukseklikli kapta kutuyu cokertir: icerige gore buyut.
-  metricBoxStacked: {
-    flex: 0,
-    alignSelf: 'stretch',
-  },
-  metricBox: {
-    flex: 1,
-    borderRadius: 14,
-    padding: 10,
-    alignItems: 'center',
-  },
-  metricLabel: {
-    fontSize: MIN_FONT_SIZE,
-    fontWeight: '600',
-    marginBottom: 4,
-    textAlign: 'center',
-  },
-  metricValue: {
-    fontSize: 17,
-    fontWeight: '800',
-    marginBottom: 6,
-  },
-  unitText: {
-    fontSize: BADGE_FONT_SIZE,
-    fontWeight: '500',
-  },
-  badge: {
-    maxWidth: '100%',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  badgeText: {
-    flexShrink: 1,
-    textAlign: 'center',
-    fontSize: BADGE_FONT_SIZE,
+  tag: {
     fontWeight: '700',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: MENU.radius.action,
+    overflow: 'hidden',
   },
-  insightBanner: {
+  insight: {
     flexDirection: 'row',
-    borderRadius: 12,
-    padding: 10,
-    gap: 8,
-    alignItems: 'flex-start',
+    gap: 10,
+    padding: 14,
+    borderRadius: MENU.radius.group,
   },
   insightText: {
     flex: 1,
-    fontSize: MIN_FONT_SIZE,
-    lineHeight: 20,
-    fontWeight: '500',
   },
 });

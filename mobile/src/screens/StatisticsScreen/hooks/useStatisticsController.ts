@@ -1,366 +1,213 @@
 /**
- * useStatisticsController — StatisticsScreen Presenter Hook
- *
- * Design Pattern: Presenter / Controller
- * İstatistik, grafik veri hesaplama, tarih aralıkları ve PDF rapor
- * yönetimini UI bileşeninden izole eder.
+ * Takvim ekranının verisi ve eylemleri. Günler Bugün'le aynı yoldan okunur
+ * (`createDayReminderReader` + `buildDayDoses`), rapor hesabı `../report` içindedir.
  */
-
-import { useState, useMemo, useCallback } from 'react';
-import { format, eachDayOfInterval, isWithinInterval, isToday } from 'date-fns';
-import { tr, enUS } from 'date-fns/locale';
-import { useTheme } from '../../../contexts/ThemeContext';
-import { useLanguage } from '../../../contexts/LanguageContext';
-import { useMedicineStore } from '../../../stores/medicineStore';
-import { useSymptomStore } from '../../../stores/symptomStore';
+import { useCallback, useMemo, useState } from 'react';
+import { AccessibilityInfo, Share } from 'react-native';
+import {
+  addMonths,
+  addWeeks,
+  eachDayOfInterval,
+  endOfMonth,
+  endOfWeek,
+  format,
+  parseISO,
+  startOfMonth,
+  startOfWeek,
+} from 'date-fns';
 import { useAlert } from '../../../contexts/AlertContext';
+import { useLanguage } from '../../../contexts/LanguageContext';
+import { useHaptics } from '../../../hooks/useHaptics';
+import { useNow } from '../../../hooks/useNow';
 import {
   generatePDFReport,
-  sharePDFReport,
   prepareReportData,
-  ReportOptions,
+  sharePDFReport,
 } from '../../../services/pdfReportService';
+import { createDayReminderReader } from '../../../stores/helpers/dayReminders';
+import { getDoseSnoozeCount } from '../../../stores/helpers/snoozes';
+import { useMedicineStore } from '../../../stores/medicineStore';
+import { useSymptomStore } from '../../../stores/symptomStore';
 import { createScopedLogger } from '../../../utils/logger';
-import { isLogOnLocalDate } from '../../../domain/doseLog';
-import {
-  buildMedicineBreakdown,
-  countPendingDosesForDay,
-  type MedicineBreakdownItem,
-  type Period,
-} from '../helpers';
-// Uyum hesabinin TEK KAYNAGI (payda = PLANLANAN doz; veri yoksa null).
-import { summarizeAdherence } from '../../../domain/adherence';
-import { findTopMissedTimes, buildStatsDateRange } from '../chartHelpers';
+import { buildDayDoses, buildDaySlots, summarizeDay, type DayDose } from '../../HomeScreen/dayBox';
+import { getCalendarCopy } from '../copy';
+import { buildReport, reportRange, type ReportDays } from '../report';
+import type { CalendarDay, CalendarView } from '../types';
 
 const log = createScopedLogger('StatisticsController');
+const DAY_KEY = 'yyyy-MM-dd';
+const MONDAY_FIRST = { weekStartsOn: 1 } as const;
+/** PDF'e giren son ölçüm sayısı. */
+const REPORT_SYMPTOM_LIMIT = 30;
 
-export interface DailyStatItem {
-  date: Date;
-  taken: number;
-  skipped: number;
-  missed: number;
-  /** PLANLANAN doz sayisi (taken + skipped + missed) — mevcut log sayisi DEGIL. */
-  total: number;
-  /**
-   * v1.7.7: veri olup olmadigi ARTIK ACIKCA tasiniyor. `adherenceRate`
-   * veri yokken 0 gelir ve GOSTERILMEMELIDIR — arayuz "—" gosterir.
-   */
-  hasData: boolean;
-  adherenceRate: number;
-  /**
-   * Planli ama henuz cozumlenmemis (log'u olmayan) doz sayisi. Yalnizca BUGUN icin
-   * hesaplanir; gecmis gunlerde 0. Uyum oranina/paydaya GIRMEZ — sadece "bugun
-   * planli doz var, henuz alinmadi" durumunu dogru gostermek icindir.
-   */
-  pending: number;
-}
-
-export type { MedicineBreakdownItem };
-
-export interface OverallStats {
-  taken: number;
-  skipped: number;
-  missed: number;
-  /** PLANLANAN doz sayisi — mevcut log sayisi DEGIL (bkz. domain/adherence.ts). */
-  total: number;
-  /** Veri yoksa `adherenceRate` gosterilmemeli. */
-  hasData: boolean;
-  adherenceRate: number;
-  currentStreak: number;
-  bestStreak: number;
-  /** Bugunun bekleyen (log'u olmayan) planli doz sayisi; bkz. `DailyStatItem.pending`. */
-  pendingToday: number;
-}
+const periodOf = (view: CalendarView, date: Date) =>
+  view === 'month'
+    ? { start: startOfMonth(date), end: endOfMonth(date) }
+    : { start: startOfWeek(date, MONDAY_FIRST), end: endOfWeek(date, MONDAY_FIRST) };
 
 export function useStatisticsController() {
-  const { colors, isDark } = useTheme();
-  const { t, language } = useLanguage();
+  const { language } = useLanguage();
   const { showError } = useAlert();
+  const haptics = useHaptics();
+  const now = useNow();
+  const copy = useMemo(() => getCalendarCopy(language), [language]);
 
-  const medicineLogs = useMedicineStore(state => state.medicineLogs);
   const medicines = useMedicineStore(state => state.medicines);
-  const doseSnoozeCounts = useMedicineStore(state => state.doseSnoozeCounts);
   const reminderTimes = useMedicineStore(state => state.reminderTimes);
+  const medicineLogs = useMedicineStore(state => state.medicineLogs);
+  const snoozes = useMedicineStore(state => state.snoozes);
+  const doseSnoozeCounts = useMedicineStore(state => state.doseSnoozeCounts);
   const settings = useMedicineStore(state => state.settings);
-  const getAdherenceRate = useMedicineStore(state => state.getAdherenceRate);
   const getCurrentStreak = useMedicineStore(state => state.getCurrentStreak);
 
-  const [selectedPeriod, setSelectedPeriod] = useState<Period>('weekly');
-  const [activeStatsTab, setActiveStatsTab] = useState<'overview' | 'calendar'>('overview');
-  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
+  const [view, setView] = useState<CalendarView>('week');
+  /** `null` = bugün; gece yarısından sonra seçim yeni güne geçer. */
+  const [pickedKey, setPickedKey] = useState<string | null>(null);
+  const [reportDays, setReportDays] = useState<ReportDays>(30);
+  const [isMakingReport, setIsMakingReport] = useState(false);
 
-  const dateLocale = language === 'tr' ? tr : enUS;
+  const todayKey = format(now, DAY_KEY);
+  const selectedKey = pickedKey ?? todayKey;
 
-  const dateRange = useMemo(() => buildStatsDateRange(selectedPeriod), [selectedPeriod]);
-
-  const dailyStats: DailyStatItem[] = useMemo(() => {
-    const days = eachDayOfInterval(dateRange);
-
-    return days.map(day => {
-      const dayStr = format(day, 'yyyy-MM-dd');
-      const dayLogs = medicineLogs.filter(l => isLogOnLocalDate(l, dayStr));
-
-      // ⚠️ v1.7.7 — hesap `domain/adherence.ts`te (TEK KAYNAK).
-      // Eskiden burada `total = dayLogs.length` ve
-      // `total > 0 ? ... : 100` vardi. Iki hata: (1) payda MEVCUT LOG
-      // sayisiydi — islenmeyen doz hic log uretmedigi icin paydaya girmiyor,
-      // yani dozu gormezden gelmek skoru YUKSELTIYORDU; (2) veri yokken
-      // %100 uyduruluyordu (ayni ekranin baska karti ayni durumda %0
-      // gosteriyordu).
-      const summary = summarizeAdherence(dayLogs);
-
-      return {
-        date: day,
-        taken: summary.taken,
-        skipped: summary.skipped,
-        missed: summary.missed,
-        total: summary.planned,
-        hasData: summary.hasData,
-        // Arayuz `hasData` false iken "—" gosterir; buradaki 0 yalnizca
-        // tip uyumu icin — GOSTERILECEK bir deger degil.
-        adherenceRate: summary.rate ?? 0,
-        pending: isToday(day)
-          ? countPendingDosesForDay(medicines, reminderTimes, medicineLogs, day)
-          : 0,
-      };
-    });
-  }, [dateRange, medicineLogs, medicines, reminderTimes]);
-
-  const overallStats: OverallStats = useMemo(() => {
-    const logs = medicineLogs.filter(l => isWithinInterval(new Date(l.scheduledTime), dateRange));
-
-    // Hesap `domain/adherence.ts`te — bkz. yukaridaki gerekce.
-    const summary = summarizeAdherence(logs);
-    const { taken, skipped, missed } = summary;
-    const total = summary.planned;
-
-    let currentStreak = 0;
-    let bestStreak = 0;
-    let tempStreak = 0;
-
-    for (let i = dailyStats.length - 1; i >= 0; i--) {
-      // Seri (streak) yalnizca VERISI OLAN tam uyum gununde artar.
-      // `hasData` olmadan, kayit girilmemis gunler %100 sayilip seriyi
-      // uyduruyordu.
-      if (dailyStats[i].hasData && dailyStats[i].taken === dailyStats[i].total) {
-        tempStreak++;
-        if (i === dailyStats.length - 1) {
-          currentStreak = tempStreak;
-        }
-      } else if (dailyStats[i].hasData) {
-        bestStreak = Math.max(bestStreak, tempStreak);
-        tempStreak = 0;
-      }
-    }
-    bestStreak = Math.max(bestStreak, tempStreak);
-
-    return {
-      taken,
-      skipped,
-      missed,
-      total,
-      hasData: summary.hasData,
-      adherenceRate: summary.rate ?? 0,
-      currentStreak,
-      bestStreak,
-      pendingToday: dailyStats.reduce((sum, d) => sum + d.pending, 0),
-    };
-  }, [dateRange, medicineLogs, dailyStats]);
-
-  // İnsani & Klinik Motivasyon Cümlesi
-  const healthInsight = useMemo(() => {
-    const rate = overallStats.adherenceRate;
-    const total = overallStats.total;
-    const taken = overallStats.taken;
-    const isTr = language === 'tr';
-
-    if (total === 0 && overallStats.pendingToday > 0) {
-      return isTr
-        ? `Bugün ${overallStats.pendingToday} doz planlı, henüz alınan yok. İlk dozunuzu aldığınızda uyum oranınız burada görünecek.`
-        : `${overallStats.pendingToday} doses are scheduled today and none taken yet. Your adherence will appear here once you take your first dose.`;
-    }
-
-    if (total === 0) {
-      return isTr
-        ? 'Bu dönemde henüz kaydedilmiş ilaç kullanım verisi bulunmuyor.'
-        : 'No medication logs recorded for this period yet.';
-    }
-
-    if (rate >= 90) {
-      return isTr
-        ? `Mükemmel bir disiplin! ${total} dozun ${taken}'ini zamanında aldınız. Tedaviniz tam koruma altında.`
-        : `Excellent discipline! You took ${taken} out of ${total} doses on time. Your treatment is fully on track.`;
-    }
-    if (rate >= 75) {
-      return isTr
-        ? `İyi bir uyum seviyesi (%${rate}). Atlanan birkaç doza dikkat ederek %100 koruma sağlayabilirsiniz.`
-        : `Good adherence level (${rate}%). Pay attention to a few missed doses to achieve 100% protection.`;
-    }
-    return isTr
-      ? `Tedavi aksamaları tespit edildi (%${rate} uyum). Dozlarınızı düzenli almanız sağlığınız için kritiktir.`
-      : `Treatment gaps detected (${rate}% adherence). Taking your medications regularly is critical for your health.`;
-  }, [overallStats, language]);
-
-  // İlaç Bazlı Başarı Analizi (Yalnızca Sistemde Kayıtlı İlaçlar)
-  const medicineBreakdown: MedicineBreakdownItem[] = useMemo(() => {
-    const logs = medicineLogs.filter(l => isWithinInterval(new Date(l.scheduledTime), dateRange));
-
-    return buildMedicineBreakdown(medicines, logs);
-  }, [medicineLogs, dateRange, medicines]);
-
-  const suggestions = useMemo(() => {
-    const logs = medicineLogs.filter(l => isWithinInterval(new Date(l.scheduledTime), dateRange));
-    return findTopMissedTimes(logs, 2);
-  }, [medicineLogs, dateRange]);
-
-  const chartData = useMemo(() => {
-    const labels =
-      selectedPeriod === 'weekly'
-        ? dailyStats.map(d => format(d.date, 'EE', { locale: dateLocale }))
-        : dailyStats
-            .filter((_, i) => i % 5 === 0)
-            .map(d => format(d.date, 'd', { locale: dateLocale }));
-
-    const data =
-      selectedPeriod === 'weekly'
-        ? dailyStats.map(d => d.adherenceRate)
-        : dailyStats.filter((_, i) => i % 5 === 0).map(d => d.adherenceRate);
-
-    return { labels, data };
-  }, [dailyStats, selectedPeriod, dateLocale]);
-
-  const chartConfig = useMemo(
-    () => ({
-      backgroundGradientFrom: colors.card,
-      backgroundGradientTo: colors.card,
-      color: (opacity = 1) => `rgba(16, 185, 129, ${opacity})`,
-      strokeWidth: 2,
-      barPercentage: 0.5,
-      useShadowColorFromDataset: false,
-      decimalPlaces: 0,
-      labelColor: () => colors.textSecondary,
-      propsForLabels: {
-        // Grafik eksen etiketleri: 12sp altına inmez (okunabilirlik tabanı).
-        fontSize: 12,
-      },
-    }),
-    [colors]
+  const readDay = useMemo(
+    () => createDayReminderReader(medicines, reminderTimes, medicineLogs),
+    [medicines, reminderTimes, medicineLogs]
   );
 
-  const handleGeneratePDF = useCallback(
-    async (days: 7 | 30 | 90) => {
-      try {
-        setIsGeneratingPDF(true);
+  const days: CalendarDay[] = useMemo(
+    () =>
+      eachDayOfInterval(periodOf(view, parseISO(selectedKey))).map(date => {
+        const key = format(date, DAY_KEY);
+        const doses = buildDayDoses(readDay(date, now), snoozes, date, now);
+        return {
+          key,
+          date,
+          isToday: key === todayKey,
+          isFuture: key > todayKey,
+          doses,
+          slots: buildDaySlots(doses),
+          summary: summarizeDay(doses),
+        };
+      }),
+    [view, selectedKey, readDay, snoozes, now, todayKey]
+  );
+  const selectedDay = days.find(({ key }) => key === selectedKey) ?? days[0];
+  const shown = periodOf(view, parseISO(selectedKey));
 
-        const reportData = prepareReportData(
+  // Rapor yalnız güne bağlıdır, dakika ilerledikçe yeniden hesaplanmaz.
+  const report = useMemo(
+    () => buildReport(medicines, medicineLogs, reportDays, parseISO(todayKey)),
+    [medicines, medicineLogs, reportDays, todayKey]
+  );
+  /** Orana giremeyen dozlar; kutuda "İşaretlenmedi" görünenlerin aynısı. */
+  const unmarkedNoteOf = useCallback(
+    (period: ReportDays): string => {
+      const unmarked = eachDayOfInterval(reportRange(period, now))
+        .flatMap(date => buildDayDoses(readDay(date, now), snoozes, date, now))
+        .filter(({ state }) => state === 'unmarked');
+      return copy.unmarkedNote(unmarked.length);
+    },
+    [readDay, snoozes, now, copy]
+  );
+  const unmarkedNote = useMemo(
+    () => (view === 'report' ? unmarkedNoteOf(reportDays) : ''),
+    [view, unmarkedNoteOf, reportDays]
+  );
+  // Bağımlılıklar seriyi değiştiren kayıtlardır; depo işlevinin kimliği sabittir.
+  const streak = useMemo(
+    () => getCurrentStreak(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [getCurrentStreak, medicines, reminderTimes, medicineLogs, todayKey]
+  );
+
+  const pickDate = (date: Date) => {
+    const key = format(date, DAY_KEY);
+    setPickedKey(key === todayKey ? null : key);
+  };
+
+  /** Tarihin haftasına ya da ayına geçer; bugün oradaysa bugün, değilse ilk günü seçilir. */
+  const showPeriodOf = (date: Date) => {
+    const { start, end } = periodOf(view, date);
+    pickDate(now >= start && now <= end ? now : start);
+    AccessibilityInfo.announceForAccessibility(copy.rangeName(view, start, end, now));
+  };
+  const move = (direction: 1 | -1) => {
+    haptics.trigger('selection');
+    showPeriodOf((view === 'month' ? addMonths : addWeeks)(parseISO(selectedKey), direction));
+  };
+
+  const makeReport = useCallback(
+    async (period: ReportDays) => {
+      setIsMakingReport(true);
+      try {
+        const data = prepareReportData(
           medicines,
           medicineLogs,
           settings,
-          getAdherenceRate(days),
+          // Ekrandaki oranla aynı sayı; dönemde kayıt yoksa oran da yoktur.
+          buildReport(medicines, medicineLogs, period, new Date()).rate,
           getCurrentStreak(),
-          days
+          period
         );
-
-        reportData.symptomLogs = useSymptomStore.getState().getRecentLogs(30);
-
-        const options: ReportOptions = {
-          days,
+        data.coverageNote = unmarkedNoteOf(period);
+        data.symptomLogs = useSymptomStore.getState().getRecentLogs(REPORT_SYMPTOM_LIMIT);
+        const filePath = await generatePDFReport(data, {
+          days: period,
           includeDetails: true,
-          language: language as 'tr' | 'en',
-        };
-
-        const filePath = await generatePDFReport(reportData, options);
-
-        if (filePath) {
-          await sharePDFReport(filePath);
-        } else {
-          showError(
-            language === 'tr' ? 'Hata' : 'Error',
-            language === 'tr' ? 'PDF oluşturulamadı' : 'Could not generate PDF'
-          );
-        }
+          language: language === 'tr' ? 'tr' : 'en',
+        });
+        if (!filePath) throw new Error('PDF yolu boş');
+        await sharePDFReport(filePath);
       } catch (error) {
-        log.error('PDF error', error);
-        showError(
-          language === 'tr' ? 'Hata' : 'Error',
-          language === 'tr' ? 'PDF oluşturulurken bir hata oluştu' : 'Error generating PDF'
-        );
+        log.error('Doktor raporu oluşturulamadı', error);
+        showError(copy.errorTitle, copy.reportFailed);
       } finally {
-        setIsGeneratingPDF(false);
+        setIsMakingReport(false);
       }
     },
-    [medicines, medicineLogs, settings, getAdherenceRate, getCurrentStreak, language, showError]
+    [medicines, medicineLogs, settings, unmarkedNoteOf, getCurrentStreak, language, showError, copy]
   );
 
-  const handleShareWhatsAppSummary = useCallback(async () => {
+  const shareSummary = async () => {
     try {
-      const isTr = language === 'tr';
-      const periodName =
-        selectedPeriod === 'weekly'
-          ? isTr
-            ? 'Son 7 Gün'
-            : 'Last 7 Days'
-          : isTr
-            ? 'Son 30 Gün'
-            : 'Last 30 Days';
-
-      const medListText = medicineBreakdown
-        .slice(0, 5)
-        // Kaydi olmayan ilac icin oran UYDURULMAZ (bkz. buildMedicineBreakdown).
-        .map(m => `• ${m.name}: ${m.hasData ? `%${m.adherenceRate} (${m.taken}/${m.total})` : '—'}`)
-        .join('\n');
-
-      const message = isTr
-        ? `📊 *İlaç Hatırlatıcı — Sağlık & Tedavi Karnesi*\n\n` +
-          `🗓️ *Dönem:* ${periodName}\n` +
-          `🎯 *Genel İlaç Uyumu:* %${overallStats.adherenceRate}\n` +
-          `✅ *Alınan Dozlar:* ${overallStats.taken} / ${overallStats.total}\n` +
-          `⚠️ *Atlanan / Kaçırılan:* ${overallStats.missed + overallStats.skipped}\n` +
-          `🔥 *Düzenli Kullanım Serisi:* ${overallStats.currentStreak} gün\n\n` +
-          (medListText ? `🩺 *İlaç Bazlı Başarı:*\n${medListText}\n\n` : '') +
-          `_İlaç Hatırlatıcı & Refakatçi Takip Sistemi ile güvenle oluşturuldu._`
-        : `📊 *Medication Adherence Scorecard*\n\n` +
-          `🗓️ *Period:* ${periodName}\n` +
-          `🎯 *Overall Adherence:* ${overallStats.adherenceRate}%\n` +
-          `✅ *Taken:* ${overallStats.taken} / ${overallStats.total}\n` +
-          `⚠️ *Missed/Skipped:* ${overallStats.missed + overallStats.skipped}\n` +
-          `🔥 *Current Streak:* ${overallStats.currentStreak} days\n\n` +
-          (medListText ? `🩺 *Medication Breakdown:*\n${medListText}\n\n` : '') +
-          `_Generated securely by Medicine Reminder & Caregiver App._`;
-
-      const { Share } = require('react-native');
       await Share.share({
-        message,
-        title: isTr ? 'İlaç Tedavi Karnesi' : 'Medication Scorecard',
+        title: copy.shareTitle,
+        message: copy.shareMessage(report, reportDays, unmarkedNote),
       });
-    } catch (err) {
-      log.error('handleShareWhatsAppSummary error', err);
+    } catch (error) {
+      log.error('Özet paylaşılamadı', error);
+      showError(copy.errorTitle, copy.shareFailed);
     }
-  }, [language, selectedPeriod, overallStats, medicineBreakdown]);
+  };
 
   return {
-    colors,
-    isDark,
-    t,
     language,
-    dateLocale,
-    selectedPeriod,
-    setSelectedPeriod,
-    activeStatsTab,
-    setActiveStatsTab,
-    isGeneratingPDF,
-    dailyStats,
-    overallStats,
-    suggestions,
-    chartData,
-    chartConfig,
-    medicines,
-    reminderTimes,
-    medicineLogs,
-    doseSnoozeCounts,
-    healthInsight,
-    medicineBreakdown,
-    handleGeneratePDF,
-    handleShareWhatsAppSummary,
+    copy,
+    now,
+    senior: settings.seniorModeEnabled ?? false,
+
+    view,
+    setView,
+    rangeName: copy.rangeName(view, shown.start, shown.end, now),
+    days,
+    selectedDay,
+    includesToday: days.some(day => day.isToday),
+    selectDay: (day: CalendarDay) => {
+      haptics.trigger('selection');
+      pickDate(day.date);
+    },
+    goToToday: () => showPeriodOf(now),
+    move,
+    streak,
+    snoozeCountOf: (dose: DayDose) =>
+      getDoseSnoozeCount(doseSnoozeCounts, dose.reminder.reminderTime.id, dose.scheduledTime),
+
+    report,
+    reportDays,
+    setReportDays,
+    unmarkedNote,
+    isMakingReport,
+    makeReport,
+    shareSummary,
   };
 }

@@ -120,6 +120,15 @@ describe('buildDayDoses: doz durumu', () => {
     expect(stateAt(at(8, 10), 'missed')).toBe('missed');
   });
 
+  it('önceki günün kaydı olmayan dozu "kaçtı" değil "işaretlenmedi" olur', () => {
+    const nextDay = at(10, 0, 10);
+    expect(stateAt(nextDay)).toBe('unmarked');
+    expect(stateAt(nextDay, 'missed')).toBe('missed');
+    expect(stateAt(nextDay, 'taken')).toBe('taken');
+    // Gece yarısını geçen doz 60 dakika dolana kadar hâlâ beklenir.
+    expect(stateAt(at(0, 20, 10), undefined, [], '23:30')).toBe('late');
+  });
+
   it('kaçan dozun saati planlanan saat olarak kalır', () => {
     const [dose] = buildDayDoses([reminder('08:00')], [], DAY, at(11, 0));
     expect(dose.state).toBe('missed');
@@ -204,7 +213,7 @@ describe('buildDaySlots', () => {
   });
 
   it('gözün durumunda en çok dikkat isteyen doz önce yazılır', () => {
-    const order: DoseState[] = ['missed', 'late', 'now', 'snoozed', 'upcoming'];
+    const order: DoseState[] = ['missed', 'late', 'now', 'snoozed', 'unmarked', 'upcoming'];
     order.forEach((state, index) => {
       const rest = order.slice(index + 1).map(other => doseWith(other, '13:00', other));
       const [noon] = buildDaySlots([
@@ -239,14 +248,35 @@ describe('summarizeDay', () => {
     expect(summarizeDay([...taken, ...missed])).toEqual({
       total: 6,
       taken: 4,
+      skipped: 0,
       missed: 2,
+      unmarked: 0,
       state: 'missed',
     });
     expect(summarizeDay(taken).state).toBe('taken');
   });
 
+  it('kaydı olmayan doz kaçan sayılmaz, ayrıca verilir', () => {
+    const doses = [doseWith('taken', '08:00', 'a'), doseWith('unmarked', '20:00', 'b')];
+    expect(summarizeDay(doses)).toEqual({
+      total: 2,
+      taken: 1,
+      skipped: 0,
+      missed: 0,
+      unmarked: 1,
+      state: 'unmarked',
+    });
+  });
+
   it('dozsuz günün durumu yoktur', () => {
-    expect(summarizeDay([])).toEqual({ total: 0, taken: 0, missed: 0, state: null });
+    expect(summarizeDay([])).toEqual({
+      total: 0,
+      taken: 0,
+      skipped: 0,
+      missed: 0,
+      unmarked: 0,
+      state: null,
+    });
   });
 });
 
@@ -287,6 +317,7 @@ describe('isEarlyTake / doz sınıflandırması', () => {
       'taken',
       'skipped',
       'missed',
+      'unmarked',
       'late',
       'now',
       'snoozed',
@@ -294,7 +325,7 @@ describe('isEarlyTake / doz sınıflandırması', () => {
     ];
     const actionable = states.filter(state => isActionableDose(doseWith(state, '08:00')));
     const open = states.filter(state => isOpenDose(doseWith(state, '08:00')));
-    expect(actionable).toEqual(['missed', 'late', 'now', 'snoozed', 'upcoming']);
+    expect(actionable).toEqual(['missed', 'unmarked', 'late', 'now', 'snoozed', 'upcoming']);
     expect(open).toEqual(['late', 'now', 'snoozed', 'upcoming']);
   });
 });

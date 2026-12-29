@@ -5,6 +5,7 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 
+let mockFontScale = 1;
 jest.mock('react-native', () => ({
   StyleSheet: {
     create: <T,>(styles: T): T => styles,
@@ -15,6 +16,7 @@ jest.mock('react-native', () => ({
   Text: 'Text',
   ScrollView: ({ children }: { children: React.ReactNode }) => children,
   TouchableOpacity: 'TouchableOpacity',
+  useWindowDimensions: () => ({ fontScale: mockFontScale }),
 }));
 
 jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
@@ -131,6 +133,22 @@ describe('SegmentTabs', () => {
       expect(style.fontSize).toBeGreaterThanOrEqual(14);
       expect(style.flexShrink).toBe(1);
       expect(style.textAlign).toBe('center');
+    });
+
+    it('buyuk yazida dilimler esit degil, yazisi kadar genis ("Rapor" harfinden bolunmez)', () => {
+      const slice = () => {
+        const { UNSAFE_root, unmount } = render(
+          <SegmentTabs items={items} value="all" onChange={jest.fn()} />
+        );
+        const style = flat(UNSAFE_root.findByProps({ accessibilityLabel: 'Bekleyen' }).props.style);
+        unmount();
+        return style;
+      };
+      expect(slice().flex).toBe(1);
+      mockFontScale = 1.3;
+      expect(slice()).toMatchObject({ flexGrow: 1, flexShrink: 1 });
+      expect(slice().flex).toBeUndefined();
+      mockFontScale = 1;
     });
 
     it('kaydirmasiz: etiket 2 satira izin verir; kaydirmali: tek satir', () => {

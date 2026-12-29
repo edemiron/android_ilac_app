@@ -6,6 +6,8 @@ import type { Medicine, MedicineLog, ReminderTime } from '../../types';
 
 const WEDNESDAY = new Date(2026, 8, 9);
 const THURSDAY = new Date(2026, 8, 10);
+/** Aksi yazılmadıkça bugün Çarşamba'dır. */
+const NOW = new Date(2026, 8, 9, 12, 0);
 
 const medicine = (id: string, patch: Partial<Medicine> = {}): Medicine => ({
   id,
@@ -36,15 +38,18 @@ const log = (reminderTimeId: string, scheduledTime: string, status: MedicineLog[
     status,
   }) as MedicineLog;
 
+const summary = (day: ReturnType<ReturnType<typeof createDayReminderReader>>) =>
+  day.map(({ reminderTime, log: record }) => [reminderTime.time, record?.status ?? null]);
+
 describe('createDayReminderReader', () => {
-  it('silinmiş hatırlatmanın kaydı hiçbir güne sayılmaz', () => {
+  it('silinmiş hatırlatmanın kaydı bugünün dozlarına sayılmaz', () => {
     const read = createDayReminderReader(
       [medicine('m1')],
       [reminder('r1', 'm1', '08:00')],
       [log('silinmis', '2026-09-09T20:00:00', 'taken'), log('r1', '2026-09-09T08:00:00', 'taken')]
     );
 
-    const day = read(WEDNESDAY);
+    const day = read(WEDNESDAY, NOW);
 
     expect(day).toHaveLength(1);
     expect(day[0].reminderTime.id).toBe('r1');
@@ -68,8 +73,8 @@ describe('createDayReminderReader', () => {
       []
     );
 
-    expect(read(WEDNESDAY).map(item => item.reminderTime.id)).toEqual(['r-aktif']);
-    expect(read(new Date(2026, 8, 14)).map(item => item.reminderTime.id)).toEqual([
+    expect(read(WEDNESDAY, NOW).map(item => item.reminderTime.id)).toEqual(['r-aktif']);
+    expect(read(new Date(2026, 8, 14), NOW).map(item => item.reminderTime.id)).toEqual([
       'r-aktif',
       'r-pazartesi',
     ]);
@@ -83,8 +88,8 @@ describe('createDayReminderReader', () => {
       [log('r1', utcWritten, 'taken')]
     );
 
-    expect(read(WEDNESDAY)[0].log?.status).toBe('taken');
-    expect(read(THURSDAY)[0].log).toBeUndefined();
+    expect(read(WEDNESDAY, NOW)[0].log?.status).toBe('taken');
+    expect(read(THURSDAY, NOW)[0].log).toBeUndefined();
   });
 
   it('aynı doz için hem yerel hem UTC kayıt varsa tek doz sayılır', () => {
@@ -97,7 +102,7 @@ describe('createDayReminderReader', () => {
       ]
     );
 
-    expect(read(WEDNESDAY)).toHaveLength(1);
+    expect(read(WEDNESDAY, NOW)).toHaveLength(1);
   });
 
   it('dozları ilaç sırasına değil saate göre sıralar', () => {
@@ -112,11 +117,127 @@ describe('createDayReminderReader', () => {
       []
     );
 
-    expect(read(WEDNESDAY).map(item => item.reminderTime.time)).toEqual([
+    expect(read(WEDNESDAY, NOW).map(item => item.reminderTime.time)).toEqual([
       '07:30',
       '08:00',
       '13:00',
       '22:00',
     ]);
+  });
+});
+
+describe('createDayReminderReader: önceki günler', () => {
+  const LATER = new Date(2026, 8, 20, 12, 0);
+
+  it('saati sonradan değişen ilacın o günkü dozu eski saatiyle görünür, yeni saati yazılmaz', () => {
+    const read = createDayReminderReader(
+      [medicine('m1')],
+      [reminder('r1', 'm1', '09:30'), reminder('r2', 'm1', '21:00')],
+      [log('r1', '2026-09-09T08:00:00', 'taken'), log('r2', '2026-09-09T20:00:00', 'missed')]
+    );
+
+    expect(summary(read(WEDNESDAY, LATER))).toEqual([
+      ['08:00', 'taken'],
+      ['20:00', 'missed'],
+    ]);
+    expect(summary(read(LATER, LATER))).toEqual([
+      ['09:30', null],
+      ['21:00', null],
+    ]);
+  });
+
+  it('uyku düzeni değişince kayan saat, ilacın damgası eski kalsa da geçmişe yazılmaz', () => {
+    const read = createDayReminderReader(
+      [medicine('m1')],
+      [reminder('r1', 'm1', '09:30')],
+      [log('r1', '2026-09-09T08:00:00', 'taken')]
+    );
+
+    expect(read(THURSDAY, LATER)).toEqual([]);
+  });
+
+  it('duraklatılan ilacın kaydı kalır, kaydı olmayan günü boş görünür', () => {
+    const read = createDayReminderReader(
+      [medicine('m1', { isActive: false })],
+      [reminder('r1', 'm1', '08:00')],
+      [log('r1', '2026-09-09T08:00:00', 'taken')]
+    );
+
+    expect(summary(read(WEDNESDAY, LATER))).toEqual([['08:00', 'taken']]);
+    expect(read(THURSDAY, LATER)).toEqual([]);
+  });
+
+  it('plana uyan günde kaydı olmayan doz da listelenir', () => {
+    const read = createDayReminderReader(
+      [medicine('m1')],
+      [reminder('r1', 'm1', '08:00'), reminder('r2', 'm1', '20:00')],
+      [log('r1', '2026-09-09T08:00:00', 'taken')]
+    );
+
+    expect(summary(read(WEDNESDAY, LATER))).toEqual([
+      ['08:00', 'taken'],
+      ['20:00', null],
+    ]);
+  });
+
+  it('ilaca sonradan eklenen saat eski günlere "işaretlenmedi" diye yazılmaz', () => {
+    const read = createDayReminderReader(
+      [medicine('m1', { updatedAt: new Date(2026, 8, 15).toISOString() })],
+      [reminder('r1', 'm1', '08:00'), reminder('r2', 'm1', '20:00')],
+      [
+        log('r1', '2026-09-09T08:00:00', 'taken'),
+        log('r1', '2026-09-16T08:00:00', 'taken'),
+        log('r2', '2026-09-16T20:00:00', 'taken'),
+      ]
+    );
+
+    expect(summary(read(WEDNESDAY, LATER))).toEqual([['08:00', 'taken']]);
+    // 08:00 o gün de vardı: kaydı yoksa bilinmiyordur.
+    expect(summary(read(THURSDAY, LATER))).toEqual([['08:00', null]]);
+    expect(summary(read(new Date(2026, 8, 17), LATER))).toEqual([
+      ['08:00', null],
+      ['20:00', null],
+    ]);
+  });
+
+  it('hiç kaydı olmayan saat, ilaç o dozdan sonra değişmediyse işaretlenmemiş sayılır', () => {
+    const read = createDayReminderReader(
+      [medicine('m1', { updatedAt: new Date(2026, 8, 9, 14, 0).toISOString() })],
+      [reminder('r1', 'm1', '08:00'), reminder('r2', 'm1', '20:00')],
+      []
+    );
+
+    expect(summary(read(WEDNESDAY, LATER))).toEqual([['20:00', null]]);
+    expect(summary(read(THURSDAY, LATER))).toEqual([
+      ['08:00', null],
+      ['20:00', null],
+    ]);
+  });
+
+  it('bir saat silinince kayan kimlik, kaydı olan dozu ikinci kez yazdırmaz', () => {
+    // 08:00 silindi: 14:00'ün kimliği "m1_1"den "m1_0"a kaydı.
+    const read = createDayReminderReader(
+      [medicine('m1')],
+      [reminder('m1_0', 'm1', '14:00')],
+      [log('m1_0', '2026-09-09T08:00:00', 'taken'), log('m1_1', '2026-09-09T14:00:00', 'taken')]
+    );
+
+    expect(summary(read(WEDNESDAY, LATER))).toEqual([
+      ['08:00', 'taken'],
+      ['14:00', 'taken'],
+    ]);
+  });
+
+  it('silinen ilacın kaydı ve yanıtsız (pending) kayıt listeye girmez', () => {
+    const read = createDayReminderReader(
+      [medicine('m2')],
+      [],
+      [
+        log('r1', '2026-09-09T08:00:00', 'taken'),
+        { ...log('r2', '2026-09-09T09:00:00', 'pending'), medicineId: 'm2' },
+      ]
+    );
+
+    expect(read(WEDNESDAY, LATER)).toEqual([]);
   });
 });

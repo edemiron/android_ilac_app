@@ -254,3 +254,8 @@
 **Sorun:** "Geri al" ve gece yinelemeleri iki ayrı dalda yazıldı. Git kodda hiç çakışma göstermedi, bütün testler geçti; ama geri alma yinelemeleri bilmediği için geri alınan doz o gece susuyordu.
 
 **Pratik kural:** Birleştirmeden sonra "bir dalın eklediği bildirimi ya da kaydı öbür dalın iptal, geri alma ve yeniden kurma yolları tanıyor mu?" diye bak. İkisini birlikte kullanan bir test yaz.
+
+## 33. Geçmişi Şimdiki Plandan Üretme (2026-12-29)
+**Sorun:** Takvim geçmiş günleri şimdiki hatırlatma saatlerinden hesaplıyordu: saati değişen ilacın alınmış dozu kayboluyordu. Kayıtlardan okumaya geçince bu kez ters hata çıktı: sonradan eklenen saat eski günlere "İşaretlenmedi" diye yazıldı. Kayıt yokken PDF'e de %100 gidiyordu.
+
+**Pratik kural:** Geçmiş gün kayıttan okunur. Kaydı olmayan bir şeyi göstermeden önce "o gün var olduğunu nereden biliyorum?" diye sor; kanıt yoksa yazma. Veri yoksa oran da yoktur: 0 ya da 100 değil `null` döndür. `updatedAt`e güvenmeden önce o alanı değiştiren bütün yollara bak (uyku düzeni ayarı saatleri kaydırıp damgayı yenilemiyor).

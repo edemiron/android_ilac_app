@@ -5,7 +5,7 @@
  * Eşikler yeni değildir, uygulamanın var olan kurallarıdır: ±2 dk "şimdi", 45 dk erken alım
  * onayı (eski doz kartı), 60 dk "kaçtı" (`utils/missedReminders`).
  */
-import { differenceInMinutes, format } from 'date-fns';
+import { differenceInMinutes, format, isSameDay } from 'date-fns';
 import { getScheduledLocalDateKey } from '../../domain/doseLog';
 import type { Snooze } from '../../types';
 import type { TimeSlotKey, TodayReminder } from './types';
@@ -14,7 +14,16 @@ const NOW_WINDOW_MINUTES = 2;
 const EARLY_TAKE_MINUTES = 45;
 const MISSED_AFTER_MINUTES = 60;
 
-export type DoseState = 'taken' | 'skipped' | 'missed' | 'late' | 'now' | 'snoozed' | 'upcoming';
+export type DoseState =
+  | 'taken'
+  | 'skipped'
+  | 'missed'
+  /** Önceki bir günün kaydı olmayan dozu: alınıp alınmadığı bilinmiyor. */
+  | 'unmarked'
+  | 'late'
+  | 'now'
+  | 'snoozed'
+  | 'upcoming';
 
 export interface DayDose {
   /** Hatırlatma + planlanan an: dünden kalan dozla bugünkü aynı kimliği taşımaz. */
@@ -37,13 +46,20 @@ export interface DaySlot {
   state: DoseState | null;
 }
 
-const SLOT_KEYS: readonly TimeSlotKey[] = ['morning', 'noon', 'evening', 'night'];
+export const SLOT_KEYS: readonly TimeSlotKey[] = ['morning', 'noon', 'evening', 'night'];
 
-/** Yanıt bekleyen durumlar; `missed` da işaretlenebilir ama sırada sayılmaz. */
+/** Yanıt bekleyen durumlar; `missed` ve `unmarked` da işaretlenebilir ama sırada sayılmaz. */
 const OPEN_STATES: ReadonlySet<DoseState> = new Set(['late', 'now', 'snoozed', 'upcoming']);
 
 /** Birden çok dozun tek durumunda önce en çok dikkat isteyen yazılır. */
-const SLOT_PRIORITY: readonly DoseState[] = ['missed', 'late', 'now', 'snoozed', 'upcoming'];
+const SLOT_PRIORITY: readonly DoseState[] = [
+  'missed',
+  'late',
+  'now',
+  'snoozed',
+  'unmarked',
+  'upcoming',
+];
 
 /** Saati göze eşler: sabah <12, öğle <17, akşam <21, gece diğer. */
 export function getTimeSlotKey(hour: number): TimeSlotKey {
@@ -56,22 +72,30 @@ export function getTimeSlotKey(hour: number): TimeSlotKey {
 export const isOpenDose = (dose: DayDose): boolean => OPEN_STATES.has(dose.state);
 
 /** "Aldım" ve "Atla" yalnız bu dozlarda gösterilir. */
-export const isActionableDose = (dose: DayDose): boolean =>
-  isOpenDose(dose) || dose.state === 'missed';
+export const isActionableDose = (dose: DayDose): boolean => isOpenDose(dose) || isOverdue(dose);
+
+/** Vakti geçmiş ve yanıtsız kalmış doz. */
+export const isOverdue = (dose: DayDose): boolean =>
+  dose.state === 'missed' || dose.state === 'unmarked';
 
 function resolveState(
   log: TodayReminder['log'],
+  plannedAt: Date,
   dueAt: Date,
-  isSnoozed: boolean,
   now: Date
 ): DoseState {
+  const isSnoozed = dueAt > plannedAt;
   if (log?.status === 'taken' || log?.status === 'skipped') return log.status;
   if (isSnoozed && dueAt > now) return 'snoozed';
   // Planlanan saate göre yazılmış "kaçtı" kaydı, yeni çalan ertelemeyi kapatmaz.
   if (log?.status === 'missed' && !isSnoozed) return 'missed';
 
   const minutesLate = differenceInMinutes(now, dueAt);
-  if (minutesLate >= MISSED_AFTER_MINUTES) return 'missed';
+  if (minutesLate >= MISSED_AFTER_MINUTES) {
+    // "Kaçtı" kaydı bugün ve dün için yazılır (`utils/missedReminders`). Önceki günde kayıt yoksa
+    // uygulama o gün açılmamış ya da plan sonradan değişmiştir.
+    return log?.status === 'missed' || isSameDay(plannedAt, now) ? 'missed' : 'unmarked';
+  }
   if (minutesLate > NOW_WINDOW_MINUTES) return 'late';
   return minutesLate >= -NOW_WINDOW_MINUTES ? 'now' : 'upcoming';
 }
@@ -101,8 +125,7 @@ export function buildDayDoses(
       .map(item => new Date(item.triggerTime))
       // Bozuk tarih karşılaştırması false döner; o durumda planlanan an geçerlidir.
       .reduce((latest, triggerAt) => (triggerAt > latest ? triggerAt : latest), plannedAt);
-    const isSnoozed = dueAt > plannedAt;
-    const state = resolveState(log, dueAt, isSnoozed, now);
+    const state = resolveState(log, plannedAt, dueAt, now);
     const scheduledTime = `${dateKey}T${reminderTime.time}:00`;
     return {
       id: `${reminderTime.id}__${scheduledTime}`,
@@ -110,7 +133,7 @@ export function buildDayDoses(
       slot: getTimeSlotKey(hours),
       scheduledTime,
       plannedAt,
-      dueAt: state === 'missed' ? plannedAt : dueAt,
+      dueAt: state === 'missed' || state === 'unmarked' ? plannedAt : dueAt,
       state,
     };
   });
@@ -127,7 +150,9 @@ function overallState(doses: DayDose[]): DoseState | null {
 export interface DaySummary {
   total: number;
   taken: number;
+  skipped: number;
   missed: number;
+  unmarked: number;
   state: DoseState | null;
 }
 
@@ -136,7 +161,9 @@ export function summarizeDay(doses: DayDose[]): DaySummary {
   return {
     total: doses.length,
     taken: count('taken'),
+    skipped: count('skipped'),
     missed: count('missed'),
+    unmarked: count('unmarked'),
     state: overallState(doses),
   };
 }

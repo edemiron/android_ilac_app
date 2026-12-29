@@ -4,8 +4,7 @@
  * - İlaç Ekle: saat çipleri (açık nane #4ECDC4 kendi tonlu zemini üstünde 1,78:1), form düğmeleri
  *   (seçili Tablet mavisi, pasif ikonlar 1,4-2,4:1), TİTCK bağlantısı (4,42:1).
  * - "Aktif" yeşil metinler (#10B981 açık zeminde 2,2-2,5:1) → colors.successText; amber → warningText.
- * - Takvim: doz şeridi (seçili gün sütununda 'PAZ' 4,27 / '0/3' 4,08 koyuda), WhatsApp özeti (3,0:1),
- *   Vital rozetleri ('Ölçüm Yok' 3,06).
+ * - Takvim: hafta ve ay kutusunun işaretleri, kartta ve seçili günün zemininde.
  * Her kural WCAG AA (4,5:1) eşiğine karşı, GERÇEK tema renkleri ve görünen opak zeminlerle ölçülür.
  */
 /* global __dirname */
@@ -33,7 +32,7 @@ jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('../../components/common/WheelTimePickerModal', () => ({
   WheelTimePickerModal: () => null,
 }));
-// Ortak menü bileşenleri (DayEye, ClinicalButton) tema bağlamını okur: gerçek renkler, seçili temayla.
+// Ortak menü bileşenleri tema bağlamını okur: gerçek renkler, seçili temayla.
 let mockIsDark = false;
 jest.mock('../../contexts/ThemeContext', () => {
   const actual = jest.requireActual('../../contexts/ThemeContext');
@@ -55,15 +54,12 @@ import { compositeOver, contrastRatio } from '../../theme/contrast';
 import { getMenuColors } from '../../theme/menu';
 import { MEDICINE_FORM_OPTIONS } from '../../utils/medicineForms';
 import { ACCENT_LIST, derivePrimaryTokens } from '../../theme/palettes';
-import { hexAlpha, inkOnComposite, inkOnTint } from '../../theme/primaryTint';
 import { ReminderTimes } from '../../components/addMedicine/ReminderTimes';
 import { DosageInput } from '../../components/addMedicine/DosageInput';
-import { WeeklyDoseTracker } from '../../screens/StatisticsScreen/components/WeeklyDoseTracker';
-import { DoctorReportCard } from '../../screens/StatisticsScreen/components/DoctorReportCard';
-import type { DailyStatItem } from '../../screens/StatisticsScreen/hooks/useStatisticsController';
+import type { DoseState } from '../../screens/HomeScreen/dayBox';
+import { getStateLook } from '../../screens/HomeScreen/stateLook';
 
 const AA = 4.5;
-const PILL_NEUTRAL = '#94A3B8';
 const THEMES: Array<[string, ThemeColors, boolean]> = [
   ['açık', lightColors as ThemeColors, false],
   ['koyu', darkColors as unknown as ThemeColors, true],
@@ -72,29 +68,6 @@ const THEMES: Array<[string, ThemeColors, boolean]> = [
 const flat = (style: unknown): Record<string, unknown> =>
   Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
 const ratio = (a: string, b: string): number => contrastRatio(a, b) ?? 0;
-
-describe('inkOnComposite / inkOnTint', () => {
-  it('açık nane #4ECDC4 kendi %12,5 tonu üstünde 1,78:1 idi; türetilen yazı AA', () => {
-    const tintBg = compositeOver('#4ECDC4', hexAlpha('20'), '#FFFFFF');
-    expect(ratio('#4ECDC4', tintBg)).toBeLessThan(2);
-    const ink = inkOnTint('#4ECDC4', hexAlpha('20'), '#FFFFFF');
-    expect(ratio(ink, tintBg)).toBeGreaterThanOrEqual(AA);
-  });
-
-  it('yazı TÜM (aynı temadaki) yüzeylerde okunur', () => {
-    const surfaces = ['#FFFFFF', '#F1F5F9'];
-    const ink = inkOnTint('#3B82F6', 0.125, ...surfaces);
-    for (const s of surfaces) {
-      expect(ratio(ink, compositeOver('#3B82F6', 0.125, s))).toBeGreaterThanOrEqual(AA);
-    }
-  });
-
-  it('zaten yeterli renk aynen döner; ton ile yazı farklı olabilir', () => {
-    expect(inkOnTint('#0F172A', 0.1, '#FFFFFF')).toBe('#0F172A');
-    const ink = inkOnComposite('#CBD5E1', '#94A3B8', 0.15, '#1E293B');
-    expect(ratio(ink, compositeOver('#94A3B8', 0.15, '#1E293B'))).toBeGreaterThanOrEqual(AA);
-  });
-});
 
 describe.each(THEMES)('İlaç ekle saat çipleri (%s tema)', (_name, colors) => {
   // Çip artık ilaç renginden bağımsız: kırmızı ilaç rengi saatleri uyarı gibi gösteriyordu.
@@ -165,96 +138,31 @@ describe.each(THEMES)('İlaç formu düğmeleri (%s tema)', (_name, colors, isDa
   );
 });
 
-describe.each(THEMES)('Takvim doz şeridi (%s tema)', (_name, colors, isDark) => {
-  const makeDay = (offset: number, taken: number, total: number, pending = 0): DailyStatItem =>
-    ({
-      date: new Date(2026, 11, 14 + offset, 12, 0, 0),
-      taken,
-      skipped: 0,
-      missed: total - taken,
-      total,
-      hasData: total > 0,
-      adherenceRate: total === 0 ? 0 : Math.round((taken / total) * 100),
-      pending,
-    }) as DailyStatItem;
+// Hafta ve ay kutusunun işaretleri (`SlotMark`): grafik nesne eşiği 3:1 (WCAG 1.4.11), yazı 4,5:1.
+describe.each(THEMES)('Takvim işaretleri (%s tema)', (_name, colors) => {
+  const surfaces = [colors.card, getMenuColors(colors).selectedSurface];
 
-  beforeEach(() => {
-    mockIsDark = isDark;
-  });
-
-  it('seçili (son) gün sütununda gün adı ve kapsül yazısı hem kartta hem seçili zeminde AA', () => {
-    // Her durum bir günde: tam, kısmi, sıfır, nötr(Yok), bekleyen.
-    const stats = [
-      makeDay(0, 3, 3),
-      makeDay(1, 1, 3),
-      makeDay(2, 0, 3),
-      makeDay(3, 0, 0),
-      makeDay(4, 0, 0, 3),
-      makeDay(5, 2, 2),
-      makeDay(6, 0, 3), // son gün = varsayılan seçili: 'PAZ' + '0/3'
-    ];
-    const { getByText, getAllByText } = render(
-      <WeeklyDoseTracker dailyStats={stats} colors={colors} isDark={isDark} language="tr" />
-    );
-    // Seçili sütun menü dilinin seçili zeminini (primaryLight) alır.
-    const selectedBg = colors.primaryLight;
-    const surfaces = [colors.card, selectedBg];
-    const tints = isDark
-      ? { full: ['#34D399', 0.25], partial: ['#FBBF24', 0.25], zero: ['#F87171', 0.25] }
-      : { full: ['#10B981', 0.15], partial: ['#F59E0B', 0.15], zero: ['#EF4444', 0.15] };
-
-    const check = (text: string, [tint, alpha]: (string | number)[], idx = 0) => {
-      const color = flat(getAllByText(text)[idx].props.style).color as string;
-      for (const s of surfaces) {
-        expect(
-          ratio(color, compositeOver(tint as string, alpha as number, s))
-        ).toBeGreaterThanOrEqual(AA);
-      }
-    };
-    check('3/3', tints.full);
-    check('1/3', tints.partial);
-    // '0/3' üç yerde geçer: 0. gün sıfır, 1. bekleyen (nötr ton), 2. son gün sıfır (seçili).
-    check('0/3', tints.zero, 0);
-    check('0/3', [PILL_NEUTRAL, isDark ? 0.15 : 0.1], 1);
-    check('0/3', tints.zero, 2);
-    const neutral = flat(getByText('Yok').props.style).color as string;
-    for (const s of surfaces) {
-      expect(
-        ratio(neutral, compositeOver('#94A3B8', isDark ? 0.15 : 0.1, s))
-      ).toBeGreaterThanOrEqual(AA);
+  it.each<DoseState>([
+    'taken',
+    'missed',
+    'skipped',
+    'unmarked',
+    'late',
+    'now',
+    'snoozed',
+    'upcoming',
+  ])('%s: işaret kartta ve seçili günün zemininde ayırt edilir, etiketi okunur', state => {
+    const look = getStateLook(state, colors);
+    for (const surface of surfaces) {
+      expect(ratio(look.ink, surface)).toBeGreaterThanOrEqual(3);
     }
-
-    // Seçili günün adı (Paz): isim seçili sütun zemininde.
-    const names = getAllByText(/^(Paz|Pzt|Sal|Çar|Per|Cum|Cmt)$/);
-    const selectedName = names[names.length - 1];
-    const nameColor = flat(selectedName.props.style).color as string;
-    expect(ratio(nameColor, selectedBg)).toBeGreaterThanOrEqual(AA);
-    expect(ratio(nameColor, colors.card)).toBeGreaterThanOrEqual(AA);
-  });
-});
-
-describe.each(THEMES)('Hekim raporu düğmeleri (%s tema)', (_name, colors, isDark) => {
-  beforeEach(() => {
-    mockIsDark = isDark;
+    expect(ratio(look.tagInk, look.tagSurface)).toBeGreaterThanOrEqual(AA);
   });
 
-  it('WhatsApp özeti (ikincil düğme) yazı ve ikonu kart zemininde AA', () => {
-    const { getByText, UNSAFE_getAllByType } = render(
-      <DoctorReportCard
-        onShowPDFOptions={jest.fn()}
-        onShareWhatsApp={jest.fn()}
-        isGeneratingPDF={false}
-        colors={colors}
-        isDark={isDark}
-        language="tr"
-      />
-    );
-    const wa = flat(getByText('WhatsApp özeti').props.style).color as string;
-    expect(ratio(wa, colors.card)).toBeGreaterThanOrEqual(AA);
-    const whatsapp = UNSAFE_getAllByType('Ionicons' as unknown as React.ComponentType).find(
-      i => i.props.name === 'logo-whatsapp'
-    );
-    expect(ratio(whatsapp?.props.color, colors.card)).toBeGreaterThanOrEqual(AA);
+  it('dolu gözün ve kaçan gözün içindeki simge kendi zemininde ayırt edilir', () => {
+    expect(ratio(colors.card, getStateLook('taken', colors).ink)).toBeGreaterThanOrEqual(3);
+    const missed = getStateLook('missed', colors);
+    expect(ratio(missed.ink, missed.tagSurface)).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -281,17 +189,11 @@ describe("Durum metin token'ları: successText / warningText", () => {
 
   it('Celebration "Aileye / Bakıcıya Bildir": successText #10B98115 zeminde AA (açık: 2,34:1 idi)', () => {
     for (const [, c] of THEMES) {
-      const bg = compositeOver('#10B981', hexAlpha('15'), c.card);
+      const bg = compositeOver('#10B981', 0x15 / 255, c.card);
       expect(ratio(c.successText, bg)).toBeGreaterThanOrEqual(AA);
     }
-    const lightBg = compositeOver('#10B981', hexAlpha('15'), lightColors.card);
+    const lightBg = compositeOver('#10B981', 0x15 / 255, lightColors.card);
     expect(ratio('#10B981', lightBg)).toBeLessThan(AA);
-  });
-
-  it('Takvim açık tema sabitleri: mavi #0369A1 #EFF6FF üstünde, koyu amber #92400E #FEF3C7 üstünde', () => {
-    expect(ratio('#0369A1', '#EFF6FF')).toBeGreaterThanOrEqual(AA);
-    expect(ratio('#92400E', '#FEF3C7')).toBeGreaterThanOrEqual(AA);
-    expect(ratio('#047857', '#ECFDF5')).toBeGreaterThanOrEqual(AA);
   });
 });
 

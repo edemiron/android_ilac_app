@@ -4,7 +4,7 @@ import { enUS, tr as trLocale } from 'date-fns/locale';
 import type { UndoableDose, UndoOutcome } from '../../stores/helpers/doseUndo';
 import { getInstructionDisplay } from '../AlarmScreen/helpers';
 import { decodeDosage } from '../MedicinesScreen/helpers';
-import { isEarlyTake, type DayDose, type DaySlot, type DoseState } from './dayBox';
+import { isEarlyTake, isOverdue, type DayDose, type DaySlot, type DoseState } from './dayBox';
 import type { TimeSlotKey } from './types';
 
 const SLOT_NAMES: Record<TimeSlotKey, { tr: string; en: string }> = {
@@ -18,6 +18,7 @@ const STATE_NAMES: Record<DoseState, { tr: string; en: string }> = {
   taken: { tr: 'Alındı', en: 'Taken' },
   skipped: { tr: 'Atlandı', en: 'Skipped' },
   missed: { tr: 'Kaçtı', en: 'Missed' },
+  unmarked: { tr: 'İşaretlenmedi', en: 'Not marked' },
   late: { tr: 'Gecikti', en: 'Late' },
   now: { tr: 'Şimdi', en: 'Now' },
   snoozed: { tr: 'Ertelendi', en: 'Snoozed' },
@@ -64,6 +65,7 @@ export function getHomeCopy(language: string) {
 
   return {
     slotName: (slot: TimeSlotKey) => SLOT_NAMES[slot][key],
+    stateName,
 
     date: (date: Date) => format(date, pick('d MMMM EEEE', 'EEEE, MMMM d'), { locale }),
     greeting: (now: Date, firstName: string) => {
@@ -107,7 +109,7 @@ export function getHomeCopy(language: string) {
     relative: (dose: DayDose, now: Date): string => {
       if (dose.state === 'now') return stateName('now');
       // Geçmiş günde "26 saat geçti" bir şey anlatmaz.
-      if (dose.state === 'missed' && !isSameDay(dose.plannedAt, now)) return stateName('missed');
+      if (isOverdue(dose) && !isSameDay(dose.plannedAt, now)) return stateName(dose.state);
       // Saniyeler atılır: telefonun saati 12:50 iken 13:00 dozu "10 dakika sonra"dır.
       const minutes = differenceInMinutes(dose.dueAt, startOfMinute(now));
       return minutes >= 0
@@ -156,9 +158,9 @@ export function getHomeCopy(language: string) {
 
     take: (doses: DayDose[], now: Date): string => {
       if (doses.some(dose => isEarlyTake(dose, now))) return pick('Erken aldım', 'I took it early');
-      const missed = doses.find(dose => dose.state === 'missed');
-      if (missed) {
-        return isSameDay(missed.plannedAt, now)
+      const overdue = doses.find(isOverdue);
+      if (overdue) {
+        return isSameDay(overdue.plannedAt, now)
           ? pick('Geç de olsa aldım', 'I took it late')
           : pick('Alındı olarak işaretle', 'Mark as taken');
       }

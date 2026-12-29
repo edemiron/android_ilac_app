@@ -8,6 +8,7 @@ import type { DayDose } from '../dayBox';
 import { pillboxType } from '../../../theme/pillboxType';
 import { getStateLook } from '../stateLook';
 import { SectionHeading } from '../../../components/common/SectionHeading';
+import { DoseTag } from './DoseTag';
 
 interface DayListProps {
   doses: DayDose[];
@@ -38,13 +39,7 @@ export function DayList({ doses, countedDoses, date, copy, senior, onDosePress }
           const status = copy.doseStatus(dose);
           const look = getStateLook(dose.state, colors);
           // Büyük yazıda durum adın altına iner; ad dar sütunda ortasından bölünmez.
-          const tag = (
-            <View style={[styles.tag, { backgroundColor: look.tagSurface }]}>
-              <Text style={[pillboxType(14, senior), styles.tagText, { color: look.tagInk }]}>
-                {status}
-              </Text>
-            </View>
-          );
+          const tag = <DoseTag state={dose.state} text={status} senior={senior} />;
           return (
             <TouchableOpacity
               key={dose.id}
@@ -120,14 +115,5 @@ const styles = StyleSheet.create({
   },
   name: {
     fontWeight: '600',
-  },
-  tag: {
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: MENU.radius.round,
-  },
-  tagText: {
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
   },
 });

@@ -7,7 +7,7 @@ import { MENU } from '../../../theme/menu';
 import { usePillboxColors } from '../../../theme/pillbox';
 import type { Medicine } from '../../../types';
 import type { HomeCopy } from '../copy';
-import { canSnoozeDose, isEarlyTake, type DayDose, type HeroView } from '../dayBox';
+import { canSnoozeDose, isEarlyTake, isOverdue, type DayDose, type HeroView } from '../dayBox';
 import { pillboxType } from '../../../theme/pillboxType';
 import { SENIOR_SNOOZE_MINUTES } from '../types';
 import { BoxButton } from './BoxButton';
@@ -236,9 +236,12 @@ function DaySummary({
   }
 
   if (!isToday) {
-    const hasMissed = doses.some(dose => dose.state === 'missed');
     const text =
-      isFuture && doses.length > 0 ? copy.slotFuture : hasMissed ? copy.pastDayText : undefined;
+      isFuture && doses.length > 0
+        ? copy.slotFuture
+        : doses.some(isOverdue)
+          ? copy.pastDayText
+          : undefined;
     return (
       <Message
         title={copy.otherDayTitle(doses)}

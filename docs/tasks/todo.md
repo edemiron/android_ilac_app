@@ -2,6 +2,26 @@
 
 **Son güncelleme:** 2026-12-29
 
+## ✅ 2026-12-29 "Kutu" tasarımı: Takvim ekranı
+Sekme "Sağlık ve tedavi karnesi" adıyla açılıyordu. Demodaki gibi üç görünümü var: Hafta, Ay, Rapor. Takvim yalnız okunur; doz Bugün'den işaretlenir.
+- [x] Geçmiş gün plandan değil kayıtlardan okunur (`createDayReminderReader`): saati değişen, duraklatılan ilacın eski dozu kaybolmaz. Bugün'ün hafta şeridi de aynı yoldan okur.
+- [x] Yeni durum "İşaretlenmedi": önceki günlerde kaydı olmayan doz "Kaçtı" sayılmaz. Uyum oranına da girmez, Rapor sayısını yazar.
+- [x] Hafta: 7 gün × 4 göz. Bir gün tek dokunma hedefi; ekran okuyucu günü bir kez okur.
+- [x] Ay: her gün 2 × 2 küçük kutu. Hafta ile Ay aynı seçili günü paylaşır.
+- [x] Gün listesi: hap ya da fotoğraf, saat, durum, erteleme sayısı, atlama nedeni (ham anahtar değil, okunur metin).
+- [x] Rapor: 7, 30, 90 gün; oran, önceki dönemle fark, vakte, haftaya ve ilaca göre dağılım, ölçümler, doktor raporu, özet paylaşma.
+- [x] Tansiyon evreleri ve yönlendirme cümleleri değişmez; yalnız görünüm Kutu olur, ortalamalar seçilen dönemden hesaplanır. Doz kaydı yokken "uyumunuz %0" yazmaz.
+- [x] Testler, inceleme, emülatör (açık, koyu, Kolay Mod, büyük yazı, TalkBack), kayıtlar.
+- [ ] Gerçek telefon ve release derlemesinde deneme.
+
+Demodan bilerek ayrılanlar: gün listesinde "Aldım" düğmesi yok, geçmiş kayıt yalnız okunur. Yedi sütun dar telefonda 48 dp'ye sığmıyor; günün tamamı (en az 35 dp × 230 dp) tek hedef yapıldı.
+
+**Değerlendirme:** Beş uzman ve üç denetçi 28 bulgu yazdı; geçerli olanlar düzeltildi. En önemlisi: ilaca sonradan eklenen ya da uyku düzeni ayarıyla kayan saat, eski günlere "İşaretlenmedi" diye yazılıyordu. Kayıtsız dönemde doktor PDF'ine %100 gidiyordu, artık "—" yazıyor.
+
+**Eczacı ya da hekim onayı bekleyen:** ortalama kan şekerinde 100 mg/dL sınırı ve "Takip Önerilir" (ölçümde açlık bilgisi yok), tansiyon evreleri ve yönlendirme cümleleri, "… alarmını gözden geçirin" satırı, rapordaki "En çok akşam dozları kaçıyor." türü cümleler.
+
+**Sonraya kalan:** "Ölçüm ekle" penceresi 120/80/72 dolu açılıyor; ölçmeden "Kaydet"e basan bu değeri doktor raporuna yazar. `expo-linear-gradient` yalnız `HeroCard`da kaldı, K3 kararıyla birlikte ele alınacak.
+
 ## ✅ 2026-12-29 "Geri al" ve erteleme işleri "Kutu" dalında birleşti
 Dal: `claude/android-design-list-6adda4`. `master` ve `claude/friendly-payne-08d129` alındı; `master`a birleştirilmedi.
 - [x] Bugün'ün ertelemesi ortak yoldan geçiyor (`snoozeDoses`): birlikte ertelenen dozların ya hepsi ertelenir ya hiçbiri.

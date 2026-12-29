@@ -30,8 +30,8 @@ import {
 } from '../../stores/helpers/medicineLogs';
 import { calculateCurrentStreak } from '../../stores/helpers/dateTime';
 import { markMissedReminders } from '../../utils/missedReminders';
-import { countPendingDosesForDay } from '../../screens/StatisticsScreen/helpers';
-import { findTopMissedTimes } from '../../screens/StatisticsScreen/chartHelpers';
+import { createDayReminderReader } from '../../stores/helpers/dayReminders';
+import { buildReport } from '../../screens/StatisticsScreen/report';
 import type { Medicine, MedicineLog, ReminderTime } from '../../types';
 
 const ISTANBUL = 180;
@@ -236,10 +236,11 @@ describe('okuma noktaları — gece yarısından sonra UTC-Z yazılmış doz', (
     expect(markMissedReminders([startedToday], [nightReminder], [], now)).toHaveLength(1);
   });
 
-  it('countPendingDosesForDay dozu bekleyen saymaz', () => {
-    const day = new Date(2026, 11, 20, 12, 0);
-    expect(countPendingDosesForDay([medicine], [nightReminder], [takenZ], day)).toBe(0);
-    expect(countPendingDosesForDay([medicine], [nightReminder], [], day)).toBe(1);
+  it('Takvim dozu kendi gününde alınmış gösterir, önceki güne yazmaz', () => {
+    const now = new Date(2026, 11, 20, 12, 0);
+    const read = createDayReminderReader([medicine], [nightReminder], [takenZ]);
+    expect(read(now, now).map(({ log }) => log?.id)).toEqual(['log-1']);
+    expect(read(new Date(2026, 11, 19), now).map(({ log }) => log?.id)).toEqual([undefined]);
   });
 
   it('calculateCurrentStreak bugünün alınan dozunu dünün kaçırılanına karıştırmaz', () => {
@@ -257,12 +258,21 @@ describe('okuma noktaları — gece yarısından sonra UTC-Z yazılmış doz', (
     ).toBe(1);
   });
 
-  it('findTopMissedTimes YEREL saat dilimini kullanır', () => {
-    const result = findTopMissedTimes([
-      { status: 'missed', scheduledTime: localZ(2026, 12, 20, 8, 0) },
-      { status: 'missed', scheduledTime: '2026-12-21T08:00:00' },
-    ]);
-    expect(result[0]).toEqual({ time: '08:00', missedCount: 2 });
+  it('rapor dozu YEREL saatinin vaktine yazar', () => {
+    const missed = (id: string, scheduledTime: string): MedicineLog => ({
+      ...takenZ,
+      id,
+      scheduledTime,
+      status: 'missed',
+    });
+    const { slots, weakestSlot } = buildReport(
+      [medicine],
+      [missed('a', localZ(2026, 12, 20, 13, 0)), missed('b', '2026-12-21T13:00:00')],
+      7,
+      new Date(2026, 11, 21, 18, 0)
+    );
+    expect(slots.map(({ key, share }) => [key, share.missed])).toEqual([['noon', 2]]);
+    expect(weakestSlot).toBe('noon');
   });
 });
 

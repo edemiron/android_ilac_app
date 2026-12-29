@@ -39,8 +39,8 @@ interface Target {
 }
 
 const TARGETS: Target[] = [
-  { file: 'screens/StatisticsScreen/components/MonthCalendarView.tsx', key: 'dayCell' },
-  { file: 'screens/StatisticsScreen/components/MonthCalendarView.tsx', key: 'emptyDayCell' },
+  { file: 'screens/StatisticsScreen/components/MonthBox.tsx', key: 'day' },
+  { file: 'screens/StatisticsScreen/components/ReportView.tsx', key: 'review' },
   { file: 'components/settings/ProfileHeaderCard.tsx', key: 'planBadgeTarget' },
   { file: 'components/common/ModalSheet.tsx', key: 'closeButton', square: true },
   { file: 'components/common/ActionSheetMenu.tsx', key: 'action' },
@@ -79,12 +79,12 @@ describe('48dp dokunma hedefi tabanı', () => {
     if (square) expect(block).toMatch(WIDTH_TOKEN);
   });
 
-  it('takvim okları ortak HeaderIconButton, rapor/geri yükle/dozları gör düğmeleri ClinicalButton', () => {
+  it('takvim okları ortak HeaderIconButton, rapor/geri yükle düğmeleri ClinicalButton', () => {
     // 48dp tabanı ortak bileşenlerden gelir (yukarıda HeaderIconButton.touch ve ClinicalButton.baseButton).
     for (const [file, component] of [
-      ['screens/StatisticsScreen/components/MonthCalendarView.tsx', 'HeaderIconButton'],
-      ['screens/StatisticsScreen/components/MonthCalendarView.tsx', 'ClinicalButton'],
-      ['screens/StatisticsScreen/components/DoctorReportCard.tsx', 'ClinicalButton'],
+      ['screens/StatisticsScreen/components/CalendarNav.tsx', 'HeaderIconButton'],
+      ['screens/StatisticsScreen.tsx', 'HeaderIconButton'],
+      ['screens/StatisticsScreen.tsx', 'ClinicalButton'],
       ['screens/PremiumScreen/components/PremiumActionButtons.tsx', 'ClinicalButton'],
       // Reçete kartının düzenle/sil ikon düğmeleri ve eczaneden al düğmesi
       ['screens/DutyPharmacyScreen/components/PrescriptionCard.tsx', 'HeaderIconButton'],

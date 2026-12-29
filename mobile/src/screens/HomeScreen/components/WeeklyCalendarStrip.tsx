@@ -19,7 +19,14 @@ import { getStateLook } from '../stateLook';
 const STRIP_MAX_FONT_SCALE = 1.5;
 
 const MARK_SIZE = 14;
-const NO_DOSES: DaySummary = { total: 0, taken: 0, missed: 0, state: null };
+const NO_DOSES: DaySummary = {
+  total: 0,
+  taken: 0,
+  skipped: 0,
+  missed: 0,
+  unmarked: 0,
+  state: null,
+};
 
 interface DayStatus {
   date: Date;
@@ -59,7 +66,7 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
     const isToday = isSameDay(dayDate, today);
     const isSelected = isSameDay(dayDate, selectedDate);
 
-    const { total, taken, missed, state } = summaries[dateKey] ?? NO_DOSES;
+    const { total, taken, missed, unmarked, state } = summaries[dateKey] ?? NO_DOSES;
 
     return {
       date: dayDate,
@@ -69,6 +76,7 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
       summaryLabel: [
         total > 0 && (isTr ? `${taken}/${total} doz alındı` : `${taken} of ${total} doses taken`),
         missed > 0 && (isTr ? `${missed} doz kaçtı` : `${missed} missed`),
+        unmarked > 0 && (isTr ? `${unmarked} doz işaretlenmedi` : `${unmarked} not marked`),
       ]
         .filter(Boolean)
         .join(', '),
