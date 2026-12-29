@@ -15,6 +15,7 @@ import { useTheme } from '../../../contexts/ThemeContext';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { ClinicalBadge } from '../../../components/common/ClinicalBadge';
 import { speakMedicineReminder, stopSpeaking } from '../../../utils/speech';
+import { formatStockCount } from '../../../domain/doseStock';
 import type { TodayReminder } from '../types';
 import { spacing, radius, layout } from '../../../theme/tokens';
 import { SENIOR_MIN_FONT_SIZE, SENIOR_TOUCH_TARGET } from '../../../theme/a11y';
@@ -345,7 +346,10 @@ export function SeniorHomeView({
 
           <Text style={[styles.stockAlertSubtitle, { color: colors.onWarningContainer }]}>
             {lowStockMedicines
-              .map(m => `${m.name} (${m.stockCount ?? 0} ${m.stockUnit || 'adet'})`)
+              .map(
+                m =>
+                  `${m.name} (${formatStockCount(m.stockCount ?? 0, isTr ? 'tr' : 'en')} ${m.stockUnit || 'adet'})`
+              )
               .join(', ')}
           </Text>
 

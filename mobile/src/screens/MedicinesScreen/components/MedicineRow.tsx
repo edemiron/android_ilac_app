@@ -28,6 +28,7 @@ import { TranslationKey } from '../../../contexts/LanguageContext';
 import { Pill } from '../../../components/common/Pill';
 import { SelectionEye } from '../../../components/common/SelectionEye';
 import { getMenuColors, MENU } from '../../../theme/menu';
+import { formatStockCount } from '../../../domain/doseStock';
 import { Medicine } from '../../../types';
 import { useSeniorMode } from '../../../hooks/useSeniorMode';
 import {
@@ -183,14 +184,15 @@ export const MedicineRow: React.FC<MedicineRowProps> = ({
   const renderStockBadge = () => {
     if (!stockPalette || medicine.stockEnabled === false) return null;
     if (medicine.stockCount === undefined) return null;
+    const count = formatStockCount(medicine.stockCount, isTr ? 'tr' : 'en');
     const label =
       stockPalette.variant === 'critical'
         ? isTr
-          ? `Stok az (${medicine.stockCount})`
-          : `Low Stock (${medicine.stockCount})`
+          ? `Stok az (${count})`
+          : `Low Stock (${count})`
         : isTr
-          ? `${medicine.stockCount} kaldı`
-          : `${medicine.stockCount} left`;
+          ? `${count} kaldı`
+          : `${count} left`;
     return (
       <View style={[styles.badgePill, { backgroundColor: stockPalette.bg }]}>
         <Ionicons

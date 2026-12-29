@@ -2,6 +2,14 @@
 
 **Son güncelleme:** 2026-12-29
 
+## ✅ 2026-12-29 Stok, dozun adedi kadar düşüyor
+- [x] "2 tablet" dozunda stok 2 düşüyor; adet bilinmiyorsa ("500 mg") eskisi gibi 1.
+- [x] Yarım dozdan kalan ondalık stok dile göre yazılıyor ve formda düzenlenebiliyor.
+- [ ] Yeni ilaçta stok birimi forma göre gelsin: "2 kapsül" dozunda birim "tablet" kalırsa stok 1 düşüyor.
+- [ ] Kutu ekranları ve "Geri al" dalı birleşince: stok sayıları `formatStockCount` ile yazılsın, geri alma "2 tablet" dozuyla denensin.
+- [ ] **Cihaz:** dozu "2 tablet", stoku 7, eşiği 5 olan ilaçta "Aldım" → stok 5, "Stok azalıyor" bildirimi geliyor.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-29_20-20_stok-doz-adedi-kadar-dusuyor.md`](../archive/v2.5.1_2026-12-29_20-20_stok-doz-adedi-kadar-dusuyor.md)
+
 ## ✅ 2026-12-29 Ertelenen doz: ayarlar ve kaçan doz süresi
 - [x] Alarm ekranından ve bildirimden ertelenen doz kullanıcının ayarlarıyla kuruluyor (`snoozeDose`); gizlenen ad ve doz yazılmıyor.
 - [x] "Kaçırıldı" süresi etkin ertelemenin çalma anından sayılıyor; erteleme kaydı bu süre dolmadan silinmiyor.

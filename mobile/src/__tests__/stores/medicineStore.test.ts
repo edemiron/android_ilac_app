@@ -490,6 +490,87 @@ describe('MedicineStore', () => {
       expect(medicineLogs.length).toBe(0);
     });
 
+    describe('stok, dozun adedi kadar düşer', () => {
+      const addStocked = (dosage: string, stockCount: number, stockThreshold = 1) => {
+        const id = useMedicineStore.getState().addMedicine({
+          name: 'Adet Test',
+          dosage,
+          frequency: 1,
+          color: MEDICINE_COLORS[0],
+          startDate: '2024-01-01',
+          stockEnabled: true,
+          stockCount,
+          stockThreshold,
+          stockUnit: 'tablet',
+        });
+        const reminder = useMedicineStore
+          .getState()
+          .reminderTimes.find(rt => rt.medicineId === id)!;
+        return {
+          id,
+          take: (day: string) =>
+            useMedicineStore.getState().logMedicineTaken(reminder.id, `${day}T08:00:00`),
+          skip: (day: string) =>
+            useMedicineStore.getState().logMedicineSkipped(reminder.id, `${day}T08:00:00`),
+          stock: () => useMedicineStore.getState().getMedicineById(id)!.stockCount,
+        };
+      };
+
+      it('"2 tablet" dozunda 2 düşer', () => {
+        const medicine = addStocked('2tablet', 10);
+        medicine.take('2024-01-15');
+        expect(medicine.stock()).toBe(8);
+      });
+
+      it('"1/2 tablet" dozunda yarım düşer', () => {
+        const medicine = addStocked('1/2tablet', 10);
+        medicine.take('2024-01-15');
+        expect(medicine.stock()).toBe(9.5);
+        medicine.take('2024-01-16');
+        expect(medicine.stock()).toBe(9);
+      });
+
+      it('"500mg" dozunda adet bilinmediği için 1 düşer', () => {
+        const medicine = addStocked('500mg', 10);
+        medicine.take('2024-01-15');
+        expect(medicine.stock()).toBe(9);
+      });
+
+      it('atlanan doz stoku değiştirmez', () => {
+        const medicine = addStocked('2tablet', 10);
+        medicine.skip('2024-01-15');
+        expect(medicine.stock()).toBe(10);
+      });
+
+      it('kalan stok dozdan azsa sıfırda durur', () => {
+        const medicine = addStocked('2tablet', 1, 0);
+        medicine.take('2024-01-15');
+        expect(medicine.stock()).toBe(0);
+      });
+
+      it('az kaldı listesine eşiğe gerçek adetle inince girer', () => {
+        const medicine = addStocked('2tablet', 7, 5);
+        const isLow = () =>
+          useMedicineStore
+            .getState()
+            .getLowStockMedicines()
+            .some(m => m.id === medicine.id);
+        expect(isLow()).toBe(false);
+        medicine.take('2024-01-15');
+        expect(isLow()).toBe(true);
+      });
+
+      // "Geri al" düşen farkı saklayıp `updateMedicineStock` ile geri yazar.
+      it('düşen fark geri yazılınca stok başlangıca döner', () => {
+        const medicine = addStocked('1/3tablet', 10);
+        medicine.take('2024-01-15');
+        const taken = 10 - medicine.stock()!;
+        expect(taken).toBeCloseTo(1 / 3, 3);
+        useMedicineStore.getState().updateMedicineStock(medicine.id, medicine.stock()! + taken);
+        expect(medicine.stock()).toBe(10);
+      });
+    });
+
     /**
      * ⚠️ v1.7.6 — IDEMPOTENCY.
      *

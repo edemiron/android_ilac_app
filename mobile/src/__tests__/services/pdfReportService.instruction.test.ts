@@ -16,7 +16,8 @@ import type { Medicine, MedicineInstruction, UserSettings } from '../../types';
 
 async function renderReport(
   instructions: MedicineInstruction | undefined,
-  language: 'tr' | 'en'
+  language: 'tr' | 'en',
+  overrides: Partial<Medicine> = {}
 ): Promise<string> {
   const medicine = {
     id: 'm1',
@@ -27,6 +28,7 @@ async function renderReport(
     color: '#000000',
     startDate: '2026-12-01T00:00:00.000Z',
     isActive: true,
+    ...overrides,
   } as Medicine;
   const data = prepareReportData([medicine], [], {} as UserSettings, 100, 0, 7);
   await generatePDFReport(data, { days: 7, includeDetails: false, language });
@@ -49,5 +51,12 @@ describe('pdfReportService — kullanım talimatı', () => {
     const html = await renderReport(undefined, 'tr');
     expect(html).toContain('Parol');
     expect(html).not.toMatch(/Tok Karnına|Herhangi bir zaman|undefined/);
+  });
+
+  it('yarım dozdan kalan stoku rapor diline göre yazar', async () => {
+    const stocked = { stockEnabled: true, stockCount: 9.5 };
+    expect(await renderReport(undefined, 'tr', stocked)).toContain('Stok: 9,5');
+    mockGeneratePDF.mockClear();
+    expect(await renderReport(undefined, 'en', stocked)).toContain('Stock: 9.5');
   });
 });

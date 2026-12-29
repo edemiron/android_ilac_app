@@ -115,12 +115,14 @@ import {
   stopAlarmVibration,
 } from '../utils/notifications';
 // Bildirim kimliklerinin tek kaynagi — 'alarm-' literal'i burada uretilmez.
+import { buildStockAlertBody } from '../utils/notifications/content';
 import { getAlarmNotificationId } from '../utils/notifications/ids';
 // Alarm zinciri: doz cozumlendiginde bir SONRAKI calmanin kurulmasi.
 import { shouldForceNextDay } from '../utils/notifications/continuity';
 // Hangi ayarin buluta gidip gitmedigi TEK KAYNAK: domain/settingsScope.ts
 import { stripDeviceLocalSettings } from '../domain/settingsScope';
 import { isLogOnLocalDate } from '../domain/doseLog';
+import { normalizeStockCount, stockUnitsPerDose } from '../domain/doseStock';
 import { projectCaregiverLogs } from '../domain/caregiverLog';
 import { createScopedLogger } from '../utils/logger';
 import { updateWidgetData } from '../services/widgetService';
@@ -1406,8 +1408,8 @@ export const useMedicineStore = create<MedicineState>()(
           cancelledSnoozes: activeSnoozes.length,
         });
 
-        // 8. decrementStock (sadece taken'da)
-        get().decrementStock(medicineLog.medicineId);
+        // 8. decrementStock (sadece taken'da): dozun adedi kadar
+        if (medicine) get().decrementStock(medicine.id, stockUnitsPerDose(medicine));
 
         // 9. Cloud save (mevcut kod)
         if (userId) {
@@ -2127,7 +2129,7 @@ export const useMedicineStore = create<MedicineState>()(
         // Sprint 23.3: pure helper'a delege edildi
         set(state => ({
           medicines: updateMedicineInList(state.medicines, medicineId, {
-            stockCount: Math.max(0, newCount),
+            stockCount: normalizeStockCount(newCount),
           }),
         }));
 
@@ -2144,7 +2146,7 @@ export const useMedicineStore = create<MedicineState>()(
         if (!medicine || !medicine.stockEnabled) return;
 
         const currentStock = medicine.stockCount ?? 0;
-        const newStock = Math.max(0, currentStock - amount);
+        const newStock = normalizeStockCount(currentStock - amount);
 
         set(state => ({
           medicines: updateMedicineInList(state.medicines, medicineId, { stockCount: newStock }),
@@ -2172,10 +2174,7 @@ export const useMedicineStore = create<MedicineState>()(
                 await notifee.displayNotification({
                   id: `stock_${medicine.id}`,
                   title: newStock === 0 ? '🚨 İlacınız Bitti!' : '📦 İlaç Stoğunuz Azalıyor!',
-                  body:
-                    newStock === 0
-                      ? `${medicine.name} stoğunuz tükendi. Lütfen en kısa sürede eczaneden temin ediniz.`
-                      : `${medicine.name} için son ${newStock} ${medicine.stockUnit || 'adet'} kaldı. Lütfen reçetenizi yenileyiniz.`,
+                  body: buildStockAlertBody(medicine.name, newStock, medicine.stockUnit),
                   android: {
                     channelId,
                     smallIcon: 'ic_launcher',

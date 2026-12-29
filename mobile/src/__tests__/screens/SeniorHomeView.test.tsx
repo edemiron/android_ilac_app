@@ -233,7 +233,7 @@ describe('SeniorHomeView (Kolay Mod)', () => {
       <SeniorHomeView
         displayName="Ahmet Amca"
         todayReminders={[mockReminder]}
-        lowStockMedicines={[{ ...mockReminder.medicine, stockCount: 2, stockUnit: 'tablet' }]}
+        lowStockMedicines={[{ ...mockReminder.medicine, stockCount: 2.5, stockUnit: 'tablet' }]}
         onTakeMedicine={jest.fn().mockResolvedValue(undefined)}
         onSnoozeMedicine={jest.fn().mockResolvedValue(undefined)}
         onSkipMedicine={jest.fn()}
@@ -243,7 +243,7 @@ describe('SeniorHomeView (Kolay Mod)', () => {
     );
 
     expect(getByText('İlaç stoğunuz azaldı')).toBeTruthy();
-    expect(getByText('Aspirin (2 tablet)')).toBeTruthy();
+    expect(getByText('Aspirin (2,5 tablet)')).toBeTruthy();
 
     fireEvent.press(getByText('Nöbetçi eczaneleri bul'));
     expect(onPharmacyPressMock).toHaveBeenCalledTimes(1);

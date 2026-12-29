@@ -222,3 +222,8 @@ describe('MedicineRow - Kolay Mod ACIK', () => {
     expect(onShowActionMenu).toHaveBeenCalledWith(medicine);
   });
 });
+
+it('stok rozeti yarım dozdan kalan stoku virgülle yazar', () => {
+  const { getByText } = renderRow({ stockEnabled: true, stockCount: 20.5, stockThreshold: 5 });
+  expect(getByText('20,5 kaldı')).toBeTruthy();
+});

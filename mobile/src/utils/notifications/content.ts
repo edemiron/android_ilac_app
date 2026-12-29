@@ -26,6 +26,8 @@
  *    erteleme, index.ts arka plan erteleme) ve üçü birbirinden sapmıştı.
  */
 
+import { formatStockCount } from '../../domain/doseStock';
+
 /** Güncelleme öncesi başlıklarda kullanılan emoji önekleri (geriye dönük). */
 const LEGACY_TITLE_PREFIXES = ['💊 ', '🔔 '];
 
@@ -102,12 +104,21 @@ export function buildAlarmBody(input: AlarmContentInput): string {
   const instruction = input.instructionLabel || '';
   const dosage = input.dosage ? `${input.dosage} ` : '';
   const stock =
-    typeof input.stockCount === 'number' ? `\nKalan stok: ${input.stockCount} adet` : '';
+    typeof input.stockCount === 'number'
+      ? `\nKalan stok: ${formatStockCount(input.stockCount, 'tr')} adet`
+      : '';
 
   // Talimat da doz da yoksa (dozu girilmemis ilac, ya da ad gizleme ayari)
   // cumle buyuk harfle baslar: "Dozunun saati: 08:30".
   const lead = `${instruction}${dosage}`;
   return `${lead}${lead ? 'dozunun' : 'Dozunun'} saati: ${input.timeLabel}${stock}`;
+}
+
+/** "Stok azalıyor" bildiriminin gövdesi. */
+export function buildStockAlertBody(name: string, remaining: number, unit?: string): string {
+  return remaining === 0
+    ? `${name} stoğunuz tükendi. Lütfen en kısa sürede eczaneden temin ediniz.`
+    : `${name} için son ${formatStockCount(remaining, 'tr')} ${unit || 'adet'} kaldı. Lütfen reçetenizi yenileyiniz.`;
 }
 
 /**
