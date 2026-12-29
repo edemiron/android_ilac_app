@@ -1,6 +1,12 @@
 # Proje TODO ve Sprint Durumu
 
-**Son güncelleme:** 2026-12-29
+**Son güncelleme:** 2026-12-30
+
+## ✅ 2026-12-30 "Kutu" dalı master'a alındı
+- [x] Bugün, İlaçlarım, Takvim ve "Geri al" yerel `master`da; çakışma yok, içerik dalda test edilen kodla aynı.
+- [ ] Stok düzeltmesini (`claude/amazing-stonebraker-dd1211`) Kutu ekranlarına uyarlayıp al.
+- [ ] **Cihaz:** ikisini birlikte içeren release APK'yı telefonda dene.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-30_01-18_kutu-dali-master-birlesimi.md`](../archive/v2.5.1_2026-12-30_01-18_kutu-dali-master-birlesimi.md)
 
 ## ✅ 2026-12-29 "Kutu" tasarımı: Takvim ekranı
 Sekme "Sağlık ve tedavi karnesi" adıyla açılıyordu. Demodaki gibi üç görünümü var: Hafta, Ay, Rapor. Takvim yalnız okunur; doz Bugün'den işaretlenir.
@@ -23,7 +29,7 @@ Demodan bilerek ayrılanlar: gün listesinde "Aldım" düğmesi yok, geçmiş ka
 **Sonraya kalan:** "Ölçüm ekle" penceresi 120/80/72 dolu açılıyor; ölçmeden "Kaydet"e basan bu değeri doktor raporuna yazar. `expo-linear-gradient` yalnız `HeroCard`da kaldı, K3 kararıyla birlikte ele alınacak.
 
 ## ✅ 2026-12-29 "Geri al" ve erteleme işleri "Kutu" dalında birleşti
-Dal: `claude/android-design-list-6adda4`. `master` ve `claude/friendly-payne-08d129` alındı; `master`a birleştirilmedi.
+Dal: `claude/android-design-list-6adda4`. `master` ve `claude/friendly-payne-08d129` alındı; 2026-12-30'da `master`a birleştirildi.
 - [x] Bugün'ün ertelemesi ortak yoldan geçiyor (`snoozeDoses`): birlikte ertelenen dozların ya hepsi ertelenir ya hiçbiri.
 - [x] Bugün'den ertelenince ana alarm sonraki güne geçiyor. Gece Modu'nda eski yinelemeler sürüyor, aynı doz iki koldan çalıyordu.
 - [x] "Geri al" Gece Modu'nda kalan yinelemeyi de geri getiriyor. Alarm bir kez çaldıysa geri alınan doz o gece susuyordu.
@@ -57,7 +63,7 @@ Yanlışlıkla "Aldım" ya da "Dozu atla" denen doz 10 saniye içinde geri alın
 - [x] Alarm: bugünün alarmı ve erteleme geri kurulur, sonraki günün alarmı kaybolmaz. Süreye denk gelen alarm hemen çalar.
 - [x] Ekran: şerit, Kolay Mod, büyük yazı, Türkçe ve İngilizce metin.
 - [x] Testler, tip denetimi, lint; emülatörde gerçek alarmla deneme.
-- [x] Kutu dalına birleştirildi. `master`a alınması Kutu dalıyla birlikte olacak.
+- [x] Kutu dalına birleştirildi; onunla birlikte 2026-12-30'da `master`a alındı.
 - [ ] **Cihaz:** bakıcı hesabı bağlı telefonda "Aldım" → 10 saniye içinde geri al → bakıcıya bildirim gitmemeli. Geri almadan bekle → 10 saniye sonra bir bildirim gitmeli.
 - [ ] **Cihaz:** TalkBack açıkken şerit duyuruluyor ve düğmeye süre dolmadan ulaşılıyor mu?
 - Kapsam dışı: süre dolduktan sonra geri alma, alarm ekranı ve bildirimdeki "Aldım".

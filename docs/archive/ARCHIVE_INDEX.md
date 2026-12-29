@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-30 01:18** | v2.5.1 — "Kutu" dalı master'a alındı | [`v2.5.1_2026-12-30_01-18_kutu-dali-master-birlesimi.md`](./v2.5.1_2026-12-30_01-18_kutu-dali-master-birlesimi.md) | Birleştirme / Tasarım |
 | `v2.5.1` | **2026-12-29 21:45** | v2.5.1 — Takvim ekranı "Kutu" tasarımına geçti | [`v2.5.1_2026-12-29_21-45_kutu-takvim-ekrani.md`](./v2.5.1_2026-12-29_21-45_kutu-takvim-ekrani.md) | Tasarım / Takvim ekranı |
 | `v2.5.1` | **2026-12-29 20:31** | v2.5.1 — "Geri al" ve erteleme düzeltmeleri "Kutu" dalında birleşti | [`v2.5.1_2026-12-29_20-31_geri-al-ve-erteleme-birlestirme.md`](./v2.5.1_2026-12-29_20-31_geri-al-ve-erteleme-birlestirme.md) | Birleştirme / Alarm |
 | `v2.5.1` | **2026-12-29 19:50** | v2.5.1 — İlaçlarım ekranı "Kutu" tasarımına geçti | [`v2.5.1_2026-12-29_19-50_kutu-ilaclarim-ekrani.md`](./v2.5.1_2026-12-29_19-50_kutu-ilaclarim-ekrani.md) | Tasarım / İlaçlarım ekranı |
