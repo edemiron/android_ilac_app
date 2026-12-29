@@ -28,7 +28,7 @@ export function ClinicalSearchBar({
   style,
   testID,
 }: ClinicalSearchBarProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
 
   const handleClear = () => {
     onChangeText('');
@@ -40,8 +40,8 @@ export function ClinicalSearchBar({
       style={[
         styles.container,
         {
-          backgroundColor: isDark ? colors.surfaceContainer : '#F1F5F9',
-          borderColor: isDark ? colors.border : '#E2E8F0',
+          backgroundColor: colors.surfaceContainer,
+          borderColor: colors.tabBarBorder,
         },
         style,
       ]}

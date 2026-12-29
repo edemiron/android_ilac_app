@@ -96,13 +96,40 @@ describe('48dp dokunma hedefi tabanı', () => {
     }
   });
 
-  it('Kolay Mod "Sesli Dinle" düğmesi SENIOR_TOUCH_TARGET (56) tabanını taşır', () => {
+  it('Kolay Mod "Sesli dinle" düğmesi SENIOR_TOUCH_TARGET (56) tabanını taşır', () => {
     const source = fs.readFileSync(
-      path.join(SRC, 'screens/HomeScreen/components/SeniorHomeView.tsx'),
+      path.join(SRC, 'screens/HomeScreen/components/DoseHero.tsx'),
       'utf8'
     );
-    expect(styleBlock(source, 'voiceButton')).toMatch(/minHeight: SENIOR_TOUCH_TARGET/);
+    expect(source).toMatch(/listenSize = senior \? SENIOR_TOUCH_TARGET : MIN_TOUCH_TARGET/);
+    expect(source).toMatch(/width: listenSize, height: listenSize/);
     expect(SENIOR_TOUCH_TARGET).toBe(56);
+  });
+
+  it('Bugün başlığının bildirim ve SOS düğmeleri 48dp, Kolay Modda 56dp tabanını taşır', () => {
+    const source = fs.readFileSync(
+      path.join(SRC, 'screens/HomeScreen/components/BoxHeader.tsx'),
+      'utf8'
+    );
+    expect(source).toMatch(/buttonSize = senior \? SENIOR_TOUCH_TARGET : MIN_TOUCH_TARGET/);
+    // İkisi de `buttonSize` ile ölçülür: bildirim düğmesi kare, SOS genişliği yazısından gelir.
+    expect(source.match(/minHeight: buttonSize/g)).toHaveLength(2);
+    expect(source).toMatch(/width: buttonSize/);
+  });
+
+  it('Kutu düğmeleri (Aldım, Ertele, Atla) 48dp, Kolay Modda 56dp tabanından küçük değildir', () => {
+    const source = fs.readFileSync(
+      path.join(SRC, 'screens/HomeScreen/components/BoxButton.tsx'),
+      'utf8'
+    );
+    const minHeight = (key: string) =>
+      Number(/minHeight: (\d+)/.exec(styleBlock(source, key))?.[1]);
+    for (const key of ['take', 'outline']) {
+      expect(minHeight(key)).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+    }
+    for (const key of ['takeSenior', 'outlineSenior']) {
+      expect(minHeight(key)).toBeGreaterThanOrEqual(SENIOR_TOUCH_TARGET);
+    }
   });
 
   it('profil düzenle rozetinin görünen dairesi 26dp kalır (dokunma kutusu ayrı)', () => {

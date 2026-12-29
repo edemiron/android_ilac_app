@@ -9,7 +9,8 @@
  */
 
 import { differenceInCalendarDays, isValid, parseISO } from 'date-fns';
-import type { Medicine } from '../../types';
+import { resolveMedicineForm } from '../../domain/medicineForm';
+import type { Medicine, MedicineForm } from '../../types';
 import { type ExpiryStatus, DEFAULT_REMINDER_DAYS } from './types';
 import type { ThemeColors } from '../../contexts/ThemeContext';
 import { resolveCanonicalIngredient } from '../../utils/clinicalSafetyEngine';
@@ -47,7 +48,7 @@ export function decodeDosage(raw?: string): string {
   return raw.replace(/u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
 }
 
-const FORM_ICON_MAP: Record<string, { lib: 'mci'; name: string }> = {
+const FORM_ICON_MAP: Record<MedicineForm, { lib: 'mci'; name: string }> = {
   tablet: { lib: 'mci', name: 'pill' },
   capsule: { lib: 'mci', name: 'pill-multiple' },
   syrup: { lib: 'mci', name: 'bottle-tonic-outline' },
@@ -67,27 +68,8 @@ const FORM_ICON_MAP: Record<string, { lib: 'mci'; name: string }> = {
  * HomeScreen ile ayni mantik).
  */
 export function getMedicineFormIcon(medicine: Medicine): { lib: 'mci' | 'ion'; name: string } {
-  if (medicine.form && FORM_ICON_MAP[medicine.form]) {
-    return FORM_ICON_MAP[medicine.form];
-  }
-  const text = `${medicine.dosage || ''} ${medicine.stockUnit || ''}`.toLowerCase();
-  if (text.includes('tablet')) return { lib: 'mci', name: 'pill' };
-  if (text.includes('kaps')) return { lib: 'mci', name: 'pill-multiple' };
-  if (text.includes('ml') || text.includes('şurup'))
-    return { lib: 'mci', name: 'bottle-tonic-outline' };
-  if (text.includes('damla')) return { lib: 'mci', name: 'water-outline' };
-  if (text.includes('iğne') || text.includes('enjeksiyon')) return { lib: 'mci', name: 'needle' };
-  if (
-    text.includes('krem') ||
-    text.includes('merhem') ||
-    text.includes('pomad') ||
-    text.includes('jel')
-  )
-    return { lib: 'mci', name: 'hand-back-right-outline' };
-  if (text.includes('sprey')) return { lib: 'mci', name: 'spray' };
-  if (text.includes('inhal') || text.includes('aerozol')) return { lib: 'mci', name: 'lungs' };
-  if (text.includes('saşe') || text.includes('toz')) return { lib: 'mci', name: 'shaker-outline' };
-  if (text.includes('flaster') || text.includes('bant')) return { lib: 'mci', name: 'bandage' };
+  const form = resolveMedicineForm(medicine);
+  if (form) return FORM_ICON_MAP[form];
   return { lib: 'ion', name: 'medical' };
 }
 

@@ -2,11 +2,14 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { format, startOfWeek, addDays, isSameDay } from 'date-fns';
 import { tr, enUS } from 'date-fns/locale';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { useHaptics } from '../../../hooks/useHaptics';
 import { MIN_TOUCH_TARGET } from '../../../theme/a11y';
 import { getMenuColors, MENU } from '../../../theme/menu';
+import type { DaySummary, DoseState } from '../dayBox';
+import { getStateLook } from '../stateLook';
 
 /**
  * 7 sütunlu şeritte gün kısaltması ve rakam sistem yazı ölçeğini en çok bu kata kadar izler;
@@ -15,25 +18,30 @@ import { getMenuColors, MENU } from '../../../theme/menu';
  */
 const STRIP_MAX_FONT_SCALE = 1.5;
 
+const MARK_SIZE = 14;
+const NO_DOSES: DaySummary = { total: 0, taken: 0, missed: 0, state: null };
+
 interface DayStatus {
   date: Date;
   isToday: boolean;
   isSelected: boolean;
-  dots: Array<'taken' | 'pending' | 'missed'>;
-  /** Ekran okuyucu için "2/3 doz alındı"; o gün kayıt yoksa boş. */
+  /** Günün tek işareti; doz yoksa `null`. */
+  state: DoseState | null;
+  /** Ekran okuyucu için "2/3 doz alındı, 1 doz kaçtı"; o gün doz yoksa boş. */
   summaryLabel: string;
 }
 
 interface WeeklyCalendarStripProps {
   selectedDate: Date;
   onSelectDate: (date: Date) => void;
-  medicineLogsSummary?: Record<string, { total: number; taken: number; pending: number }>;
+  /** `yyyy-MM-dd` anahtarıyla günlerin özeti. */
+  summaries?: Record<string, DaySummary>;
 }
 
 export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
   selectedDate,
   onSelectDate,
-  medicineLogsSummary = {},
+  summaries = {},
 }) => {
   const { colors } = useTheme();
   const menu = getMenuColors(colors);
@@ -51,32 +59,19 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
     const isToday = isSameDay(dayDate, today);
     const isSelected = isSameDay(dayDate, selectedDate);
 
-    // Calculate dots based on summary or default
-    const summary = medicineLogsSummary[dateKey];
-    const dots: Array<'taken' | 'pending' | 'missed'> = [];
-
-    if (summary && summary.total > 0) {
-      for (let i = 0; i < Math.min(summary.taken, 3); i++) {
-        dots.push('taken');
-      }
-      if (summary.pending > 0 && dots.length < 3) {
-        dots.push(dayDate < today && !isToday ? 'missed' : 'pending');
-      }
-    } else if (isToday) {
-      dots.push('pending');
-    }
+    const { total, taken, missed, state } = summaries[dateKey] ?? NO_DOSES;
 
     return {
       date: dayDate,
       isToday,
       isSelected,
-      dots,
-      summaryLabel:
-        summary && summary.total > 0
-          ? isTr
-            ? `${summary.taken}/${summary.total} doz alındı`
-            : `${summary.taken} of ${summary.total} doses taken`
-          : '',
+      state,
+      summaryLabel: [
+        total > 0 && (isTr ? `${taken}/${total} doz alındı` : `${taken} of ${total} doses taken`),
+        missed > 0 && (isTr ? `${missed} doz kaçtı` : `${missed} missed`),
+      ]
+        .filter(Boolean)
+        .join(', '),
     };
   });
 
@@ -85,11 +80,10 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
     onSelectDate(date);
   };
 
-  const dotColor = { taken: colors.success, pending: colors.warning, missed: menu.danger };
-
   return (
     <View style={styles.container} accessibilityRole="radiogroup">
       {days.map((item, index) => {
+        const look = item.state && getStateLook(item.state, colors);
         const dayName = format(item.date, 'EEE', { locale });
         // Capitalize first letter (e.g. "Pzt", "Sal", "Çar")
         const formattedDayName = dayName.charAt(0).toUpperCase() + dayName.slice(1, 3);
@@ -114,6 +108,7 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
           >
             <Text
               numberOfLines={1}
+              adjustsFontSizeToFit
               maxFontSizeMultiplier={STRIP_MAX_FONT_SCALE}
               style={[
                 styles.dayName,
@@ -149,11 +144,14 @@ export const WeeklyCalendarStrip: React.FC<WeeklyCalendarStripProps> = ({
               </Text>
             </View>
 
-            {/* Dots */}
-            <View style={styles.dotsContainer}>
-              {item.dots.map((dot, dIdx) => (
-                <View key={dIdx} style={[styles.dot, { backgroundColor: dotColor[dot] }]} />
-              ))}
+            {/* İşaret biçimiyle de ayrılır: alındı, kaçtı, atlandı; bekleyen günde boş halka. */}
+            <View style={styles.mark}>
+              {look &&
+                (look.icon ? (
+                  <Ionicons name={look.icon} size={MARK_SIZE} color={look.ink} />
+                ) : (
+                  <View style={[styles.waiting, { borderColor: look.ink }]} />
+                ))}
             </View>
           </TouchableOpacity>
         );
@@ -166,7 +164,6 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
     paddingVertical: 8,
     alignItems: 'center',
   },
@@ -198,16 +195,15 @@ const styles = StyleSheet.create({
   dayNumber: {
     fontSize: 14,
   },
-  dotsContainer: {
-    flexDirection: 'row',
+  mark: {
+    height: MARK_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
-    height: 6,
-    gap: 2.5,
   },
-  dot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
+  waiting: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    borderWidth: 1.5,
   },
 });

@@ -18,18 +18,15 @@ const modes = [
 // Kullanım yerleri: [alfa, alttaki yüzeyler]
 const usages = [
   ['PeriodSelector (wash)', ALPHA.wash, (c: typeof lightColors) => [c.background, c.card]],
-  [
-    'WeeklyCalendarStrip / TimeSlotGrid (0,15)',
-    0.15,
-    (c: typeof lightColors) => [c.background, c.card],
-  ],
+  ['WeeklyCalendarStrip (0,15)', 0.15, (c: typeof lightColors) => [c.background, c.card]],
   ['PermissionItemRow (fill)', ALPHA.fill, (c: typeof lightColors) => [c.card, c.background]],
   ['AvatarGroup (veil)', ALPHA.veil, (c: typeof lightColors) => [c.card]],
 ] as const;
 
 describe('primaryInkOnTint', () => {
   it('Nane açık: ham #0C8379, (229,240,241) tonlu zeminde 3,98:1 idi', () => {
-    const tint = compositeOver('#0C8379', ALPHA.wash, lightColors.background);
+    // Eski zemin (#F8FAFC) üstündeki ölçüm; kuralın neden var olduğunu kaydeder.
+    const tint = compositeOver('#0C8379', ALPHA.wash, '#F8FAFC');
     expect(ratio('#0C8379', tint)).toBeLessThan(MIN_TEXT_CONTRAST);
     expect(ratio('#0C8379', tint)).toBeCloseTo(3.98, 1);
   });

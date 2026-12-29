@@ -6,7 +6,7 @@
  */
 
 import { createThemeMock, mockUseTheme } from '../helpers/themeMock';
-import { lightColors } from '../../contexts/ThemeContext';
+import { darkColors, lightColors } from '../../contexts/ThemeContext';
 
 describe('themeMock factory', () => {
   describe('createThemeMock (light default)', () => {
@@ -25,7 +25,7 @@ describe('themeMock factory', () => {
       expect(mock.onErrorContainer).toBe('#7F1D1D');
       expect(mock.inversePrimary).toBe('#14B8A6');
       expect(mock.primaryFixed).toBe('#0D9488');
-      expect(mock.inverseOnSurface).toBe('#F8FAFC');
+      expect(mock.inverseOnSurface).toBe(lightColors.inverseOnSurface);
       expect(mock.tertiaryContainer).toBe('#CCFBF1');
       expect(mock.onTertiaryContainer).toBe('#0F766E');
       expect(mock.textOnGradient).toBe('#FFFFFF');
@@ -38,7 +38,7 @@ describe('themeMock factory', () => {
       expect(mock.primary).toBe('#0D9488');
       expect(mock.primaryContainer).toBe('#CCFBF1');
       expect(mock.secondary).toBe('#2563EB');
-      expect(mock.text).toBe('#0F172A');
+      expect(mock.text).toBe(lightColors.text);
       expect(mock.success).toBe('#10B981');
       expect(mock.cardTaken).toBe('#D1FAE5');
     });
@@ -47,8 +47,8 @@ describe('themeMock factory', () => {
   describe('createThemeMock (dark mode)', () => {
     it('darkColors baz alınır', () => {
       const mock = createThemeMock({}, true);
-      expect(mock.background).toBe('#0F172A');
-      expect(mock.text).toBe('#F8FAFC');
+      expect(mock.background).toBe(darkColors.background);
+      expect(mock.text).toBe(darkColors.text);
       expect(mock.warningContainer).toBe('#78350F');
       expect(mock.errorContainer).toBe('#7F1D1D');
     });
@@ -91,7 +91,7 @@ describe('themeMock factory', () => {
     it('isDark=true ile dark mode mocklanır', () => {
       const result = mockUseTheme({}, true);
       expect(result.isDark).toBe(true);
-      expect(result.colors.background).toBe('#0F172A');
+      expect(result.colors.background).toBe(darkColors.background);
     });
   });
 });

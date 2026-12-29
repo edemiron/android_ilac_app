@@ -212,3 +212,24 @@
 **Sorun:** `importantForAccessibility="no-hide-descendants"` birim testini geçti, ama emülatörde `uiautomator dump` kilit altındaki ekranı listelemeye devam etti: bazı hizmetler okunmaz işaretli ögeleri de ister. Android yalnız çizilmeyen ögeyi görünmez sayar.
 
 **Pratik kural:** İçeriği ekran okuyucudan saklarken hem varsayılan hem `--compressed` dökümüne bak ve TalkBack ile gez. TalkBack'i yalnız gerçek dokunma olayları (`/dev/input`) sürer; `adb shell input` süzgeci atlar.
+
+---
+
+## 27. Tasarıma Başlamadan Öteki Dallara Bak (2026-12-29)
+**Sorun:** Kutu tasarımı onaylandıktan sonra, başka bir oturumda aynı ekranların Material 3 ile yeniden yazıldığı ortaya çıktı.
+
+**Pratik kural:** Ekran yenilemeden önce `git worktree list` ve son dallara bak. Aynı ekrana dokunan dal varsa hangisinin kalacağını kod yazmadan sor.
+
+---
+
+## 28. Etkinin Bağımlılık Listesi Gizli Sözleşme Olabilir (2026-12-29)
+**Sorun:** Bugün ekranını yeniden yazarken bir `useEffect`in bağımlılıkları "gereksiz" diye silindi. Oysa ana ekran widget'ını yenileyen tek yer orasıydı.
+
+**Pratik kural:** Bir etkiyi sadeleştirmeden önce çağırdığı işlevi depoda ara. Başka çağıran yoksa ne zaman çalıştığını testle sabitle (`useForegroundSync.test.tsx`).
+
+---
+
+## 29. Kapatılmayan Pencereyi Alarm Saatine Kadar Bekleterek Dene (2026-12-29)
+**Sorun:** "Ertelendi" penceresi "Tamam" denmeden bırakılınca, 15 dakika sonra çalan alarmın düğmelerini örtüyordu. Birim testleri bunu göstermedi; emülatörde saat ileri alınınca çıktı.
+
+**Pratik kural:** Alarm kuran her akışı cihazda alarm çalana kadar sür. Ekranda zaten yazan sonucu pencereyle tekrarlama, ekran okuyucuya duyur.

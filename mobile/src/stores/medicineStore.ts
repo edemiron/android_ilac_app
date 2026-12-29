@@ -29,7 +29,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { format } from 'date-fns';
 import { Platform } from 'react-native';
 import { STORAGE_KEYS, MEDICINE_COLORS } from '../constants';
 import {
@@ -41,7 +40,7 @@ import {
   Snooze,
   MedicineCategory,
 } from '../types';
-import { calculateMedicineTimes, isMedicineScheduledForDate } from '../utils/timeCalculator';
+import { calculateMedicineTimes } from '../utils/timeCalculator';
 // Yeniden planlama firtinalarini tek kosuya indirir (bkz. dosya basi aciklamasi).
 import { requestFullReschedule } from '../utils/notifications/rescheduleCoalescer';
 // Silme kayitlarinin (tombstone) tek kaynagi — bkz. domain/deletions.ts.
@@ -92,7 +91,6 @@ import {
   buildAlarmNotificationId,
   findReminderTimeById,
   filterReminderTimesByMedicine,
-  filterActiveMedicines,
   hasActiveMedicineById,
   deactivateSnoozesIntersectingWith,
   hasActiveReminderTime,
@@ -116,7 +114,6 @@ import { getAlarmNotificationId } from '../utils/notifications/ids';
 import { shouldForceNextDay } from '../utils/notifications/continuity';
 // Hangi ayarin buluta gidip gitmedigi TEK KAYNAK: domain/settingsScope.ts
 import { stripDeviceLocalSettings } from '../domain/settingsScope';
-import { isLogOnLocalDate } from '../domain/doseLog';
 import { projectCaregiverLogs } from '../domain/caregiverLog';
 import { createScopedLogger } from '../utils/logger';
 import { updateWidgetData } from '../services/widgetService';
@@ -148,6 +145,7 @@ import { persistWriteOrEnqueue } from '../utils/outboxFlusher';
 
 // Sprint 4: pure helper'lar ./helpers/* modullerine tasindi.
 // medicineStore.ts — store olusturma + action dispatch + selector'lara odaklanir.
+import { createDayReminderReader } from './helpers/dayReminders';
 import { sanitizeMedicineData } from './helpers/sanitize';
 import {
   resolveMedicineLogArgs,
@@ -2039,44 +2037,7 @@ export const useMedicineStore = create<MedicineState>()(
       // Bugünkü hatırlatmaları getir
       getTodayReminders: () => {
         const { medicines, reminderTimes, medicineLogs } = get();
-        const today = format(new Date(), 'yyyy-MM-dd');
-        const normalizedLogs = normalizeMedicineLogsBySlot(medicineLogs);
-        // Gün eşlemesi YEREL güne göre (UTC-Z kayıtlar 00:00–03:00'da önceki
-        // güne düşmesin); slot anahtarı biçimden bağımsız (bkz. domain/doseLog.ts).
-        const todayLogMap = new Map(
-          normalizedLogs
-            .filter(logEntry => isLogOnLocalDate(logEntry, today))
-            .map(logEntry => [
-              buildMedicineLogSlotKey(logEntry.reminderTimeId, logEntry.scheduledTime),
-              logEntry,
-            ])
-        );
-
-        const result: { medicine: Medicine; reminderTime: ReminderTime; log?: MedicineLog }[] = [];
-
-        // Sprint 29.2: pure helper'a delege edildi (filterActiveMedicines)
-        filterActiveMedicines(medicines).forEach(medicine => {
-          if (!isMedicineScheduledForDate(medicine, new Date())) {
-            return;
-          }
-
-          // Sprint 29.1: pure helper'a delege edildi (filterReminderTimesByMedicine)
-          const times = filterReminderTimesByMedicine(reminderTimes, medicine.id).filter(
-            rt => rt.isEnabled
-          );
-
-          times.forEach(reminderTime => {
-            const scheduledTime = `${today}T${reminderTime.time}:00`;
-            const log = todayLogMap.get(buildMedicineLogSlotKey(reminderTime.id, scheduledTime));
-
-            result.push({ medicine, reminderTime, log });
-          });
-        });
-
-        // Zamana göre sırala
-        result.sort((a, b) => a.reminderTime.time.localeCompare(b.reminderTime.time));
-
-        return result;
+        return createDayReminderReader(medicines, reminderTimes, medicineLogs)(new Date());
       },
 
       // Uyum oranını hesapla

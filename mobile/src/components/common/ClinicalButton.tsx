@@ -59,7 +59,7 @@ export function ClinicalButton({
   accessibilityHint,
   testID,
 }: ClinicalButtonProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const menu = getMenuColors(colors);
 
   // Boyutlara göre padding ve font boyutu
@@ -122,7 +122,7 @@ export function ClinicalButton({
         };
       case 'inverted': {
         // Ters dolgu: yazı rengi dolgudan kontrastla türetilir (sabit beyaz değil).
-        const invertedFill = isDark ? '#F8FAFC' : '#0F172A';
+        const invertedFill = colors.text;
         const onInverted = pickOnColor(invertedFill);
         return {
           container: {

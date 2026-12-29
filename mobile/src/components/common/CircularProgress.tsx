@@ -39,8 +39,8 @@ export const CircularProgress: React.FC<CircularProgressProps> = ({
 
   const actualProgress = progress ?? percentage ?? 0;
   const actualColor = color ?? progressColor ?? (isDarkTheme ? '#14B8A6' : '#0F766E');
-  const actualTrackColor = trackColor ?? (isDarkTheme ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0');
-  const actualTextColor = textColor ?? (isDarkTheme ? '#F8FAFC' : actualColor);
+  const actualTrackColor = trackColor ?? (isDarkTheme ? 'rgba(255, 255, 255, 0.12)' : '#E0E8E6');
+  const actualTextColor = textColor ?? (isDarkTheme ? '#EDF4F2' : actualColor);
 
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;

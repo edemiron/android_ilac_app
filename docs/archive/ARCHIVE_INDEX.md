@@ -8,6 +8,8 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-29 14:52** | v2.5.1 — Bugün ekranı "Kutu" tasarımına geçti | [`v2.5.1_2026-12-29_14-52_kutu-bugun-ekrani.md`](./v2.5.1_2026-12-29_14-52_kutu-bugun-ekrani.md) | Tasarım / Bugün ekranı |
+| `v2.5.1` | **2026-12-29 05:10** | v2.5.1 — Uygulamanın yeniden tasarımı için çalışan demo hazırlandı | [`v2.5.1_2026-12-29_05-10_yeniden-tasarim-demosu.md`](./v2.5.1_2026-12-29_05-10_yeniden-tasarim-demosu.md) | Tasarım / Belge |
 | `v2.5.1` | **2026-12-29 02:44** | v2.5.1 — Yeni yapay zekâ sağlayıcısı ve siren düzeltmesi GitHub'a gönderildi | [`v2.5.1_2026-12-29_02-44_github-gonderimi.md`](./v2.5.1_2026-12-29_02-44_github-gonderimi.md) | Birleştirme |
 | `v2.5.1` | **2026-12-29 02:33** | v2.5.1 — Alarm kartı rozet gizliliği master'a alındı | [`v2.5.1_2026-12-29_02-33_rozet-gizliligi-birlestirme.md`](./v2.5.1_2026-12-29_02-33_rozet-gizliligi-birlestirme.md) | Birleştirme |
 | `v2.5.1` | **2026-12-29 02:26** | v2.5.1 — Yeni yapay zekâ sağlayıcılı sürüm telefona kuruldu | [`v2.5.1_2026-12-29_02-26_telefona-kurulum.md`](./v2.5.1_2026-12-29_02-26_telefona-kurulum.md) | APK / Kurulum |

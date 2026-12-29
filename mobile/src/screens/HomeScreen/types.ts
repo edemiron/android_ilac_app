@@ -1,13 +1,12 @@
-/**
- * HomeScreen types + constants — Sprint 4.2 paylasimli tip/sabit modulu.
- */
+/** Bugün ekranının paylaşılan tip ve sabitleri. */
+import type { DayReminder } from '../../stores/helpers/dayReminders';
 
-import type { Medicine, MedicineLog, ReminderTime } from '../../types';
+export type TodayReminder = DayReminder;
 
-export interface TodayReminder {
-  medicine: Medicine;
-  reminderTime: ReminderTime;
-  log?: MedicineLog;
-}
+/** Günün dört gözü. */
+export type TimeSlotKey = 'morning' | 'noon' | 'evening' | 'night';
 
 export const SNOOZE_OPTIONS = [5, 10, 15, 30] as const;
+
+/** Kolay Mod'da erteleme tek dokunuştur, süre sorulmaz. */
+export const SENIOR_SNOOZE_MINUTES = 15;

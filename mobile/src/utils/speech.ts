@@ -19,67 +19,6 @@ async function initTts(rate: number = 1.0): Promise<void> {
   }
 }
 
-// Sesli hatırlatma gönder
-export async function speakMedicineReminder(
-  medicineName: string,
-  dosage: string,
-  instruction?: string,
-  language: 'tr' | 'en' = 'tr',
-  speechRate: number = 1.0
-): Promise<void> {
-  await initTts(speechRate);
-
-  try {
-    await Tts.stop();
-  } catch {
-    // Ignore if not speaking
-  }
-
-  try {
-    await Tts.setDefaultLanguage(language === 'tr' ? 'tr-TR' : 'en-US');
-    await Tts.setDefaultRate(speechRate, true);
-  } catch (e) {
-    log.debug('TTS set rate error', e);
-  }
-
-  let message: string;
-
-  if (language === 'tr') {
-    message = `İlaç zamanı! ${medicineName}, ${dosage}`;
-    if (instruction) {
-      message += `. ${getInstructionTextTr(instruction)}`;
-    }
-  } else {
-    message = `Medicine time! ${medicineName}, ${dosage}`;
-    if (instruction) {
-      message += `. ${getInstructionTextEn(instruction)}`;
-    }
-  }
-
-  return new Promise((resolve, reject) => {
-    const onFinish = () => {
-      Tts.removeAllListeners('tts-finish');
-      Tts.removeAllListeners('tts-cancel');
-      resolve();
-    };
-
-    const onCancel = () => {
-      Tts.removeAllListeners('tts-finish');
-      Tts.removeAllListeners('tts-cancel');
-      resolve();
-    };
-
-    Tts.addEventListener('tts-finish', onFinish);
-    Tts.addEventListener('tts-cancel', onCancel);
-
-    try {
-      Tts.speak(message);
-    } catch (error) {
-      reject(error);
-    }
-  });
-}
-
 // Genel mesaj söyle
 export async function speak(message: string, language: 'tr' | 'en' = 'tr'): Promise<void> {
   await initTts();
@@ -122,30 +61,4 @@ export async function stopSpeaking(): Promise<void> {
   } catch {
     // Safe to ignore if not speaking
   }
-}
-
-// Talimat metnini Türkçe'ye çevir
-function getInstructionTextTr(instruction: string): string {
-  const instructions: Record<string, string> = {
-    before_meal: 'Yemekten önce alınız',
-    after_meal: 'Yemekten sonra alınız',
-    with_meal: 'Yemekle birlikte alınız',
-    empty_stomach: 'Aç karnına alınız',
-    before_sleep: 'Yatmadan önce alınız',
-    any_time: 'İstediğiniz zaman alabilirsiniz',
-  };
-  return instructions[instruction] || '';
-}
-
-// Talimat metnini İngilizce'ye çevir
-function getInstructionTextEn(instruction: string): string {
-  const instructions: Record<string, string> = {
-    before_meal: 'Take before meal',
-    after_meal: 'Take after meal',
-    with_meal: 'Take with meal',
-    empty_stomach: 'Take on empty stomach',
-    before_sleep: 'Take before sleep',
-    any_time: 'Take any time',
-  };
-  return instructions[instruction] || '';
 }
