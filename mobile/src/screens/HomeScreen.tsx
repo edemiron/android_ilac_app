@@ -28,12 +28,14 @@ import { ExpiryWarning } from './HomeScreen/components/ExpiryWarning';
 import { LowStockGroup } from './HomeScreen/components/LowStockGroup';
 import { NoticeStrip } from './HomeScreen/components/NoticeStrip';
 import { PillBox } from './HomeScreen/components/PillBox';
+import { UndoStrip } from './HomeScreen/components/UndoStrip';
 import { WeeklyCalendarStrip } from './HomeScreen/components/WeeklyCalendarStrip';
 import { isEarlyTake, type DayDose } from './HomeScreen/dayBox';
 import { useCaregiverPhone } from './HomeScreen/hooks/useCaregiverPhone';
 import { useForegroundSync } from './HomeScreen/hooks/useForegroundSync';
 import { useHomeController } from './HomeScreen/hooks/useHomeController';
 import { useSpokenDoses } from './HomeScreen/hooks/useSpokenDoses';
+import { useUndoWindow } from './HomeScreen/hooks/useUndoWindow';
 import { SENIOR_SNOOZE_MINUTES } from './HomeScreen/types';
 
 const TABLET_MAX_WIDTH = 960;
@@ -51,6 +53,7 @@ export default function HomeScreen() {
   const speech = useSpokenDoses(home.language, isFocused);
   const caregiverPhone = useCaregiverPhone(user?.uid);
   useForegroundSync();
+  const undoStrip = useUndoWindow(isFocused, copy);
 
   const [sosVisible, setSosVisible] = useState(false);
   // Pencere dozun kendisini değil kimliğini tutar: açıkken alarmdan alınan doz güncel görünür.
@@ -201,6 +204,14 @@ export default function HomeScreen() {
           )}
         </View>
       </ScrollView>
+      {undoStrip && (
+        <UndoStrip
+          text={undoStrip.text}
+          actionLabel={copy.undo}
+          onAction={undoStrip.undo}
+          senior={senior}
+        />
+      )}
 
       <DoseSheets
         open={sheet.open}

@@ -6,10 +6,15 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { createMedicine, createReminderTime } from '../../helpers/factories';
+import { SENIOR_TOUCH_TARGET } from '../../../theme/a11y';
 import type { Medicine, ReminderTime } from '../../../types';
 
 let mockFontScale = 1;
 let mockLanguage = 'tr';
+let mockFocused = true;
+const mockAppStateListeners = new Set<(state: string) => void>();
+/** Telefonun erişilebilirlik ayarındaki "işlem yapma süresi"; `null` = ayar yok. */
+let mockRecommendedTimeout: number | null = null;
 
 jest.mock('react-native', () => {
   const React = require('react');
@@ -49,10 +54,18 @@ jest.mock('react-native', () => {
       OS: 'android',
       select: (map: Record<string, unknown>) => map.android ?? map.default,
     },
-    AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
+    AppState: {
+      currentState: 'active',
+      addEventListener: (_event: string, listener: (state: string) => void) => {
+        mockAppStateListeners.add(listener);
+        return { remove: () => mockAppStateListeners.delete(listener) };
+      },
+    },
     AccessibilityInfo: {
       announceForAccessibility: jest.fn(),
       isReduceMotionEnabled: () => Promise.resolve(false),
+      getRecommendedTimeoutMillis: (timeout: number) =>
+        Promise.resolve(mockRecommendedTimeout ?? timeout),
       addEventListener: () => ({ remove: () => undefined }),
     },
     PixelRatio: { getFontScale: () => 1, get: () => 1 },
@@ -66,7 +79,7 @@ jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: mockNavigate }),
-  useIsFocused: () => true,
+  useIsFocused: () => mockFocused,
 }));
 
 jest.mock('../../../contexts/ThemeContext', () => {
@@ -112,6 +125,7 @@ jest.mock('../../../utils/oemShieldEngine', () => ({ openOEMShieldSetting: jest.
 const mockScheduleSnooze = jest.fn();
 const mockCancelNotification = jest.fn((..._args: unknown[]) => Promise.resolve());
 jest.mock('../../../utils/notifications', () => ({
+  scheduleMedicineNotification: jest.fn(() => Promise.resolve('alarm-n1')),
   cancelNotification: (...args: unknown[]) => mockCancelNotification(...args),
   scheduleSnoozeNotification: (...args: unknown[]) => mockScheduleSnooze(...args),
 }));
@@ -196,6 +210,12 @@ function seedStore(seeds: Seed[], settings: Record<string, unknown> = {}) {
 const at = (day: number, hour: number, minute = 0) =>
   jest.setSystemTime(new Date(2026, 8, day, hour, minute));
 
+/** Bugün ekranından işaretlenen her doz geri alınabilir yazılır. */
+const expectTaken = (reminderTimeId: string, scheduledTime: string, medicineId: string) =>
+  expect(mockTaken).toHaveBeenCalledWith(reminderTimeId, scheduledTime, medicineId, undefined, {
+    undoable: true,
+  });
+
 const press = (view: ReturnType<typeof render>, label: string | RegExp) =>
   fireEvent.press(view.getByLabelText(label));
 
@@ -205,6 +225,8 @@ describe('Bugün ekranı', () => {
     jest.clearAllMocks();
     mockFontScale = 1;
     mockLanguage = 'tr';
+    mockFocused = true;
+    mockRecommendedTimeout = null;
   });
   afterEach(() => {
     useMedicineStore.setState(initialState, true);
@@ -220,7 +242,7 @@ describe('Bugün ekranı', () => {
       press(view, 'Aldım');
 
       expect(mockTaken).toHaveBeenCalledTimes(1);
-      expect(mockTaken).toHaveBeenCalledWith('r1', '2026-09-09T08:00:00', 'm1');
+      expectTaken('r1', '2026-09-09T08:00:00', 'm1');
     });
 
     it('aynı saatteki iki ilaç tek dokunuşla ikisi de yazılır', () => {
@@ -231,8 +253,8 @@ describe('Bugün ekranı', () => {
       press(view, 'İkisini de aldım');
 
       expect(mockTaken).toHaveBeenCalledTimes(2);
-      expect(mockTaken).toHaveBeenCalledWith('r1', '2026-09-09T08:00:00', 'm1');
-      expect(mockTaken).toHaveBeenCalledWith('r2', '2026-09-09T08:00:00', 'm2');
+      expectTaken('r1', '2026-09-09T08:00:00', 'm1');
+      expectTaken('r2', '2026-09-09T08:00:00', 'm2');
     });
 
     it('farklı saatteki dozlar asla birlikte yazılmaz', () => {
@@ -243,7 +265,7 @@ describe('Bugün ekranı', () => {
       press(view, 'Aldım');
 
       expect(mockTaken).toHaveBeenCalledTimes(1);
-      expect(mockTaken).toHaveBeenCalledWith('r1', '2026-09-09T08:00:00', 'm1');
+      expectTaken('r1', '2026-09-09T08:00:00', 'm1');
     });
 
     it('vakti çok uzak doz onay istemeden yazılmaz, Vazgeç yazmaz, onay yazar', () => {
@@ -262,7 +284,7 @@ describe('Bugün ekranı', () => {
       press(view, 'Erken aldım');
       fireEvent.press(view.getByText('Evet, erken aldım'));
       expect(mockTaken).toHaveBeenCalledTimes(1);
-      expect(mockTaken).toHaveBeenCalledWith('r1', '2026-09-09T09:00:00', 'm1');
+      expectTaken('r1', '2026-09-09T09:00:00', 'm1');
     });
   });
 
@@ -301,7 +323,7 @@ describe('Bugün ekranı', () => {
       expect(view.getAllByText('20:00')).toHaveLength(2);
       expect(view.getByText('1 / 2 alındı')).toBeTruthy();
       expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(
-        'İlaç1 alındı olarak işaretlendi'
+        'İlaç1 alındı olarak işaretlendi. Geri almak için ekranın altındaki Geri al düğmesini kullanın.'
       );
     });
 
@@ -322,6 +344,185 @@ describe('Bugün ekranı', () => {
       expect(view.getByText('08:20')).toBeTruthy();
       expect(view.getByText('08:00 dozu, ertelendi')).toBeTruthy();
       expect(view.queryByLabelText('15 dakika ertele')).toBeNull();
+    });
+  });
+
+  describe('geri al', () => {
+    const mockSettled = jest.fn();
+    /** Gerçek depo; bekleyen kayıtların ne zaman kesinleştiği sayılır. */
+    const seedUndo = (seeds: Seed[], settings: Record<string, unknown> = {}) => {
+      seedStore(seeds, settings);
+      useMedicineStore.setState({
+        logMedicineTaken: initialState.logMedicineTaken,
+        logMedicineSkipped: initialState.logMedicineSkipped,
+        settleUndoableDoses: () => {
+          if (useMedicineStore.getState().undoableDoses.length > 0) mockSettled();
+          initialState.settleUndoableDoses();
+        },
+      });
+    };
+    const statuses = () => useMedicineStore.getState().medicineLogs.map(log => log.status);
+    /** Süre erişilebilirlik ayarından okunduğu için sayaç bir söz sonra başlar. */
+    const wait = async (ms: number) => {
+      await act(async () => undefined);
+      await act(async () => {
+        jest.advanceTimersByTime(ms);
+      });
+    };
+
+    it('Aldım: şerit ilacı ve saati yazar; Geri al dozu yeniden bekletir', async () => {
+      at(9, 7, 50);
+      seedUndo([{ time: '08:00' }, { time: '20:00' }]);
+      const view = render(<HomeScreen />);
+
+      press(view, 'Aldım');
+      expect(view.getByText('İlaç1 alındı, 07:50')).toBeTruthy();
+      expect(statuses()).toEqual(['taken']);
+
+      press(view, 'Geri al');
+
+      expect(statuses()).toEqual([]);
+      expect(view.getByText('0 / 2 alındı')).toBeTruthy();
+      expect(view.getByLabelText('Aldım')).toBeTruthy();
+      expect(view.queryByLabelText('Geri al')).toBeNull();
+      expect(view.getByText('Geri alındı. Doz yeniden bekliyor.')).toBeTruthy();
+      expect(AccessibilityInfo.announceForAccessibility).toHaveBeenLastCalledWith(
+        'Geri alındı. Doz yeniden bekliyor.'
+      );
+      expect(mockSettled).not.toHaveBeenCalled();
+
+      await wait(6_000);
+      expect(view.queryByText('Geri alındı. Doz yeniden bekliyor.')).toBeNull();
+    });
+
+    it('birlikte alınan ilaçlar tek dokunuşla birlikte geri alınır', () => {
+      at(9, 7, 50);
+      seedUndo([{ time: '08:00' }, { time: '08:00' }]);
+      const view = render(<HomeScreen />);
+
+      press(view, 'İkisini de aldım');
+      expect(view.getByText('2 ilaç alındı, 07:50')).toBeTruthy();
+      press(view, 'Geri al');
+
+      expect(statuses()).toEqual([]);
+    });
+
+    it('saati geçmiş doz geri alınınca alarmın bugün çalmayacağı söylenir', () => {
+      at(9, 8, 5);
+      seedUndo([{ time: '08:00' }]);
+      const view = render(<HomeScreen />);
+
+      press(view, 'Aldım');
+      press(view, 'Geri al');
+
+      expect(
+        view.getByText('Geri alındı. Doz bekliyor, alarmı bugün bir daha çalmaz.')
+      ).toBeTruthy();
+    });
+
+    it('atlanan doz da geri alınır', () => {
+      at(9, 7, 50);
+      seedUndo([{ time: '08:00' }]);
+      const view = render(<HomeScreen />);
+
+      press(view, 'Dozu atla');
+      fireEvent.press(view.getByText('Yan etki yaptı / Rahatsız etti'));
+      fireEvent.press(view.getByText('Atla ve kaydet'));
+      expect(view.getByText('İlaç1 atlandı')).toBeTruthy();
+      expect(statuses()).toEqual(['skipped']);
+      press(view, 'Geri al');
+
+      expect(statuses()).toEqual([]);
+    });
+
+    it('10 saniye sonra şerit kalkar ve kayıt kesinleşir', async () => {
+      at(9, 8, 0);
+      seedUndo([{ time: '08:00' }]);
+      const view = render(<HomeScreen />);
+      press(view, 'Aldım');
+
+      await wait(9_900);
+      expect(view.getByLabelText('Geri al')).toBeTruthy();
+      expect(mockSettled).not.toHaveBeenCalled();
+
+      await wait(200);
+      expect(view.queryByLabelText('Geri al')).toBeNull();
+      expect(mockSettled).toHaveBeenCalledTimes(1);
+      expect(statuses()).toEqual(['taken']);
+    });
+
+    it('telefonun erişilebilirlik ayarı daha uzun süre istiyorsa şerit o kadar kalır', async () => {
+      mockRecommendedTimeout = 60_000;
+      at(9, 8, 0);
+      seedUndo([{ time: '08:00' }]);
+      const view = render(<HomeScreen />);
+      press(view, 'Aldım');
+
+      await wait(59_000);
+      expect(view.getByLabelText('Geri al')).toBeTruthy();
+      await wait(2_000);
+      expect(view.queryByLabelText('Geri al')).toBeNull();
+    });
+
+    it('yeni doz işaretlenince önceki kesinleşir, Geri al yalnız sonuncuyu geri alır', () => {
+      at(9, 8, 20);
+      seedUndo([{ time: '08:00' }, { time: '08:30' }]);
+      const view = render(<HomeScreen />);
+
+      press(view, 'Aldım');
+      press(view, 'Aldım');
+      expect(mockSettled).toHaveBeenCalledTimes(1);
+      expect(view.getByText('İlaç2 alındı, 08:20')).toBeTruthy();
+      press(view, 'Geri al');
+
+      expect(useMedicineStore.getState().medicineLogs.map(log => log.medicineId)).toEqual(['m1']);
+    });
+
+    it.each<[string, (view: ReturnType<typeof render>) => void]>([
+      [
+        'başka ekrana geçince',
+        view => {
+          mockFocused = false;
+          view.rerender(<HomeScreen />);
+        },
+      ],
+      [
+        'uygulama arka plana geçince',
+        () => mockAppStateListeners.forEach(tell => tell('background')),
+      ],
+      ['ekran kapanınca', view => view.unmount()],
+    ])('%s kayıt beklemeden kesinleşir', async (_label, leave) => {
+      at(9, 8, 0);
+      seedUndo([{ time: '08:00' }]);
+      const view = render(<HomeScreen />);
+      press(view, 'Aldım');
+      await act(async () => leave(view));
+
+      expect(mockSettled).toHaveBeenCalledTimes(1);
+      expect(statuses()).toEqual(['taken']);
+    });
+
+    it('Kolay Mod: düğme büyük dokunma alanındadır', () => {
+      at(9, 8, 0);
+      seedUndo([{ time: '08:00' }], { seniorModeEnabled: true });
+      const view = render(<HomeScreen />);
+      press(view, 'Aldım');
+
+      const styles = [view.getByLabelText('Geri al').props.style].flat(5).filter(Boolean);
+      const minHeight = Object.assign({}, ...styles).minHeight;
+      expect(minHeight).toBeGreaterThanOrEqual(SENIOR_TOUCH_TARGET);
+    });
+
+    it('İngilizce metinler', () => {
+      mockLanguage = 'en';
+      at(9, 7, 50);
+      seedUndo([{ time: '08:00' }]);
+      const view = render(<HomeScreen />);
+      press(view, 'I took it');
+      expect(view.getByText('İlaç1 taken, 07:50')).toBeTruthy();
+      press(view, 'Undo');
+
+      expect(view.getByText('Undone. The dose is waiting again.')).toBeTruthy();
     });
   });
 
@@ -361,7 +562,7 @@ describe('Bugün ekranı', () => {
       press(view, /^Sabah/);
       press(view, 'Alındı olarak işaretle');
 
-      expect(mockTaken).toHaveBeenCalledWith('r1', '2026-09-07T08:00:00', 'm1');
+      expectTaken('r1', '2026-09-07T08:00:00', 'm1');
       expect(mockTaken).toHaveBeenCalledTimes(1);
     });
 
@@ -383,10 +584,11 @@ describe('Bugün ekranı', () => {
         'm1',
         undefined,
         'side_effect',
-        undefined
+        undefined,
+        { undoable: true }
       );
       expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(
-        'İlaç1 atlandı olarak işaretlendi'
+        'İlaç1 atlandı olarak işaretlendi. Geri almak için ekranın altındaki Geri al düğmesini kullanın.'
       );
     });
 
@@ -419,7 +621,7 @@ describe('Bugün ekranı', () => {
       press(view, 'Aldım');
 
       expect(mockTaken).toHaveBeenCalledTimes(1);
-      expect(mockTaken).toHaveBeenCalledWith('r1', '2026-09-09T23:30:00', 'm1');
+      expectTaken('r1', '2026-09-09T23:30:00', 'm1');
     });
 
     it('gece yarısı geçince seçili gün bugüne döner', () => {
@@ -655,7 +857,7 @@ describe('Bugün ekranı', () => {
 
       expect(view.queryByText('08:00 dozu kaçtı: Parol')).toBeNull();
       press(view, 'Geç de olsa aldım');
-      expect(mockTaken).toHaveBeenCalledWith('r1', '2026-09-09T08:00:00', 'm1');
+      expectTaken('r1', '2026-09-09T08:00:00', 'm1');
     });
 
     it('SOS düğmesi acil durum penceresini açar', () => {
