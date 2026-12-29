@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-29 22:33** | v2.5.1 — Ölçüm penceresi boş açılıyor, önceki kayıtlar silinebiliyor | [`v2.5.1_2026-12-29_22-33_olcum-penceresi-bos-aciliyor.md`](./v2.5.1_2026-12-29_22-33_olcum-penceresi-bos-aciliyor.md) | Ölçüm günlüğü |
 | `v2.5.1` | **2026-12-29 16:06** | v2.5.1 — Ertelenen doz: gizli ad sızmıyor, erken "kaçırıldı" yazılmıyor, gece yineleniyor | [`v2.5.1_2026-12-29_16-06_ertelenen-doz-ayar-ve-kacan-doz.md`](./v2.5.1_2026-12-29_16-06_ertelenen-doz-ayar-ve-kacan-doz.md) | Alarm / Gizlilik |
 | `v2.5.1` | **2026-12-29 02:44** | v2.5.1 — Yeni yapay zekâ sağlayıcısı ve siren düzeltmesi GitHub'a gönderildi | [`v2.5.1_2026-12-29_02-44_github-gonderimi.md`](./v2.5.1_2026-12-29_02-44_github-gonderimi.md) | Birleştirme |
 | `v2.5.1` | **2026-12-29 02:33** | v2.5.1 — Alarm kartı rozet gizliliği master'a alındı | [`v2.5.1_2026-12-29_02-33_rozet-gizliligi-birlestirme.md`](./v2.5.1_2026-12-29_02-33_rozet-gizliligi-birlestirme.md) | Birleştirme |

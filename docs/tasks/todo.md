@@ -2,6 +2,17 @@
 
 **Son güncelleme:** 2026-12-29
 
+## ✅ 2026-12-29 Ölçüm penceresi boş açılıyor
+- [x] Tansiyon, şeker ve nabız alanları boş açılıyor; zorunlu alan boşsa ya da sayı değilse kayıt yapılmıyor, eksik alan yazılıyor ve ekran okuyucuya söyleniyor.
+- [x] Nabız türünde hiç alan yoktu, gizli 72 kaydediliyordu; kendi alanı eklendi.
+- [x] Önceden kaydedilmiş ölçümler "Ölçüm ekle" penceresindeki "Önceki kayıtlar" listesinden onayla silinebiliyor (kullanıcı kararı).
+- [ ] Takvim dalı (`claude/android-design-list-6adda4`) birleşince ölçüm kartına da "Önceki kayıtlar" girişi eklensin mi, bakılacak.
+- [ ] **Karar:** akla uygunluk sınırı (0, 9999 gibi) istenir mi? Şu an yok.
+- [ ] Belirti şiddeti seçilmeden "Hafif" kaydediliyor.
+- [x] **Emülatör (Android 15):** boş kaydetme, silme, ortalamanın değişmesi, yeniden açılış, TalkBack, 2 kat yazı ve koyu tema.
+- [ ] **Hata:** yazı boyutu uygulama açıkken değişince metinler yeniden başlatana kadar kırpılıyor (bütün uygulama).
+- Kayıt: [`docs/archive/v2.5.1_2026-12-29_22-33_olcum-penceresi-bos-aciliyor.md`](../archive/v2.5.1_2026-12-29_22-33_olcum-penceresi-bos-aciliyor.md)
+
 ## ✅ 2026-12-29 Ertelenen doz: ayarlar ve kaçan doz süresi
 - [x] Alarm ekranından ve bildirimden ertelenen doz kullanıcının ayarlarıyla kuruluyor (`snoozeDose`); gizlenen ad ve doz yazılmıyor.
 - [x] "Kaçırıldı" süresi etkin ertelemenin çalma anından sayılıyor; erteleme kaydı bu süre dolmadan silinmiyor.
