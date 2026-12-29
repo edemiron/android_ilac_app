@@ -263,18 +263,84 @@ describe('RecordSymptomModal — geçerli kayıt', () => {
     const modal = setup();
     modal.type(SYSTOLIC, '134');
     modal.choose('Baş dönmesi');
+    modal.choose('Orta');
 
     modal.save();
 
     expect(logs()).toHaveLength(1);
     const [log] = logs();
-    expect(log.type).toBe('dizziness');
+    expect(log).toMatchObject({ type: 'dizziness', severity: 'moderate' });
     expect([log.systolic, log.diastolic, log.pulse, log.glucose]).toEqual([
       undefined,
       undefined,
       undefined,
       undefined,
     ]);
+  });
+});
+
+describe('RecordSymptomModal — belirti şiddeti', () => {
+  const selected = (modal: ReturnType<typeof setup>) =>
+    ['Hafif', 'Orta', 'Şiddetli'].filter(
+      label => modal.getByLabelText(label).props.accessibilityState.checked
+    );
+
+  it('seçili gelmez; seçilmeden kaydedilmez, ekranda yazar ve ekran okuyucuya söylenir', () => {
+    const modal = setup();
+    modal.choose('Baş dönmesi');
+    expect(selected(modal)).toEqual([]);
+
+    modal.save();
+
+    const message = 'Kaydedilmedi. Eksik: Şiddet.';
+    expect(logs()).toEqual([]);
+    expect(modal.onClose).not.toHaveBeenCalled();
+    expect(modal.getByText(message)).toBeTruthy();
+    expect(announce).toHaveBeenCalledWith(message);
+  });
+
+  it('İngilizcede de eksik şiddeti söyler', () => {
+    const modal = setup('en');
+    modal.choose('Dizziness');
+
+    modal.save();
+
+    expect(logs()).toEqual([]);
+    expect(modal.getByText('Not saved. Missing: Severity.')).toBeTruthy();
+  });
+
+  it('seçilince uyarı kalkar ve seçilen şiddet kaydedilir', () => {
+    const modal = setup();
+    modal.choose('Baş dönmesi');
+    modal.save();
+
+    modal.choose('Hafif');
+    expect(modal.queryByText(/Kaydedilmedi/)).toBeNull();
+
+    modal.save();
+    expect(logs()).toHaveLength(1);
+    expect(logs()[0]).toMatchObject({ type: 'dizziness', severity: 'mild' });
+  });
+
+  it('bir belirti için seçilen şiddet başka belirtiye geçmez', () => {
+    const modal = setup();
+    modal.choose('Baş dönmesi');
+    modal.choose('Şiddetli');
+
+    modal.choose('Bulantı');
+
+    expect(selected(modal)).toEqual([]);
+  });
+
+  it('ölçüm kaydında şiddet istenmez', () => {
+    const modal = setup();
+    modal.choose('Nabız');
+    modal.type(PULSE, '64');
+
+    modal.save();
+
+    expect(logs()).toHaveLength(1);
+    expect(logs()[0].severity).toBeUndefined();
   });
 });
 

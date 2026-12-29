@@ -4,7 +4,7 @@
 
 import { Fragment, useState } from 'react';
 import { AccessibilityInfo, View, Text, StyleSheet, TextInput, ScrollView } from 'react-native';
-import { useSymptomStore, SymptomType } from '../../stores/symptomStore';
+import { useSymptomStore, type SymptomLog, type SymptomType } from '../../stores/symptomStore';
 import type { ThemeColors } from '../../contexts/ThemeContext';
 
 import { MIN_FONT_SIZE } from '../../theme/a11y';
@@ -117,7 +117,7 @@ function RecordSymptomForm({
   const [selectedType, setSelectedType] = useState<SymptomType>('blood_pressure');
   const [measurements, setMeasurements] = useState(EMPTY_MEASUREMENTS);
   const [saveRefused, setSaveRefused] = useState(false);
-  const [severity, setSeverity] = useState<'mild' | 'moderate' | 'severe'>('mild');
+  const [severity, setSeverity] = useState<SymptomLog['severity']>();
   const [notes, setNotes] = useState('');
   const [showLogs, setShowLogs] = useState(false);
 
@@ -133,7 +133,11 @@ function RecordSymptomForm({
   const checks = MEASUREMENT_FIELDS[selectedType]?.map(field =>
     checkMeasurement(field, measurements[field.key])
   );
-  const missing = checks?.filter(c => c.isMissing).map(c => c.field.name[language]) ?? [];
+  const severityName = isTr ? 'Şiddet' : 'Severity';
+  const isSeverityMissing = !checks && severity === undefined;
+  const missing = isSeverityMissing
+    ? [severityName]
+    : (checks?.filter(c => c.isMissing).map(c => c.field.name[language]) ?? []);
   const notNumeric = checks?.filter(c => c.isNotNumeric).map(c => c.field.name[language]) ?? [];
   const hasProblem = missing.length > 0 || notNumeric.length > 0;
   const problemText = [
@@ -145,7 +149,10 @@ function RecordSymptomForm({
     .join(' ');
 
   const selectType = (type: SymptomType) => {
+    if (type === selectedType) return;
     setSelectedType(type);
+    // Şiddet belirtiye aittir: baş dönmesi için seçilen, bulantı kaydına geçmez.
+    setSeverity(undefined);
     setSaveRefused(false);
   };
 
@@ -254,21 +261,31 @@ function RecordSymptomForm({
           ))}
         </View>
       ) : (
-        <View
-          style={styles.severityRow}
-          accessibilityRole="radiogroup"
-          accessibilityLabel={isTr ? 'Şiddet' : 'Severity'}
-        >
-          {(['mild', 'moderate', 'severe'] as const).map(sev => (
-            <Chip
-              key={sev}
-              role="radio"
-              label={SEVERITY_LABELS[sev][language]}
-              selected={severity === sev}
-              onPress={() => setSeverity(sev)}
-            />
-          ))}
-        </View>
+        <>
+          <Text
+            style={[
+              styles.severityLabel,
+              { color: saveRefused && isSeverityMissing ? menu.danger : menu.secondaryText },
+            ]}
+          >
+            {severityName}
+          </Text>
+          <View
+            style={styles.severityRow}
+            accessibilityRole="radiogroup"
+            accessibilityLabel={severityName}
+          >
+            {(['mild', 'moderate', 'severe'] as const).map(sev => (
+              <Chip
+                key={sev}
+                role="radio"
+                label={SEVERITY_LABELS[sev][language]}
+                selected={severity === sev}
+                onPress={() => setSeverity(sev)}
+              />
+            ))}
+          </View>
+        </>
       )}
 
       <TextInput
@@ -341,6 +358,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginHorizontal: 6,
     marginBottom: spacing.md,
+  },
+  severityLabel: {
+    fontSize: MIN_FONT_SIZE,
+    lineHeight: 20,
+    fontWeight: '600',
+    marginBottom: spacing.xs,
   },
   severityRow: {
     flexDirection: 'row',

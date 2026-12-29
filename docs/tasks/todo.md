@@ -8,7 +8,7 @@
 - [x] Önceden kaydedilmiş ölçümler "Ölçüm ekle" penceresindeki "Önceki kayıtlar" listesinden onayla silinebiliyor (kullanıcı kararı).
 - [ ] Takvim dalı (`claude/android-design-list-6adda4`) birleşince ölçüm kartına da "Önceki kayıtlar" girişi eklensin mi, bakılacak.
 - [ ] **Karar:** akla uygunluk sınırı (0, 9999 gibi) istenir mi? Şu an yok.
-- [ ] Belirti şiddeti seçilmeden "Hafif" kaydediliyor.
+- [x] Belirti şiddeti seçili gelmiyor, seçilmeden kaydedilmiyor (kullanıcı kararı).
 - [x] **Emülatör (Android 15):** boş kaydetme, silme, ortalamanın değişmesi, yeniden açılış, TalkBack, 2 kat yazı ve koyu tema.
 - [ ] **Hata:** yazı boyutu uygulama açıkken değişince metinler yeniden başlatana kadar kırpılıyor (bütün uygulama).
 - Kayıt: [`docs/archive/v2.5.1_2026-12-29_22-33_olcum-penceresi-bos-aciliyor.md`](../archive/v2.5.1_2026-12-29_22-33_olcum-penceresi-bos-aciliyor.md)
