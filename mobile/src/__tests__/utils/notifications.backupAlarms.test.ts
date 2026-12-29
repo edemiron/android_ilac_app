@@ -251,7 +251,8 @@ describe('iptal', () => {
     });
 
     const ids = mocked.cancelNotification.mock.calls.map(call => call[0]);
-    expect(ids).toEqual(['snooze-med-1-rt-1-s1']);
+    expect(ids[0]).toBe('snooze-med-1-rt-1-s1');
+    expect(ids.filter(id => /^(backup|alarm)-/.test(id))).toEqual([]);
   });
 
   it('collectReminderTimeIds ana ve yedek kimliklerinden hatirlatmalari cikarir', () => {

@@ -19,7 +19,7 @@ import {
 } from './ids';
 import { cancelNativeAlarmResources, ALARM_KIND_MAIN, ALARM_KIND_SNOOZE } from './nativeAlarm';
 import { cancelBackupAlarms } from './backupAlarms';
-import { cancelNightRepeats } from './nightRepeats';
+import { cancelNightRepeats, cancelSnoozeRepeats } from './nightRepeats';
 
 const log = createScopedLogger('NotificationCancel');
 
@@ -114,6 +114,8 @@ export async function cancelNotification(
     if (isAlarm) {
       await cancelBackupAlarms(resolved.medicineId, resolved.reminderTimeId);
       await cancelNightRepeats(resolved.medicineId, resolved.reminderTimeId);
+    } else {
+      await cancelSnoozeRepeats(resolved.medicineId, resolved.reminderTimeId);
     }
 
     await cancelNativeAlarmResources(resolved, isSnooze ? ALARM_KIND_SNOOZE : ALARM_KIND_MAIN);
@@ -172,12 +174,17 @@ export async function cancelMedicineNotifications(medicineId: string): Promise<v
     }
 
     for (const notifId of medicineNotificationIds) {
+      // Calmis bir ertelemenin kendisi listede yoktur ama yinelemeleri hala bekleyebilir.
+      if (isNightRepeatNotificationId(notifId)) await notifee.cancelNotification(notifId);
       if (!isSnoozeNotificationId(notifId)) continue;
       const rest = notifId.slice(`snooze-${medicineId}-`.length);
       const reminderTimeId = [...reminderTimeIds]
         .sort((x, y) => y.length - x.length)
         .find(candidate => rest === candidate || rest.startsWith(`${candidate}-`));
-      await cancelNotification(notifId, reminderTimeId ? { medicineId, reminderTimeId } : undefined);
+      await cancelNotification(
+        notifId,
+        reminderTimeId ? { medicineId, reminderTimeId } : undefined
+      );
       log.debug('Erteleme bildirimi ve native alarm iptal edildi', { notifId, medicineId });
     }
 

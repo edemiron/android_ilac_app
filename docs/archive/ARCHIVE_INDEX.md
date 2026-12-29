@@ -9,6 +9,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
 | `v2.5.1` | **2026-12-29 19:50** | v2.5.1 — İlaçlarım ekranı "Kutu" tasarımına geçti | [`v2.5.1_2026-12-29_19-50_kutu-ilaclarim-ekrani.md`](./v2.5.1_2026-12-29_19-50_kutu-ilaclarim-ekrani.md) | Tasarım / İlaçlarım ekranı |
+| `v2.5.1` | **2026-12-29 16:06** | v2.5.1 — Ertelenen doz: gizli ad sızmıyor, erken "kaçırıldı" yazılmıyor, gece yineleniyor | [`v2.5.1_2026-12-29_16-06_ertelenen-doz-ayar-ve-kacan-doz.md`](./v2.5.1_2026-12-29_16-06_ertelenen-doz-ayar-ve-kacan-doz.md) | Alarm / Gizlilik |
 | `v2.5.1` | **2026-12-29 14:52** | v2.5.1 — Bugün ekranı "Kutu" tasarımına geçti | [`v2.5.1_2026-12-29_14-52_kutu-bugun-ekrani.md`](./v2.5.1_2026-12-29_14-52_kutu-bugun-ekrani.md) | Tasarım / Bugün ekranı |
 | `v2.5.1` | **2026-12-29 05:10** | v2.5.1 — Uygulamanın yeniden tasarımı için çalışan demo hazırlandı | [`v2.5.1_2026-12-29_05-10_yeniden-tasarim-demosu.md`](./v2.5.1_2026-12-29_05-10_yeniden-tasarim-demosu.md) | Tasarım / Belge |
 | `v2.5.1` | **2026-12-29 02:44** | v2.5.1 — Yeni yapay zekâ sağlayıcısı ve siren düzeltmesi GitHub'a gönderildi | [`v2.5.1_2026-12-29_02-44_github-gonderimi.md`](./v2.5.1_2026-12-29_02-44_github-gonderimi.md) | Birleştirme |

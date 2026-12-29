@@ -13,6 +13,7 @@ import notifee, {
   AndroidVisibility,
   AndroidCategory,
   AndroidStyle,
+  type Notification,
 } from '@notifee/react-native';
 import { addMinutes } from 'date-fns';
 import { createScopedLogger } from '../logger';
@@ -47,7 +48,11 @@ import {
   getNightRepeatNotificationId,
 } from './ids';
 import { resolveBackupTriggerDates } from './backupAlarms';
-import { resolveNightRepeatDates, resolveNightRepeatIntervalMs } from './nightRepeats';
+import {
+  resolveNightRepeatDates,
+  resolveNightRepeatIntervalMs,
+  scheduleSnoozeRepeats,
+} from './nightRepeats';
 import type { Medicine, ReminderTime, UserSettings } from '../../types';
 
 const log = createScopedLogger('NotificationSchedule');
@@ -183,8 +188,9 @@ export async function scheduleSnoozeNotification(
     const triggerTime = explicitTriggerTime ?? addMinutes(new Date(), snoozeDuration);
     const notificationId = buildSnoozeNotificationId(medicine.id, reminderTime.id, snoozeId);
     const behavior = resolveNotificationBehavior(medicine, settings, triggerTime);
+    const target = { medicineId: medicine.id, reminderTimeId: reminderTime.id };
 
-    await cancelNotification(notificationId);
+    await cancelNotification(notificationId, target);
 
     const trigger: TimestampTrigger = {
       type: TriggerType.TIMESTAMP,
@@ -208,60 +214,58 @@ export async function scheduleSnoozeNotification(
       timeStr
     );
 
-    await notifee.createTriggerNotification(
-      {
-        id: notificationId,
-        title: snoozeTitle,
-        subtitle: snoozeSubtitle,
-        body: snoozeBody,
-        android: {
-          channelId: behavior.fullScreenAlarm ? ALARM_FSI_CHANNEL_ID : behavior.channelId,
-          category: AndroidCategory.ALARM,
-          importance: AndroidImportance.HIGH,
-          visibility: behavior.hideMedicineName
-            ? AndroidVisibility.PRIVATE
-            : AndroidVisibility.PUBLIC,
-          ongoing: behavior.fullScreenAlarm,
-          autoCancel: !behavior.fullScreenAlarm,
-          // v2.4.6: Tek Ses Sahibi (Single Audio Owner) İlkesi.
-          // Tam ekran alarm açıkken sistem bildirim kanalı SESSIZDIR (ALARM_FSI_CHANNEL_ID, sound: undefined).
-          // Sesi, ses seviyesi kalkanını (Volume Shield) ve TTS audio ducking'i yalnızca AlarmScreen yönetir.
-          // Çift ses / yankılanma (echo) kesin olarak engellenir.
-          loopSound: false,
-          fullScreenAction: behavior.fullScreenAlarm ? FULL_SCREEN_ACTION : undefined,
-          pressAction: PRESS_ACTION,
-          smallIcon: 'ic_notification',
-          largeIcon: 'ic_launcher',
-          color: medicine.color || '#FF6B6B',
-          colorized: true,
-          sound: behavior.fullScreenAlarm ? undefined : behavior.sound,
-          vibrationPattern: behavior.fullScreenAlarm ? undefined : behavior.vibrationPattern,
-          lights: ['#FF0000', 500, 500] as [string, number, number],
-          actions: ALARM_ACTIONS,
-          style: {
-            type: AndroidStyle.BIGTEXT,
-            text: snoozeBody,
-            title: snoozeTitle,
-            summary: snoozeSubtitle,
-          },
-        },
-        data: {
-          medicineId: medicine.id,
-          // v1.8.2: Ad artik `data` ile tasiniyor. Arka plan erteleme
-          // isleyicisi bunu BASLIKTAN ayristiriyordu; bkz. content.ts.
-          medicineName: shown.name,
-          reminderTimeId: reminderTime.id,
-          scheduledTime: triggerTime.toISOString(),
-          originalScheduledTime,
-          fullScreenAlarm: behavior.fullScreenAlarm ? 'true' : 'false',
-          quietHoursActive: behavior.quietHoursActive ? 'true' : 'false',
-          isSnooze: 'true',
-          snoozeId,
-          snoozeCount: String(snoozeCount),
+    const notification: Notification = {
+      id: notificationId,
+      title: snoozeTitle,
+      subtitle: snoozeSubtitle,
+      body: snoozeBody,
+      android: {
+        channelId: behavior.fullScreenAlarm ? ALARM_FSI_CHANNEL_ID : behavior.channelId,
+        category: AndroidCategory.ALARM,
+        importance: AndroidImportance.HIGH,
+        visibility: behavior.hideMedicineName
+          ? AndroidVisibility.PRIVATE
+          : AndroidVisibility.PUBLIC,
+        ongoing: behavior.fullScreenAlarm,
+        autoCancel: !behavior.fullScreenAlarm,
+        // v2.4.6: Tek Ses Sahibi (Single Audio Owner) İlkesi.
+        // Tam ekran alarm açıkken sistem bildirim kanalı SESSIZDIR (ALARM_FSI_CHANNEL_ID, sound: undefined).
+        // Sesi, ses seviyesi kalkanını (Volume Shield) ve TTS audio ducking'i yalnızca AlarmScreen yönetir.
+        // Çift ses / yankılanma (echo) kesin olarak engellenir.
+        loopSound: false,
+        fullScreenAction: behavior.fullScreenAlarm ? FULL_SCREEN_ACTION : undefined,
+        pressAction: PRESS_ACTION,
+        smallIcon: 'ic_notification',
+        largeIcon: 'ic_launcher',
+        color: medicine.color || '#FF6B6B',
+        colorized: true,
+        sound: behavior.fullScreenAlarm ? undefined : behavior.sound,
+        vibrationPattern: behavior.fullScreenAlarm ? undefined : behavior.vibrationPattern,
+        lights: ['#FF0000', 500, 500],
+        actions: ALARM_ACTIONS,
+        style: {
+          type: AndroidStyle.BIGTEXT,
+          text: snoozeBody,
+          title: snoozeTitle,
+          summary: snoozeSubtitle,
         },
       },
-      trigger
-    );
+      data: {
+        medicineId: medicine.id,
+        // v1.8.2: Ad artik `data` ile tasiniyor. Arka plan erteleme
+        // isleyicisi bunu BASLIKTAN ayristiriyordu; bkz. content.ts.
+        medicineName: shown.name,
+        reminderTimeId: reminderTime.id,
+        scheduledTime: triggerTime.toISOString(),
+        originalScheduledTime,
+        fullScreenAlarm: behavior.fullScreenAlarm ? 'true' : 'false',
+        quietHoursActive: behavior.quietHoursActive ? 'true' : 'false',
+        isSnooze: 'true',
+        snoozeId,
+        snoozeCount: String(snoozeCount),
+      },
+    };
+    await notifee.createTriggerNotification(notification, trigger);
 
     log.debug('Erteleme bildirimi planlandi', {
       snoozeDuration,
@@ -279,15 +283,10 @@ export async function scheduleSnoozeNotification(
       // KIND_SNOOZE: erteleme alarmi ANA alarmdan AYRI bir requestCode alir.
       // Eskiden ayni cift kullanildigi icin 5 dakikalik bir erteleme, ayni
       // hatirlatmanin bir sonraki gunku native alarmini SILIYORDU.
-      const armed = await scheduleNativeAlarm(
-        triggerTime.getTime(),
-        { medicineId: medicine.id, reminderTimeId: reminderTime.id },
-        ALARM_KIND_SNOOZE,
-        {
-          ...resolveNativeAlarmText(medicine, behavior.hideMedicineName),
-          soundName: settings?.alarmSound,
-        }
-      );
+      const armed = await scheduleNativeAlarm(triggerTime.getTime(), target, ALARM_KIND_SNOOZE, {
+        ...resolveNativeAlarmText(medicine, behavior.hideMedicineName),
+        soundName: settings?.alarmSound,
+      });
       if (armed) {
         log.debug('Native AlarmManager snooze alarm kuruldu');
       }
@@ -297,6 +296,9 @@ export async function scheduleSnoozeNotification(
         quietHoursActive: behavior.quietHoursActive,
       });
     }
+
+    // Gece Modu'nda erteleme de tam ekran acmaz ve melodi tek seferdir; yinelensin.
+    await scheduleSnoozeRepeats(target, notification, behavior, triggerTime);
 
     return { notificationId, triggerTime };
   } catch (error) {

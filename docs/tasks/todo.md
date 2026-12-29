@@ -20,6 +20,19 @@ Demodan bilerek ayrılanlar: "24 gün yeter" yazısı yok, çünkü uygulama her
 
 **Sonraya kalan:** "2 tablet" alınan dozda stoktan yine 1 düşüyor. Kolay Mod süzgeç çiplerini ve küçük düğmeleri büyütmüyor; ikisi ortak bileşen, bütün ekranları etkiler. Klinik cümleler için eczacı ya da hekim onayı hâlâ gerekiyor.
 
+## ✅ 2026-12-29 Ertelenen doz: ayarlar ve kaçan doz süresi
+- [x] Alarm ekranından ve bildirimden ertelenen doz kullanıcının ayarlarıyla kuruluyor (`snoozeDose`); gizlenen ad ve doz yazılmıyor.
+- [x] "Kaçırıldı" süresi etkin ertelemenin çalma anından sayılıyor; erteleme kaydı bu süre dolmadan silinmiyor.
+- [x] Gece Modu'na düşen erteleme tam ekran açmıyor, yanıtlanana kadar yineleniyor (kullanıcı kararı).
+- [ ] Native "10 Dk Ertele" düğmesi erteleme kaydı yazmıyor; kaçan doz hesabı onu görmüyor.
+- [ ] Dozu bakıcı başka telefondan işaretlerse bekleyen erteleme ve yinelemeleri iptal olmuyor.
+- [ ] Bugün ekranı dalı (`claude/android-design-list-6adda4`) birleşince o da `snoozeDose` kullansın, `ScheduleSnoozeParams.settings` zorunlu olsun.
+- [x] **Emülatör (Android 15):** uygulama açıkken, kapalıyken, kilitli telefonda ve yeniden başlatmadan sonra erteleme; gece yinelemeleri, "Aldım" ve "kaçırıldı" süresi doğru. Ayrıntı arşiv kaydında.
+- [ ] **Cihaz (gerçek telefon):** Gece Modu'nda ertele → melodi 5 dk arayla duyuluyor, "Aldım" deyince duruyor.
+- [x] **Gece yarısını aşan doz:** "kaçırıldı" denetimi artık dünün dozlarına da bakıyor; 23:30 dozu ve geç ertelenen 22:30 dozu doğru güne yazılıyor. Emülatörde denendi.
+- [ ] **Kaçırıldı denetiminin kalan boşlukları:** uygulama iki günden uzun açılmazsa aradaki günler kayıtsız kalıyor; stok takibi açık ilaçta sonraki doz uygulama açılmadan alınırsa dünkü kaçan doz yazılmıyor (stok düşümü de ilacın değişiklik damgasını yeniliyor).
+- Kayıt: [`docs/archive/v2.5.1_2026-12-29_16-06_ertelenen-doz-ayar-ve-kacan-doz.md`](../archive/v2.5.1_2026-12-29_16-06_ertelenen-doz-ayar-ve-kacan-doz.md)
+
 ## 🟡 2026-12-29 "Kutu" tasarımı uygulamaya geçiyor: Bugün ekranı
 Karar (2026-12-29): bütün ekranlar Kutu olacak, Material 3 dalı (`claude/flow-mcp-app-redesign-11141b`) rafta kaldı, birleştirilmeyecek. Şartname: [`docs/design/yeniden-tasarim/`](../design/yeniden-tasarim/README.md).
 - [x] Günün hatırlatmaları tek yerden okunuyor (`stores/helpers/dayReminders.ts`); şerit ile kartın sayısı artık aynı.

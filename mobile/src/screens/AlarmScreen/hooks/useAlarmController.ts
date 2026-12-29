@@ -28,7 +28,6 @@ import {
 import { stopAdvancedSpeaking, speakAlarmNotification } from '../../../utils/advancedSpeech';
 import { closeConsentPrompt } from '../../../services/consentPrompt';
 import {
-  scheduleSnoozeNotification,
   scheduleMedicineNotification,
   dismissNotification,
   cancelMedicineNotifications,
@@ -59,6 +58,7 @@ import {
   resolveRingingDoseAt,
 } from '../../../domain/alarmDose';
 import { getDoseSnoozeCount } from '../../../stores/helpers/snoozes';
+import { snoozeDose } from '../../../stores/helpers/snoozeDose';
 import { useAlarmHandover } from './useAlarmHandover';
 // Alarm cozumlendiginde giris tekillestirme kaydini BIRAK: aksi halde ayni
 // doz icin kurulan YENI bir calma (ozellikle 5 saniyelik test alarmi)
@@ -67,7 +67,6 @@ import { releaseAlarmDedupFor } from '../../../utils/notifications/alarmDedup';
 // Alarm zinciri: doz cozumlendikten sonra bir SONRAKI calmanin kurulu
 // oldugunu garanti eder (bkz. utils/notifications/continuity.ts).
 import { ensureUpcomingAlarms, shouldForceNextDay } from '../../../utils/notifications/continuity';
-import { generateId } from '../../../utils/idGenerator';
 import { createScopedLogger } from '../../../utils/logger';
 import { useReduceMotion } from '../../../hooks/useReduceMotion';
 import {
@@ -837,31 +836,20 @@ export function useAlarmController() {
       };
 
       const reminderTimeToUse = currentReminderTime || testReminderTime;
-      const snoozeId = generateId();
       const originalScheduledTime = resolveDoseTime();
-      const newSnoozeCount = currentSnoozeCount + 1;
 
       try {
-        const result = await scheduleSnoozeNotification({
-          medicine,
-          reminderTime: reminderTimeToUse,
-          snoozeDuration,
-          snoozeId,
-          originalScheduledTime,
-          snoozeCount: newSnoozeCount,
-        });
-
-        if (result) {
-          createSnooze(
-            medicine.id,
-            reminderTimeToUse.id,
+        await snoozeDose(
+          { settings, createSnooze },
+          {
+            medicine,
+            reminderTime: reminderTimeToUse,
             originalScheduledTime,
-            result.triggerTime,
-            result.notificationId
-          );
-        }
+            snoozeCount: currentSnoozeCount + 1,
+          }
+        );
       } catch (e) {
-        log.error('scheduleSnoozeNotification hatasi', { error: e });
+        log.error('Doz ertelenemedi', { error: e });
       }
 
       if (currentReminderTime && !isTestMode) {
@@ -967,8 +955,8 @@ export function useAlarmController() {
       // v2.0.1'in ilk hali bu iki kaygiyi "hicbir sey yazmadan kapat" ile
       // cozmeye calisiyordu; sonuc SESSIZ KACIRILAN DOZ oldu — yerel kayit
       // yok, bulut kaydi yok, bakici uyarisi yok. Ustelik sonradan da
-      // onarilamiyordu: `markMissedReminders` yalnizca BUGUNU ve 60 dk grace
-      // ile dolduruyor, uygulama ayni gun bir daha acilmazsa doz hic
+      // onarilamiyordu: `markMissedReminders` yalnizca BUGUNU ve DUNU 60 dk
+      // grace ile dolduruyor, uygulama iki gun acilmazsa doz hic
       // kaydedilmiyordu (utils/missedReminders.ts).
       //
       // `missed` bir KARAR degil BIR SONUCTUR ("hasta bu dozu yanitlamadi")

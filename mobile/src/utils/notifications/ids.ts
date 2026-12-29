@@ -86,6 +86,15 @@ export function getNightRepeatNotificationId(
   return `${NIGHT_REPEAT_PREFIX}${medicineId}-${reminderTimeId}-${index}`;
 }
 
+/** ERTELENEN dozun gece yinelemesi. Ana alarminkinden ayridir: ana alarm iptal edilince silinmez. */
+export function getSnoozeRepeatNotificationId(
+  medicineId: string,
+  reminderTimeId: string,
+  index: number
+): string {
+  return `${NIGHT_REPEAT_PREFIX}${medicineId}-${reminderTimeId}-snooze-${index}`;
+}
+
 export function isNightRepeatNotificationId(notificationId?: string): boolean {
   return !!notificationId?.startsWith(NIGHT_REPEAT_PREFIX);
 }

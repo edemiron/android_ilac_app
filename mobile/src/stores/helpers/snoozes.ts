@@ -86,7 +86,7 @@ export function filterSnoozesExcluding<T extends { id: string }>(
 //
 // "Bu doz kac kez ertelendi?" sorusunun TEK KAYNAGI `doseSnoozeCounts` haritasidir;
 // erteleme hakki da istatistik takvimi de buradan okur. Sayi ERTELEME ANINDA artar.
-// `snoozes`tan TURETILEMEZ: kayit, erteleme caldiktan birkac dakika sonra
+// `snoozes`tan TURETILEMEZ: kayit, erteleme caldiktan bir saat sonra
 // `cleanupStaleSnoozes` ile silinir. Calma saatinden de turetilemez: her erteleme yeni
 // bir saatte calar, saate gore sayan kod her calmada hakki bastan baslatir.
 //
