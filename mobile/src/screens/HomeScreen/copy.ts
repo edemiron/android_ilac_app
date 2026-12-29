@@ -1,6 +1,7 @@
 /** Bugün ekranının bütün metinleri: Türkçe ve İngilizce tek yerde. */
 import { differenceInMinutes, format, isSameDay, startOfMinute } from 'date-fns';
 import { enUS, tr as trLocale } from 'date-fns/locale';
+import type { UndoableDose, UndoOutcome } from '../../stores/helpers/doseUndo';
 import { getInstructionDisplay } from '../AlarmScreen/helpers';
 import { decodeDosage } from '../MedicinesScreen/helpers';
 import { isEarlyTake, type DayDose, type DaySlot, type DoseState } from './dayBox';
@@ -312,6 +313,35 @@ export function getHomeCopy(language: string) {
       pick(`${names(doses)} alındı olarak işaretlendi`, `${names(doses)} marked as taken`),
     announceSkipped: (doses: DayDose[]) =>
       pick(`${names(doses)} atlandı olarak işaretlendi`, `${names(doses)} marked as skipped`),
+    undo: pick('Geri al', 'Undo'),
+    undoHint: pick(
+      'Geri almak için ekranın altındaki Geri al düğmesini kullanın.',
+      'To undo, use the Undo button at the bottom of the screen.'
+    ),
+    undoStrip: (undoable: ReadonlyArray<UndoableDose>): string => {
+      const [{ log, markedAt }] = undoable;
+      const subject =
+        undoable.length === 1
+          ? log.medicineName || pick('İlaç', 'Medicine')
+          : pick(`${undoable.length} ilaç`, `${undoable.length} medicines`);
+      return log.status === 'taken'
+        ? pick(
+            `${subject} alındı, ${clock(new Date(markedAt))}`,
+            `${subject} taken, ${clock(new Date(markedAt))}`
+          )
+        : pick(`${subject} atlandı`, `${subject} skipped`);
+    },
+    undone: {
+      rings: pick('Geri alındı. Doz yeniden bekliyor.', 'Undone. The dose is waiting again.'),
+      silent: pick(
+        'Geri alındı. Doz bekliyor, alarmı bugün bir daha çalmaz.',
+        'Undone. The dose is waiting, but its alarm will not ring again today.'
+      ),
+      restored: pick(
+        'Geri alındı. Doz önceki durumuna döndü.',
+        'Undone. The dose is back to its previous status.'
+      ),
+    } satisfies Record<UndoOutcome, string>,
     names,
     /** Atlama penceresi: hangi ilaç, hangi saatin dozu. */
     skipSubject(doses: DayDose[], shownDate: Date): string {

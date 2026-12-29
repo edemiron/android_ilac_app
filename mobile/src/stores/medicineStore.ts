@@ -58,7 +58,7 @@ import {
 import { generateId } from '../utils/idGenerator';
 import { getSyncQueue } from '../utils/syncQueue';
 // Hesap sinirinda bellekten de temizlenen, kullaniciya ozel saglik verisi kaynaklari.
-import { clearOutbox } from '../utils/outboxStore';
+import { clearOutbox, enqueueOutbox, removeFromOutbox } from '../utils/outboxStore';
 import { isCloudSyncAllowed, resetConsents, setActiveConsentUser } from './consentStore';
 import { useMedicalIdStore } from './medicalIdStore';
 import { useSymptomStore } from './symptomStore';
@@ -106,12 +106,13 @@ import {
   cancelMedicineNotifications,
   NotificationDriftReport,
   scheduleMedicineNotification,
+  scheduleSnoozeNotification,
   stopAlarmVibration,
 } from '../utils/notifications';
 // Bildirim kimliklerinin tek kaynagi — 'alarm-' literal'i burada uretilmez.
-import { getAlarmNotificationId } from '../utils/notifications/ids';
+import { buildSnoozeNotificationId, getAlarmNotificationId } from '../utils/notifications/ids';
 // Alarm zinciri: doz cozumlendiginde bir SONRAKI calmanin kurulmasi.
-import { shouldForceNextDay } from '../utils/notifications/continuity';
+import { isTodaysDoseClosed, shouldForceNextDay } from '../utils/notifications/continuity';
 // Hangi ayarin buluta gidip gitmedigi TEK KAYNAK: domain/settingsScope.ts
 import { stripDeviceLocalSettings } from '../domain/settingsScope';
 import { projectCaregiverLogs } from '../domain/caregiverLog';
@@ -147,6 +148,14 @@ import { persistWriteOrEnqueue } from '../utils/outboxFlusher';
 // medicineStore.ts — store olusturma + action dispatch + selector'lara odaklanir.
 import { createDayReminderReader } from './helpers/dayReminders';
 import { sanitizeMedicineData } from './helpers/sanitize';
+import {
+  mergeUndoOutcomes,
+  planAlarmRestore,
+  restoreMedicineLogs,
+  withoutUndoableLogs,
+  type UndoableDose,
+  type UndoOutcome,
+} from './helpers/doseUndo';
 import {
   resolveMedicineLogArgs,
   buildMedicineLogSlotKey,
@@ -209,6 +218,14 @@ let notificationWorkChain: Promise<void> = Promise.resolve();
 export function whenNotificationWorkSettled(): Promise<void> {
   return notificationWorkChain;
 }
+
+/**
+ * Geri alınabilir dozun kuyruktaki yedeği bu süreden önce teslim edilmez. Kaydı asıl gönderen
+ * `settleUndoableDoses`tir; yedek yalnız uygulama süre dolmadan kapanırsa işe yarar. Bu yüzden
+ * ekrandaki en uzun geri alma süresinden (erişilebilirlik ayarıyla 2 dakika) uzundur.
+ */
+const UNDO_FALLBACK_DELAY_MS = 3 * 60_000;
+
 const DEFAULT_ALARM_STATE: AlarmState = {
   isActive: false,
 };
@@ -221,6 +238,14 @@ export interface NotificationSelfHealResult extends NotificationDriftReport {
   repaired: boolean;
   cancelledNotificationIds: string[];
   snoozeNotificationUpdates: RescheduledSnoozeNotification[];
+}
+
+export interface DoseLogOptions {
+  /**
+   * Kayıt `settleUndoableDoses` çağrılana kadar buluta ve bakıcıya gitmez; o ana kadar
+   * `undoDoses` ile geri alınabilir (bkz. helpers/doseUndo.ts).
+   */
+  undoable?: boolean;
 }
 
 export interface SettingsUpdateOptions {
@@ -313,12 +338,17 @@ interface MedicineState {
      */
     resolvedScheduledTime?: string
   ) => { notificationId: string; activeSnoozes: Snooze[] };
+  /** Hastanın kararını bakıcıya bildirir ve buluta yazar. */
+  _publishDoseLog: (medicineLog: MedicineLog) => void;
+  /** Kaydı geri alma süresi dolana kadar telefonda tutar. */
+  _holdDoseLog: (dose: UndoableDose) => void;
 
   logMedicineTaken: (
     reminderTimeId: string,
     scheduledTime: string,
     medicineIdFallback?: string,
-    note?: string
+    note?: string,
+    options?: DoseLogOptions
   ) => void;
   logMedicineSkipped: (
     reminderTimeId: string,
@@ -326,8 +356,15 @@ interface MedicineState {
     medicineIdFallback?: string,
     note?: string,
     skipReason?: string,
-    skipReasonNote?: string
+    skipReasonNote?: string,
+    options?: DoseLogOptions
   ) => void;
+  /** Geri alma süresi dolmamış dozlar. Kalıcı DEĞİL: uygulama kapanınca geri alma biter. */
+  undoableDoses: UndoableDose[];
+  /** Bekleyen dozları birlikte geri alır; bekleyen yoksa `null` döner. */
+  undoDoses: () => UndoOutcome | null;
+  /** Geri alma süresini bitirir: bekleyen kayıtlar buluta ve bakıcıya gider. */
+  settleUndoableDoses: () => void;
   /**
    * Dozu "yanitlanmadi" olarak kaydeder.
    *
@@ -403,6 +440,16 @@ interface MedicineState {
   restoreFromBackup: (data: SyncData) => Promise<boolean>;
 }
 
+/** Aynı doz için yeni bir karar gelince önceki karar artık geri alınamaz, kesinleşir. */
+function settleIfHeld(
+  state: Pick<MedicineState, 'undoableDoses' | 'settleUndoableDoses'>,
+  replacedLog: MedicineLog | undefined
+): void {
+  if (state.undoableDoses.some(dose => dose.log.id === replacedLog?.id)) {
+    state.settleUndoableDoses();
+  }
+}
+
 // generateId is now imported from '../utils/idGenerator' - uses UUID v7
 
 /**
@@ -418,6 +465,7 @@ export const useMedicineStore = create<MedicineState>()(
       medicineLogs: [],
       snoozes: [],
       doseSnoozeCounts: {},
+      undoableDoses: [],
       settings: DEFAULT_USER_SETTINGS,
       alarmState: DEFAULT_ALARM_STATE,
       /**
@@ -457,7 +505,7 @@ export const useMedicineStore = create<MedicineState>()(
 
         // Use SyncQueue to prevent concurrent sync operations
         return getSyncQueue().enqueue(async () => {
-          const { medicines, reminderTimes, medicineLogs, settings } = get();
+          const { medicines, reminderTimes, medicineLogs, undoableDoses, settings } = get();
 
           set({ isSyncing: true, syncError: null });
 
@@ -465,7 +513,7 @@ export const useMedicineStore = create<MedicineState>()(
             await uploadAllDataToCloud(userId, {
               medicines,
               reminderTimes,
-              medicineLogs,
+              medicineLogs: withoutUndoableLogs(medicineLogs, undoableDoses),
               settings,
               // v1.7.8: silme kayitlari da yuklenir; yoksa diger cihaz
               // silinen ilaci geri diriltir (bkz. domain/deletions.ts).
@@ -705,7 +753,10 @@ export const useMedicineStore = create<MedicineState>()(
               await uploadAllDataToCloud(userId, {
                 medicines: stateToUpload.medicines,
                 reminderTimes: stateToUpload.reminderTimes,
-                medicineLogs: stateToUpload.medicineLogs,
+                medicineLogs: withoutUndoableLogs(
+                  stateToUpload.medicineLogs,
+                  stateToUpload.undoableDoses
+                ),
                 settings: stateToUpload.settings,
                 // v1.7.8: bkz. yukaridaki gerekce.
                 deletions: stateToUpload.deletions,
@@ -1295,14 +1346,164 @@ export const useMedicineStore = create<MedicineState>()(
         return { notificationId, activeSnoozes };
       },
 
+      _publishDoseLog: medicineLog => {
+        const { userId, medicines } = get();
+        if (!userId) return;
+
+        const medicine = findMedicineById(medicines, medicineLog.medicineId);
+        const { status, scheduledTime } = medicineLog;
+        if (medicine && (status === 'taken' || status === 'skipped')) {
+          import('../services/caregiverNotificationService').then(
+            ({ notifyCaregiversAboutMedicineStatus }) => {
+              notifyCaregiversAboutMedicineStatus(
+                userId,
+                medicine.name,
+                scheduledTime,
+                status
+              ).catch(err => log.error('Bakıcı bildirimi hatası', err));
+            }
+          );
+        }
+
+        // ⚠️ K5 — başarısız bulut yazımı KALICI kuyruğa gider.
+        // Eski desen `.catch(err => log.error('Failed to save log to cloud'))`
+        // idi: hata yalnızca loglanıyor, yazım KALICI OLARAK KAYBOLUYORDU.
+        // `memoryLocalCache()` yüzünden Firestore'un kendi offline kuyruğu da
+        // yok; yani çevrimdışı atlanan bir doz buluta hiç gitmiyordu.
+        // Artık NetInfo bağlantı döndüğünde veya uygulama ön plana
+        // geldiğinde teslim ediliyor (bkz. utils/outboxFlusher.ts).
+        // İdempotent: hedef doküman kimliği `medicineLog.id`, yeniden
+        // teslim çift kayıt üretmez.
+        persistWriteOrEnqueue(
+          'medicineLog',
+          medicineLog.id,
+          { userId, medicineLog },
+          async () => {
+            await saveMedicineLogToCloud(userId, medicineLog);
+            // Geri alınabilir dozun kuyruktaki yedeğine artık gerek yok.
+            await removeFromOutbox('medicineLog', medicineLog.id);
+          },
+          'Doz logu buluta yazılamadı'
+        );
+      },
+
+      _holdDoseLog: dose => {
+        const { userId } = get();
+        set(state => ({ undoableDoses: [...state.undoableDoses, dose] }));
+        if (!userId) return;
+
+        const backUp = async () => {
+          // Misafirin ya da bulut izni vermeyenin kaydı zaten gitmez: yedeği kuyrukta asılı kalırdı.
+          if (!(await isCloudSyncAllowed(userId))) return;
+          if (!get().undoableDoses.includes(dose)) return;
+          await enqueueOutbox(
+            'medicineLog',
+            dose.log.id,
+            { userId, medicineLog: dose.log },
+            dose.markedAt + UNDO_FALLBACK_DELAY_MS
+          );
+        };
+        backUp().catch(err => log.error('Geri alınabilir doz kuyruğa yedeklenemedi', err));
+      },
+
+      settleUndoableDoses: () => {
+        const { undoableDoses } = get();
+        if (undoableDoses.length === 0) return;
+        set({ undoableDoses: [] });
+        undoableDoses.forEach(dose => get()._publishDoseLog(dose.log));
+      },
+
+      undoDoses: () => {
+        const { undoableDoses, doseSnoozeCounts } = get();
+        if (undoableDoses.length === 0) return null;
+
+        const now = new Date();
+        const plans = undoableDoses.map(dose => {
+          const { medicineId, reminderTimeId, scheduledTime } = dose.log;
+          return planAlarmRestore(dose, now, triggerTime => {
+            const id = generateId();
+            return {
+              id,
+              medicineId,
+              reminderTimeId,
+              originalScheduledTime: scheduledTime,
+              triggerTime: triggerTime.toISOString(),
+              notificationId: buildSnoozeNotificationId(medicineId, reminderTimeId, id),
+              snoozeCount: getDoseSnoozeCount(doseSnoozeCounts, reminderTimeId, scheduledTime),
+              isActive: true,
+              createdAt: now.toISOString(),
+            };
+          });
+        });
+        const revived = plans.flatMap(plan => plan.snoozes);
+
+        set(state => ({
+          undoableDoses: [],
+          medicineLogs: restoreMedicineLogs(state.medicineLogs, undoableDoses),
+          snoozes: [
+            ...filterSnoozesExcluding(state.snoozes, new Set(revived.map(snooze => snooze.id))),
+            ...revived,
+          ],
+        }));
+
+        undoableDoses.forEach(({ log: undone, stockTaken }) => {
+          removeFromOutbox('medicineLog', undone.id).catch(err =>
+            log.error('Geri alınan doz kuyruktan çıkarılamadı', err)
+          );
+          if (stockTaken === 0) return;
+          const medicine = get().getMedicineById(undone.medicineId);
+          if (!medicine) return;
+          get().updateMedicineStock(medicine.id, (medicine.stockCount ?? 0) + stockTaken);
+          import('@notifee/react-native')
+            .then(({ default: notifee }) => notifee.cancelNotification(`stock_${medicine.id}`))
+            .catch(err => log.warn('Stok bildirimi kaldırılamadı', err));
+        });
+
+        // İptal işleri hâlâ sürüyor olabilir: alarmlar aynı sıranın SONUNA kurulur.
+        const toSchedule = plans.flatMap(plan => plan.toSchedule);
+        const rearm = async () => {
+          const { medicines, reminderTimes, medicineLogs, settings } = get();
+          for (const { log: undone } of undoableDoses) {
+            const medicine = findMedicineById(medicines, undone.medicineId);
+            const reminderTime = findReminderTimeById(reminderTimes, undone.reminderTimeId);
+            if (!medicine?.isActive || !reminderTime?.isEnabled) continue;
+
+            await scheduleMedicineNotification(
+              medicine,
+              reminderTime,
+              settings,
+              false,
+              isTodaysDoseClosed(medicineLogs, reminderTime.id)
+            );
+            for (const snooze of toSchedule) {
+              if (snooze.reminderTimeId !== reminderTime.id) continue;
+              await scheduleSnoozeNotification({
+                medicine,
+                reminderTime,
+                snoozeId: snooze.id,
+                originalScheduledTime: snooze.originalScheduledTime,
+                snoozeCount: snooze.snoozeCount,
+                settings,
+                triggerTime: new Date(snooze.triggerTime),
+              });
+            }
+          }
+        };
+        notificationWorkChain = notificationWorkChain
+          .then(rearm)
+          .catch(err => log.error('Geri alınan dozun alarmı kurulamadı', err));
+
+        return mergeUndoOutcomes(plans.map(plan => plan.outcome));
+      },
+
       // İlaç alındı olarak logla — Sprint 4 devamı: wrapper pattern.
       // _createMedicineLog helper'ı medicineStore.ts'te kalır (semantik
       // çözümleme: medicineId fallback, note, status). medicineLogs slice'a
       // bulk replace ile delege edilir (normalize wrapper'da).
-      logMedicineTaken: (reminderTimeId, scheduledTime, medicineIdFallback, note) => {
+      logMedicineTaken: (reminderTimeId, scheduledTime, medicineIdFallback, note, options) => {
         log.debug('logMedicineTaken called', { reminderTimeId, scheduledTime });
 
-        const { userId, medicines, reminderTimes, medicineLogs } = get();
+        const { medicines, reminderTimes, medicineLogs } = get();
 
         // ⚠️ v1.7.6 — AYNI DOZ İÇİN İKİNCİ ÇAĞRI YAN ETKİ ÜRETMEZ.
         //
@@ -1322,19 +1523,20 @@ export const useMedicineStore = create<MedicineState>()(
         // çözümlenmişse burada dururuz. (`skipped` → `taken` geçişi hâlâ
         // çalışır; yalnızca AYNI duruma ikinci geçiş engellenir.)
         const takenSlotKey = buildMedicineLogSlotKey(reminderTimeId, scheduledTime);
-        if (
-          medicineLogs.some(
-            entry =>
-              entry.status === 'taken' &&
-              buildMedicineLogSlotKey(entry.reminderTimeId, entry.scheduledTime) === takenSlotKey
-          )
-        ) {
+        const slotLogs = medicineLogs.filter(
+          entry =>
+            buildMedicineLogSlotKey(entry.reminderTimeId, entry.scheduledTime) === takenSlotKey
+        );
+        if (slotLogs.some(entry => entry.status === 'taken')) {
           log.warn('Bu doz zaten alindi olarak kayitli, yan etkiler tekrarlanmadi', {
             reminderTimeId,
             scheduledTime,
           });
           return;
         }
+
+        const [replacedLog] = normalizeMedicineLogsBySlot(slotLogs);
+        settleIfHeld(get(), replacedLog);
 
         // 1. Future guard (Günün tüm dozları erkenden alınabilir, sadece sonraki günlerin dozları engellenir)
         if (isScheduledTimeInFuture(scheduledTime, new Date(), 24 * 60 * 60 * 1000)) {
@@ -1364,23 +1566,7 @@ export const useMedicineStore = create<MedicineState>()(
         );
         if (!medicineLog) return;
 
-        // 4. Caregiver notification (mevcut kod)
-        // Sprint 28.2: pure helper'a delege edildi (findMedicineById)
-        const medicine = findMedicineById(medicines, medicineLog.medicineId);
-        if (userId && medicine) {
-          import('../services/caregiverNotificationService').then(
-            ({ notifyCaregiversAboutMedicineStatus }) => {
-              notifyCaregiversAboutMedicineStatus(
-                userId,
-                medicine.name,
-                scheduledTime,
-                'taken'
-              ).catch(err => log.error('Bakıcı bildirimi hatası', err));
-            }
-          );
-        }
-
-        // 5. _cleanupNotifications (helper)
+        // 4. _cleanupNotifications (helper)
         const { notificationId, activeSnoozes } = get()._cleanupNotifications(
           medicineLog.medicineId,
           reminderTimeId,
@@ -1401,26 +1587,21 @@ export const useMedicineStore = create<MedicineState>()(
         });
 
         // 8. decrementStock (sadece taken'da)
+        const readStock = () => get().getMedicineById(medicineLog.medicineId)?.stockCount ?? 0;
+        const stockBefore = readStock();
         get().decrementStock(medicineLog.medicineId);
 
-        // 9. Cloud save (mevcut kod)
-        if (userId) {
-          // ⚠️ K5 — başarısız bulut yazımı KALICI kuyruğa gider.
-          // Eski desen `.catch(err => log.error('Failed to save log to cloud'))`
-          // idi: hata yalnızca loglanıyor, yazım KALICI OLARAK KAYBOLUYORDU.
-          // `memoryLocalCache()` yüzünden Firestore'un kendi offline kuyruğu da
-          // yok; yani çevrimdışı atlanan bir doz buluta hiç gitmiyordu.
-          // Artık NetInfo bağlantı döndüğünde veya uygulama ön plana
-          // geldiğinde teslim ediliyor (bkz. utils/outboxFlusher.ts).
-          // İdempotent: hedef doküman kimliği `medicineLog.id`, yeniden
-          // teslim çift kayıt üretmez.
-          persistWriteOrEnqueue(
-            'medicineLog',
-            medicineLog.id,
-            { userId, medicineLog },
-            () => saveMedicineLogToCloud(userId, medicineLog),
-            'Doz logu buluta yazılamadı'
-          );
+        // 9. Bakıcı bildirimi + bulut
+        if (options?.undoable) {
+          get()._holdDoseLog({
+            log: medicineLog,
+            replacedLog,
+            stockTaken: stockBefore - readStock(),
+            snoozes: activeSnoozes,
+            markedAt: Date.now(),
+          });
+        } else {
+          get()._publishDoseLog(medicineLog);
         }
 
         // 10. Widget update (mevcut kod)
@@ -1444,28 +1625,29 @@ export const useMedicineStore = create<MedicineState>()(
         medicineIdFallback,
         note,
         skipReason,
-        skipReasonNote
+        skipReasonNote,
+        options
       ) => {
         log.debug('logMedicineSkipped called', { reminderTimeId, scheduledTime, skipReason });
 
-        const { userId, medicines, reminderTimes, medicineLogs } = get();
+        const { medicines, reminderTimes, medicineLogs } = get();
 
         // ⚠️ v1.7.6 — `logMedicineTaken` ile ayni gerekce: ayni dozu ikinci kez
         // atlamak bulut yazmasi ve bakici bildirimi tekrarlamamali.
         const skippedSlotKey = buildMedicineLogSlotKey(reminderTimeId, scheduledTime);
-        if (
-          medicineLogs.some(
-            entry =>
-              entry.status === 'skipped' &&
-              buildMedicineLogSlotKey(entry.reminderTimeId, entry.scheduledTime) === skippedSlotKey
-          )
-        ) {
+        const slotLogs = medicineLogs.filter(
+          entry =>
+            buildMedicineLogSlotKey(entry.reminderTimeId, entry.scheduledTime) === skippedSlotKey
+        );
+        if (slotLogs.some(entry => entry.status === 'skipped')) {
           log.warn('Bu doz zaten atlandi olarak kayitli, yan etkiler tekrarlanmadi', {
             reminderTimeId,
             scheduledTime,
           });
           return;
         }
+        const [replacedLog] = normalizeMedicineLogsBySlot(slotLogs);
+        settleIfHeld(get(), replacedLog);
 
         const resolvedArgs = resolveMedicineLogArgs(
           reminderTimeId,
@@ -1490,23 +1672,6 @@ export const useMedicineStore = create<MedicineState>()(
           medicineLog.skipReasonNote = skipReasonNote;
         }
 
-        // Sprint 28.2: pure helper'a delege edildi (findMedicineById)
-        const medicine = findMedicineById(medicines, medicineLog.medicineId);
-
-        // Bakıcı bildirimi gönder
-        if (userId && medicine) {
-          import('../services/caregiverNotificationService').then(
-            ({ notifyCaregiversAboutMedicineStatus }) => {
-              notifyCaregiversAboutMedicineStatus(
-                userId,
-                medicine.name,
-                scheduledTime,
-                'skipped'
-              ).catch(err => log.error('Bakıcı bildirimi hatası', err));
-            }
-          );
-        }
-
         const { notificationId, activeSnoozes } = get()._cleanupNotifications(
           medicineLog.medicineId,
           reminderTimeId,
@@ -1525,23 +1690,16 @@ export const useMedicineStore = create<MedicineState>()(
           cancelledSnoozes: activeSnoozes.length,
         });
 
-        if (userId) {
-          // ⚠️ K5 — başarısız bulut yazımı KALICI kuyruğa gider.
-          // Eski desen `.catch(err => log.error('Failed to save log to cloud'))`
-          // idi: hata yalnızca loglanıyor, yazım KALICI OLARAK KAYBOLUYORDU.
-          // `memoryLocalCache()` yüzünden Firestore'un kendi offline kuyruğu da
-          // yok; yani çevrimdışı atlanan bir doz buluta hiç gitmiyordu.
-          // Artık NetInfo bağlantı döndüğünde veya uygulama ön plana
-          // geldiğinde teslim ediliyor (bkz. utils/outboxFlusher.ts).
-          // İdempotent: hedef doküman kimliği `medicineLog.id`, yeniden
-          // teslim çift kayıt üretmez.
-          persistWriteOrEnqueue(
-            'medicineLog',
-            medicineLog.id,
-            { userId, medicineLog },
-            () => saveMedicineLogToCloud(userId, medicineLog),
-            'Doz logu buluta yazılamadı'
-          );
+        if (options?.undoable) {
+          get()._holdDoseLog({
+            log: medicineLog,
+            replacedLog,
+            stockTaken: 0,
+            snoozes: activeSnoozes,
+            markedAt: Date.now(),
+          });
+        } else {
+          get()._publishDoseLog(medicineLog);
         }
 
         // Widget'ı güncelle (ilaç atlandı)
@@ -2219,6 +2377,7 @@ export const useMedicineStore = create<MedicineState>()(
             // ama bos baslamak daha temiz.
             deletions: EMPTY_DELETIONS,
             doseSnoozeCounts: {},
+            undoableDoses: [],
           });
 
           log.info('Tum veriler basariyla temizlendi');

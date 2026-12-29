@@ -25,6 +25,7 @@ import {
   flushOutbox,
   getOutboxEntries,
   getOutboxSize,
+  removeFromOutbox,
 } from '../../utils/outboxStore';
 
 beforeEach(async () => {
@@ -150,6 +151,55 @@ describe('outboxStore — clearOutbox yarislari (hesap siniri)', () => {
     await flushOutbox(deliver);
 
     expect(deliver).toHaveBeenCalledTimes(1);
+    expect(await getOutboxSize()).toBe(0);
+  });
+});
+
+describe('outboxStore — geri alınabilir doz (gecikmeli giriş)', () => {
+  const deliver = () => jest.fn().mockResolvedValue(undefined);
+
+  it('zamanı gelmeden teslim edilmez, zamanı gelince edilir', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000);
+    await enqueueOutbox('medicineLog', 'log-1', {}, 5_000);
+
+    const early = deliver();
+    await flushOutbox(early);
+    expect(early).not.toHaveBeenCalled();
+
+    now.mockReturnValue(5_000);
+    const due = deliver();
+    await flushOutbox(due);
+    expect(due).toHaveBeenCalledTimes(1);
+    now.mockRestore();
+  });
+
+  it('aynı kayıt gecikmesiz yeniden eklenirse hemen teslim edilebilir', async () => {
+    await enqueueOutbox('medicineLog', 'log-1', {}, Date.now() + 60_000);
+    await enqueueOutbox('medicineLog', 'log-1', {});
+
+    const due = deliver();
+    await flushOutbox(due);
+    expect(due).toHaveBeenCalledTimes(1);
+  });
+
+  it('çıkarılan giriş hem bellekten hem diskten silinir, diğerleri kalır', async () => {
+    await enqueueOutbox('medicineLog', 'log-1', {});
+    await enqueueOutbox('medicineLog', 'log-2', {});
+    await enqueueOutbox('caregiverAlert', 'log-1', {});
+    await removeFromOutbox('medicineLog', 'log-1');
+
+    __resetOutboxCacheForTests();
+    expect((await getOutboxEntries()).map(entry => `${entry.kind}:${entry.id}`)).toEqual([
+      'medicineLog:log-2',
+      'caregiverAlert:log-1',
+    ]);
+  });
+
+  it('ekleme bitmeden çıkarma istenirse giriş geride kalmaz', async () => {
+    const adding = enqueueOutbox('medicineLog', 'log-1', {});
+    const removing = removeFromOutbox('medicineLog', 'log-1');
+    await Promise.all([adding, removing]);
+
     expect(await getOutboxSize()).toBe(0);
   });
 });

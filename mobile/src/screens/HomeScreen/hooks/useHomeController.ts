@@ -50,6 +50,7 @@ export function useHomeController() {
   const updateSettings = useMedicineStore(state => state.updateSettings);
   const logMedicineTaken = useMedicineStore(state => state.logMedicineTaken);
   const logMedicineSkipped = useMedicineStore(state => state.logMedicineSkipped);
+  const settleUndoableDoses = useMedicineStore(state => state.settleUndoableDoses);
   const createSnooze = useMedicineStore(state => state.createSnooze);
 
   /** `null` = bugün; böylece gece yarısından sonra ekran yeni güne geçer. */
@@ -143,16 +144,21 @@ export function useHomeController() {
 
   const takeDoses = (doses: DayDose[]) => {
     if (doses.length === 0) return;
+    // "Geri al" yalnız son işarete bakar: öncekinin süresi burada biter.
+    settleUndoableDoses();
     doses.forEach(({ reminder, scheduledTime }) =>
-      logMedicineTaken(reminder.reminderTime.id, scheduledTime, reminder.medicine.id)
+      logMedicineTaken(reminder.reminderTime.id, scheduledTime, reminder.medicine.id, undefined, {
+        undoable: true,
+      })
     );
     haptics.trigger('success');
-    AccessibilityInfo.announceForAccessibility(copy.announceTaken(doses));
+    AccessibilityInfo.announceForAccessibility(`${copy.announceTaken(doses)}. ${copy.undoHint}`);
     setOpenSlotKey(null);
   };
 
   const skipDoses = (doses: DayDose[], reason: string, note?: string) => {
     if (doses.length === 0) return;
+    settleUndoableDoses();
     doses.forEach(({ reminder, scheduledTime }) =>
       logMedicineSkipped(
         reminder.reminderTime.id,
@@ -160,11 +166,12 @@ export function useHomeController() {
         reminder.medicine.id,
         note,
         reason,
-        note
+        note,
+        { undoable: true }
       )
     );
     haptics.trigger('light');
-    AccessibilityInfo.announceForAccessibility(copy.announceSkipped(doses));
+    AccessibilityInfo.announceForAccessibility(`${copy.announceSkipped(doses)}. ${copy.undoHint}`);
     setOpenSlotKey(null);
   };
 

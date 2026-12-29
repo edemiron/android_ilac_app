@@ -159,11 +159,13 @@ async function persist(): Promise<void> {
  * @param kind      yükün türü (teslim edici seçimi için)
  * @param id        hedef doküman kimliği — idempotency anahtarı
  * @param payload   serileştirilebilir yük
+ * @param notBefore bu andan önce teslim edilmez (geri alınabilir doz; bkz. helpers/doseUndo.ts)
  */
 export async function enqueueOutbox(
   kind: OutboxKind,
   id: string,
-  payload: Record<string, unknown>
+  payload: Record<string, unknown>,
+  notBefore: number = Date.now()
 ): Promise<void> {
   if (!id) {
     log.error('enqueueOutbox: boş id, giriş atlandı');
@@ -181,7 +183,12 @@ export async function enqueueOutbox(
   // çift giriş oluşmasın. Mevcut girişin yükünü tazelemek yeterli.
   const existingIndex = entries.findIndex(e => e.id === id && e.kind === kind);
   if (existingIndex >= 0) {
-    entries[existingIndex] = { ...entries[existingIndex], payload };
+    const existing = entries[existingIndex];
+    entries[existingIndex] = {
+      ...existing,
+      payload,
+      nextAttemptAt: Math.min(existing.nextAttemptAt, notBefore),
+    };
     cache = entries;
     await persist();
     return;
@@ -194,7 +201,7 @@ export async function enqueueOutbox(
     payload,
     createdAt: now,
     attempts: 0,
-    nextAttemptAt: now,
+    nextAttemptAt: notBefore,
   });
 
   // Tavan aşımı: EN ESKİ giriş düşürülür. Sessiz değil — klinik veri kaybı
@@ -211,6 +218,15 @@ export async function enqueueOutbox(
   cache = entries;
   await persist();
   log.debug('Outbox giriş eklendi', { kind, id, size: entries.length });
+}
+
+/** Girişi teslim etmeden kuyruktan çıkarır (geri alınan ya da doğrudan yazılan kayıt). */
+export async function removeFromOutbox(kind: OutboxKind, id: string): Promise<void> {
+  const entries = await load();
+  const rest = entries.filter(entry => !(entry.id === id && entry.kind === kind));
+  if (rest.length === entries.length) return;
+  cache = rest;
+  await persist();
 }
 
 /**

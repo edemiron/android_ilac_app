@@ -2,6 +2,21 @@
 
 **Son güncelleme:** 2026-12-29
 
+## 🟡 2026-12-29 Bugün ekranında "Geri al"
+Yanlışlıkla "Aldım" ya da "Dozu atla" denen doz 10 saniye içinde geri alınır. Karar (2026-12-29): bakıcı bildirimi ve bulut kaydı bu süre dolunca gider; geri alınan doz telefondan hiç çıkmaz.
+- [x] Temel: Kutu dalı bu dala yerelde birleştirildi (`734d1d15`).
+- [x] Bekletme: süre içinde ne tekil kayıt ne tam eşitleme ne kuyruk kaydı gönderir. Uygulama kapanırsa kayıt sonraki açılışta gider.
+- [x] Doz kaydı: geri alınan kayıt silinir, yerine geçtiği "kaçtı" ya da "atlandı" kaydı geri gelir, eşitleme dozu geri getirmez.
+- [x] Stok: gerçekten düşen adet güncel stoğa eklenir, "stok azalıyor" bildirimi kaldırılır.
+- [x] Alarm: bugünün alarmı ve erteleme geri kurulur, sonraki günün alarmı kaybolmaz. Süreye denk gelen alarm hemen çalar.
+- [x] Ekran: şerit, Kolay Mod, büyük yazı, Türkçe ve İngilizce metin.
+- [x] Testler, tip denetimi, lint; emülatörde gerçek alarmla deneme.
+- [ ] `master` ile birleştirme (Kutu dalıyla birlikte). Dala commit edildi.
+- [ ] **Cihaz:** bakıcı hesabı bağlı telefonda "Aldım" → 10 saniye içinde geri al → bakıcıya bildirim gitmemeli. Geri almadan bekle → 10 saniye sonra bir bildirim gitmeli.
+- [ ] **Cihaz:** TalkBack açıkken şerit duyuruluyor ve düğmeye süre dolmadan ulaşılıyor mu?
+- Kapsam dışı: süre dolduktan sonra geri alma, alarm ekranı ve bildirimdeki "Aldım".
+- Kayıt: [`docs/archive/v2.5.1_2026-12-29_16-48_bugun-geri-al.md`](../archive/v2.5.1_2026-12-29_16-48_bugun-geri-al.md)
+
 ## 🟡 2026-12-29 "Kutu" tasarımı uygulamaya geçiyor: Bugün ekranı
 Karar (2026-12-29): bütün ekranlar Kutu olacak, Material 3 dalı (`claude/flow-mcp-app-redesign-11141b`) rafta kaldı, birleştirilmeyecek. Şartname: [`docs/design/yeniden-tasarim/`](../design/yeniden-tasarim/README.md).
 - [x] Günün hatırlatmaları tek yerden okunuyor (`stores/helpers/dayReminders.ts`); şerit ile kartın sayısı artık aynı.
@@ -16,7 +31,7 @@ Karar (2026-12-29): bütün ekranlar Kutu olacak, Material 3 dalı (`claude/flow
 - [ ] Sıradaki ekranlar: İlaçlarım, Takvim, Ayarlar, İlaç ekle, Alarm.
 - [ ] **Var olan alarm hataları (denetimde bulundu, bu işte dokunulmadı):** alarm ekranındaki "Ertele" kullanıcının ayarını geçirmiyor (`useAlarmController.ts:845`), gizlenen ilaç adı bildirimde görünebilir. `markMissedReminders` bekleyen ertelemeyi bilmiyor, bakıcıya erken "kaçtı" bildirimi gidebilir.
 - [ ] **Karar gerekiyor:** dün gece kaçan doz sabah Bugün'de görünmüyor. Hafta şeridinden dünü açınca görülür, Kolay Mod'da şerit olmadığı için görülmez.
-- [ ] **Sonraki iş:** işaretlenen dozu geri alma. Bulut kaydı, bakıcı bildirimi, stok ve alarm birlikte geri dönmeli; bu yüzden ayrı iş.
+- [x] İşaretlenen dozu geri alma: ayrı iş olarak yapıldı (yukarıdaki bölüm).
 - [ ] **Eczacı ya da hekim onayı:** gecikme süreleri, etkileşim, unutulan doz ve yan etki cümleleri (liste README'de).
 - Demo kaydı: [`docs/archive/v2.5.1_2026-12-29_05-10_yeniden-tasarim-demosu.md`](../archive/v2.5.1_2026-12-29_05-10_yeniden-tasarim-demosu.md)
 - Uygulama kaydı: [`docs/archive/v2.5.1_2026-12-29_14-52_kutu-bugun-ekrani.md`](../archive/v2.5.1_2026-12-29_14-52_kutu-bugun-ekrani.md)
