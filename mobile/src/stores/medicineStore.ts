@@ -63,7 +63,10 @@ import { clearOutbox } from '../utils/outboxStore';
 import { isCloudSyncAllowed, resetConsents, setActiveConsentUser } from './consentStore';
 import { useMedicalIdStore } from './medicalIdStore';
 import { useSymptomStore } from './symptomStore';
-import { markMissedReminders as calculateMissedReminders } from '../utils/missedReminders';
+import {
+  DEFAULT_GRACE_PERIOD_MINUTES,
+  markMissedReminders as calculateMissedReminders,
+} from '../utils/missedReminders';
 import { validateSyncData } from '../utils/syncDataValidator';
 import {
   calculateAdherenceRate,
@@ -106,6 +109,7 @@ import {
   cancelAllNotifications,
   cancelNotification,
   cancelMedicineNotifications,
+  dismissNotification,
   NotificationDriftReport,
   scheduleMedicineNotification,
   stopAlarmVibration,
@@ -1669,9 +1673,16 @@ export const useMedicineStore = create<MedicineState>()(
       },
 
       markMissedReminders: () => {
-        const { medicines, reminderTimes, medicineLogs, userId } = get();
+        const { medicines, reminderTimes, medicineLogs, snoozes, userId } = get();
 
-        const missedLogs = calculateMissedReminders(medicines, reminderTimes, medicineLogs);
+        const missedLogs = calculateMissedReminders(
+          medicines,
+          reminderTimes,
+          medicineLogs,
+          new Date(),
+          DEFAULT_GRACE_PERIOD_MINUTES,
+          snoozes
+        );
 
         if (missedLogs.length > 0) {
           set(state => ({
@@ -1681,9 +1692,8 @@ export const useMedicineStore = create<MedicineState>()(
           if (userId) {
             for (const missedLog of missedLogs) {
               // K5 — toplu `missed` doldurması da kalıcı kuyruğa gider.
-              // NOT: bu yol yalnızca BUGÜNÜ dolduruyor (`missedReminders.ts`
-              // `startsWith(today)` — O2 hâlâ açık), ama en azından yazdığı
-              // kayıtlar artık bağlantı yokken kaybolmuyor.
+              // NOT: bu yol yalnızca BUGÜNÜ ve DÜNÜ dolduruyor (`missedReminders.ts`);
+              // uygulama iki günden uzun açılmazsa aradaki günler kayıtsız kalır.
               persistWriteOrEnqueue(
                 'medicineLog',
                 missedLog.id,
@@ -1806,13 +1816,14 @@ export const useMedicineStore = create<MedicineState>()(
       cleanupStaleSnoozes: async () => {
         const { snoozes, medicines, reminderTimes } = get();
         const now = new Date();
-        const staleThreshold = 5 * 60 * 1000;
+        // Çalmış erteleme, yanıt süresi dolana kadar kaçan doz hesabının dayanağıdır.
+        const staleThreshold = DEFAULT_GRACE_PERIOD_MINUTES * 60 * 1000;
 
         const staleSnoozes = snoozes.filter(s => {
           if (!s.isActive) return false;
 
           const triggerTime = parseSnoozeTriggerTime(s.triggerTime);
-          const isStale = !triggerTime || triggerTime.getTime() + staleThreshold < now.getTime();
+          const isStale = !triggerTime || triggerTime.getTime() + staleThreshold <= now.getTime();
 
           // Sprint 29.2: pure helper'a delege edildi (hasActiveMedicineById)
           const medicineExists = hasActiveMedicineById(medicines, s.medicineId);
@@ -1831,6 +1842,18 @@ export const useMedicineStore = create<MedicineState>()(
         }
 
         for (const snooze of staleSnoozes) {
+          // Doz yeniden ertelendiyse native alarm ve gece yinelemeleri YENI ertelemenindir
+          // (hatirlatma basina tek yuva); yalnizca eski bildirim kapatilir.
+          const isSnoozedAgain = snoozes.some(
+            other =>
+              other.isActive &&
+              other.reminderTimeId === snooze.reminderTimeId &&
+              !staleSnoozes.includes(other)
+          );
+          if (isSnoozedAgain) {
+            await dismissNotification(snooze.notificationId);
+            continue;
+          }
           try {
             // Kimlikler ACIKCA: bayat erteleme kaydinin ilaci/hatirlatmasi
             // silinmis olabilir, store'dan cozumlenemez.

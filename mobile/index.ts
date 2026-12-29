@@ -2,8 +2,6 @@ import { AppRegistry, DeviceEventEmitter } from 'react-native';
 import notifee, {
   EventType,
   Event,
-  TriggerType,
-  AlarmType,
   AndroidImportance,
   AndroidCategory,
   AndroidVisibility,
@@ -40,11 +38,7 @@ import {
 } from './src/services/caregiverNotification';
 // Bildirim metninin TEK KAYNAGI. Bu dosya eskiden ilac adini BASLIKTAN
 // ayristiriyordu; bkz. content.ts dosya basi.
-import {
-  buildSnoozeTitle,
-  buildSnoozeBody,
-  parseMedicineNameFromLegacyTitle,
-} from './src/utils/notifications/content';
+import { parseMedicineNameFromLegacyTitle } from './src/utils/notifications/content';
 // "Bu doz bugun zaten alindi mi?" kararinin TEK KAYNAGI. Eskiden bu dosyada
 // kendi kopyasi vardi ve `reminderTimeId || medicineId` OR'u yuzunden ilacin
 // herhangi bir dozu kaydedilince o gunun DIGER dozlarinin alarmi da
@@ -52,6 +46,9 @@ import {
 import { isLogOnLocalDate } from './src/domain/doseLog';
 import { buildHandledAlarmKey, resolveDoseLogTime } from './src/domain/alarmDose';
 import { getDoseSnoozeCount } from './src/stores/helpers/snoozes';
+import { snoozeDose } from './src/stores/helpers/snoozeDose';
+import { cancelSnoozeRepeats } from './src/utils/notifications/nightRepeats';
+import type { Medicine } from './src/types';
 import { hasRingingDoseBeenLogged, type AlarmNavigationData } from './src/utils/alarmNavigation';
 import { applyPendingNativeAlarmActions } from './src/utils/notifications/nativeAlarmActions';
 import {
@@ -300,6 +297,10 @@ async function cancelAlarmCompletely(notification: any): Promise<void> {
   }
   const medId = notification?.data?.medicineId as string;
   const remId = notification?.data?.reminderTimeId as string;
+  // Ana alarmin yinelemelerini `continueAlarmChain` temizler; ertelemeninkileri burasi.
+  if (medId && remId && notification?.data?.isSnooze === 'true') {
+    await cancelSnoozeRepeats(medId, remId);
+  }
   if (medId && remId) {
     const alarmId = `alarm-${medId}-${remId}`;
     try {
@@ -596,16 +597,13 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
     } else if (actionId === 'snooze') {
       console.log('[BG] Erteleniyor:', medicineId);
       try {
-        const { snoozeDuration, maxSnoozeCount } = snoozeSettings ?? (await getSnoozeSettings());
-        const snoozeCount = usedSnoozeCount + 1;
-
         // ⚠️ v1.7.7 — SESSIZ ATLAMA KALDIRILDI. N HAK = N ERTELEME.
         // ════════════════════════════════════════════════════════════════
         // Eskiden burada `snoozeCount >= maxSnoozeCount` vardi ve limit
         // dolunca ARKA PLANDA sessizce `logMedicineSkipped` yaziyordu. Iki
         // ayri hata:
         //
-        //   1. Sinir yanlisti. `snoozeCount` yukarida ZATEN +1 edilmis; yani
+        //   1. Sinir yanlisti. `snoozeCount` ZATEN +1 edilmisti; yani
         //      `maxSnoozeCount = 3` iken UCUNCU erteleme (`snoozeCount = 3`)
         //      `3 >= 3` ile atlamaya donusuyordu. Kullanici bildirimden
         //      "Ertele"ye basiyor, uygulama dozu "atlandi" yaziyordu.
@@ -633,7 +631,7 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
               },
               data: {
                 ...(data || {}),
-                snoozeCount: String(maxSnoozeCount),
+                snoozeCount: String(usedSnoozeCount),
                 snoozeLimitReached: 'true',
               },
             });
@@ -643,63 +641,33 @@ notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
           return;
         }
 
-        const triggerTime = new Date(Date.now() + snoozeDuration * 60 * 1000);
-        const snoozeId = `bg-${Date.now()}`;
-        const notifId = `snooze-${snoozeId}`;
-        const timeStr = triggerTime.toLocaleTimeString('tr-TR', {
-          hour: '2-digit',
-          minute: '2-digit',
-        });
-        // v1.8.2: Ad artik bildirimin `data`sindan geliyor. Eskiden BASLIKTAN
-        // ayristiriliyordu (`title.replace('💊 ', '')...`) — yani baslik
-        // bicimi, planlayici ile bu arka plan isleyicisi arasinda yazili
-        // olmayan bir sozlesmeydi. Ustelik regex yalnizca "(Ertelendi...)"
-        // ekini siliyordu; "(500mg)" dozu ADIN ICINDE kaliyordu, ertelenen
-        // bildirimde "Parol (500mg) (Ertelendi)" gorunuyordu.
-        // Baslik ayristirma yalnizca GUNCELLEME ONCESINDEN kalan, hala
-        // ekranda duran bildirimler icin yedek olarak duruyor.
-        const medicineName =
-          (typeof data?.medicineName === 'string' && data.medicineName.trim()) ||
-          parseMedicineNameFromLegacyTitle(notification.title);
-
-        await notifee.createTriggerNotification(
+        const state = useMedicineStore.getState();
+        // Ilac kayitta bulunamazsa (store yuklenemedi ya da test alarmi) erteleme yine kurulur:
+        // ad bildirimin `data`sindan gelir ve gizliyse zaten gizli yazilmistir. Basliktan
+        // ayristirma yalnizca GUNCELLEME ONCESINDEN ekranda kalan bildirimler icindir.
+        const medicine =
+          state.medicines.find(item => item.id === medicineId) ??
+          ({
+            id: medicineId,
+            name:
+              (typeof data?.medicineName === 'string' && data.medicineName.trim()) ||
+              parseMedicineNameFromLegacyTitle(notification.title),
+          } as Medicine);
+        const reminderTime = state.reminderTimes.find(item => item.id === reminderTimeId) ?? {
+          id: reminderTimeId,
+          medicineId,
+          time: logTime.slice(11, 16),
+          isEnabled: true,
+        };
+        await snoozeDose(
+          { settings: { ...state.settings, ...snoozeSettings }, createSnooze: state.createSnooze },
           {
-            id: notifId,
-            title: buildSnoozeTitle(medicineName, snoozeCount),
-            subtitle: timeStr,
-            body: buildSnoozeBody(notification.body, timeStr),
-            android: {
-              ...(notification.android || {}),
-              channelId: ALARM_CHANNEL_ID,
-            },
-            data: {
-              medicineId,
-              reminderTimeId,
-              scheduledTime: triggerTime.toISOString(),
-              originalScheduledTime: logTime,
-              isSnooze: 'true',
-              snoozeId,
-              snoozeCount: String(snoozeCount),
-              fullScreenAlarm: 'true',
-            },
-          },
-          {
-            type: TriggerType.TIMESTAMP,
-            timestamp: triggerTime.getTime(),
-            alarmManager: { allowWhileIdle: true, type: AlarmType.SET_ALARM_CLOCK },
+            medicine,
+            reminderTime,
+            originalScheduledTime: logTime,
+            snoozeCount: usedSnoozeCount + 1,
           }
         );
-
-        // Store'a kaydet
-        try {
-          useMedicineStore
-            .getState()
-            .createSnooze(medicineId, reminderTimeId, logTime, triggerTime, notifId);
-        } catch (_e) {
-          /* ignore */
-        }
-
-        console.log('[BG] Snooze planlandı:', notifId, triggerTime.toISOString());
       } catch (e) {
         console.error('[BG] Snooze hatası:', e);
       }

@@ -43,16 +43,15 @@ describe('kilit ekranı penceresi sözleşmesi', () => {
     expect(ambiguous).toEqual([]);
   });
 
+  // Uygulama kapalıyken erteleme (index.ts) kendi yükünü yazmaz, schedule.ts'tekini kullanır.
   it('ana, erteleme, açılış sonrası ve bakıcı bildirimleri taranır', () => {
     const dose = new Set(doseIdPayloads.filter(isDose).map(p => p.file));
     const patient = new Set(doseIdPayloads.filter(isPatientDose).map(p => p.file));
     expect([...dose]).toEqual(
-      expect.arrayContaining([
-        'src/utils/notifications/schedule.ts',
-        'src/utils/bootHandler.ts',
-        'index.ts',
-      ])
+      expect.arrayContaining(['src/utils/notifications/schedule.ts', 'src/utils/bootHandler.ts'])
     );
+    const snooze = doseIdPayloads.filter(p => /isSnooze: 'true'/.test(p.body)).map(p => p.file);
+    expect(snooze).toEqual(['src/utils/bootHandler.ts', 'src/utils/notifications/schedule.ts']);
     expect([...patient].sort()).toEqual([
       'src/services/caregiverNotification.ts',
       'src/services/caregiverWatchScheduler.ts',
