@@ -124,8 +124,11 @@ jest.mock('../../../utils/oemShieldEngine', () => ({ openOEMShieldSetting: jest.
 
 const mockScheduleSnooze = jest.fn();
 const mockCancelNotification = jest.fn((..._args: unknown[]) => Promise.resolve());
+const mockScheduleMain = jest.fn((..._args: unknown[]) => Promise.resolve('alarm-n1'));
+const mockDismissNotification = jest.fn((..._args: unknown[]) => Promise.resolve());
 jest.mock('../../../utils/notifications', () => ({
-  scheduleMedicineNotification: jest.fn(() => Promise.resolve('alarm-n1')),
+  scheduleMedicineNotification: (...args: unknown[]) => mockScheduleMain(...args),
+  dismissNotification: (...args: unknown[]) => mockDismissNotification(...args),
   cancelNotification: (...args: unknown[]) => mockCancelNotification(...args),
   scheduleSnoozeNotification: (...args: unknown[]) => mockScheduleSnooze(...args),
 }));
@@ -694,6 +697,55 @@ describe('Bugün ekranı', () => {
       expect(mockScheduleSnooze.mock.calls[0][0].settings).toMatchObject({
         hideMedicineNameInReminders: true,
       });
+    });
+
+    it('ertelenen dozun ana alarmı sonraki güne geçer, çalmış ertelemesi ekrandan kalkar', async () => {
+      at(9, 8, 12);
+      seedStore([{ time: '08:00' }], { seniorModeEnabled: true });
+      useMedicineStore.setState({
+        snoozes: [
+          {
+            id: 'eski',
+            medicineId: 'm1',
+            reminderTimeId: 'r1',
+            originalScheduledTime: '2026-09-09T08:00:00',
+            triggerTime: new Date(2026, 8, 9, 8, 11).toISOString(),
+            notificationId: 'snooze-eski',
+            snoozeCount: 1,
+            isActive: true,
+            createdAt: new Date(2026, 8, 9, 8, 1).toISOString(),
+          },
+        ],
+      });
+      mockScheduleSnooze.mockResolvedValue(snoozeScheduled);
+      const view = render(<HomeScreen />);
+
+      await act(async () => {
+        press(view, '15 dakika ertele');
+      });
+
+      expect(mockScheduleMain).toHaveBeenCalledTimes(1);
+      const [medicine, reminderTime, usedSettings, , nextDay] = mockScheduleMain.mock.calls[0];
+      expect(medicine).toMatchObject({ id: 'm1' });
+      expect(reminderTime).toMatchObject({ id: 'r1' });
+      expect(usedSettings).toMatchObject({ seniorModeEnabled: true });
+      expect(nextDay).toBe(true);
+      expect(mockDismissNotification.mock.calls).toEqual([['snooze-eski']]);
+      // İptal, yeni ertelemenin yinelemelerini de silerdi.
+      expect(mockCancelNotification).not.toHaveBeenCalled();
+    });
+
+    it('gece yarısını geçen dozda ana alarm bu akşama kurulur', async () => {
+      at(10, 0, 10);
+      seedStore([{ time: '23:50' }], { seniorModeEnabled: true });
+      mockScheduleSnooze.mockResolvedValue(snoozeScheduled);
+      const view = render(<HomeScreen />);
+
+      await act(async () => {
+        press(view, '15 dakika ertele');
+      });
+
+      expect(mockScheduleMain.mock.calls[0][4]).toBe(false);
     });
 
     it('hızlı çift dokunuş tek erteleme kurar', async () => {

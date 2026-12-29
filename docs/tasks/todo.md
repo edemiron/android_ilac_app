@@ -2,6 +2,14 @@
 
 **Son güncelleme:** 2026-12-29
 
+## ✅ 2026-12-29 "Geri al" ve erteleme işleri "Kutu" dalında birleşti
+Dal: `claude/android-design-list-6adda4`. `master` ve `claude/friendly-payne-08d129` alındı; `master`a birleştirilmedi.
+- [x] Bugün'ün ertelemesi ortak yoldan geçiyor (`snoozeDoses`): birlikte ertelenen dozların ya hepsi ertelenir ya hiçbiri.
+- [x] Bugün'den ertelenince ana alarm sonraki güne geçiyor. Gece Modu'nda eski yinelemeler sürüyor, aynı doz iki koldan çalıyordu.
+- [x] "Geri al" Gece Modu'nda kalan yinelemeyi de geri getiriyor. Alarm bir kez çaldıysa geri alınan doz o gece susuyordu.
+- [x] 5.693 test geçti; iki düzeltme emülatörde 22:30 dozuyla denendi.
+- [ ] Gerçek telefon ve release derlemesi denenmedi.
+
 ## ✅ 2026-12-29 "Kutu" tasarımı: İlaçlarım ekranı
 Kapsam yalnız liste ekranı. Demodaki ilaç sayfası uygulamada hiç yok; ayrı iş, satıra dokununca şimdilik düzenleme açılır.
 - [x] Ortak parçalar `HomeScreen` klasöründen çıkıyor: yazı ölçüsü ve bölüm başlığı.
@@ -41,11 +49,11 @@ Yanlışlıkla "Aldım" ya da "Dozu atla" denen doz 10 saniye içinde geri alın
 - [x] Gece Modu'na düşen erteleme tam ekran açmıyor, yanıtlanana kadar yineleniyor (kullanıcı kararı).
 - [ ] Native "10 Dk Ertele" düğmesi erteleme kaydı yazmıyor; kaçan doz hesabı onu görmüyor.
 - [ ] Dozu bakıcı başka telefondan işaretlerse bekleyen erteleme ve yinelemeleri iptal olmuyor.
-- [ ] Bugün ekranı dalı (`claude/android-design-list-6adda4`) birleşince o da `snoozeDose` kullansın, `ScheduleSnoozeParams.settings` zorunlu olsun.
+- [x] Bugün ekranı da ortak yoldan erteliyor (`snoozeDoses`), `ScheduleSnoozeParams.settings` zorunlu.
 - [x] **Emülatör (Android 15):** uygulama açıkken, kapalıyken, kilitli telefonda ve yeniden başlatmadan sonra erteleme; gece yinelemeleri, "Aldım" ve "kaçırıldı" süresi doğru. Ayrıntı arşiv kaydında.
 - [ ] **Cihaz (gerçek telefon):** Gece Modu'nda ertele → melodi 5 dk arayla duyuluyor, "Aldım" deyince duruyor.
 - [x] **Gece yarısını aşan doz:** "kaçırıldı" denetimi artık dünün dozlarına da bakıyor; 23:30 dozu ve geç ertelenen 22:30 dozu doğru güne yazılıyor. Emülatörde denendi.
-- [ ] **Kaçırıldı denetiminin kalan boşlukları:** uygulama iki günden uzun açılmazsa aradaki günler kayıtsız kalıyor; stok takibi açık ilaçta sonraki doz uygulama açılmadan alınırsa dünkü kaçan doz yazılmıyor (stok düşümü de ilacın değişiklik damgasını yeniliyor).
+- [ ] **Kaçırıldı denetiminin kalan boşlukları:** uygulama iki günden uzun açılmazsa aradaki günler kayıtsız kalıyor; stok takibi açık ilaçta sonraki doz uygulama açılmadan alınırsa dünkü kaçan doz yazılmıyor (stok düşümü de ilacın değişiklik damgasını yeniliyor). Bugün'de "Aldım" deyip geri almak da aynı damgayı yeniliyor: doz sonra yanıtsız kalırsa "kaçtı" yazılmıyor.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-29_16-06_ertelenen-doz-ayar-ve-kacan-doz.md`](../archive/v2.5.1_2026-12-29_16-06_ertelenen-doz-ayar-ve-kacan-doz.md)
 
 ## 🟡 2026-12-29 "Kutu" tasarımı uygulamaya geçiyor: Bugün ekranı

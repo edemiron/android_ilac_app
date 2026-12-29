@@ -117,6 +117,8 @@ import {
 import { buildSnoozeNotificationId, getAlarmNotificationId } from '../utils/notifications/ids';
 // Alarm zinciri: doz cozumlendiginde bir SONRAKI calmanin kurulmasi.
 import { isTodaysDoseClosed, shouldForceNextDay } from '../utils/notifications/continuity';
+import { resolveNotificationBehavior } from '../utils/notifications/behavior';
+import { resolveNightRepeatDates } from '../utils/notifications/nightRepeats';
 // Hangi ayarin buluta gidip gitmedigi TEK KAYNAK: domain/settingsScope.ts
 import { stripDeviceLocalSettings } from '../domain/settingsScope';
 import { projectCaregiverLogs } from '../domain/caregiverLog';
@@ -1418,13 +1420,13 @@ export const useMedicineStore = create<MedicineState>()(
       },
 
       undoDoses: () => {
-        const { undoableDoses, doseSnoozeCounts } = get();
+        const { undoableDoses, doseSnoozeCounts, medicines, settings } = get();
         if (undoableDoses.length === 0) return null;
 
         const now = new Date();
         const plans = undoableDoses.map(dose => {
           const { medicineId, reminderTimeId, scheduledTime } = dose.log;
-          return planAlarmRestore(dose, now, triggerTime => {
+          const createLateRing = (triggerTime: Date): Snooze => {
             const id = generateId();
             return {
               id,
@@ -1437,7 +1439,16 @@ export const useMedicineStore = create<MedicineState>()(
               isActive: true,
               createdAt: now.toISOString(),
             };
-          });
+          };
+          const medicine = findMedicineById(medicines, medicineId);
+          const repeatsAfter = (rangAt: Date) =>
+            medicine
+              ? resolveNightRepeatDates(
+                  resolveNotificationBehavior(medicine, settings, rangAt),
+                  rangAt
+                )
+              : [];
+          return planAlarmRestore(dose, now, createLateRing, repeatsAfter);
         });
         const revived = plans.flatMap(plan => plan.snoozes);
 

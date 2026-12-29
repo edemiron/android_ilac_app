@@ -247,3 +247,10 @@
 **Sorun:** İlaçlarım incelemesinde denetçiler iki erişilebilirlik bulgusunu "TalkBack denemesi yok" diye eledi. Emülatörde deneyince ikisi de gerçek çıktı: seçim modunun açılması ve arama sonucu hiç okunmuyordu. `accessibilityLiveRegion` boş sonuç metnini söylemeye yetmemişti.
 
 **Pratik kural:** Eleme gerekçesi "kanıt yok" ise bulguyu kapatma, dene. TalkBack'in söylediği, ayarlarındaki `pref_log_level` 2 yapılınca `logcat`te `Speaking fragment text="…"` satırında görünür.
+
+---
+
+## 32. Çakışmasız Birleşme Uyumlu Birleşme Değildir (2026-12-29)
+**Sorun:** "Geri al" ve gece yinelemeleri iki ayrı dalda yazıldı. Git kodda hiç çakışma göstermedi, bütün testler geçti; ama geri alma yinelemeleri bilmediği için geri alınan doz o gece susuyordu.
+
+**Pratik kural:** Birleştirmeden sonra "bir dalın eklediği bildirimi ya da kaydı öbür dalın iptal, geri alma ve yeniden kurma yolları tanıyor mu?" diye bak. İkisini birlikte kullanan bir test yaz.

@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-29 20:31** | v2.5.1 — "Geri al" ve erteleme düzeltmeleri "Kutu" dalında birleşti | [`v2.5.1_2026-12-29_20-31_geri-al-ve-erteleme-birlestirme.md`](./v2.5.1_2026-12-29_20-31_geri-al-ve-erteleme-birlestirme.md) | Birleştirme / Alarm |
 | `v2.5.1` | **2026-12-29 19:50** | v2.5.1 — İlaçlarım ekranı "Kutu" tasarımına geçti | [`v2.5.1_2026-12-29_19-50_kutu-ilaclarim-ekrani.md`](./v2.5.1_2026-12-29_19-50_kutu-ilaclarim-ekrani.md) | Tasarım / İlaçlarım ekranı |
 | `v2.5.1` | **2026-12-29 16:48** | v2.5.1 — Bugün ekranında "Geri al" | [`v2.5.1_2026-12-29_16-48_bugun-geri-al.md`](./v2.5.1_2026-12-29_16-48_bugun-geri-al.md) | Bugün ekranı / Doz kaydı |
 | `v2.5.1` | **2026-12-29 16:06** | v2.5.1 — Ertelenen doz: gizli ad sızmıyor, erken "kaçırıldı" yazılmıyor, gece yineleniyor | [`v2.5.1_2026-12-29_16-06_ertelenen-doz-ayar-ve-kacan-doz.md`](./v2.5.1_2026-12-29_16-06_ertelenen-doz-ayar-ve-kacan-doz.md) | Alarm / Gizlilik |

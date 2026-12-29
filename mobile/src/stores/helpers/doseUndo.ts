@@ -66,11 +66,15 @@ export interface AlarmRestorePlan {
  * Çalma anı bekleme süresine denk gelen alarm iptal edilmiş ve hiç çalmamıştır; hemen çalar.
  * Dozun kendi saatinin alarmı bu durumda `createLateRing` ile erteleme olarak kurulur: ana alarm
  * artık yalnız yarına kurulabilir.
+ *
+ * Gece Modu'nda çalmış alarm birkaç kez yinelenir (`repeatsAfter`; gündüz boştur) ve doz
+ * işaretlenince kalan yinelemeler de silinir. Geri alınan doz bunların ilkinde yeniden çalar.
  */
 export function planAlarmRestore(
   dose: UndoableDose,
   now: Date,
-  createLateRing: (triggerTime: Date) => Snooze
+  createLateRing: (triggerTime: Date) => Snooze,
+  repeatsAfter: (rangAt: Date) => Date[]
 ): AlarmRestorePlan {
   const ringAgainAt = new Date(now.getTime() + RING_AGAIN_DELAY_MS);
   const rangWhileHeld = (time: Date) =>
@@ -91,10 +95,22 @@ export function planAlarmRestore(
   const plannedAt = parseScheduledTime(dose.log.scheduledTime);
   if (dose.replacedLog) return { outcome: 'restored', snoozes, toSchedule };
 
-  if (plannedAt && rangWhileHeld(plannedAt)) {
-    const lateRing = createLateRing(ringAgainAt);
+  const ringLate = (time: Date) => {
+    const lateRing = createLateRing(time);
     snoozes.push(lateRing);
     toSchedule.push(lateRing);
+  };
+  if (plannedAt && rangWhileHeld(plannedAt)) ringLate(ringAgainAt);
+  if (toSchedule.length === 0) {
+    // Yinelemeler son kurulan alarma aittir: erteleme, öncekilerin yinelemelerini siler.
+    const lastRang = dose.snoozes
+      .map(snooze => parseSnoozeTriggerTime(snooze.triggerTime))
+      .reduce((last, time) => (time && (!last || time > last) ? time : last), plannedAt);
+    const nextRepeat =
+      lastRang && lastRang.getTime() <= dose.markedAt
+        ? repeatsAfter(lastRang).find(time => time.getTime() > dose.markedAt)
+        : undefined;
+    if (nextRepeat) ringLate(nextRepeat > ringAgainAt ? nextRepeat : ringAgainAt);
   }
   if (toSchedule.length > 0 || (plannedAt && plannedAt.getTime() > now.getTime())) {
     return { outcome: 'rings', snoozes, toSchedule };

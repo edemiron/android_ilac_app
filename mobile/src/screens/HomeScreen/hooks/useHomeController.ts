@@ -12,11 +12,12 @@ import { useHaptics } from '../../../hooks/useHaptics';
 import { useNow } from '../../../hooks/useNow';
 import { filterLowStockMedicines } from '../../../stores/helpers/dateTime';
 import { createDayReminderReader } from '../../../stores/helpers/dayReminders';
+import { snoozeDoses as armSnoozes } from '../../../stores/helpers/snoozeDose';
 import { getDoseSnoozeCount } from '../../../stores/helpers/snoozes';
 import { useMedicineStore } from '../../../stores/medicineStore';
-import { generateId } from '../../../utils/idGenerator';
 import { createScopedLogger } from '../../../utils/logger';
-import { cancelNotification, scheduleSnoozeNotification } from '../../../utils/notifications';
+import { dismissNotification, scheduleMedicineNotification } from '../../../utils/notifications';
+import { shouldForceNextDay } from '../../../utils/notifications/continuity';
 import { resolveSnoozeRights } from '../../AlarmScreen/helpers';
 import { getHomeCopy } from '../copy';
 import {
@@ -175,38 +176,30 @@ export function useHomeController() {
     setOpenSlotKey(null);
   };
 
-  /** Bütün dozların erteleme bildirimini kurar; biri kurulamazsa kurulanları geri alır. */
-  const armSnoozes = async (doses: DayDose[], minutes: number) => {
-    const armed: { dose: DayDose; snoozeId: string; notificationId: string; triggerTime: Date }[] =
-      [];
-    for (const dose of doses) {
-      const { medicine, reminderTime } = dose.reminder;
-      const snoozeId = generateId();
-      const used = getDoseSnoozeCount(doseSnoozeCounts, reminderTime.id, dose.scheduledTime);
-      const scheduled = await scheduleSnoozeNotification({
-        medicine,
-        reminderTime,
-        snoozeDuration: minutes,
-        snoozeId,
-        originalScheduledTime: dose.scheduledTime,
-        snoozeCount: used + 1,
-        // Verilmezse ilaç adını gizleme, sessiz saat ve melodi ayarı yok sayılır.
-        settings,
-      });
-      if (!scheduled) {
-        await Promise.all(
-          armed.map(({ notificationId, dose: { reminder } }) =>
-            cancelNotification(notificationId, {
-              medicineId: reminder.medicine.id,
-              reminderTimeId: reminder.reminderTime.id,
-            })
-          )
+  /**
+   * Ertelenen dozun çalmış bildirimleri kalkar, ana alarm sonraki güne geçer. Yapılmazsa Gece
+   * Modu'ndaki yinelemeler sürer ve aynı doz için telefon iki koldan çalar.
+   */
+  const clearRungAlarms = async (doses: DayDose[]) => {
+    try {
+      for (const { reminder, scheduledTime } of doses) {
+        const { medicine, reminderTime } = reminder;
+        await scheduleMedicineNotification(
+          medicine,
+          reminderTime,
+          settings,
+          false,
+          shouldForceNextDay(scheduledTime)
         );
-        throw new Error('Erteleme bildirimi kurulamadı');
+        const rung = snoozes.filter(
+          item => item.isActive && item.reminderTimeId === reminderTime.id
+        );
+        // Yalnız ekrandan kaldırılır: iptal etmek yeni ertelemenin yinelemelerini de silerdi.
+        for (const { notificationId } of rung) await dismissNotification(notificationId);
       }
-      armed.push({ dose, snoozeId, ...scheduled });
+    } catch (error) {
+      log.warn('Ertelenen dozun ana alarmı yenilenemedi', error);
     }
-    return armed;
   };
 
   /** Bildirim kurulurken gelen ikinci dokunuş ikinci bir alarm kurmasın. */
@@ -220,22 +213,22 @@ export function useHomeController() {
     }
     isSnoozing.current = true;
     try {
-      // Kayıt ve hak düşümü bildirimlerden sonra: kurulamayan erteleme hak harcamaz.
-      const armed = await armSnoozes(doses, minutes);
-      armed.forEach(({ dose, snoozeId, notificationId, triggerTime }) =>
-        createSnooze(
-          dose.reminder.medicine.id,
-          dose.reminder.reminderTime.id,
-          dose.scheduledTime,
-          triggerTime,
-          notificationId,
-          snoozeId
-        )
+      const snoozed = await armSnoozes(
+        { settings, createSnooze },
+        doses.map(({ reminder: { medicine, reminderTime }, scheduledTime }) => ({
+          medicine,
+          reminderTime,
+          originalScheduledTime: scheduledTime,
+          snoozeCount: getDoseSnoozeCount(doseSnoozeCounts, reminderTime.id, scheduledTime) + 1,
+        })),
+        minutes
       );
+      if (!snoozed) throw new Error('Erteleme bildirimi kurulamadı');
       // Pencere açılmaz: kapatılmadan bırakılırsa çalan alarmın düğmelerini örter. Kart yazar.
       haptics.trigger('success');
       AccessibilityInfo.announceForAccessibility(copy.announceSnoozed(doses, minutes));
       setOpenSlotKey(null);
+      await clearRungAlarms(doses);
     } catch (error) {
       log.warn('Erteleme başarısız', error);
       showError(copy.errorTitle, copy.snoozeFailed);

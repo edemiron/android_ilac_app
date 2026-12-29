@@ -1,14 +1,14 @@
 /**
  * Dozu erteleme — TEK YOL.
  *
- * Alarm ekranı ve bildirimdeki "Ertele" (uygulama açıkken `App.tsx`, kapalıyken `index.ts`)
- * buradan geçer. Üçü ayrı ayrı yazılıyken planlayıcıya ayar geçirmeyi unutuyordu; planlayıcı
+ * Bugün ekranı, alarm ekranı ve bildirimdeki "Ertele" (uygulama açıkken `App.tsx`, kapalıyken
+ * `index.ts`) buradan geçer. Ayrı ayrı yazılıyken planlayıcıya ayar geçirmeyi unutuyordu; planlayıcı
  * sessizce varsayılana düştüğü için gizlenen ilaç adı bildirime yazılıyor, Gece Modu yok sayılıyordu.
  *
  * Kayıt bildirimle AYNI `snoozeId`yi taşır: yeniden planlama bildirim kimliğini kayıttan üretir,
  * farklı olsaydı eskisinin yanına ikinci bir erteleme kurulurdu.
  */
-import { scheduleSnoozeNotification } from '../../utils/notifications';
+import { cancelNotification, scheduleSnoozeNotification } from '../../utils/notifications';
 import { generateId } from '../../utils/idGenerator';
 import type { Medicine, ReminderTime, UserSettings } from '../../types';
 
@@ -33,24 +33,59 @@ interface DoseToSnooze {
   snoozeCount: number;
 }
 
-/** Bildirim kurulamazsa kayıt da yazılmaz: hak düşmez. */
-export async function snoozeDose(store: SnoozeStore, dose: DoseToSnooze): Promise<void> {
+/**
+ * Birlikte ertelenen dozlar: ya hepsi ertelenir ya hiçbiri.
+ *
+ * Kayıt ve hak düşümü bildirimlerden SONRA yazılır: kurulamayan erteleme hak harcamaz. Biri
+ * kurulamazsa o ana dek kurulanlar iptal edilir ve `false` döner.
+ */
+export async function snoozeDoses(
+  store: SnoozeStore,
+  doses: DoseToSnooze[],
+  minutes?: number
+): Promise<boolean> {
   const { settings } = store;
-  const snoozeId = generateId();
-  const scheduled = await scheduleSnoozeNotification({
-    ...dose,
-    snoozeId,
-    snoozeDuration: settings.snoozeDuration || 5,
-    settings,
-  });
-  if (!scheduled) return;
+  const armed: {
+    dose: DoseToSnooze;
+    snoozeId: string;
+    notificationId: string;
+    triggerTime: Date;
+  }[] = [];
 
-  store.createSnooze(
-    dose.medicine.id,
-    dose.reminderTime.id,
-    dose.originalScheduledTime,
-    scheduled.triggerTime,
-    scheduled.notificationId,
-    snoozeId
+  for (const dose of doses) {
+    const snoozeId = generateId();
+    const scheduled = await scheduleSnoozeNotification({
+      ...dose,
+      snoozeId,
+      snoozeDuration: minutes ?? (settings.snoozeDuration || 5),
+      settings,
+    });
+    if (!scheduled) {
+      await Promise.all(
+        armed.map(({ notificationId, dose: { medicine, reminderTime } }) =>
+          cancelNotification(notificationId, {
+            medicineId: medicine.id,
+            reminderTimeId: reminderTime.id,
+          })
+        )
+      );
+      return false;
+    }
+    armed.push({ dose, snoozeId, ...scheduled });
+  }
+
+  armed.forEach(({ dose, snoozeId, notificationId, triggerTime }) =>
+    store.createSnooze(
+      dose.medicine.id,
+      dose.reminderTime.id,
+      dose.originalScheduledTime,
+      triggerTime,
+      notificationId,
+      snoozeId
+    )
   );
+  return true;
 }
+
+/** Çalan tek dozu kullanıcının erteleme süresi kadar erteler. */
+export const snoozeDose = (store: SnoozeStore, dose: DoseToSnooze) => snoozeDoses(store, [dose]);

@@ -523,6 +523,78 @@ describe('geri alma — alarm', () => {
     expect(result).toBe('rings');
   });
 
+  describe('Gece Modu (23.00–07.00, 5 dk arayla 3 yineleme)', () => {
+    const NIGHT_DOSE = '2026-09-09T23:00:00';
+    const takeAtNight = () =>
+      store().logMedicineTaken('r1', NIGHT_DOSE, 'm1', undefined, { undoable: true });
+    const scheduledSnoozes = () =>
+      mockScheduleSnooze.mock.calls.map(
+        ([request]) => (request as { triggerTime: Date }).triggerTime
+      );
+
+    beforeEach(() =>
+      useMedicineStore.setState({ reminderTimes: [{ ...reminderTime, time: '23:00' }] })
+    );
+
+    it('çalmış alarmın kalan yinelemesi geri gelir, erteleme hakkı harcanmaz', async () => {
+      at(23, 7);
+      takeAtNight();
+      at(23, 7, 6);
+      const result = store().undoDoses();
+      await settle();
+
+      // 23.05 çaldı; sıradaki yineleme 23.10'du.
+      expect(scheduledSnoozes()).toEqual([new Date(2026, 8, 9, 23, 10)]);
+      expect(mockCallOrder[mockCallOrder.length - 1]).toBe('schedule:snooze');
+      expect(store().doseSnoozeCounts).toEqual({});
+      expect(result).toBe('rings');
+    });
+
+    it('çalmış ertelemenin yinelemesi, ana alarmınkinin yerine geçer', async () => {
+      const rung = { ...snooze(new Date(2026, 8, 9, 23, 12)), originalScheduledTime: NIGHT_DOSE };
+      useMedicineStore.setState({ snoozes: [rung], doseSnoozeCounts: { 'r1|2026-09-09': 1 } });
+      at(23, 13);
+      takeAtNight();
+      const result = store().undoDoses();
+      await settle();
+
+      expect(scheduledSnoozes()).toEqual([new Date(2026, 8, 9, 23, 17)]);
+      expect(store().doseSnoozeCounts).toEqual({ 'r1|2026-09-09': 1 });
+      expect(result).toBe('rings');
+    });
+
+    it('yineleme bekleme süresine denk geldiyse hemen çalar', async () => {
+      at(23, 9, 57);
+      takeAtNight();
+      at(23, 10, 2);
+      store().undoDoses();
+      await settle();
+
+      expect(scheduledSnoozes()).toEqual([new Date(2026, 8, 9, 23, 10, 7)]);
+    });
+
+    it('bütün yinelemeler çaldıysa doz sessiz bekler', async () => {
+      at(23, 16);
+      takeAtNight();
+      const result = store().undoDoses();
+      await settle();
+
+      expect(mockScheduleSnooze).not.toHaveBeenCalled();
+      expect(result).toBe('silent');
+    });
+
+    it('saati gelmemiş dozda yineleme aranmaz: ana alarm kendi yinelemeleriyle kurulur', async () => {
+      at(22, 50);
+      takeAtNight();
+      const result = store().undoDoses();
+      await settle();
+
+      expect(mockScheduleSnooze).not.toHaveBeenCalled();
+      expect(mockCallOrder[mockCallOrder.length - 1]).toBe('schedule:today');
+      expect(result).toBe('rings');
+    });
+  });
+
   it('birlikte geri alınan ilaçlardan biri bile bugün çalmayacaksa bilgi "çalmaz" olur', () => {
     useMedicineStore.setState({
       medicines: [medicine, createMedicine({ id: 'm2', name: 'Coraspin' })],
