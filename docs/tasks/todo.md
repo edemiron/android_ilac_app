@@ -1,6 +1,15 @@
 # Proje TODO ve Sprint Durumu
 
-**Son güncelleme:** 2026-12-30
+**Son güncelleme:** 2027-01-01
+
+## ✅ 2027-01-01 Arka plan görevinin bittiği duyulmuyordu
+- [x] İncelendi: React Native 0.81.5 yeni mimaride `HeadlessJsTaskSupport` modülünü kaydetmiyor. Alarmlar saniyeler içinde kuruluyor, ama hizmet ve işlemci kilidi 1-2 dakika açık kalıyor.
+- [x] Düzeltildi: bitiş yedek modülle duyuruluyor, hizmet yalnız kendi görevlerini bekliyor, uygulama açılırken gelen görev düşmüyor. Hizmet 1-2 dakika yerine en çok 9 saniyede kapandı; bildirimden "Aldım" ve widget emülatörde doğru.
+- [ ] **Cihaz:** düzeltmeyi içeren APK'yı telefonda dene.
+- [ ] **Ayrı kusur (eskiden beri):** uygulama açıkken saat dilimi değişirse alarmlar eski dilimin saatinde kalıyor (13:00 dozu Tokyo'da 19:00).
+- [ ] React Native 0.86'ya geçince `HeadlessTaskFinishModule.kt` silinsin (sözleşme testi haber verir).
+- Düzeltme kaydı: [`docs/archive/v2.5.1_2027-01-01_00-01_arka-plan-gorevi-bitisi-duzeltildi.md`](../archive/v2.5.1_2027-01-01_00-01_arka-plan-gorevi-bitisi-duzeltildi.md)
+- Kayıt: [`docs/archive/v2.5.1_2026-12-31_23-25_arka-plan-gorevi-bitisi-duyulmuyor.md`](../archive/v2.5.1_2026-12-31_23-25_arka-plan-gorevi-bitisi-duyulmuyor.md)
 
 ## ✅ 2026-12-30 Yazı boyutu uygulama açıkken değişince kırpılma
 - [x] Neden: React Native 0.81'in ölçü önbelleği yazı ölçeğini bilmiyor, çizim ölçeği de süreç başında takılı kalıyor. İkisi native tarafta düzeltildi.
@@ -12,7 +21,8 @@
 ## ✅ 2026-12-30 Stok düzeltmesi "Kutu" ekranlarına uyarlandı
 - [x] "2 tablet" dozunda stok 2 düşüyor, "Geri al" aynı adedi geri koyuyor; ondalık stok Bugün ve İlaçlarım'da dile göre yazılıyor.
 - [x] Tam test (5.757 geçti), tip, lint ve ölü kod denetimi.
-- [ ] **Cihaz:** Kutu ve stok düzeltmesini birlikte içeren release APK'yı telefonda dene.
+- [x] İkisini birlikte içeren imzalı release APK derlendi, emülatörde açılış, stok, "Geri al" ve alarm denendi ([kayıt](../archive/v2.5.1_2026-12-30_01-53_kutu-ve-stok-release-apk.md)).
+- [ ] **Cihaz:** bu APK'yı asıl telefona (`43cebdf1`) kurup dene. Galaxy Note8'e 2026-12-31'de kuruldu, yalnız açılışı görüldü; önce saati düzelmeli.
 - [ ] Bakıcının ilaç listesinde "Kalan stok" hiç görünmüyor: ekran `med.stock` okuyor, kayıttaki ad `stockCount`.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-30_01-33_stok-duzeltmesi-kutuya-uyarlandi.md`](../archive/v2.5.1_2026-12-30_01-33_stok-duzeltmesi-kutuya-uyarlandi.md)
 

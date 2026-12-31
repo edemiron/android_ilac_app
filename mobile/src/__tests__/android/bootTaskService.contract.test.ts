@@ -119,14 +119,25 @@ describe('BootTaskService — shortService süre sözleşmesi', () => {
     // isShutDown bayrağı çift stopSelf / yarış durumunu engelliyor.
     expect(code).toMatch(/private fun shutdown\(/);
     expect(code).toMatch(/if \(isShutDown\)/);
-    expect(code).toMatch(/shutdown\("taskFinish"\)/);
     expect(code).toMatch(/shutdown\("hardStop"\)/);
+  });
+
+  it('başka bir arka plan görevi bitince kapanmıyor: kararı kendi görevlerini sayan temel sınıf verir', () => {
+    const onFinish = /override fun onHeadlessJsTaskFinish\([\s\S]*?\n {4}\}/.exec(code)?.[0];
+    expect(onFinish).toMatch(/super\.onHeadlessJsTaskFinish\(taskId\)/);
+    expect(onFinish).not.toMatch(/shutdown|stopSelf/);
+  });
+
+  it('React hazır değilken gelen başlatma düşmüyor, hazır olunca yineleniyor', () => {
+    const onStart = /override fun onStartCommand\([\s\S]*?\n {4}\}/.exec(code)?.[0];
+    expect(onStart).toMatch(/hasActiveReactInstance\(\)/);
+    expect(onStart).toMatch(/postDelayed\(\s*\{\s*onStartCommand\(intent, flags, startId\)/);
   });
 
   it('emniyet supabı onDestroy\'da geri alınıyor (main looper sızıntısı yok)', () => {
     const onDestroy = /override fun onDestroy\(\)[\s\S]*?super\.onDestroy\(\)/.exec(code);
     expect(onDestroy).not.toBeNull();
-    expect(onDestroy?.[0]).toMatch(/removeCallbacks\(\s*hardStopRunnable\s*\)/);
+    expect(onDestroy?.[0]).toMatch(/removeCallbacksAndMessages\(null\)/);
   });
 
   it('getTaskConfig sabiti kullanıyor, ham 180000 literali YOK', () => {

@@ -11,6 +11,10 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 - Yapay zekâ özellikleri Google Gemini yerine yuanyuaicloud.cn üzerinden `gpt-6.1-sol` modelini kullanıyor. İzin metni yeni hizmeti söylüyor ve izin yeniden soruluyor.
 - Çok ilaçlı listede etkileşim raporu yarıda kesilmiyor.
 
+### Fixed (2027-01-01 arka plan, yayınlanmadı)
+- "Alarmlar senkronize ediliyor" bildirimi iş bitince kapanıyor. Eskiden 1-2 dakika kalıyor, telefonu boş yere uyanık tutuyordu.
+- Uygulama yeniden açılırken alarm yenileme görevi artık düşmüyor.
+
 ### Fixed (2026-12-30 yazı boyutu, yayınlanmadı)
 - Telefonun yazı boyutu uygulama açıkken değişince metinler kesilmiyor. Eskiden uygulama kapatılıp açılana kadar "Aldım" yerine "Ald" görünüyordu.
 
