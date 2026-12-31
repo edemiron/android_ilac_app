@@ -2,6 +2,11 @@
 
 **Son güncelleme:** 2026-12-31
 
+## 🔎 2026-12-31 Arka plan görevinin bittiği duyulmuyor
+- [x] İncelendi: React Native 0.81.5 yeni mimaride `HeadlessJsTaskSupport` modülünü kaydetmiyor. Alarmlar saniyeler içinde kuruluyor, ama hizmet ve işlemci kilidi 1-2 dakika açık kalıyor.
+- [ ] Düzelt: yedek modül ekle; `BootTaskService` yalnız kendi görevi bitince kapansın; arka planda widget güncellemesini dene.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-31_23-25_arka-plan-gorevi-bitisi-duyulmuyor.md`](../archive/v2.5.1_2026-12-31_23-25_arka-plan-gorevi-bitisi-duyulmuyor.md)
+
 ## ✅ 2026-12-30 Stok düzeltmesi "Kutu" ekranlarına uyarlandı
 - [x] "2 tablet" dozunda stok 2 düşüyor, "Geri al" aynı adedi geri koyuyor; ondalık stok Bugün ve İlaçlarım'da dile göre yazılıyor.
 - [x] Tam test (5.757 geçti), tip, lint ve ölü kod denetimi.
