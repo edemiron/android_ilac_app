@@ -1,12 +1,12 @@
 # Proje TODO ve Sprint Durumu
 
-**Son güncelleme:** 2026-12-30
+**Son güncelleme:** 2026-12-31
 
 ## ✅ 2026-12-30 Stok düzeltmesi "Kutu" ekranlarına uyarlandı
 - [x] "2 tablet" dozunda stok 2 düşüyor, "Geri al" aynı adedi geri koyuyor; ondalık stok Bugün ve İlaçlarım'da dile göre yazılıyor.
 - [x] Tam test (5.757 geçti), tip, lint ve ölü kod denetimi.
 - [x] İkisini birlikte içeren imzalı release APK derlendi, emülatörde açılış, stok, "Geri al" ve alarm denendi ([kayıt](../archive/v2.5.1_2026-12-30_01-53_kutu-ve-stok-release-apk.md)).
-- [ ] **Cihaz:** bu APK'yı telefona kurup dene.
+- [ ] **Cihaz:** bu APK'yı asıl telefona (`43cebdf1`) kurup dene. Galaxy Note8'e 2026-12-31'de kuruldu, yalnız açılışı görüldü; önce saati düzelmeli.
 - [ ] Bakıcının ilaç listesinde "Kalan stok" hiç görünmüyor: ekran `med.stock` okuyor, kayıttaki ad `stockCount`.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-30_01-33_stok-duzeltmesi-kutuya-uyarlandi.md`](../archive/v2.5.1_2026-12-30_01-33_stok-duzeltmesi-kutuya-uyarlandi.md)
 
