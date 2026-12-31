@@ -100,6 +100,7 @@ import {
 import { ThemeTransitionOverlay } from './src/components/theme/ThemeTransitionOverlay';
 import type { AlarmScreenNavigationParams } from './src/utils/alarmNavigation';
 import { reRegisterAllAlarms } from './src/utils/bootHandler';
+import { forgetAllMedicineForms, reopenMedicineForm } from './src/utils/openMedicineForm';
 // K5 — kalıcı yazma kuyruğu flush koordinatörü (NetInfo + AppState).
 import { startOutboxFlusher } from './src/utils/outboxFlusher';
 // "Bu doz bugun zaten alindi mi?" ve "bugun" gun anahtari icin TEK KAYNAK.
@@ -460,6 +461,10 @@ function AppContent() {
       setUserId(null);
     }
   }, [isAuthenticated, user]);
+
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) forgetAllMedicineForms();
+  }, [authLoading, isAuthenticated]);
 
   // navigateToAlarm callback'i tamamen useAlarmNavigation hook'una tasindi (Sprint 5).
   // Inline 115 satirlik callback buradan cikarildi — bkz: src/hooks/useAlarmNavigation.ts.
@@ -1116,9 +1121,7 @@ function AppContent() {
       ref={navigationRef}
       theme={navTheme}
       linking={appLinking}
-      onReady={() => {
-        // Navigation hazır olduğunda pending alarm varsa yönlendir.
-      }}
+      onReady={() => reopenMedicineForm(navigationRef.current)}
     >
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <Stack.Navigator

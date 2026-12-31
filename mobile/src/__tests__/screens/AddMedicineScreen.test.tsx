@@ -56,8 +56,12 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 
 jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => ({ navigate: jest.fn(), goBack: jest.fn() }),
-  useRoute: () => ({ params: {} }),
+  useNavigation: () => ({
+    navigate: jest.fn(),
+    goBack: jest.fn(),
+    addListener: () => () => undefined,
+  }),
+  useRoute: () => ({ key: 'AddMedicine-1', params: {} }),
 }));
 
 // useAddMedicine hook mock'lu — tüm state'ler varsayilan

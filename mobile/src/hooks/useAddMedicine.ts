@@ -108,7 +108,7 @@ export function useAddMedicine() {
   // Başlangıç frekansı
   const initialFrequency = existingMedicine?.frequency || routeParams.prefillFrequency || 3;
   // Form state
-  const [formState, setFormState] = useState<AddMedicineFormState>({
+  const initialFormState: AddMedicineFormState = {
     name: existingMedicine?.name || routeParams.prefillName || routeParams.scannedName || '',
     dosage:
       existingMedicine?.dosage || routeParams.prefillDosage || routeParams.scannedDosage || '',
@@ -154,7 +154,8 @@ export function useAddMedicine() {
     cycleDaysOn: existingMedicine?.cycleDaysOn ?? 21,
     cycleDaysOff: existingMedicine?.cycleDaysOff ?? 7,
     endDate: existingMedicine?.endDate ?? null,
-  });
+  };
+  const [formState, setFormState] = useState(routeParams.draft ?? initialFormState);
 
   // Akıllı Çıkarım Rozet Metni
   const [prefillBadgeText, setPrefillBadgeText] = useState<string | undefined>(
@@ -237,7 +238,7 @@ export function useAddMedicine() {
   ]);
 
   // Seçilen ilacı takip etmek için ref (seçimden sonra tekrar otomatik tamamlama açılmasın)
-  const lastSelectedNameRef = useRef<string | null>(null);
+  const lastSelectedNameRef = useRef<string | null>(routeParams.draft?.name ?? null);
 
   // Autocomplete effect - race condition korumalı
   useEffect(() => {

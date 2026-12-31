@@ -374,6 +374,8 @@ export type RootStackParamList = {
     prefillBadgeText?: string;
     prefillManufacturer?: string;
     prefillGenericName?: string;
+    /** Yarım kalan form; ağaç yeniden kurulunca geri gelir (`utils/openMedicineForm.ts`). */
+    draft?: import('./addMedicine.types').AddMedicineFormState;
   };
   MedicineProspectus: { medicineId?: string; medicineName: string; dosage?: string };
   Alarm: {

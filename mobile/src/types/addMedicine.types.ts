@@ -73,6 +73,7 @@ export interface AddMedicineRouteParams {
   prefillBadgeText?: string;
   prefillManufacturer?: string;
   prefillGenericName?: string;
+  draft?: AddMedicineFormState;
 }
 
 /**

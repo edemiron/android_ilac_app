@@ -29,6 +29,7 @@ import { BatchMedicineImportModal } from '../components/common/BatchMedicineImpo
 
 // Presenter Hook & Responsive
 import { useAddMedicineController } from './AddMedicineScreen/hooks/useAddMedicineController';
+import { useOpenMedicineFormRecord } from './AddMedicineScreen/hooks/useOpenMedicineFormRecord';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 
 export default function AddMedicineScreen() {
@@ -84,6 +85,11 @@ export default function AddMedicineScreen() {
     prefillBadgeText,
     handleDismissBadge,
   } = useAddMedicineController();
+  useOpenMedicineFormRecord({
+    formState,
+    badgeText: prefillBadgeText,
+    isSaved: celebrationState.visible,
+  });
 
   const renderBasicInfoCard = () => (
     <BasicInfoCard
