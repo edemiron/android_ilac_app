@@ -4,7 +4,8 @@
 
 ## ✅ 2027-01-01 Saat dilimi değişince alarmlar eski dilimde kalıyordu
 - [x] Düzeltildi: JS motorunun saat dilimi önbelleği, alarmlar yeniden kurulmadan önce sıfırlanıyor.
-- [ ] **Cihaz:** telefonda uygulama açıkken dilimi değiştirip alarm saatine bak. Sürüm Note8'e kuruldu (`640ae86c`), ama telefonda kayıtlı ilaç yok.
+- [x] **Cihaz:** Note8'de uygulama açıkken dilim değişince uygulamanın saati de değişti (2027-01-01).
+- [ ] **Cihaz:** kayıtlı bir ilaçla alarmın yeni dilimin saatine kurulduğunu telefonda gör.
 - [ ] **Karar (eczacı ya da hekim):** dilim ileri atlayınca arada kalan doz çalmıyor, "Kaçtı" yazılıyor. Yolculukta doz aralığı nasıl korunsun?
 - [ ] React Native saat dilimini kendisi bildirince `HermesTimezone.kt` ve `jni` klasörü silinsin.
 - Kayıt: [`docs/archive/v2.5.1_2027-01-01_01-08_saat-dilimi-degisince-alarmlar.md`](../archive/v2.5.1_2027-01-01_01-08_saat-dilimi-degisince-alarmlar.md)
