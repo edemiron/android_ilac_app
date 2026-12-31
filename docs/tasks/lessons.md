@@ -259,3 +259,8 @@
 **Sorun:** Takvim geçmiş günleri şimdiki hatırlatma saatlerinden hesaplıyordu: saati değişen ilacın alınmış dozu kayboluyordu. Kayıtlardan okumaya geçince bu kez ters hata çıktı: sonradan eklenen saat eski günlere "İşaretlenmedi" diye yazıldı. Kayıt yokken PDF'e de %100 gidiyordu.
 
 **Pratik kural:** Geçmiş gün kayıttan okunur. Kaydı olmayan bir şeyi göstermeden önce "o gün var olduğunu nereden biliyorum?" diye sor; kanıt yoksa yazma. Veri yoksa oran da yoktur: 0 ya da 100 değil `null` döndür. `updatedAt`e güvenmeden önce o alanı değiştiren bütün yollara bak (uyku düzeni ayarı saatleri kaydırıp damgayı yenilemiyor).
+
+## 35. Süreç Yaşarken Ekran Ağacı Ölebilir (2026-12-30)
+**Sorun:** Yazı boyutu değişince Android Activity'yi yeniden kuruyor: modül değişkenleri ve store yaşıyor, React ağacı ve gezinme durumu gidiyor. Çalan alarm kapanıyor, ertelenmiş alarm ise intent'te kalan eski bağlantıyla geri geliyordu. Öndeyken "çalışıyor" görünmesi yalnız o bağlantının şans eseri doğru olmasındandı.
+
+**Pratik kural:** Kaybolmaması gereken bir ekranın açık olduğunu intent'ten ya da bağlantıdan çıkarma; ekran kendi kaydını tutsun. "Ekran kapandı" ile "ağaç söküldü"yü ayır: `beforeRemove` yalnız ilkinde gelir, effect temizliği ikisinde de çalışır, Activity'yi bitiren geri tuşunda ise `beforeRemove` gelmez.

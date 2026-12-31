@@ -44,6 +44,9 @@ jest.mock('@react-navigation/native', () => ({
   useRoute: () => mockRoute,
   CommonActions: { reset: (state: unknown) => ({ type: 'RESET', payload: state }) },
 }));
+jest.mock('../../screens/AlarmScreen/hooks/useOpenAlarmRecord', () => ({
+  useOpenAlarmRecord: jest.fn(),
+}));
 jest.mock('@notifee/react-native', () => ({
   __esModule: true,
   default: {

@@ -14,7 +14,7 @@ import { isDoseLogged } from '../domain/doseLog';
 import { EARLY_RING_TOLERANCE_MS, resolveRingingDoseAt } from '../domain/alarmDose';
 // Alarm giris tekillestirmesinin TEK KAYNAGI. Anahtar duvar saati ICERMEZ;
 // gerekce: notifications/alarmDedup.ts dosya basi.
-import { buildAlarmDedupKey } from './notifications/alarmDedup';
+import { buildAlarmDedupKey, wasRingClosed } from './notifications/alarmDedup';
 import {
   getAlarmNotificationId,
   buildSnoozeNotificationId as buildSnoozeNotificationIdWithSnoozeId,
@@ -169,6 +169,28 @@ export function isSnoozeAlarmUrl(url: string): boolean {
   return /[?&]isSnooze=true(?:&|$)/.test(url);
 }
 
+/** `ilachatirlatici://alarm?…` bağlantısının taşıdığı çalma. */
+function readAlarmUrl(url: string) {
+  const valueOf = (name: string) => {
+    const value = new RegExp(`[?&]${name}=([^&]+)`).exec(url)?.[1];
+    return value ? decodeURIComponent(value) : '';
+  };
+  return {
+    medicineId: valueOf('medicineId'),
+    reminderTimeId: valueOf('reminderTimeId'),
+    scheduledTime: valueOf('scheduledTime'),
+    isSnooze: valueOf('isSnooze'),
+  };
+}
+
+/**
+ * Bağlantı, ekranı açılıp kapatılmış bir çalmayı mı gösteriyor? Activity yeniden kurulunca
+ * intent'te kalan ESKİ bağlantı da "uygulamayı açan bağlantı" olarak gelir.
+ */
+export function isClosedAlarmUrl(url: string): boolean {
+  return wasRingClosed(readAlarmUrl(url));
+}
+
 /**
  * React Navigation bu `ilachatirlatici://alarm?…` bağlantısıyla AlarmScreen'i açabilir mi?
  *
@@ -185,19 +207,10 @@ export function canLinkOpenAlarm(
   isStoreHydrated: boolean,
   now: Date = new Date()
 ): boolean {
-  const idOf = (name: string) => {
-    const value = new RegExp(`[?&]${name}=([^&]+)`).exec(url)?.[1];
-    return value ? decodeURIComponent(value) : '';
-  };
-  const medicineId = idOf('medicineId');
+  const data = readAlarmUrl(url);
+  const { medicineId } = data;
   if (!isStoreHydrated || !medicineId || medicineId === 'test-medicine') return true;
   if (!store.getMedicineById(medicineId)) return false;
-  const data = {
-    medicineId,
-    reminderTimeId: idOf('reminderTimeId'),
-    scheduledTime: idOf('scheduledTime'),
-    isSnooze: idOf('isSnooze'),
-  };
   return !hasRingingDoseBeenLogged(store, data, now);
 }
 

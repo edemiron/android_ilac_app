@@ -11,6 +11,7 @@ import { AlarmActionButtons } from './AlarmScreen/components/AlarmActionButtons'
 // Presenter Hook
 import { useAlarmController } from './AlarmScreen/hooks/useAlarmController';
 import { useLockScreenConcealment } from './AlarmScreen/hooks/useLockScreenConcealment';
+import { useOpenAlarmRecord } from './AlarmScreen/hooks/useOpenAlarmRecord';
 import { HIDDEN_MEDICINE_NAME } from '../utils/notifications/content';
 import { evaluateMissedDoseAction } from '../utils/clinicalSafetyEngine';
 import { useSeniorMode } from '../hooks/useSeniorMode';
@@ -80,6 +81,8 @@ export function AlarmMedicineNotFound({
 }
 
 export default function AlarmScreen() {
+  // İlk sırada: denetleyici, kayıtlı dozun ekranını açılır açılmaz kapatabilir.
+  useOpenAlarmRecord();
   const {
     navigation,
     medicine,

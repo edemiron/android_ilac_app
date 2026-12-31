@@ -38,6 +38,9 @@ jest.mock('../../screens/AlarmScreen/hooks/useAlarmController', () => ({
 jest.mock('../../screens/AlarmScreen/hooks/useLockScreenConcealment', () => ({
   useLockScreenConcealment: jest.fn(),
 }));
+jest.mock('../../screens/AlarmScreen/hooks/useOpenAlarmRecord', () => ({
+  useOpenAlarmRecord: jest.fn(),
+}));
 jest.mock('../../utils/notifications/content', () => ({ HIDDEN_MEDICINE_NAME: '***' }));
 jest.mock('../../components/common/SkipReasonModal', () => ({
   SkipReasonModal: 'SkipReasonModal',
