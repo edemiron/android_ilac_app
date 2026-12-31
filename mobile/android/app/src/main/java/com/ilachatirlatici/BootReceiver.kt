@@ -25,6 +25,9 @@ class BootReceiver : BroadcastReceiver() {
                 ACTION_TIME_SET,
                 Intent.ACTION_TIMEZONE_CHANGED,
                 Intent.ACTION_MY_PACKAGE_REPLACED -> {
+                    // Aşağıdaki görev alarmları yeni dilimle hesaplasın diye ÖNCE çağrılır.
+                    if (action == Intent.ACTION_TIMEZONE_CHANGED) HermesTimezone.reset(context)
+
                     // 1. DirectBoot Güvenlik Kalkanı (v1.9.3): Cihaz henüz kilitliyken bile (LOCKED_BOOT_COMPLETED)
                     // CE depolamayı beklemeden DE SharedPreferences'taki alarmları anında kur.
                     try {

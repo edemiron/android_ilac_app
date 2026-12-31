@@ -14,6 +14,7 @@ Biçimlendirme standardı [Keep a Changelog](https://keepachangelog.com/tr/1.0.0
 ### Fixed (2027-01-01 arka plan, yayınlanmadı)
 - "Alarmlar senkronize ediliyor" bildirimi iş bitince kapanıyor. Eskiden 1-2 dakika kalıyor, telefonu boş yere uyanık tutuyordu.
 - Uygulama yeniden açılırken alarm yenileme görevi artık düşmüyor.
+- Uygulama açıkken saat dilimi değişince alarmlar yeni dilimin saatine geçiyor. Eskiden 13:00 dozu Tokyo'da 19:00'a kuruluyordu.
 
 ### Fixed (2026-12-30 yazı boyutu, yayınlanmadı)
 - Telefonun yazı boyutu uygulama açıkken değişince metinler kesilmiyor. Eskiden uygulama kapatılıp açılana kadar "Aldım" yerine "Ald" görünüyordu.

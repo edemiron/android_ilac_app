@@ -2,11 +2,19 @@
 
 **Son güncelleme:** 2027-01-01
 
+## ✅ 2027-01-01 Saat dilimi değişince alarmlar eski dilimde kalıyordu
+- [x] Düzeltildi: JS motorunun saat dilimi önbelleği, alarmlar yeniden kurulmadan önce sıfırlanıyor.
+- [x] **Cihaz:** Note8'de uygulama açıkken dilim değişince uygulamanın saati de değişti (2027-01-01).
+- [ ] **Cihaz:** kayıtlı bir ilaçla alarmın yeni dilimin saatine kurulduğunu telefonda gör.
+- [ ] **Karar (eczacı ya da hekim):** dilim ileri atlayınca arada kalan doz çalmıyor, "Kaçtı" yazılıyor. Yolculukta doz aralığı nasıl korunsun?
+- [ ] React Native saat dilimini kendisi bildirince `HermesTimezone.kt` ve `jni` klasörü silinsin.
+- Kayıt: [`docs/archive/v2.5.1_2027-01-01_01-08_saat-dilimi-degisince-alarmlar.md`](../archive/v2.5.1_2027-01-01_01-08_saat-dilimi-degisince-alarmlar.md)
+
 ## ✅ 2027-01-01 Arka plan görevinin bittiği duyulmuyordu
 - [x] İncelendi: React Native 0.81.5 yeni mimaride `HeadlessJsTaskSupport` modülünü kaydetmiyor. Alarmlar saniyeler içinde kuruluyor, ama hizmet ve işlemci kilidi 1-2 dakika açık kalıyor.
 - [x] Düzeltildi: bitiş yedek modülle duyuruluyor, hizmet yalnız kendi görevlerini bekliyor, uygulama açılırken gelen görev düşmüyor. Hizmet 1-2 dakika yerine en çok 9 saniyede kapandı; bildirimden "Aldım" ve widget emülatörde doğru.
-- [ ] **Cihaz:** düzeltmeyi içeren APK'yı telefonda dene.
-- [ ] **Ayrı kusur (eskiden beri):** uygulama açıkken saat dilimi değişirse alarmlar eski dilimin saatinde kalıyor (13:00 dozu Tokyo'da 19:00).
+- [x] **Cihaz:** Note8'de hizmet güncelleme sonrası 2 saniyede kapandı (2027-01-01).
+- [x] Uygulama açıkken saat dilimi değişirse alarmlar eski dilimin saatinde kalıyordu (üstteki bölüm).
 - [ ] React Native 0.86'ya geçince `HeadlessTaskFinishModule.kt` silinsin (sözleşme testi haber verir).
 - Düzeltme kaydı: [`docs/archive/v2.5.1_2027-01-01_00-01_arka-plan-gorevi-bitisi-duzeltildi.md`](../archive/v2.5.1_2027-01-01_00-01_arka-plan-gorevi-bitisi-duzeltildi.md)
 - Kayıt: [`docs/archive/v2.5.1_2026-12-31_23-25_arka-plan-gorevi-bitisi-duyulmuyor.md`](../archive/v2.5.1_2026-12-31_23-25_arka-plan-gorevi-bitisi-duyulmuyor.md)
