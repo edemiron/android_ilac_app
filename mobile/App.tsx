@@ -94,6 +94,7 @@ import { useAlarmNavigation } from './src/hooks/useAlarmNavigation';
 import {
   canLinkOpenAlarm,
   hasRingingDoseBeenLogged,
+  isClosedAlarmUrl,
   isSnoozeAlarmUrl,
 } from './src/utils/alarmNavigation';
 import { ThemeTransitionOverlay } from './src/components/theme/ThemeTransitionOverlay';
@@ -848,7 +849,7 @@ function AppContent() {
       try {
         const initialUrl = await Linking.getInitialURL();
         if (initialUrl && initialUrl.includes('alarm')) {
-          if (hasAlarmUrlBeenConsumed(initialUrl)) {
+          if (hasAlarmUrlBeenConsumed(initialUrl) || isClosedAlarmUrl(initialUrl)) {
             appLog.debug('Initial URL alarm deep link ZATEN islenmis, atlandi', { initialUrl });
             return;
           }
@@ -1091,7 +1092,9 @@ function AppContent() {
     prefixes: ['ilachatirlatici://'],
     filter: url =>
       !url.startsWith('ilachatirlatici://alarm') ||
-      canLinkOpenAlarm(url, useMedicineStore.getState(), useMedicineStore.persist.hasHydrated()),
+      (canLinkOpenAlarm(url, useMedicineStore.getState(), useMedicineStore.persist.hasHydrated()) &&
+        // Gezinme hazır değilse bağlantı Activity intent'indendir; bildirime yeniden dokunuş değil.
+        (navigationRef.current?.isReady() || !isClosedAlarmUrl(url))),
     config: {
       screens: {
         Alarm: 'alarm',

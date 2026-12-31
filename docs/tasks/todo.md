@@ -18,6 +18,13 @@
 - [ ] Önceden de vardı: alarm çalarken uygulama arka plandaysa ve yazı boyutu değişirse, dönünce alarm ekranı kapanıyor, ses susuyor. Yarım kalan "ilaç ekle" formu da siliniyor.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-30_02-55_yazi-boyutu-acikken-degisince-kirpilma.md`](../archive/v2.5.1_2026-12-30_02-55_yazi-boyutu-acikken-degisince-kirpilma.md)
 
+## ✅ 2026-12-30 Alarm çalarken yazı boyutu değişince alarm ekranı kapanıyordu
+- [x] Neden: React ağacı yeniden kurulunca alarmın açılacağına intent'te kalan bağlantı karar veriyordu. Artık ekranın kendi kaydı veriyor.
+- [x] Aynı nedenden ertelenmiş alarmın geri gelmesi de düzeldi.
+- [x] Emülatörde kilitli telefon, uygulama kilidi, soğuk açılış, erteleme, bildirim, widget ve geri tuşu. Tam test (5.774), tip ve lint.
+- [ ] **Cihaz:** release APK'da alarm çalarken HOME, yazı boyutu değişimi ve dönüş.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-30_19-56_alarm-yeniden-kurulan-ekranda-kapaniyordu.md`](../archive/v2.5.1_2026-12-30_19-56_alarm-yeniden-kurulan-ekranda-kapaniyordu.md)
+
 ## ✅ 2026-12-30 Stok düzeltmesi "Kutu" ekranlarına uyarlandı
 - [x] "2 tablet" dozunda stok 2 düşüyor, "Geri al" aynı adedi geri koyuyor; ondalık stok Bugün ve İlaçlarım'da dile göre yazılıyor.
 - [x] Tam test (5.757 geçti), tip, lint ve ölü kod denetimi.

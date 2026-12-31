@@ -13,6 +13,10 @@ import {
   isAlarmIngressDuplicate,
   markAlarmIngressNavigated,
   releaseAlarmDedupFor,
+  rememberOpenAlarm,
+  wasRingClosed,
+  forgetOpenAlarm,
+  getOpenAlarm,
   hasAlarmUrlBeenConsumed,
   markAlarmUrlConsumed,
   INGRESS_WINDOW_MS,
@@ -213,5 +217,51 @@ describe('alarm deep link tuketimi', () => {
     markAlarmUrlConsumed(url, 1_000);
     __resetAlarmDedupForTests();
     expect(hasAlarmUrlBeenConsumed(url, 1_001)).toBe(false);
+  });
+});
+
+// Ağacın yeniden kurulması ve bağlantı: hooks/useAlarmNavigation.rebuiltTree.test.tsx
+describe('ekrandaki alarm', () => {
+  const RING_AT = 1_788_387_979_000;
+  const ring = { medicineId: 'm1', reminderTimeId: 'r1', scheduledTime: String(RING_AT) };
+
+  it('açılınca okunur, kapanınca silinir', () => {
+    rememberOpenAlarm(ring, RING_AT);
+    expect(getOpenAlarm(RING_AT + 1_000)).toEqual(ring);
+    expect(wasRingClosed(ring)).toBe(false);
+
+    forgetOpenAlarm(RING_AT + 2_000);
+    expect(getOpenAlarm(RING_AT + 3_000)).toBeNull();
+    expect(wasRingClosed(ring)).toBe(true);
+  });
+
+  it('çalma süresi dolan alarm geri getirilmez', () => {
+    rememberOpenAlarm(ring, RING_AT);
+    expect(getOpenAlarm(RING_AT + 59 * 60_000)).toEqual(ring);
+    expect(getOpenAlarm(RING_AT + 60 * 60_000)).toBeNull();
+  });
+
+  it('kapanan çalma aynı dozun sonraki çalmasını ve başka dozu kapatmaz', () => {
+    rememberOpenAlarm(ring, RING_AT);
+    forgetOpenAlarm(RING_AT + 2_000);
+
+    expect(wasRingClosed({ ...ring, scheduledTime: String(RING_AT + 5 * 60_000) })).toBe(false);
+    expect(wasRingClosed({ ...ring, reminderTimeId: 'r2' })).toBe(false);
+  });
+
+  it('zamanı okunamayan çalma kapanmış sayılmaz', () => {
+    rememberOpenAlarm(ring, RING_AT);
+    forgetOpenAlarm(RING_AT + 2_000);
+
+    expect(wasRingClosed({ ...ring, scheduledTime: '' })).toBe(false);
+    expect(wasRingClosed({ ...ring, scheduledTime: 'bozuk' })).toBe(false);
+  });
+
+  it('aynı çalma yeniden açılırsa kapanmış sayılmaz', () => {
+    rememberOpenAlarm(ring, RING_AT);
+    forgetOpenAlarm(RING_AT + 2_000);
+    rememberOpenAlarm(ring, RING_AT + 3_000);
+
+    expect(wasRingClosed(ring)).toBe(false);
   });
 });

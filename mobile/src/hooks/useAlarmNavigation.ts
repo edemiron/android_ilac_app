@@ -13,8 +13,10 @@ import { createScopedLogger } from '../utils/logger';
 // (alindi/atlandi/kapatildi) AlarmScreen tarafindan acikca birakilir.
 // Gerekce: utils/notifications/alarmDedup.ts dosya basi.
 import {
+  getOpenAlarm,
   isAlarmIngressDuplicate,
   markAlarmIngressNavigated,
+  releaseAlarmDedupFor,
 } from '../utils/notifications/alarmDedup';
 import { endRejectedAlarm } from '../utils/notifications/rejectedAlarm';
 
@@ -105,6 +107,9 @@ const log = createScopedLogger('useAlarmNavigation');
  */
 export function useAlarmNavigation(options: UseAlarmNavigationOptions): UseAlarmNavigationResult {
   const [pendingAlarm, setPendingAlarm] = useState<PendingAlarmData | null>(null);
+  // Önceki ağaç sökülürken ekranda olan alarm (bkz. alarmDedup.ts → EKRANDAKİ ALARM). İlk render'da
+  // okunur: yeni ağacın ekranları kaydı değiştirebilir.
+  const [interruptedAlarm] = useState(() => getOpenAlarm());
 
   /**
    * `handleIncomingAlarmNavigation` hâlâ bir `Set` arayüzü bekliyor (pure
@@ -171,6 +176,21 @@ export function useAlarmNavigation(options: UseAlarmNavigationOptions): UseAlarm
     },
     [options]
   );
+
+  // Ağaç yeniden kuruldu: çalan alarmı geri aç. Doz bu arada başka yerden çözüldüyse kapı reddeder.
+  useEffect(() => {
+    if (!interruptedAlarm) return;
+    const data: PendingAlarmData = {
+      ...interruptedAlarm,
+      isSnooze: String(interruptedAlarm.isSnooze ?? false),
+      snoozeCount: interruptedAlarm.snoozeCount?.toString(),
+    };
+    // Ekran eski ağaçla birlikte gitti; "bu çalma için ekran açıldı" kaydı artık doğru değil.
+    releaseAlarmDedupFor(data);
+    void handleIncomingAlarm(data);
+    // Yalnız ağaç kurulurken: `handleIncomingAlarm` her render'da yeni kimlik alır.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Pending alarm hazir oldugunda navigate et
   useEffect(() => {

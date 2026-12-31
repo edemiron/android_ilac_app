@@ -264,3 +264,10 @@
 **Sorun:** Yazı boyutu düzeltmesi emülatörde `uiautomator` kutularıyla ölçüldü. 2.0'dan 1.0'a dönüşte bütün kutular soğuk açılışla aynı çıktı, ama yazılar hâlâ 2.0 boyutunda çiziliyordu. Yalnız ekran görüntüsü gösterdi; altında ikinci bir neden vardı.
 
 **Pratik kural:** Yerleşim ölçümünün yanında her durumun ekran görüntüsüne de bak. Bir ayarın değişimini tek yönde değil, gidip dönerek ve en az iki kez dene: React Native'in süreç boyunca sakladığı değerler ilk değişimde doğru, ikincisinde bayat olabiliyor.
+
+---
+
+## 35. Süreç Yaşarken Ekran Ağacı Ölebilir (2026-12-30)
+**Sorun:** Yazı boyutu değişince Android Activity'yi yeniden kuruyor: modül değişkenleri ve store yaşıyor, React ağacı ve gezinme durumu gidiyor. Çalan alarm kapanıyor, ertelenmiş alarm ise intent'te kalan eski bağlantıyla geri geliyordu. Öndeyken "çalışıyor" görünmesi yalnız o bağlantının şans eseri doğru olmasındandı.
+
+**Pratik kural:** Kaybolmaması gereken bir ekranın açık olduğunu intent'ten ya da bağlantıdan çıkarma; ekran kendi kaydını tutsun. "Ekran kapandı" ile "ağaç söküldü"yü ayır: `beforeRemove` yalnız ilkinde gelir, effect temizliği ikisinde de çalışır, Activity'yi bitiren geri tuşunda ise `beforeRemove` gelmez.

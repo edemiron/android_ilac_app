@@ -60,6 +60,9 @@
  * `buildNotificationId` içindeki aynı gerekçe).
  */
 
+import { RINGING_WINDOW_MS } from '../../domain/alarmDose';
+import { parseScheduledTime } from '../../domain/doseLog';
+import type { AlarmScreenNavigationParams } from '../alarmNavigation';
 import { createScopedLogger } from '../logger';
 
 const log = createScopedLogger('AlarmDedup');
@@ -207,6 +210,60 @@ export function markAlarmUrlConsumed(url: string, now: number = Date.now()): voi
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// EKRANDAKİ ALARM
+//
+// Yazı boyutu gibi bir ayar değişince Android `MainActivity`yi yeniden kurar: süreç yaşar, React
+// ağacı sökülüp sıfırdan bağlanır ve alarm ekranı da onunla gider. Yeni ağaçta alarmın açılıp
+// açılmayacağına Activity intent'inde kalan bağlantı karar veriyordu ve iki yönde yanılıyordu:
+//   - Uygulamaya simgesinden dönülünce intent'te bağlantı yoktur → çalan alarm kapanıyordu.
+//   - Uygulama öndeyken bağlantı hâlâ intent'tedir → ERTELENMİŞ alarm yeniden çalıyordu.
+//
+// Kararı ekranın kendisi verir: açılınca buraya yazılır, gezinmeyle kapanınca silinir, ağaç
+// sökülürken yerinde kalır (bkz. AlarmScreen/hooks/useOpenAlarmRecord.ts).
+// ─────────────────────────────────────────────────────────────────────────────
+
+let openAlarm: { params: AlarmScreenNavigationParams; openedAt: number } | null = null;
+
+/** doz → alarm ekranının son kapandığı an (ms) */
+const closedAt = new Map<string, number>();
+
+const doseKey = (dose: { medicineId: string; reminderTimeId: string }) =>
+  `${dose.medicineId}::${dose.reminderTimeId}`;
+
+/** Ekrandaki alarm; çalma süresi (`RINGING_WINDOW_MS`) dolduysa artık çalmıyor sayılır. */
+export function getOpenAlarm(now: number = Date.now()): AlarmScreenNavigationParams | null {
+  return openAlarm && now - openAlarm.openedAt < RINGING_WINDOW_MS ? openAlarm.params : null;
+}
+
+export function rememberOpenAlarm(
+  params: AlarmScreenNavigationParams,
+  now: number = Date.now()
+): void {
+  openAlarm = { params, openedAt: now };
+  closedAt.delete(doseKey(params));
+}
+
+export function forgetOpenAlarm(now: number = Date.now()): void {
+  if (!openAlarm) return;
+  closedAt.set(doseKey(openAlarm.params), now);
+  openAlarm = null;
+}
+
+/**
+ * Bu çalmanın ekranı açılıp kapatıldı mı? Aynı dozun ertelemesi daha geç çaldığı için kapanmış
+ * sayılmaz. Zamanı okunamayan çalma da sayılmaz: şüphede alarm susturulmaz.
+ */
+export function wasRingClosed(ring: {
+  medicineId: string;
+  reminderTimeId: string;
+  scheduledTime: string;
+}): boolean {
+  const closed = closedAt.get(doseKey(ring));
+  const rangAt = parseScheduledTime(ring.scheduledTime);
+  return closed !== undefined && !!rangAt && rangAt.getTime() <= closed;
+}
+
 /**
  * Yalnızca testler için.
  * @internal
@@ -214,6 +271,8 @@ export function markAlarmUrlConsumed(url: string, now: number = Date.now()): voi
 export function __resetAlarmDedupForTests(): void {
   navigatedAt.clear();
   consumedAlarmUrls.clear();
+  openAlarm = null;
+  closedAt.clear();
 }
 
 /**
