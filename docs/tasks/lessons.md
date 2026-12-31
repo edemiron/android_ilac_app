@@ -259,3 +259,8 @@
 **Sorun:** Takvim geçmiş günleri şimdiki hatırlatma saatlerinden hesaplıyordu: saati değişen ilacın alınmış dozu kayboluyordu. Kayıtlardan okumaya geçince bu kez ters hata çıktı: sonradan eklenen saat eski günlere "İşaretlenmedi" diye yazıldı. Kayıt yokken PDF'e de %100 gidiyordu.
 
 **Pratik kural:** Geçmiş gün kayıttan okunur. Kaydı olmayan bir şeyi göstermeden önce "o gün var olduğunu nereden biliyorum?" diye sor; kanıt yoksa yazma. Veri yoksa oran da yoktur: 0 ya da 100 değil `null` döndür. `updatedAt`e güvenmeden önce o alanı değiştiren bütün yollara bak (uyku düzeni ayarı saatleri kaydırıp damgayı yenilemiyor).
+
+## 34. Metin Kutusu Doğruysa Yazı da Doğru Sanma (2026-12-30)
+**Sorun:** Yazı boyutu düzeltmesi emülatörde `uiautomator` kutularıyla ölçüldü. 2.0'dan 1.0'a dönüşte bütün kutular soğuk açılışla aynı çıktı, ama yazılar hâlâ 2.0 boyutunda çiziliyordu. Yalnız ekran görüntüsü gösterdi; altında ikinci bir neden vardı.
+
+**Pratik kural:** Yerleşim ölçümünün yanında her durumun ekran görüntüsüne de bak. Bir ayarın değişimini tek yönde değil, gidip dönerek ve en az iki kez dene: React Native'in süreç boyunca sakladığı değerler ilk değişimde doğru, ikincisinde bayat olabiliyor.

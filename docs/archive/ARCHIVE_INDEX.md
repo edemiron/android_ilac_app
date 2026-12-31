@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2026-12-30 02:55** | v2.5.1 — Yazı boyutu uygulama açıkken değişince metinler kırpılmıyor | [`v2.5.1_2026-12-30_02-55_yazi-boyutu-acikken-degisince-kirpilma.md`](./v2.5.1_2026-12-30_02-55_yazi-boyutu-acikken-degisince-kirpilma.md) | Erişilebilirlik / Android |
 | `v2.5.1` | **2026-12-30 01:33** | v2.5.1 — Stok düzeltmesi "Kutu" ekranlarına uyarlanıp master'a alındı | [`v2.5.1_2026-12-30_01-33_stok-duzeltmesi-kutuya-uyarlandi.md`](./v2.5.1_2026-12-30_01-33_stok-duzeltmesi-kutuya-uyarlandi.md) | Birleştirme / Stok |
 | `v2.5.1` | **2026-12-30 01:18** | v2.5.1 — "Kutu" dalı master'a alındı | [`v2.5.1_2026-12-30_01-18_kutu-dali-master-birlesimi.md`](./v2.5.1_2026-12-30_01-18_kutu-dali-master-birlesimi.md) | Birleştirme / Tasarım |
 | `v2.5.1` | **2026-12-29 21:45** | v2.5.1 — Takvim ekranı "Kutu" tasarımına geçti | [`v2.5.1_2026-12-29_21-45_kutu-takvim-ekrani.md`](./v2.5.1_2026-12-29_21-45_kutu-takvim-ekrani.md) | Tasarım / Takvim ekranı |

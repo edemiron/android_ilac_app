@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.util.DisplayMetrics
 import android.util.Log
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -17,6 +18,7 @@ import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
+import com.facebook.react.uimanager.DisplayMetricsHolder
 import com.ilachatirlatici.LockScreenWindowRules.Reason
 
 import expo.modules.ReactActivityDelegateWrapper
@@ -81,9 +83,25 @@ class MainActivity : ReactActivity() {
     // coloring the background, status bar, and navigation bar.
     // This is required for expo-splash-screen.
     setTheme(R.style.AppTheme)
+    refreshReactDisplayMetrics()
     super.onCreate(null)
 
     intent?.let { handleAlarmIntent(it) }
+  }
+
+  /**
+   * React Native'in yazı ölçeğini, ekran kurulmadan önce güncel değere getirir. Sistem yazı boyutu
+   * değişince bu ekran yeniden kurulur, süreç yaşar; React Native ise ölçüyü süreç başında bir kez
+   * alıyor:
+   * - Android uygulamanın kaynak nesnesini sonradan değiştirdiği için saklanan ölçü bayatlıyor ve
+   *   ikinci yazı boyutu değişikliği çizime yansımıyordu.
+   * - Kopyası verilir: asıl nesne uygulama arka plandayken büyüyor, henüz yeniden kurulmamış eski
+   *   ekran da metinleri yeni ölçekle ölçüp önbelleğe eski ölçekle yazıyordu.
+   */
+  private fun refreshReactDisplayMetrics() {
+    DisplayMetricsHolder.initDisplayMetrics(applicationContext)
+    val snapshot = DisplayMetrics().apply { setTo(DisplayMetricsHolder.getWindowDisplayMetrics()) }
+    DisplayMetricsHolder.setWindowDisplayMetrics(snapshot)
   }
 
   override fun onAttachedToWindow() {

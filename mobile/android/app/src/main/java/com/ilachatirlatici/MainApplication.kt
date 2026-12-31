@@ -8,6 +8,7 @@ import android.app.NotificationManager
 import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import android.content.res.Configuration
 import androidx.work.WorkManager
 
@@ -20,6 +21,7 @@ import com.facebook.react.ReactHost
 import com.facebook.react.common.ReleaseLevel
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint
 import com.facebook.react.defaults.DefaultReactNativeHost
+import com.facebook.react.internal.featureflags.ReactNativeFeatureFlags
 
 import expo.modules.ApplicationLifecycleDispatcher
 import expo.modules.ReactNativeHostWrapper
@@ -61,11 +63,25 @@ class MainApplication : Application(), ReactApplication {
       ReleaseLevel.STABLE
     }
     loadReactNative(this)
+    applyFontScaleFeatureFlags()
     ApplicationLifecycleDispatcher.onApplicationCreate(this)
     
     // ⚠️ v1.7.7 — PERIYODIK AlarmCheckWorker KALDIRILDI.
     // Eski kurulumlarda kuyruga alinmis is de iptal edilir.
     cancelLegacyAlarmCheckWorker()
+  }
+
+  /**
+   * Yazı boyutu uygulama açıkken değişince metinlerin kırpılmasını önler ([FontScaleFeatureFlags]).
+   *
+   * `loadReactNative` bayrakları kendisi kuruyor ve ikinci bir `override()` hata fırlatıyor; bu
+   * yüzden zorla değiştiriliyor. React çalışmaya başlamadan çağrılmalı: o ana kadar okunmuş bir
+   * bayrak varsa eski değeriyle kalmış olabilir, günlüğe yazılır.
+   */
+  private fun applyFontScaleFeatureFlags() {
+    if (DefaultNewArchitectureEntryPoint.releaseLevel != ReleaseLevel.STABLE) return
+    val alreadyRead = ReactNativeFeatureFlags.dangerouslyForceOverride(FontScaleFeatureFlags)
+    if (alreadyRead != null) Log.w("MainApplication", "Bayraklar erken okunmuş: $alreadyRead")
   }
   
   /**

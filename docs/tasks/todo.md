@@ -2,6 +2,13 @@
 
 **Son güncelleme:** 2026-12-30
 
+## ✅ 2026-12-30 Yazı boyutu uygulama açıkken değişince kırpılma
+- [x] Neden: React Native 0.81'in ölçü önbelleği yazı ölçeğini bilmiyor, çizim ölçeği de süreç başında takılı kalıyor. İkisi native tarafta düzeltildi.
+- [x] Emülatörde 1.0 → 2.0 → 1.0, çalan alarm (kilitli telefon dahil), uygulama kilidi, SOS penceresi. Tam test (5.759), Kotlin (54), tip ve lint.
+- [ ] **Cihaz:** release APK'da yazı boyutunu ve "Ekran boyutu"nu uygulama açıkken değiştirerek dene.
+- [ ] Önceden de vardı: alarm çalarken uygulama arka plandaysa ve yazı boyutu değişirse, dönünce alarm ekranı kapanıyor, ses susuyor. Yarım kalan "ilaç ekle" formu da siliniyor.
+- Kayıt: [`docs/archive/v2.5.1_2026-12-30_02-55_yazi-boyutu-acikken-degisince-kirpilma.md`](../archive/v2.5.1_2026-12-30_02-55_yazi-boyutu-acikken-degisince-kirpilma.md)
+
 ## ✅ 2026-12-30 Stok düzeltmesi "Kutu" ekranlarına uyarlandı
 - [x] "2 tablet" dozunda stok 2 düşüyor, "Geri al" aynı adedi geri koyuyor; ondalık stok Bugün ve İlaçlarım'da dile göre yazılıyor.
 - [x] Tam test (5.757 geçti), tip, lint ve ölü kod denetimi.
