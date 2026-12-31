@@ -1,10 +1,14 @@
 # Proje TODO ve Sprint Durumu
 
-**Son güncelleme:** 2026-12-31
+**Son güncelleme:** 2027-01-01
 
-## 🔎 2026-12-31 Arka plan görevinin bittiği duyulmuyor
+## ✅ 2027-01-01 Arka plan görevinin bittiği duyulmuyordu
 - [x] İncelendi: React Native 0.81.5 yeni mimaride `HeadlessJsTaskSupport` modülünü kaydetmiyor. Alarmlar saniyeler içinde kuruluyor, ama hizmet ve işlemci kilidi 1-2 dakika açık kalıyor.
-- [ ] Düzelt: yedek modül ekle; `BootTaskService` yalnız kendi görevi bitince kapansın; arka planda widget güncellemesini dene.
+- [x] Düzeltildi: bitiş yedek modülle duyuruluyor, hizmet yalnız kendi görevlerini bekliyor, uygulama açılırken gelen görev düşmüyor. Hizmet 1-2 dakika yerine en çok 9 saniyede kapandı; bildirimden "Aldım" ve widget emülatörde doğru.
+- [ ] **Cihaz:** düzeltmeyi içeren APK'yı telefonda dene.
+- [ ] **Ayrı kusur (eskiden beri):** uygulama açıkken saat dilimi değişirse alarmlar eski dilimin saatinde kalıyor (13:00 dozu Tokyo'da 19:00).
+- [ ] React Native 0.86'ya geçince `HeadlessTaskFinishModule.kt` silinsin (sözleşme testi haber verir).
+- Düzeltme kaydı: [`docs/archive/v2.5.1_2027-01-01_00-01_arka-plan-gorevi-bitisi-duzeltildi.md`](../archive/v2.5.1_2027-01-01_00-01_arka-plan-gorevi-bitisi-duzeltildi.md)
 - Kayıt: [`docs/archive/v2.5.1_2026-12-31_23-25_arka-plan-gorevi-bitisi-duyulmuyor.md`](../archive/v2.5.1_2026-12-31_23-25_arka-plan-gorevi-bitisi-duyulmuyor.md)
 
 ## ✅ 2026-12-30 Stok düzeltmesi "Kutu" ekranlarına uyarlandı

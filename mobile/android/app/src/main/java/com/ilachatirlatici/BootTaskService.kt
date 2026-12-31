@@ -75,6 +75,9 @@ class BootTaskService : HeadlessJsTaskService() {
          */
         private const val HARD_STOP_MS = 150_000L
 
+        /** React açılırken gelen başlatmanın yeniden deneneceği aralık. */
+        private const val REACT_READY_RETRY_MS = 500L
+
         /**
          * ⚠️ ÖLÇÜLMÜŞ MARJ UYARISI (2026-09-08, API 36 emülatör, x86_64 TV imajı).
          *
@@ -91,6 +94,9 @@ class BootTaskService : HeadlessJsTaskService() {
          * başlıyor, oysa shortService tavanı ve bu emniyet supabı
          * `startForeground`'dan (onCreate) başlıyor — aradaki farkı bundle
          * yükleme tüketiyor. Yavaş bir cihazda bu fark 150 sn'yi aşabilir.
+         *
+         * GÜNCELLEME (2026-12-31): 142 sn'nin 120'si görevin süresi değil ZAMAN AŞIMIYDI;
+         * JS'in "bitti" haberi native tarafa ulaşmıyordu (bkz. `HeadlessTaskFinishModule`).
          *
          * Bu kabul edilebilir çünkü kritik alarmlar bu servise BAĞIMLI DEĞİL:
          * `DirectBootAlarmHelper.reArmAllAlarms` servisten ÖNCE, saf native
@@ -131,11 +137,22 @@ class BootTaskService : HeadlessJsTaskService() {
     }
 
     /**
-     * Servisi tek bir yerden, idempotent şekilde kapatır.
-     *
-     * Hem `onHeadlessJsTaskFinish` (normal bitiş) hem `hardStopRunnable`
-     * (emniyet supabı) buradan geçer; ikisi de yarışsa bile foreground
-     * bildirimi sızamaz ve `stopSelf` iki kez çağrılamaz.
+     * React açılırken (bağlam var, motor hazır değil) başlatılan görevi temel sınıf sessizce
+     * düşürüyor: alarmlar yenilenmiyor, hizmet zaman aşımını bekliyor. Uygulama açılırken ya da
+     * yeniden başlatmada art arda gelen yayınlarda olur; hazır olana kadar ertelenir.
+     */
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (reactContext?.hasActiveReactInstance() != false) {
+            return super.onStartCommand(intent, flags, startId)
+        }
+        acquireWakeLockNow(this) // Beklerken telefon uyumasın; `onDestroy` bırakır.
+        mainHandler.postDelayed({ onStartCommand(intent, flags, startId) }, REACT_READY_RETRY_MS)
+        return START_REDELIVER_INTENT
+    }
+
+    /**
+     * Emniyet supabı: görev kendi bütçesinde bitmediyse servisi kapatır.
+     * Normal bitiş buradan geçmez (bkz. `onHeadlessJsTaskFinish`).
      */
     private fun shutdown(reason: String) {
         if (isShutDown) {
@@ -217,11 +234,11 @@ class BootTaskService : HeadlessJsTaskService() {
      * yolunda erken stopSelf) foreground bildirimi gorunur kalirdi. Burada
      * hem stopForeground hem de acik cancel cagrilir; ikisi de idempotent.
      *
-     * Emniyet supabi callback'i de burada geri aliniyor — aksi halde servis
+     * Emniyet supabi ve bekleyen yeniden deneme de burada geri aliniyor — aksi halde servis
      * öldükten sonra tetiklenen bir Runnable main looper'da sızardı.
      */
     override fun onDestroy() {
-        mainHandler.removeCallbacks(hardStopRunnable)
+        mainHandler.removeCallbacksAndMessages(null)
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 stopForeground(STOP_FOREGROUND_REMOVE)
@@ -234,9 +251,13 @@ class BootTaskService : HeadlessJsTaskService() {
         super.onDestroy()
     }
 
+    /**
+     * Uygulamadaki HER arka plan görevinin bitişinde çağrılır (bildirim ve Firebase görevleri
+     * dahil). Burada hizmeti kapatma: temel sınıf yalnız bu hizmetin görevlerini sayar ve
+     * hepsi bitince `stopSelf` çağırır; temizliği `onDestroy` yapar.
+     */
     override fun onHeadlessJsTaskFinish(taskId: Int) {
-        super.onHeadlessJsTaskFinish(taskId)
         Log.d(TAG, "HeadlessJS task finished: $taskId")
-        shutdown("taskFinish")
+        super.onHeadlessJsTaskFinish(taskId)
     }
 }
