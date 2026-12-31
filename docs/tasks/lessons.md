@@ -271,3 +271,10 @@
 **Sorun:** Yazı boyutu değişince Android Activity'yi yeniden kuruyor: modül değişkenleri ve store yaşıyor, React ağacı ve gezinme durumu gidiyor. Çalan alarm kapanıyor, ertelenmiş alarm ise intent'te kalan eski bağlantıyla geri geliyordu. Öndeyken "çalışıyor" görünmesi yalnız o bağlantının şans eseri doğru olmasındandı.
 
 **Pratik kural:** Kaybolmaması gereken bir ekranın açık olduğunu intent'ten ya da bağlantıdan çıkarma; ekran kendi kaydını tutsun. "Ekran kapandı" ile "ağaç söküldü"yü ayır: `beforeRemove` yalnız ilkinde gelir, effect temizliği ikisinde de çalışır, Activity'yi bitiren geri tuşunda ise `beforeRemove` gelmez.
+
+---
+
+## 36. Testteki Gezinme Ağacı Gerçeğiyle Aynı Biçimde Olsun (2027-01-01)
+**Sorun:** Yarım kalan formu geri açan kodun 10 testi geçti, cihazda çalışmadı. `navigationRef.dispatch(state => …)` kök yığını değil odaktaki en içteki gezgini (alt sekmeler) veriyor ve `reset` sessizce reddediliyor. Testte `Main` sekmesiz düz bir ekrandı. Ayrıca bazı testler sökülen ağaçtan kalan değişkene baktığı için boşuna geçiyordu.
+
+**Pratik kural:** Gezinme testinde iç içe gezginleri uygulamadaki gibi kur. `navigationRef` ile kök durumu değiştirirken `getRootState()` ve `target` kullan. "Yeniden kurulum" testinde eski ağacın tuttuğu değişkenleri sıfırla. Yeniden kurulan ekranı testle bitmiş sayma, release APK'da bir kez dene.

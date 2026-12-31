@@ -8,6 +8,7 @@ Bu katalog, **İlaç Hatırlatıcı** projesinde gerçekleştirilen tüm teknik 
 
 | Sürüm | Tarih & Saat | Konu Başlığı | Arşiv Dosyası | Modül / Alan |
 | :---: | :--- | :--- | :--- | :--- |
+| `v2.5.1` | **2027-01-01 02:00** | v2.5.1 — Yarım kalan ilaç formu ekran yeniden kurulunca silinmiyor | [`v2.5.1_2027-01-01_02-00_yarim-ilac-formu-korunuyor.md`](./v2.5.1_2027-01-01_02-00_yarim-ilac-formu-korunuyor.md) | İlaç formu / Android |
 | `v2.5.1` | **2027-01-01 01:08** | v2.5.1 — Uygulama açıkken saat dilimi değişince alarmlar yeni dilime geçiyor | [`v2.5.1_2027-01-01_01-08_saat-dilimi-degisince-alarmlar.md`](./v2.5.1_2027-01-01_01-08_saat-dilimi-degisince-alarmlar.md) | Alarm / Saat dilimi |
 | `v2.5.1` | **2027-01-01 00:01** | v2.5.1 — Alarm yenileme hizmeti işi bitince kapanıyor | [`v2.5.1_2027-01-01_00-01_arka-plan-gorevi-bitisi-duzeltildi.md`](./v2.5.1_2027-01-01_00-01_arka-plan-gorevi-bitisi-duzeltildi.md) | Alarm / Arka plan |
 | `v2.5.1` | **2026-12-31 23:25** | v2.5.1 — Alarm yenileme hizmeti neden iki dakika açık kalıyor (inceleme) | [`v2.5.1_2026-12-31_23-25_arka-plan-gorevi-bitisi-duyulmuyor.md`](./v2.5.1_2026-12-31_23-25_arka-plan-gorevi-bitisi-duyulmuyor.md) | Alarm / Arka plan |

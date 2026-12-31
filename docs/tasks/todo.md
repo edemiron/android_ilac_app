@@ -2,6 +2,14 @@
 
 **Son güncelleme:** 2027-01-01
 
+## ✅ 2027-01-01 Yazı boyutu değişince yarım kalan ilaç formu siliniyordu
+- [x] Form kendi kaydını bellekte tutuyor, ekran yeniden kurulunca geri açılıyor. Kaydedilen ya da vazgeçilen form geri gelmiyor.
+- [x] Emülatörde ekleme, düzenleme, kaydetme, vazgeçme, uygulama kilidi ve çalan alarm. Tam test (5.790), tip, lint ve Android Lint.
+- [x] **Cihaz:** Note8'de form taslağı, yazı boyutu ve ekran boyutu (2027-01-01).
+- [ ] **Ayrı kusur (eskiden beri):** form açıkken çalan alarm kapatılınca form da gidiyor; alarm ekranı yığını yalnız `Main`e sıfırlıyor.
+- [ ] Dene: barkod taranınca var olan forma mı dönülüyor, üstüne ikinci form mu açılıyor?
+- Kayıt: [`docs/archive/v2.5.1_2027-01-01_02-00_yarim-ilac-formu-korunuyor.md`](../archive/v2.5.1_2027-01-01_02-00_yarim-ilac-formu-korunuyor.md)
+
 ## ✅ 2027-01-01 Saat dilimi değişince alarmlar eski dilimde kalıyordu
 - [x] Düzeltildi: JS motorunun saat dilimi önbelleği, alarmlar yeniden kurulmadan önce sıfırlanıyor.
 - [x] **Cihaz:** Note8'de uygulama açıkken dilim değişince uygulamanın saati de değişti (2027-01-01).
@@ -22,8 +30,8 @@
 ## ✅ 2026-12-30 Yazı boyutu uygulama açıkken değişince kırpılma
 - [x] Neden: React Native 0.81'in ölçü önbelleği yazı ölçeğini bilmiyor, çizim ölçeği de süreç başında takılı kalıyor. İkisi native tarafta düzeltildi.
 - [x] Emülatörde 1.0 → 2.0 → 1.0, çalan alarm (kilitli telefon dahil), uygulama kilidi, SOS penceresi. Tam test (5.759), Kotlin (54), tip ve lint.
-- [ ] **Cihaz:** release APK'da yazı boyutunu ve "Ekran boyutu"nu uygulama açıkken değiştirerek dene.
-- [ ] Önceden de vardı: alarm çalarken uygulama arka plandaysa ve yazı boyutu değişirse, dönünce alarm ekranı kapanıyor, ses susuyor. Yarım kalan "ilaç ekle" formu da siliniyor.
+- [x] **Cihaz:** Note8'de imzalı APK ile yazı boyutu ve ekran boyutu uygulama açıkken değişti, kırpılma yok (2027-01-01).
+- [x] Aynı anda görülen alarm ve form kayıpları ayrı bölümlerde düzeltildi.
 - Kayıt: [`docs/archive/v2.5.1_2026-12-30_02-55_yazi-boyutu-acikken-degisince-kirpilma.md`](../archive/v2.5.1_2026-12-30_02-55_yazi-boyutu-acikken-degisince-kirpilma.md)
 
 ## ✅ 2026-12-30 Alarm çalarken yazı boyutu değişince alarm ekranı kapanıyordu
